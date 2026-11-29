@@ -3,6 +3,7 @@ import { Decoration, type DecorationSet, EditorView } from "@codemirror/view";
 
 import { docTree, inCode } from "../core/codeContext";
 import { editedBlocks, type Span } from "../core/editedBlocks";
+import { contentWidget } from "../core/contentWidget";
 import { MathWidget } from "./mathWidget";
 
 export const INLINE_MATH_RE = /(?<![\\$])\$(?!\s)([^\n$]+?)(?<!\s)\$(?!\d)/g;
@@ -10,7 +11,8 @@ export const INLINE_MATH_RE = /(?<![\\$])\$(?!\s)([^\n$]+?)(?<!\s)\$(?!\d)/g;
 type Tree = ReturnType<typeof docTree>;
 type Marks = { decorations: DecorationSet; atomic: DecorationSet };
 
-const widgetOver = (tex: string, display: boolean, block = false): Decoration => Decoration.replace({ widget: new MathWidget(tex, display), ...(block ? { block: true } : {}) });
+const widgetOver = (tex: string, display: boolean, block = false): Decoration =>
+  block ? Decoration.replace({ widget: new MathWidget(tex, display), block: true }) : contentWidget(new MathWidget(tex, display));
 
 /** A lone `$$` line opens or closes a block only in prose: inside a code
  *  block it is literal text. */

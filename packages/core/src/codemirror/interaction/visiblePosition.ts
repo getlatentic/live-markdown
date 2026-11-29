@@ -8,43 +8,62 @@
  * table the same way they step over an inline marker instead of walking into
  * its hidden source.
  *
- * Two atomic sources are consulted together: the decoration plugin's inline
- * ranges and the table field's block ranges. (The table also registers with
- * CM6's `EditorView.atomicRanges` facet, but that only governs CM6's *default*
- * commands — our `Prec.high` arrow/delete handlers run instead, so they have to
- * consult the table themselves or they march straight through the grid source.)
+ * The ranges come from CM6's `EditorView.atomicRanges` facet, where every
+ * source registers them: the decoration plugin's inline markers, list
+ * continuation indents, tables, and each extension module (`[[`, `==`, `$`,
+ * footnotes, diagrams). The facet alone governs CM6's *default* commands; our
+ * `Prec.high` arrow/delete handlers run instead, so they read it here.
+ *
+ * A range that draws content (a formula, an image: see `contentWidget`) is
+ * stepped over like a marker, but deleted whole: it is the visible character
+ * beside the caret.
  *
  * "Inside" is strict: a position at a range's `from` or `to` is a boundary the
  * caret may rest on, not inside it.
  */
 
 import { findClusterBreak } from "@codemirror/state";
-import { type EditorView } from "@codemirror/view";
+import { EditorView } from "@codemirror/view";
 
-import { markdownDecorationsPlugin } from "../core/plugin";
-import { continuationIndentPlugin } from "../list/continuationIndent";
+import { isContentWidget } from "../core/contentWidget";
 import { tableField } from "../table/tableField";
 
 type RangeQueryable = {
-  between(from: number, to: number, f: (from: number, to: number) => void | false): void;
+  between(from: number, to: number, f: (from: number, to: number, value: unknown) => void | false): void;
 };
 
-/** The atomic range strictly containing `p` (inline marker or table), or null. */
-function containingAtomic(view: EditorView, p: number): { from: number; to: number } | null {
-  let found: { from: number; to: number } | null = null;
-  const scan = (set: RangeQueryable | null | undefined): void => {
-    if (found || !set) return;
-    set.between(p, p, (from, to) => {
-      if (from < p && p < to) {
-        found = { from, to };
-        return false;
-      }
+/** An atomic range, and whether it draws content (a formula, an image) rather
+ *  than hiding a marker. */
+interface Atom {
+  from: number;
+  to: number;
+  content: boolean;
+}
+
+/** Every set of ranges the caret may not stop inside: the painter's hidden
+ *  markers, list indents, tables and each extension module register them all
+ *  on CodeMirror's `atomicRanges` facet. */
+function atomicSets(view: EditorView): RangeQueryable[] {
+  return view.state.facet(EditorView.atomicRanges).map((ranges) => ranges(view));
+}
+
+/** The first atomic range at `p` that `match` accepts, or null. */
+function findAtom(view: EditorView, p: number, match: (from: number, to: number) => boolean): Atom | null {
+  let found: Atom | null = null;
+  for (const set of atomicSets(view)) {
+    if (found) break;
+    set.between(p, p, (from, to, value) => {
+      if (!match(from, to)) return;
+      found = { from, to, content: isContentWidget(value) };
+      return false;
     });
-  };
-  scan(view.plugin(markdownDecorationsPlugin)?.atomic);
-  scan(view.plugin(continuationIndentPlugin)?.decorations);
-  scan(view.state.field(tableField, false));
+  }
   return found;
+}
+
+/** The atomic range strictly containing `p` (inline marker or table), or null. */
+function containingAtomic(view: EditorView, p: number): Atom | null {
+  return findAtom(view, p, (from, to) => from < p && p < to);
 }
 
 /**
@@ -71,27 +90,10 @@ function tableEdgeAt(
 }
 
 /** The atomic range whose far edge sits exactly at `p` on the given side —
- *  the trailing edge when looking backward, the leading edge when forward. */
-function atomicTouching(
-  view: EditorView,
-  p: number,
-  side: "before" | "after",
-): { from: number; to: number } | null {
-  let found: { from: number; to: number } | null = null;
-  const scan = (set: RangeQueryable | null | undefined): void => {
-    if (found || !set) return;
-    set.between(p, p, (from, to) => {
-      if (from === to) return; // zero-length ranges aren't skippable content
-      if (side === "before" ? to === p : from === p) {
-        found = { from, to };
-        return false;
-      }
-    });
-  };
-  scan(view.plugin(markdownDecorationsPlugin)?.atomic);
-  scan(view.plugin(continuationIndentPlugin)?.decorations);
-  scan(view.state.field(tableField, false));
-  return found;
+ *  the trailing edge when looking backward, the leading edge when forward.
+ *  Zero-length ranges aren't skippable content. */
+function atomicTouching(view: EditorView, p: number, side: "before" | "after"): Atom | null {
+  return findAtom(view, p, (from, to) => from !== to && (side === "before" ? to === p : from === p));
 }
 
 /**
@@ -111,6 +113,7 @@ export function visibleCharBefore(
   for (;;) {
     const range = containingAtomic(view, e) ?? atomicTouching(view, e, "before");
     if (!range) break;
+    if (range.content) return { from: range.from, to: range.to };
     e = range.from;
   }
   if (e <= 0) return null;
@@ -128,6 +131,7 @@ export function visibleCharAfter(
   for (;;) {
     const range = containingAtomic(view, s) ?? atomicTouching(view, s, "after");
     if (!range) break;
+    if (range.content) return { from: range.from, to: range.to };
     s = range.to;
   }
   if (s >= docLen) return null;
@@ -140,7 +144,10 @@ export function previousVisiblePosition(view: EditorView, pos: number): number {
   if (pos <= 0) return 0;
   let p = pos - 1;
   while (p > 0) {
-    const range = containingAtomic(view, p) ?? tableEdgeAt(view, p, "backward");
+    const inside = containingAtomic(view, p);
+    // Drawn content is the one character this step passes.
+    if (inside?.content && inside.to === pos) return inside.from;
+    const range = inside ?? tableEdgeAt(view, p, "backward");
     if (!range) return p;
     p = beforeIndent(view, range.from) - 1;
   }
@@ -161,9 +168,12 @@ export function nextVisiblePosition(view: EditorView, pos: number): number {
   if (pos >= docLen) return docLen;
   let p = pos + 1;
   while (p < docLen) {
-    const range = containingAtomic(view, p) ?? tableEdgeAt(view, p, "forward");
-    if (range) p = range.to + 1;
-    else return afterLineMarker(view, p);
+    const inside = containingAtomic(view, p);
+    // Drawn content is the one character this step passes.
+    if (inside?.content && inside.from === pos) return inside.to;
+    const range = inside ?? tableEdgeAt(view, p, "forward");
+    if (!range) return afterLineMarker(view, p);
+    p = range.to + 1;
   }
   return docLen;
 }

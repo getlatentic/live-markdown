@@ -14,8 +14,12 @@ const tables = nodesNamed<Decoration>("Table", (state, node) => parseTableNode(s
 /** Every table of the document, read from nothing. */
 export const allTables = (state: EditorState): DecorationSet => readAll(state, tables);
 
+/** Each table is drawn over its source and is one atomic block: the caret,
+ *  clicks and selection skip over it instead of landing on its hidden
+ *  `| … |` source, where Backspace would edit a hidden pipe and corrupt the
+ *  grid (and eat the blank-line separator). */
 export const tableField = StateField.define<DecorationSet>({
   create: allTables,
   update: (value, tr) => readAfter(value, tr, tables),
-  provide: (f) => EditorView.decorations.from(f),
+  provide: (f) => [EditorView.decorations.from(f), EditorView.atomicRanges.of((view) => view.state.field(f))],
 });
