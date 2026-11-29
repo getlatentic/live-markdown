@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-11-29
+
 ### Fixed
 
 - **A note with front matter starts its title where any note does.** The
