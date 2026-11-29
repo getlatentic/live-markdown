@@ -34,6 +34,7 @@ import {
 
 import { nodeRulesFacet, type NodeLike, type NodeRules } from "./paint";
 import { ruleCaretChanged } from "./hrWidget";
+import { linkDefinitions } from "./linkResolution";
 import { NODE_RULES } from "./registry";
 import { openNumberChanged } from "../list/numberEditing";
 
@@ -218,6 +219,11 @@ function buildDecorations(view: EditorView): BuildResult {
   };
 }
 
+/** A definition read in after the parser moved on turns `[label]` into a link
+ *  without any edit, so the painter draws again. */
+const definitionsChanged = (update: ViewUpdate): boolean =>
+  update.state.field(linkDefinitions, false)?.labels !== update.startState.field(linkDefinitions, false)?.labels;
+
 export const markdownDecorationsPlugin = ViewPlugin.fromClass(
   class implements PluginValue {
     decorations: DecorationSet;
@@ -232,7 +238,7 @@ export const markdownDecorationsPlugin = ViewPlugin.fromClass(
       // whole build path. A number opened for editing is its own state, set by
       // a click on it, not by where the caret is. A rule shows its source
       // while the caret is inside it (hrWidget.ts).
-      if (update.docChanged || update.viewportChanged || openNumberChanged(update) || ruleCaretChanged(update)) {
+      if (update.docChanged || update.viewportChanged || openNumberChanged(update) || ruleCaretChanged(update) || definitionsChanged(update)) {
         const built = buildDecorations(update.view);
         this.decorations = built.decorations;
         this.atomic = built.atomic;
@@ -241,7 +247,9 @@ export const markdownDecorationsPlugin = ViewPlugin.fromClass(
   },
   {
     decorations: (v) => v.decorations,
-    provide: (plugin) =>
+    provide: (plugin) => [
       EditorView.atomicRanges.of((view) => view.plugin(plugin)?.atomic ?? Decoration.none),
+      linkDefinitions,
+    ],
   },
 );

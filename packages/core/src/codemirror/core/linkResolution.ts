@@ -13,14 +13,14 @@
  * nothing looked broken enough to report.
  */
 
-import { type EditorState } from "@codemirror/state";
+import { type EditorState, type Range, RangeSet, RangeValue, StateField } from "@codemirror/state";
 
-import { docTree } from "./codeContext";
+import { readAfter, readAll, type Reader } from "./treeRanges";
 import { type NodeLike } from "./paint";
 
 /** Block containers a `[label]: url` definition can sit inside. Inline nodes are
  *  not descended into — a definition is a block construct, so stopping at the
- *  paragraph level turns the scan below from O(nodes) into O(blocks). */
+ *  paragraph level keeps the read to blocks, not every node. */
 const DEFINITION_CONTAINERS = new Set([
   "Document",
   "Blockquote",
@@ -39,24 +39,79 @@ function labelInner(state: EditorState, label: NodeLike): string {
   return state.sliceDoc(label.from + 1, label.to - 1);
 }
 
-const definedLabels = new WeakMap<EditorState, ReadonlySet<string>>();
+/** One `[label]: url` definition, by its normalized label. */
+class Definition extends RangeValue {
+  constructor(readonly label: string) {
+    super();
+  }
+  override eq(other: Definition): boolean {
+    return other.label === this.label;
+  }
+}
 
-/** Every label the document defines. Cached per state — a rule runs once per
- *  painted node, and each state is scanned at most once. */
-function definitions(state: EditorState): ReadonlySet<string> {
-  const cached = definedLabels.get(state);
-  if (cached) return cached;
-  const labels = new Set<string>();
-  docTree(state).iterate({
+/** The definitions in a span, each read whole. */
+const definitionsIn: Reader<Definition> = (state, tree, span) => {
+  const ranges: Range<Definition>[] = [];
+  const widened = { ...span };
+  tree.iterate({
+    from: span.from,
+    to: span.to,
     enter: (node) => {
       if (node.name !== "LinkReference") return DEFINITION_CONTAINERS.has(node.name);
       const label = node.node.getChild("LinkLabel");
-      if (label) labels.add(normalizeLabel(labelInner(state, label)));
+      if (label) ranges.push(new Definition(normalizeLabel(labelInner(state, label))).range(node.from, node.to));
+      widened.from = Math.min(widened.from, node.from);
+      widened.to = Math.max(widened.to, node.to);
       return false;
     },
   });
-  definedLabels.set(state, labels);
+  return { ranges, span: widened };
+};
+
+interface Definitions {
+  ranges: RangeSet<Definition>;
+  /** Every label the document defines. The same object for as long as the
+   *  labels stay the same, so a reader can tell a change by identity. */
+  labels: ReadonlySet<string>;
+}
+
+function labelsOf(ranges: RangeSet<Definition>): Set<string> {
+  const labels = new Set<string>();
+  for (const cursor = ranges.iter(); cursor.value; cursor.next()) labels.add(cursor.value.label);
   return labels;
+}
+
+function readDefinitions(state: EditorState): Definitions {
+  const ranges = readAll(state, definitionsIn);
+  return { ranges, labels: labelsOf(ranges) };
+}
+
+function sameLabels(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
+  if (a.size !== b.size) return false;
+  for (const label of a) if (!b.has(label)) return false;
+  return true;
+}
+
+/**
+ * The document's link definitions, kept up to date edit by edit: an edit
+ * reads again only the blocks it can have changed (`treeRanges`), so a key
+ * costs the edited blocks and the definitions, not every block of the
+ * document. Lezer resolves no references itself, so the painter asks here.
+ */
+export const linkDefinitions = StateField.define<Definitions>({
+  create: readDefinitions,
+  update: (value, tr) => {
+    const ranges = readAfter(value.ranges, tr, definitionsIn);
+    if (ranges === value.ranges) return value;
+    const labels = labelsOf(ranges);
+    return { ranges, labels: sameLabels(labels, value.labels) ? value.labels : labels };
+  },
+});
+
+/** Every label the document defines. The painter installs the field; a state
+ *  without it is read whole. */
+export function definedLabels(state: EditorState): ReadonlySet<string> {
+  return (state.field(linkDefinitions, false) ?? readDefinitions(state)).labels;
 }
 
 /** The text between a link's own `[` and `]` marks, or null when it has none. */
@@ -86,7 +141,7 @@ export function linkResolves(link: NodeLike, state: EditorState): boolean {
   const explicit = reference ? labelInner(state, reference) : "";
   // Collapsed `[text][]` and shortcut `[text]` both resolve on their own label.
   const key = explicit.trim() === "" ? (ownLabel(state, link) ?? "") : explicit;
-  return key.trim() !== "" && definitions(state).has(normalizeLabel(key));
+  return key.trim() !== "" && definedLabels(state).has(normalizeLabel(key));
 }
 
 /**
