@@ -15,6 +15,25 @@ describe("parseFrontmatter", () => {
     expect(result.body).toBe("# Body\n");
   });
 
+  it("keeps the blank lines after the closing fence out of the body", () => {
+    const md = "---\nstatus: reviewed\n---\n\n# Title\n";
+    const result = parseFrontmatter(md);
+    expect(result.separator).toBe("\n\n");
+    expect(result.body).toBe("# Title\n");
+    expect(serializeMarkdown(result)).toBe(md);
+  });
+
+  it("takes CRLF blank lines into the separator too", () => {
+    const result = parseFrontmatter("---\r\nstatus: draft\r\n---\r\n\r\n# Title");
+    expect(result.separator).toBe("\r\n\r\n");
+    expect(result.body).toBe("# Title");
+  });
+
+  it("round-trips a block that ends the file", () => {
+    const md = "---\nstatus: draft\n---";
+    expect(serializeMarkdown(parseFrontmatter(md))).toBe(md);
+  });
+
   it("parses arrays and nested values", () => {
     const md = "---\ntags:\n  - alpha\n  - beta\n---\nbody";
     const result = parseFrontmatter(md);
@@ -96,6 +115,11 @@ describe("setFrontmatterField", () => {
     expect(out).toContain("# Body");
   });
 
+  it("keeps the blank line under the block when a field changes", () => {
+    const out = setFrontmatterField("---\nstatus: draft\n---\n\n# Body", "status", "done");
+    expect(out).toBe("---\nstatus: done\n---\n\n# Body");
+  });
+
   it("removes the block entirely when the last field is cleared to null", () => {
     const md = "---\ntitle: To Remove\n---\nbody";
     const out = setFrontmatterField(md, "title", null);
@@ -139,7 +163,10 @@ describe("frontmatter round-trip (property)", () => {
       fc.property(fc.record({ frontmatter: frontmatterArb, body: bodyArb }), (doc) => {
         const parsed = parseFrontmatter(serializeMarkdown(doc));
         expect(parsed.frontmatter).toEqual(doc.frontmatter);
-        expect(parsed.body).toBe(doc.body);
+        // Blank lines that lead the body move into the separator; the text after
+        // the fence is unchanged.
+        expect(parsed.separator + parsed.body).toBe("\n" + doc.body);
+        expect(parsed.body.startsWith("\n")).toBe(false);
       }),
     );
   });

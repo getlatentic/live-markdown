@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **A note with front matter starts its title where any note does.** The
+  blank lines under the closing `---` are now the block's `separator` on
+  `MarkdownDocument`, not the start of the body, and are written back
+  unchanged. A caller that rebuilds a document from `{ frontmatter, body }`
+  should spread the parsed document so the separator survives.
+
 ## [0.7.0] - 2026-11-25
 
 ### Added
