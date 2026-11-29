@@ -49,6 +49,14 @@ describe("createMarkdownEditor", () => {
     expect(editor.getValue()).toBe("---\ntitle: A\n---\n# Hello");
   });
 
+  it("starts the body at the first heading, not the blank line under the front matter", () => {
+    const onChange = create({ value: "---\ntitle: A\n---\n\n# Hello" });
+    expect(body()).toBe("# Hello");
+    typeAtEnd("!");
+    vi.advanceTimersByTime(500);
+    expect(onChange).toHaveBeenCalledExactlyOnceWith("---\ntitle: A\n---\n\n# Hello!", []);
+  });
+
   it("emits the whole file 500 ms after an edit, front matter included", () => {
     const onChange = create({ value: "---\ntitle: A\n---\nBody" });
     typeAtEnd("!");

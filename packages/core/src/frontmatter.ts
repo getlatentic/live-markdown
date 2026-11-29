@@ -43,7 +43,14 @@ export type Frontmatter = Record<string, FrontmatterValue>;
 export interface MarkdownDocument {
   /** Parsed YAML key/values. `null` means "no frontmatter block present". */
   frontmatter: Frontmatter | null;
-  /** The prose portion — everything after the closing `---`. */
+  /**
+   * The line breaks between the closing `---` and the prose, blank lines
+   * included. They belong to the block, not the prose: the editor shows the
+   * body only, and a leading empty line there would push the first heading
+   * down. Absent when there is no block, or when the caller builds one.
+   */
+  separator?: string;
+  /** The prose portion — everything after the separator. */
   body: string;
 }
 
@@ -56,9 +63,9 @@ export interface MarkdownDocument {
  *
  * Capture groups:
  *   1. The raw YAML body between the fences (no fences included)
- *   2. The optional newline after the closing fence
+ *   2. The line breaks after the closing fence, blank lines included
  */
-const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---(\r?\n)?/;
+const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---((?:\r?\n)*)/;
 
 /**
  * Split a markdown string into its frontmatter + body. Tolerant
@@ -74,18 +81,19 @@ export function parseFrontmatter(markdown: string): MarkdownDocument {
     return { frontmatter: null, body: markdown };
   }
   const yamlBody = match[1];
+  const separator = match[2];
   const afterFence = markdown.slice(match[0].length);
   try {
     const parsed = parse(yamlBody) as unknown;
     // Empty block → empty record; primitive at top level → not
     // a valid frontmatter shape, treat as no frontmatter.
     if (parsed == null) {
-      return { frontmatter: {}, body: afterFence };
+      return { frontmatter: {}, separator, body: afterFence };
     }
     if (typeof parsed !== "object" || Array.isArray(parsed)) {
       return { frontmatter: null, body: markdown };
     }
-    return { frontmatter: parsed as Frontmatter, body: afterFence };
+    return { frontmatter: parsed as Frontmatter, separator, body: afterFence };
   } catch {
     // Malformed YAML — surface as plain content. Better to show
     // the raw chars than to drop user-visible bytes silently.
@@ -101,7 +109,8 @@ export function parseFrontmatter(markdown: string): MarkdownDocument {
  *   - `frontmatter: {}` → no fences either (an empty frontmatter
  *     block is semantically the same as "no frontmatter" and we
  *     prefer the cleaner shape on save)
- *   - Otherwise → `---\n<yaml>\n---\n<body>`
+ *   - Otherwise → `---\n<yaml>\n---<separator><body>`, the separator
+ *     defaulting to one line break
  */
 export function serializeMarkdown(doc: MarkdownDocument): string {
   if (doc.frontmatter == null || Object.keys(doc.frontmatter).length === 0) {
@@ -114,12 +123,7 @@ export function serializeMarkdown(doc: MarkdownDocument): string {
     indent: 2,
     lineWidth: 0,
   }).trimEnd();
-  // Exactly one newline between the closing fence and the body.
-  // That single newline gets consumed by `FRONTMATTER_RE` on
-  // re-parse, so `body` round-trips byte-identical. If the
-  // caller wants a blank line between the frontmatter and a
-  // heading, they should include the leading `\n` in `body`.
-  return `---\n${yamlBlock}\n---\n${doc.body}`;
+  return `---\n${yamlBlock}\n---${doc.separator ?? "\n"}${doc.body}`;
 }
 
 /**
@@ -145,7 +149,7 @@ export function setFrontmatterField(
     current[key] = value;
   }
   return serializeMarkdown({
+    ...doc,
     frontmatter: Object.keys(current).length === 0 ? null : current,
-    body: doc.body,
   });
 }

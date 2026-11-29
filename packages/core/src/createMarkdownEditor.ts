@@ -7,7 +7,7 @@
 import { Annotation, EditorState, type Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 
-import { parseFrontmatter, serializeMarkdown, type Frontmatter } from "./frontmatter";
+import { parseFrontmatter, serializeMarkdown, type MarkdownDocument } from "./frontmatter";
 import type { DocumentTextChange } from "./types";
 import type { RenderClipboardHtml } from "./codemirror/clipboard/copyRich";
 import {
@@ -117,7 +117,8 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
 
   private settings: MarkdownEditorSettings<Icon>;
   private filePath: string | undefined;
-  private frontmatter: Frontmatter | null;
+  /** The file's front matter block, kept aside: the view holds the body only. */
+  private head: Omit<MarkdownDocument, "body">;
   /** Hash of the last file text emitted or accepted. An incoming value that
    *  matches is the editor's own echo. */
   private lastHash: string;
@@ -137,7 +138,7 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
     this.filePath = filePath;
     this.builtMode = settings.mode ?? "wysiwyg";
     const parsed = parseFrontmatter(value);
-    this.frontmatter = parsed.frontmatter;
+    this.head = { frontmatter: parsed.frontmatter, separator: parsed.separator };
     this.lastHash = hashString(value);
     const state = this.buildState(parsed.body);
     if (filePath !== undefined) this.remember(filePath, state, this.lastHash);
@@ -151,7 +152,7 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
   }
 
   getValue(): string {
-    return serializeMarkdown({ frontmatter: this.frontmatter, body: this.view.state.doc.toString() });
+    return serializeMarkdown({ ...this.head, body: this.view.state.doc.toString() });
   }
 
   setValue(value: string): void {
@@ -166,7 +167,7 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
     }
     this.leaveDocument();
     const parsed = parseFrontmatter(value);
-    this.frontmatter = parsed.frontmatter;
+    this.head = { frontmatter: parsed.frontmatter, separator: parsed.separator };
     this.lastHash = hash;
     this.filePath = filePath;
     const key = filePath ?? "";
@@ -215,7 +216,7 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
 
   private replaceContent(value: string, hash: string): void {
     const parsed = parseFrontmatter(value);
-    this.frontmatter = parsed.frontmatter;
+    this.head = { frontmatter: parsed.frontmatter, separator: parsed.separator };
     this.lastHash = hash;
     this.view.dispatch({
       changes: { from: 0, to: this.view.state.doc.length, insert: parsed.body },
