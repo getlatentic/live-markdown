@@ -213,4 +213,48 @@ describe("blockCommands — code fence wrapping", () => {
     blockCommands.toggleCodeBlock(view);
     expect(text(view)).toBe("````\ndocs say\n```\nnested\n```\n````");
   });
+
+  it("on prose between two code blocks fences that line, leaving both blocks alone", () => {
+    const doc = "```js\na\n```\nmiddle\n```py\nb\n```";
+    const view = makeEditor(doc, doc.indexOf("middle"));
+    blockCommands.toggleCodeBlock(view);
+    expect(text(view)).toBe("```js\na\n```\n```\nmiddle\n```\n```py\nb\n```");
+  });
+
+  it("inside a block takes its fences off, from any of its lines", () => {
+    const doc = "```\nl1\nl2\nl3\n```";
+    for (const at of ["l2", "l1", "```"]) {
+      const view = makeEditor(doc, doc.indexOf(at));
+      blockCommands.toggleCodeBlock(view);
+      expect(text(view)).toBe("l1\nl2\nl3");
+    }
+  });
+
+  it("takes off a longer fence and its info string", () => {
+    const doc = "intro\n````ts\nconst a = 1;\n````\noutro";
+    const view = makeEditor(doc, doc.indexOf("const"));
+    blockCommands.toggleCodeBlock(view);
+    expect(text(view)).toBe("intro\nconst a = 1;\noutro");
+  });
+
+  it("takes the opening fence off an unclosed block", () => {
+    const doc = "```\ncode";
+    const view = makeEditor(doc, doc.indexOf("code"));
+    blockCommands.toggleCodeBlock(view);
+    expect(text(view)).toBe("code");
+  });
+
+  it("fences a quoted line inside its quote", () => {
+    const doc = "> quoted";
+    const view = makeEditor(doc, 3);
+    blockCommands.toggleCodeBlock(view);
+    expect(text(view)).toBe("> ```\n> quoted\n> ```");
+  });
+
+  it("takes the fences off a quoted block and keeps the quote", () => {
+    const doc = "> ```\n> quoted\n> ```";
+    const view = makeEditor(doc, doc.indexOf("quoted"));
+    blockCommands.toggleCodeBlock(view);
+    expect(text(view)).toBe("> quoted");
+  });
 });

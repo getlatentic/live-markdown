@@ -14,10 +14,21 @@
  * the operation applies to every line. (Useful for bullet/quote.)
  */
 
-import { EditorSelection, type ChangeSpec, type Line, Prec } from "@codemirror/state";
+import { EditorSelection, type ChangeSpec, type EditorState, type Line, Prec } from "@codemirror/state";
 import { type Command, EditorView, keymap } from "@codemirror/view";
 
 import { lineStructure, type LineStructure } from "../core/lineStructure";
+import { treeAt } from "../core/treeAt";
+
+/** The slice of Lezer's SyntaxNode the code-block toggle walks. */
+type SyntaxNodeLike = {
+  readonly name: string;
+  readonly from: number;
+  readonly to: number;
+  readonly parent: SyntaxNodeLike | null;
+  readonly firstChild: SyntaxNodeLike | null;
+  readonly nextSibling: SyntaxNodeLike | null;
+};
 
 function eachLineInSelection(view: EditorView): Line[] {
   const lines: Line[] = [];
@@ -174,40 +185,61 @@ const toggleBlockquote: Command = (view) => {
 
 /* -------- Code block (toggle fenced block around selection) -------- */
 
-const toggleCodeBlock: Command = (view) => {
-  const sel = view.state.selection.main;
-  // Toggle a fence around the current/selection lines.
-  const firstLine = view.state.doc.lineAt(sel.from);
-  const lastLine = view.state.doc.lineAt(sel.to);
-  // Detect if both fences already exist (line before firstLine starts
-  // with ``` and line after lastLine starts with ```).
-  const above = firstLine.number > 1 ? view.state.doc.line(firstLine.number - 1) : null;
-  const below = lastLine.number < view.state.doc.lines ? view.state.doc.line(lastLine.number + 1) : null;
-  if (above && /^```/.test(above.text) && below && /^```/.test(below.text)) {
-    // Strip both fences
-    view.dispatch({
-      changes: [
-        { from: above.from, to: above.to + 1, insert: "" },
-        { from: below.from - 1, to: below.to, insert: "" },
-      ],
-      userEvent: "input.format.code-block",
-    });
-    return true;
+/** The fenced code block the parser places `pos` in, fence lines included. */
+function fencedCodeAt(state: EditorState, pos: number): { from: number; to: number; marks: { from: number; to: number }[] } | null {
+  for (let node: SyntaxNodeLike | null = treeAt(state, pos).resolveInner(pos, 1) as unknown as SyntaxNodeLike; node; node = node.parent) {
+    if (node.name !== "FencedCode") continue;
+    const marks: { from: number; to: number }[] = [];
+    for (let child = node.firstChild; child; child = child.nextSibling) {
+      if (child.name === "CodeMark") marks.push({ from: child.from, to: child.to });
+    }
+    return { from: node.from, to: node.to, marks };
   }
-  // Wrap selection in fences. The fence must be LONGER than any backtick run
-  // inside the wrapped content — wrapping text that itself contains ``` with a
-  // ``` fence would close the block early and spill the rest as prose.
-  const inner = view.state.sliceDoc(firstLine.from, lastLine.to);
+  return null;
+}
+
+/** Take the fence lines off the block the caret is in. An unclosed block has
+ *  only its opening fence to take. Content lines keep their container
+ *  prefixes (`> `, indentation). */
+function unfence(view: EditorView, block: { marks: { from: number; to: number }[] }): void {
+  const doc = view.state.doc;
+  const opener = doc.lineAt(block.marks[0].from);
+  const closer = block.marks.length > 1 ? doc.lineAt(block.marks[block.marks.length - 1].from) : null;
+  const changes: ChangeSpec[] = [{ from: opener.from, to: Math.min(doc.length, opener.to + 1) }];
+  if (closer && closer.number !== opener.number) changes.push({ from: closer.from - 1, to: closer.to });
+  view.dispatch({ changes, userEvent: "input.format.code-block" });
+}
+
+/** Fence the selected lines. The fence must be LONGER than any backtick run
+ *  inside the wrapped content — wrapping text that itself contains ``` with a
+ *  ``` fence would close the block early and spill the rest as prose. The
+ *  fence lines take the first line's container prefix, so a quoted or
+ *  indented block stays in its container. */
+function fence(view: EditorView, firstLine: Line, lastLine: Line): void {
+  const state = view.state;
+  const inner = state.sliceDoc(firstLine.from, lastLine.to);
   const longestRun = (inner.match(/`+/g) ?? []).reduce((max, run) => Math.max(max, run.length), 0);
-  const fence = "`".repeat(Math.max(3, longestRun + 1));
+  const marks = "`".repeat(Math.max(3, longestRun + 1));
+  const prefix = state.sliceDoc(firstLine.from, lineStructure(state, firstLine).contentFrom);
   view.dispatch({
     changes: [
-      { from: firstLine.from, insert: `${fence}\n` },
-      { from: lastLine.to, insert: `\n${fence}` },
+      { from: firstLine.from, insert: `${prefix}${marks}\n` },
+      { from: lastLine.to, insert: `\n${prefix}${marks}` },
     ],
-    selection: EditorSelection.cursor(firstLine.from + fence.length + 1),
+    selection: EditorSelection.cursor(firstLine.from + prefix.length + marks.length + 1),
     userEvent: "input.format.code-block",
   });
+}
+
+/** Inside a fenced block (on a fence line or its content) the toggle takes
+ *  that block's fences off; anywhere else it fences the selected lines. The
+ *  block comes from the parser, so prose between two blocks is never mistaken
+ *  for code. */
+const toggleCodeBlock: Command = (view) => {
+  const sel = view.state.selection.main;
+  const block = fencedCodeAt(view.state, sel.from);
+  if (block && block.marks.length > 0) unfence(view, block);
+  else fence(view, view.state.doc.lineAt(sel.from), view.state.doc.lineAt(sel.to));
   return true;
 };
 
