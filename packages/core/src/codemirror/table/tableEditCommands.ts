@@ -1,7 +1,7 @@
 import { type ChangeSpec, type EditorState } from "@codemirror/state";
 
 import { type TableModel } from "./tableModel";
-import { columnAt, modelAt, pipes } from "./tableGeometry";
+import { columnAt, modelAt, rowsAt, type TableRowGeometry } from "./tableGeometry";
 
 /**
  * Structural table edits — add/remove rows (columns land next) — as pure
@@ -68,26 +68,28 @@ export function deleteRow(state: EditorState, pos: number): ChangeSpec | null {
   return { from: current.from - 1, to: current.to };
 }
 
-/**
- * Insert an empty column at the pipe boundary `offset` past the cursor's column
- * (1 = to its right, 0 = to its left), in every row. The delimiter row gets a
- * `---` cell, content rows an empty one.
- */
-function insertColumn(state: EditorState, pos: number, offset: 0 | 1): ChangeSpec | null {
-  const model = modelAt(state, pos);
-  if (!model) return null;
-  const boundary = columnAt(state, pos) + offset;
-  const start = state.doc.lineAt(model.from).number;
-  const end = state.doc.lineAt(model.to).number;
-  const changes: ChangeSpec[] = [];
-  for (let n = start; n <= end; n++) {
-    const line = state.doc.line(n);
-    const p = pipes(state, line);
-    if (boundary < p.length) {
-      changes.push({ from: p[boundary] + 1, insert: n === start + 1 ? " --- |" : "  |" });
-    }
+/** An empty cell for `row`: `---` in the delimiter row, blank elsewhere. */
+function newCell(row: TableRowGeometry): string {
+  return row.delimiter ? " --- " : "  ";
+}
+
+/** Insert `cell` so it becomes column `col` of `row`. A new first or last
+ *  cell brings the outer pipe it needs: `a | b` takes a third column as
+ *  `a | b |  |`, since `a | b |` is still two. */
+function insertCell(row: TableRowGeometry, col: number, cell: string): ChangeSpec {
+  if (col < row.cells.length) {
+    const at = row.cells[col];
+    return col === 0 && !row.leading ? { from: row.from, insert: `|${cell}| ` } : { from: at.from, insert: `${cell}|` };
   }
-  return changes.length ? changes : null;
+  return row.trailing ? { from: row.to, insert: `${cell}|` } : { from: row.to, insert: ` |${cell}|` };
+}
+
+/** Insert an empty column at `col`, in every row. */
+function insertColumn(state: EditorState, pos: number, offset: 0 | 1): ChangeSpec | null {
+  const rows = rowsAt(state, pos);
+  if (!rows) return null;
+  const col = columnAt(rows, pos) + offset;
+  return rows.map((row) => insertCell(row, Math.min(col, row.cells.length), newCell(row)));
 }
 
 /** Insert an empty column to the right of the cursor's column. */
@@ -100,19 +102,27 @@ export function addColumnBefore(state: EditorState, pos: number): ChangeSpec | n
   return insertColumn(state, pos, 0);
 }
 
+/** Remove column `col` of `row` with one of the pipes beside it. A row left
+ *  with one cell and no pipe would stop being a table row, so it gets both
+ *  outer pipes. */
+function removeCell(row: TableRowGeometry, col: number): ChangeSpec[] {
+  const cell = row.cells[col];
+  const last = col === row.cells.length - 1;
+  const span = last && !row.trailing ? { from: cell.from - 1, to: cell.to } : { from: cell.from, to: cell.to + 1 };
+  if (row.leading || row.trailing || row.cells.length > 2) return [span];
+  return [
+    { from: row.from, insert: "|" },
+    { ...span, insert: "|" },
+  ];
+}
+
 /** Delete the cursor's column from every row. No-op on a single-column table. */
 export function deleteColumn(state: EditorState, pos: number): ChangeSpec | null {
   const model = modelAt(state, pos);
-  if (!model || model.data.header.length <= 1) return null;
-  const col = columnAt(state, pos);
-  const start = state.doc.lineAt(model.from).number;
-  const end = state.doc.lineAt(model.to).number;
-  const changes: ChangeSpec[] = [];
-  for (let n = start; n <= end; n++) {
-    const p = pipes(state, state.doc.line(n));
-    if (col + 1 < p.length) changes.push({ from: p[col], to: p[col + 1] });
-  }
-  return changes.length ? changes : null;
+  const rows = rowsAt(state, pos);
+  if (!model || !rows || model.data.header.length <= 1) return null;
+  const col = columnAt(rows, pos);
+  return rows.flatMap((row) => (col < row.cells.length ? removeCell(row, col) : []));
 }
 
 /** Remove the whole table at `pos` (its source lines and the line break after

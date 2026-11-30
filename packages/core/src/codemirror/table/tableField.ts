@@ -7,9 +7,10 @@ import { TableWidgetV2 } from "../tablev2/tableWidgetV2";
 
 const drawn = ({ data, from, to }: TableModel): Range<Decoration> => Decoration.replace({ widget: new TableWidgetV2(data), block: true }).range(from, to);
 
-/** One Lezer Table node can hold several tables (back-to-back, no blank line
- *  between); each is its own widget over its own source range. */
-const tables = nodesNamed<Decoration>("Table", (state, node) => parseTableNode(state, node).map(drawn));
+const tables = nodesNamed<Decoration>("Table", (state, node) => {
+  const model = parseTableNode(state, node);
+  return model ? [drawn(model)] : [];
+});
 
 /** Every table of the document, read from nothing. */
 export const allTables = (state: EditorState): DecorationSet => readAll(state, tables);

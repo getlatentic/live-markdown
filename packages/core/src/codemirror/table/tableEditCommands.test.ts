@@ -63,12 +63,45 @@ describe("table structural commands", () => {
     expect(deleteRow(view.state, 2)).toBeNull();
   });
 
-  it("edits the right back-to-back table (each is its own model)", () => {
+  it("a later line of dashes is a body row: addRowBelow extends the one table", () => {
     const doc = "| A |\n| --- |\n| 1 |\n| B |\n| --- |\n| 2 |";
-    // Cursor in the SECOND table's body row ("2"); addRowBelow must extend it.
     expect(run(doc, "2", addRowBelow)).toBe(
       "| A |\n| --- |\n| 1 |\n| B |\n| --- |\n| 2 |\n|  |",
     );
+  });
+
+  it("deleteColumn keeps an escaped backslash's pipe as a boundary", () => {
+    // `a \\| b`: the backslash is escaped, so the pipe after it is real and
+    // the header has three cells.
+    const doc = "| a \\\\| b | c |\n|---|---|---|\n| 1 | 2 | 3 |";
+    expect(run(doc, "c", deleteColumn)).toBe("| a \\\\| b |\n|---|---|\n| 1 | 2 |");
+  });
+
+  it("deleteColumn keeps an escaped pipe inside its cell", () => {
+    const doc = "| x \\| y | z |\n|---|---|\n| 1 | 2 |";
+    expect(run(doc, "z", deleteColumn)).toBe("| x \\| y |\n|---|\n| 1 |");
+  });
+
+  describe("a table without outer pipes", () => {
+    const doc = "a | b | c\n--|--|--\n1 | 2 | 3";
+
+    it("deleteColumn removes the cursor's column, not its neighbour", () => {
+      expect(run(doc, "a", deleteColumn)).toBe(" b | c\n--|--\n 2 | 3");
+      expect(run(doc, "b", deleteColumn)).toBe("a | c\n--|--\n1 | 3");
+      expect(run(doc, "c", deleteColumn)).toBe("a | b \n--|--\n1 | 2 ");
+    });
+
+    it("addColumnAfter on the last column adds a column with its outer pipe", () => {
+      expect(run(doc, "c", addColumnAfter)).toBe("a | b | c |  |\n--|--|-- | --- |\n1 | 2 | 3 |  |");
+    });
+
+    it("addColumnBefore on the first column adds a column with its outer pipe", () => {
+      expect(run(doc, "a", addColumnBefore)).toBe("|  | a | b | c\n| --- | --|--|--\n|  | 1 | 2 | 3");
+    });
+
+    it("deleting down to one column keeps the rows as table rows", () => {
+      expect(run("a | b\n--|--\n1 | 2", "b", deleteColumn)).toBe("|a |\n|--|\n|1 |");
+    });
   });
 
   it("addColumnAfter adds a column to the right of the cursor, in every row", () => {

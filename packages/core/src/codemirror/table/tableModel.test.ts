@@ -13,7 +13,10 @@ function parseAllTables(doc: string): TableModel[] {
   const models: TableModel[] = [];
   syntaxTree(state).iterate({
     enter(node) {
-      if (node.name === "Table") models.push(...parseTableNode(state, node.node));
+      if (node.name === "Table") {
+        const model = parseTableNode(state, node.node);
+        if (model) models.push(model);
+      }
     },
   });
   return models;
@@ -107,37 +110,30 @@ describe("parseTableNode", () => {
     ]);
   });
 
-  it("splits back-to-back tables (no blank line between) into separate models", () => {
+  it("reads a later delimiter-like line as a body row, as GFM does", () => {
     const models = parseAllTables(
       "| A | B |\n| --- | --- |\n| 1 | 2 |\n| C | D |\n| --- | --- |\n| 3 | 4 |",
     );
-    expect(models).toHaveLength(2);
+    expect(models).toHaveLength(1);
     expect(content(models[0].data)).toEqual({
       header: ["A", "B"],
-      rows: [["1", "2"]],
-      alignments: [null, null],
-    });
-    expect(content(models[1].data)).toEqual({
-      header: ["C", "D"],
-      rows: [["3", "4"]],
+      rows: [
+        ["1", "2"],
+        ["C", "D"],
+        ["---", "---"],
+        ["3", "4"],
+      ],
       alignments: [null, null],
     });
   });
 
-  it("gives each back-to-back table its own non-overlapping source range", () => {
-    const doc = "| A |\n| --- |\n| 1 |\n| B |\n| --- |\n| 2 |";
-    const models = parseAllTables(doc);
-    expect(models).toHaveLength(2);
-    expect(models[0].from).toBe(0);
-    expect(models[0].to).toBeLessThanOrEqual(models[1].from);
-    expect(models[1].to).toBeLessThanOrEqual(doc.length);
-  });
-
-  it("keeps independent alignments for back-to-back tables", () => {
-    const models = parseAllTables(
-      "| A |\n| :-: |\n| 1 |\n| B |\n| --: |\n| 2 |",
-    );
-    expect(models[0].data.alignments).toEqual(["center"]);
-    expect(models[1].data.alignments).toEqual(["right"]);
+  it("keeps a body row of single dashes as a row", () => {
+    const models = parseAllTables("| a | b |\n|---|---|\n| 1 | 2 |\n| - | - |\n| 3 | 4 |");
+    expect(models).toHaveLength(1);
+    expect(content(models[0].data).rows).toEqual([
+      ["1", "2"],
+      ["-", "-"],
+      ["3", "4"],
+    ]);
   });
 });

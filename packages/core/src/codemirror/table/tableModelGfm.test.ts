@@ -16,7 +16,10 @@ function parse(doc: string): TableModel[] {
   const models: TableModel[] = [];
   syntaxTree(state).iterate({
     enter(n) {
-      if (n.name === "Table") models.push(...parseTableNode(state, n.node));
+      if (n.name === "Table") {
+        const model = parseTableNode(state, n.node);
+        if (model) models.push(model);
+      }
     },
   });
   return models;
@@ -72,8 +75,9 @@ describe("GFM model — the review's hard cases", () => {
     expect(slice(doc, m.data.rows[0][1]).trim()).toBe("hh");
   });
 
-  it("back-to-back tables (no blank line) split into two models", () => {
+  it("a second delimiter-like line is a body row: one table, as GFM reads it", () => {
     const doc = "| a |\n| --- |\n| 1 |\n| b |\n| --- |\n| 2 |";
-    expect(parse(doc).length).toBe(2);
+    expect(parse(doc).length).toBe(1);
+    expect(parse(doc)[0].data.rows).toHaveLength(4);
   });
 });
