@@ -1,6 +1,6 @@
 import { type EditorState } from "@codemirror/state";
 
-import { parseTableNode, type TableModel } from "./tableModel";
+import { readTable, type TableModel } from "./tableModel";
 import { treeAt } from "../core/treeAt";
 
 /**
@@ -50,7 +50,7 @@ function tableNodeAt(state: EditorState, pos: number): LezerNode | null {
 /** The table model whose source range encloses `pos`, or null. */
 export function modelAt(state: EditorState, pos: number): TableModel | null {
   const node = tableNodeAt(state, pos);
-  const model = node && parseTableNode(state, node);
+  const model = node && readTable(state, node);
   return model && pos >= model.from && pos <= model.to ? model : null;
 }
 
@@ -104,8 +104,22 @@ export function rowsAt(state: EditorState, pos: number): TableRowGeometry[] | nu
   return rows;
 }
 
-/** The 0-based column of `pos` in the row it is on. */
-export function columnAt(rows: readonly TableRowGeometry[], pos: number): number {
+/** Absolute positions of the pipes in `line`, a line of a table: the ones
+ *  the parser counts as cell boundaries, so an escaped pipe is not one. */
+export function pipes(state: EditorState, line: { from: number; to: number }): number[] {
+  const row = rowsAt(state, line.from)?.find((r) => r.from >= line.from && r.to <= line.to);
+  if (!row) return [];
+  const bounds = row.cells.flatMap((cell, i) => [i === 0 && row.leading ? cell.from - 1 : null, i < row.cells.length - 1 || row.trailing ? cell.to : null]);
+  return bounds.filter((p): p is number => p !== null);
+}
+
+/** The 0-based column `pos` sits in, in the table row it is on. */
+export function columnAt(state: EditorState, pos: number): number {
+  return columnOf(rowsAt(state, pos) ?? [], pos);
+}
+
+/** The 0-based column of `pos` among `rows`, in the row it is on. */
+export function columnOf(rows: readonly TableRowGeometry[], pos: number): number {
   const row = rows.find((r) => pos >= r.from && pos <= r.to);
   if (!row) return 0;
   const index = row.cells.findIndex((cell) => pos <= cell.to);

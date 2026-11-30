@@ -2,13 +2,13 @@ import { type EditorState, StateField, type Range } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView } from "@codemirror/view";
 
 import { nodesNamed, readAfter, readAll } from "../core/treeRanges";
-import { parseTableNode, type TableModel } from "./tableModel";
+import { readTable, type TableModel } from "./tableModel";
 import { TableWidgetV2 } from "../tablev2/tableWidgetV2";
 
 const drawn = ({ data, from, to }: TableModel): Range<Decoration> => Decoration.replace({ widget: new TableWidgetV2(data), block: true }).range(from, to);
 
 const tables = nodesNamed<Decoration>("Table", (state, node) => {
-  const model = parseTableNode(state, node);
+  const model = readTable(state, node);
   return model ? [drawn(model)] : [];
 });
 

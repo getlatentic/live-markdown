@@ -61,6 +61,19 @@ const COLLAPSIBLE_SPAN_NAMES = new Set([
 ]);
 
 /**
+ * Length of a line's leading block prefix, read from its text alone.
+ *
+ * @deprecated Text alone cannot tell a marker from text that looks like one:
+ * `2. foo` continuing a paragraph, `- b` in indented code. The editor uses
+ * {@link blockPrefixEnd}, which asks the parser; this stays for callers of
+ * the published API.
+ */
+export function blockPrefixLength(lineText: string): number {
+  const match = lineText.match(/^(?:\s*(?:[-*+]|\d+[.)])\s+|#{1,6}\s+|>\s?)+/);
+  return match ? match[0].length : 0;
+}
+
+/**
  * Where a line's leading **block** prefix ends: the list marker (with its
  * checkbox), the ATX heading marker or the blockquote markers that start it,
  * with the indentation in front of them. Everything after is **inline**

@@ -104,9 +104,17 @@ function alignmentsFrom(state: EditorState, delimiterLine: SyntaxNodeLike): stri
     .map((s) => s.trim());
 }
 
+/** The table a Lezer `Table` node holds, as a list of at most one: a node
+ *  holds one table. Kept for callers of the published API; `readTable` is
+ *  the same without the list. */
+export function parseTableNode(state: EditorState, table: SyntaxNodeLike): TableModel[] {
+  const model = readTable(state, table);
+  return model ? [model] : [];
+}
+
 /** The table a Lezer `Table` node holds: its header, its alignments and its
  *  body rows. Null when the node has no header or delimiter row. */
-export function parseTableNode(state: EditorState, table: SyntaxNodeLike): TableModel | null {
+export function readTable(state: EditorState, table: SyntaxNodeLike): TableModel | null {
   let header: SyntaxNodeLike | null = null;
   let delimiter: SyntaxNodeLike | null = null;
   const rows: TableCellData[][] = [];

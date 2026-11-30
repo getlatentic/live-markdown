@@ -4,7 +4,7 @@ import { type EditorState } from "@codemirror/state";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { destroyEditors, makeEditor } from "../core/editorTestHarness";
-import { parseTableNode, type TableData, type TableModel } from "./tableModel";
+import { readTable, type TableData, type TableModel } from "./tableModel";
 
 /** Every table model produced across the document, in order. */
 function parseAllTables(doc: string): TableModel[] {
@@ -14,7 +14,7 @@ function parseAllTables(doc: string): TableModel[] {
   syntaxTree(state).iterate({
     enter(node) {
       if (node.name === "Table") {
-        const model = parseTableNode(state, node.node);
+        const model = readTable(state, node.node);
         if (model) models.push(model);
       }
     },

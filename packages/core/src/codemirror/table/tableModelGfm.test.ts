@@ -8,7 +8,7 @@ import { type EditorState } from "@codemirror/state";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { destroyEditors, makeEditor } from "../core/editorTestHarness";
-import { parseTableNode, type TableModel } from "./tableModel";
+import { readTable, type TableModel } from "./tableModel";
 
 function parse(doc: string): TableModel[] {
   const view = makeEditor(doc, 0);
@@ -17,7 +17,7 @@ function parse(doc: string): TableModel[] {
   syntaxTree(state).iterate({
     enter(n) {
       if (n.name === "Table") {
-        const model = parseTableNode(state, n.node);
+        const model = readTable(state, n.node);
         if (model) models.push(model);
       }
     },

@@ -1,7 +1,7 @@
 import { type ChangeSpec, type EditorState } from "@codemirror/state";
 
 import { type TableModel } from "./tableModel";
-import { columnAt, modelAt, rowsAt, type TableRowGeometry } from "./tableGeometry";
+import { columnOf, modelAt, rowsAt, type TableRowGeometry } from "./tableGeometry";
 
 /**
  * Structural table edits — add/remove rows (columns land next) — as pure
@@ -88,7 +88,7 @@ function insertCell(row: TableRowGeometry, col: number, cell: string): ChangeSpe
 function insertColumn(state: EditorState, pos: number, offset: 0 | 1): ChangeSpec | null {
   const rows = rowsAt(state, pos);
   if (!rows) return null;
-  const col = columnAt(rows, pos) + offset;
+  const col = columnOf(rows, pos) + offset;
   return rows.map((row) => insertCell(row, Math.min(col, row.cells.length), newCell(row)));
 }
 
@@ -121,7 +121,7 @@ export function deleteColumn(state: EditorState, pos: number): ChangeSpec | null
   const model = modelAt(state, pos);
   const rows = rowsAt(state, pos);
   if (!model || !rows || model.data.header.length <= 1) return null;
-  const col = columnAt(rows, pos);
+  const col = columnOf(rows, pos);
   return rows.flatMap((row) => (col < row.cells.length ? removeCell(row, col) : []));
 }
 

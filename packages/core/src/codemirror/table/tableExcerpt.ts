@@ -2,7 +2,7 @@ import { type EditorState } from "@codemirror/state";
 
 import { type SourceRange } from "../../types";
 import { byteRangeOf } from "../byteOffset";
-import { columnAt, modelAt, rowsAt, type TableRowGeometry } from "./tableGeometry";
+import { columnOf, modelAt, rowsAt, type TableRowGeometry } from "./tableGeometry";
 
 /**
  * Pull a table row or column out as a self-contained markdown table fragment,
@@ -50,7 +50,7 @@ export function columnExcerptAt(state: EditorState, pos: number): TableExcerpt |
   const model = modelAt(state, pos);
   const rows = rowsAt(state, pos);
   if (!model || !rows) return null;
-  const col = columnAt(rows, pos);
+  const col = columnOf(rows, pos);
   const [header, , ...body] = rows;
   const lines = [`| ${cellText(state, header, col)} |`, "| --- |"];
   for (const row of body) lines.push(`| ${cellText(state, row, col)} |`);
