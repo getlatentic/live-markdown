@@ -2,6 +2,33 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **Undo after unbold no longer breaks the editor.** Bold, italic and code
+  toggles edit only their markers, so undo and redo bring back the text and
+  the selection, in the direction it was made. Unbold, undo, redo used to
+  leave an inverted selection, and the next key threw.
+- **Arrows and delete step over every hidden marker.** The caret no longer
+  stops inside `[[ ]]`, `==` or `$`, and Backspace no longer deletes them.
+  A formula or an image counts as one character: arrows pass it in one step,
+  and Backspace or Delete removes it whole.
+- **Column commands find the right cells.** Deleting or adding a column reads
+  the cells from the parser, so escaped pipes and tables without outer pipes
+  keep their columns, and an edge column gets the pipe it needs.
+- **The code-block toggle changes only the block the caret is in.** On prose
+  between two code blocks it fences that prose; it no longer merges the two
+  blocks.
+- **Backspace at a line start removes only a real marker.** `2. foo`
+  continuing a paragraph, and code in an indented block, are kept.
+- **Tab and Shift-Tab work beside code and in quotes.** An item after an item
+  holding a code block, an item ending in inline code, and a quoted item now
+  nest. An item right after another list nests under its last item.
+
+### Changed
+
+- **A later line of dashes in a table is a body row**, as GFM and the export
+  read it. The editor used to start a second table there.
+
 ## [0.7.1] - 2026-11-29
 
 ### Fixed
