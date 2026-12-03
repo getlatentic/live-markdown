@@ -23,6 +23,11 @@
 - **Tab and Shift-Tab work beside code and in quotes.** An item after an item
   holding a code block, an item ending in inline code, and a quoted item now
   nest. An item right after another list nests under its last item.
+- **Typing no longer slows down with the number of `[…]` links.** The
+  document's link definitions are kept up to date by the blocks an edit
+  touches, where every key used to walk every block of the document again
+  while a `[label]` or `[[wikilink]]` was on screen. A definition the parser
+  reaches later turns its `[label]` into a link without an edit.
 
 ### Changed
 

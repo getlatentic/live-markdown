@@ -5,6 +5,7 @@
 import type { DecorationSet } from "@codemirror/view";
 import { describe, expect, it } from "vitest";
 
+import { linkDefinitions } from "../core/linkResolution";
 import { parsed, parsedState, randomEdit, SAMPLE, seeded } from "../core/randomEdits";
 import type { TableWidgetV2 } from "../tablev2/tableWidgetV2";
 import { allTables, tableField } from "./tableField";
@@ -47,5 +48,19 @@ describe("tables kept up to date by the blocks around each edit", () => {
       return found;
     };
     expect(widgets(after.field(tableField))[0]).toBe(widgets(state.field(tableField))[0]);
+  });
+
+  it("draws a cell's [label] again when its definition comes or goes far from the table", () => {
+    const doc = "| a |\n|---|\n| [far] |\n\npara\n";
+    let state = parsedState(doc, [linkDefinitions, tableField]);
+    const html = (): string => listed(state.field(tableField))[0];
+    const plain = html();
+
+    state = parsed(state.update({ changes: { from: state.doc.length, insert: "\n[far]: /far\n" } }).state);
+    expect(html()).toEqual(listed(allTables(state))[0]);
+    expect(html()).not.toEqual(plain);
+
+    state = parsed(state.update({ changes: { from: state.doc.toString().indexOf("[far]:"), to: state.doc.length } }).state);
+    expect(html()).toEqual(plain);
   });
 });
