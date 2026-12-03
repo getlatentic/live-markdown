@@ -2,10 +2,12 @@
  * The link definitions kept up to date edit by edit are the ones a fresh read
  * of the document gives, after any run of edits.
  */
-import type { EditorState, TransactionSpec } from "@codemirror/state";
+import { ParseContext, ensureSyntaxTree, syntaxTree } from "@codemirror/language";
+import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
+import { EditorState, type TransactionSpec } from "@codemirror/state";
 import { describe, expect, it } from "vitest";
 
-import { linkDefinitions } from "./linkResolution";
+import { definedLabels, linkDefinitions } from "./linkResolution";
 import { parsed, parsedState, randomEdit, SAMPLE, seeded } from "./randomEdits";
 
 const DEFINED = `${SAMPLE}
@@ -64,4 +66,62 @@ describe("link definitions kept up to date by the blocks around each edit", () =
     expect([...after.field(linkDefinitions).labels]).toContain("new");
     expect(after.field(linkDefinitions).labels).not.toBe(state.field(linkDefinitions).labels);
   });
+
+  it("hold every label the tree has while the parser lags, and a fresh read's once it finishes", () => {
+    // One chunk of parsing per transaction, so an edit's parse stops short
+    // of where the tree stood: the field keeps what it read past that point.
+    const doc = Array.from({ length: 60 }, (_, i) => `${DEFINED}\n[def${i}]: /d${i}\n`).join("\n");
+    for (const seed of [1, 2, 3]) {
+      const random = seeded(seed);
+      let state = withOneChunkParses(() => EditorState.create({ doc, extensions: [markdown({ base: markdownLanguage }), linkDefinitions] }));
+      let lagging = 0;
+      for (let step = 0; step < 120; step++) {
+        const covered = syntaxTree(state).length;
+        if (random() < 0.5 && covered < state.doc.length) ensureSyntaxTree(state, covered + 20_000, 5_000);
+        const spec = random() < 0.5 ? edit(state, random) : {};
+        state = withOneChunkParses(() => state.update(spec).state);
+        const at = `seed ${seed}, step ${step}`;
+        if (syntaxTree(state).length < state.doc.length) lagging++;
+        expect(labelsInTree(state).filter((label) => !state.field(linkDefinitions).labels.has(label)), at).toEqual([]);
+        // Finishing the parse is a transaction with no edit.
+        if (step % 8 === 7) expect(labels(parsed(state)), at).toEqual(labels(parsedState(state.doc.toString(), [linkDefinitions])));
+      }
+      expect(lagging).toBeGreaterThan(60);
+    }
+  });
+
+  it("are read once per state that has no field", () => {
+    const state = EditorState.create({ doc: DEFINED, extensions: [markdown({ base: markdownLanguage })] });
+    expect(definedLabels(state)).toBe(definedLabels(state));
+  });
 });
+
+/** Runs `make` with each parse step stopping after its first chunk. */
+function withOneChunkParses<T>(make: () => T): T {
+  const context = ParseContext.prototype as unknown as { work: Work };
+  const work = context.work;
+  context.work = function (_until, upto) {
+    return work.call(this, () => true, upto);
+  };
+  try {
+    return make();
+  } finally {
+    context.work = work;
+  }
+}
+
+/** One round of parse work; CodeMirror marks the method internal. */
+type Work = (this: ParseContext, until: unknown, upto?: number) => boolean;
+
+/** The labels of every definition in the installed tree, read without the field. */
+function labelsInTree(state: EditorState): string[] {
+  const found = new Set<string>();
+  syntaxTree(state).iterate({
+    enter: (node) => {
+      if (node.name !== "LinkReference") return;
+      const label = node.node.getChild("LinkLabel");
+      if (label) found.add(state.sliceDoc(label.from + 1, label.to - 1).trim().replace(/\s+/g, " ").toLowerCase());
+    },
+  });
+  return [...found].sort();
+}

@@ -108,10 +108,19 @@ export const linkDefinitions = StateField.define<Definitions>({
   },
 });
 
-/** Every label the document defines. The painter installs the field; a state
- *  without it is read whole. */
+const labelsWithoutField = new WeakMap<EditorState, ReadonlySet<string>>();
+
+/** Every label the document defines, as far as it is parsed. The painter
+ *  installs the field; a state without it (source mode) is read once. */
 export function definedLabels(state: EditorState): ReadonlySet<string> {
-  return (state.field(linkDefinitions, false) ?? readDefinitions(state)).labels;
+  const field = state.field(linkDefinitions, false);
+  if (field) return field.labels;
+  let labels = labelsWithoutField.get(state);
+  if (!labels) {
+    labels = readDefinitions(state).labels;
+    labelsWithoutField.set(state, labels);
+  }
+  return labels;
 }
 
 /** The text between a link's own `[` and `]` marks, or null when it has none. */
