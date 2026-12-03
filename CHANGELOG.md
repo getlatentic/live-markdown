@@ -28,6 +28,16 @@
   touches, where every key used to walk every block of the document again
   while a `[label]` or `[[wikilink]]` was on screen. A definition the parser
   reaches later turns its `[label]` into a link without an edit.
+- **A key in a long list, quote or paragraph costs what its neighbourhood
+  costs.** An edit inside one block that is the whole document re-reads the
+  few lines around it, not the block. A changed link definition redraws only
+  the tables that refer to it, and a task checkbox is no longer rebuilt by
+  each key typed above it.
+- **A note of many diagrams settles where it is scrolled to.** A diagram
+  still rendering keeps the height the editor laid it out with, and the
+  source lines of an open diagram or code block no longer change how tall
+  the editor thinks unseen lines are. Either one could swing the view back
+  and forth between two spots in a long note.
 
 ### Changed
 
