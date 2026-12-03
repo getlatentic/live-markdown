@@ -102,18 +102,20 @@ export function addColumnBefore(state: EditorState, pos: number): ChangeSpec | n
   return insertColumn(state, pos, 0);
 }
 
-/** Remove column `col` of `row` with one of the pipes beside it. A row left
- *  with one cell and no pipe would stop being a table row, so it gets both
- *  outer pipes. */
-function removeCell(row: TableRowGeometry, col: number): ChangeSpec[] {
+/** Remove column `col` of `row` with one of the pipes beside it, keeping the
+ *  line a row of the table:
+ *  - a row's only cell is blanked, since an empty line would end the table;
+ *  - a two-cell row is rewritten as `|cell|`: one cell is a row only between
+ *    two pipes. */
+function removeCell(state: EditorState, row: TableRowGeometry, col: number): ChangeSpec {
   const cell = row.cells[col];
+  if (row.cells.length === 1) return { from: cell.from, to: cell.to, insert: " " };
+  if (row.cells.length === 2) {
+    const kept = row.cells[1 - col];
+    return { from: row.from, to: row.to, insert: `|${state.sliceDoc(kept.from, kept.to)}|` };
+  }
   const last = col === row.cells.length - 1;
-  const span = last && !row.trailing ? { from: cell.from - 1, to: cell.to } : { from: cell.from, to: cell.to + 1 };
-  if (row.leading || row.trailing || row.cells.length > 2) return [span];
-  return [
-    { from: row.from, insert: "|" },
-    { ...span, insert: "|" },
-  ];
+  return last && !row.trailing ? { from: cell.from - 1, to: cell.to } : { from: cell.from, to: cell.to + 1 };
 }
 
 /** Delete the cursor's column from every row. No-op on a single-column table. */
@@ -122,7 +124,7 @@ export function deleteColumn(state: EditorState, pos: number): ChangeSpec | null
   const rows = rowsAt(state, pos);
   if (!model || !rows || model.data.header.length <= 1) return null;
   const col = columnOf(rows, pos);
-  return rows.flatMap((row) => (col < row.cells.length ? removeCell(row, col) : []));
+  return rows.flatMap((row) => (col < row.cells.length ? [removeCell(state, row, col)] : []));
 }
 
 /** Remove the whole table at `pos` (its source lines and the line break after

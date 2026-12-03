@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { syntaxTree } from "@codemirror/language";
 import { type ChangeSpec, type EditorState } from "@codemirror/state";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -101,7 +102,33 @@ describe("table structural commands", () => {
 
     it("deleting down to one column keeps the rows as table rows", () => {
       expect(run("a | b\n--|--\n1 | 2", "b", deleteColumn)).toBe("|a |\n|--|\n|1 |");
+      expect(run("a | b\n--|--\n1 | 2", "a", deleteColumn)).toBe("| b|\n|--|\n| 2|");
     });
+  });
+
+  it("deleteColumn blanks a short row's only cell instead of deleting the row", () => {
+    // Removing the line would end the table there and turn the rows below into prose.
+    expect(run("| a | b |\n|---|---|\n| x\n| y | z |", "a", deleteColumn)).toBe("| b |\n|---|\n| \n| z |");
+  });
+
+  it("deleteColumn leaves every row a row of the same table", () => {
+    const docs = [
+      "a | b\n--|--\n1 | 2",
+      "a | b | c\n--|--|--\n1 | 2 | 3",
+      "| a | b |\n|---|---|\n| x\n| y | z |",
+      "| a | b\n|---|---\n| 1 | 2",
+      "a | b |\n--|--|\n1 | 2 |",
+    ];
+    for (const doc of docs) {
+      for (const at of ["a", "b"]) {
+        const after = run(doc, at, deleteColumn);
+        const view = makeEditor(after, 0);
+        const lines = after.split("\n").length;
+        const tables: number[] = [];
+        syntaxTree(view.state).iterate({ enter: (n) => { if (n.name === "Table") tables.push(view.state.doc.lineAt(n.to).number - view.state.doc.lineAt(n.from).number + 1); } });
+        expect(tables, `${JSON.stringify(doc)} delete ${at} -> ${JSON.stringify(after)}`).toEqual([lines]);
+      }
+    }
   });
 
   it("addColumnAfter adds a column to the right of the cursor, in every row", () => {
