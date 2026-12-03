@@ -49,22 +49,39 @@ class Definition extends RangeValue {
   }
 }
 
-/** The definitions in a span, each read whole. */
+/** Whether `span` holds a `]:` on one line, which every definition does.
+ *  The text is cheaper to scan than the tree to walk: an edit inside one
+ *  long list re-reads the whole list. */
+function mayDefine(state: EditorState, span: { from: number; to: number }): boolean {
+  for (const text = state.doc.iterRange(span.from, span.to); !text.next().done; ) {
+    if (!text.lineBreak && text.value.includes("]:")) return true;
+  }
+  return false;
+}
+
+/** The definitions in a span, each read whole. A span with no `]:` has
+ *  none inside, so only its ends are walked, for a definition touching one. */
 const definitionsIn: Reader<Definition> = (state, tree, span) => {
   const ranges: Range<Definition>[] = [];
   const widened = { ...span };
-  tree.iterate({
-    from: span.from,
-    to: span.to,
-    enter: (node) => {
-      if (node.name !== "LinkReference") return DEFINITION_CONTAINERS.has(node.name);
-      const label = node.node.getChild("LinkLabel");
-      if (label) ranges.push(new Definition(normalizeLabel(labelInner(state, label))).range(node.from, node.to));
-      widened.from = Math.min(widened.from, node.from);
-      widened.to = Math.max(widened.to, node.to);
-      return false;
-    },
-  });
+  const walk = (from: number, to: number): void =>
+    tree.iterate({
+      from,
+      to,
+      enter: (node) => {
+        if (node.name !== "LinkReference") return DEFINITION_CONTAINERS.has(node.name);
+        const label = node.node.getChild("LinkLabel");
+        if (label) ranges.push(new Definition(normalizeLabel(labelInner(state, label))).range(node.from, node.to));
+        widened.from = Math.min(widened.from, node.from);
+        widened.to = Math.max(widened.to, node.to);
+        return false;
+      },
+    });
+  if (mayDefine(state, span)) walk(span.from, span.to);
+  else {
+    walk(span.from, span.from);
+    walk(span.to, span.to);
+  }
   return { ranges, span: widened };
 };
 
