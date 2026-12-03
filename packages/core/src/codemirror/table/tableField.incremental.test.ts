@@ -2,11 +2,13 @@
  * The tables kept up to date edit by edit are the tables a fresh read of the
  * document gives, after any run of edits.
  */
+import { syntaxTree } from "@codemirror/language";
+import { EditorState } from "@codemirror/state";
 import type { DecorationSet } from "@codemirror/view";
 import { describe, expect, it } from "vitest";
 
 import { linkDefinitions } from "../core/linkResolution";
-import { parsed, parsedState, randomEdit, SAMPLE, seeded } from "../core/randomEdits";
+import { fuzzCases, LINKED, parsed, parsedState, randomDefinitionEdit, randomEdit, SAMPLE, SAMPLES, seeded } from "../core/randomEdits";
 import type { TableWidgetV2 } from "../tablev2/tableWidgetV2";
 import { allTables, tableField } from "./tableField";
 
@@ -24,16 +26,39 @@ function listed(set: DecorationSet): string[] {
 }
 
 describe("tables kept up to date by the blocks around each edit", () => {
-  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16])("match a fresh read after every one of 400 random edits (seed %i)", (seed) => {
+  it.each(fuzzCases(16))("match a fresh read after every one of 400 random edits (%s, seed %i)", (sample, seed) => {
     const random = seeded(seed);
-    let state = parsedState(SAMPLE, [tableField]);
+    let state = parsedState(SAMPLES[sample], [tableField]);
     for (let step = 0; step < 400; step++) {
       const spec = randomEdit(state, random);
       state = parsed(state.update(spec).state);
       // The parse may finish after the edit: that is one more transaction.
       state = state.update({}).state;
+      expect(listed(state.field(tableField)), `${sample}, seed ${seed}, step ${step}: ${JSON.stringify(spec.changes)}\n${state.doc.toString()}`).toEqual(listed(allTables(state)));
+    }
+  });
+
+  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16])("match a fresh read while definitions come and go (seed %i)", (seed) => {
+    const random = seeded(seed);
+    let state = parsedState(LINKED, [linkDefinitions, tableField]);
+    for (let step = 0; step < 400; step++) {
+      const spec = randomDefinitionEdit(state, random);
+      state = parsed(state.update(spec).state);
+      state = state.update({}).state;
       expect(listed(state.field(tableField)), `seed ${seed}, step ${step}: ${JSON.stringify(spec.changes)}\n${state.doc.toString()}`).toEqual(listed(allTables(state)));
     }
+  });
+
+  it("reads again only the tables that refer to a label that came or went", () => {
+    let doc = "| Ref |\n| --- |\n| [new] |\n\n";
+    for (let i = 0; i < 300; i++) doc += `| a${i} | b |\n| --- | --- |\n| c | [link](/x) |\n\n`;
+    const state = parsedState(doc, [linkDefinitions, tableField]);
+    const tr = state.update({ changes: { from: doc.length, insert: "[new]: /new\n" } });
+    const entered = countEntered(() => tr.state);
+    expect(tr.state.field(linkDefinitions).labels.has("new")).toBe(true);
+    expect(listed(tr.state.field(tableField))[0]).not.toEqual(listed(state.field(tableField))[0]);
+    expect(listed(tr.state.field(tableField))).toEqual(listed(allTables(tr.state)));
+    expect(entered).toBeLessThan(200);
   });
 
   it("keeps the widget of a table the edit is not near", () => {
@@ -64,3 +89,21 @@ describe("tables kept up to date by the blocks around each edit", () => {
     expect(html()).toEqual(plain);
   });
 });
+
+/** Tree nodes entered by every tree walk while `run` runs. */
+function countEntered(run: () => void): number {
+  type Iterate = (this: unknown, spec: { enter: (node: unknown) => unknown; [key: string]: unknown }) => void;
+  const proto = Object.getPrototypeOf(syntaxTree(EditorState.create({}))) as { iterate: Iterate };
+  const iterate = proto.iterate;
+  let entered = 0;
+  proto.iterate = function (spec) {
+    const enter = spec.enter;
+    return iterate.call(this, { ...spec, enter: (node: unknown) => (entered++, enter(node)) });
+  };
+  try {
+    run();
+  } finally {
+    proto.iterate = iterate;
+  }
+  return entered;
+}

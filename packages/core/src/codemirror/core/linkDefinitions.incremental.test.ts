@@ -4,13 +4,13 @@
  */
 import { ParseContext, ensureSyntaxTree, syntaxTree } from "@codemirror/language";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
-import { EditorState, type TransactionSpec } from "@codemirror/state";
+import { EditorState, RangeSet } from "@codemirror/state";
 import { describe, expect, it } from "vitest";
 
 import { definedLabels, linkDefinitions } from "./linkResolution";
-import { parsed, parsedState, randomEdit, SAMPLE, seeded } from "./randomEdits";
+import { fuzzCases, parsed, parsedState, randomDefinitionEdit, SAMPLES, seeded } from "./randomEdits";
 
-const DEFINED = `${SAMPLE}
+const definedIn = (sample: string): string => `${sample}
 See [one] and [Two words] and [three].
 
 [one]: https://example.com/1
@@ -23,16 +23,9 @@ See [one] and [Two words] and [three].
 \`\`\`
 `;
 
-/** Pieces that make, break or rename a definition. */
-const DEFINITION_PIECES = ["[x]: /x\n", "[", "]", ": ", "[One]: /o\n", "\n\n[y]: y\n"];
+const DEFINED = definedIn(SAMPLES.SAMPLE);
 
-function edit(state: EditorState, random: () => number): TransactionSpec {
-  if (random() < 0.3) {
-    const from = Math.floor(random() * (state.doc.length + 1));
-    return { changes: { from, insert: DEFINITION_PIECES[Math.floor(random() * DEFINITION_PIECES.length)] } };
-  }
-  return randomEdit(state, random);
-}
+const edit = randomDefinitionEdit;
 
 const labels = (state: EditorState): string[] => [...state.field(linkDefinitions).labels].sort();
 
@@ -41,15 +34,15 @@ describe("link definitions kept up to date by the blocks around each edit", () =
     expect(labels(parsedState(DEFINED, [linkDefinitions]))).toEqual(["one", "three", "two words"]);
   });
 
-  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16])("match a fresh read after every one of 400 random edits (seed %i)", (seed) => {
+  it.each(fuzzCases(16))("match a fresh read after every one of 400 random edits (%s, seed %i)", (sample, seed) => {
     const random = seeded(seed);
-    let state = parsedState(DEFINED, [linkDefinitions]);
+    let state = parsedState(definedIn(SAMPLES[sample]), [linkDefinitions]);
     for (let step = 0; step < 400; step++) {
       const spec = edit(state, random);
       state = parsed(state.update(spec).state);
       state = state.update({}).state;
       const fresh = parsedState(state.doc.toString(), [linkDefinitions]);
-      expect(labels(state), `seed ${seed}, step ${step}: ${JSON.stringify(spec.changes)}\n${state.doc.toString()}`).toEqual(labels(fresh));
+      expect(labels(state), `${sample}, seed ${seed}, step ${step}: ${JSON.stringify(spec.changes)}\n${state.doc.toString()}`).toEqual(labels(fresh));
     }
   });
 
@@ -102,6 +95,16 @@ describe("link definitions kept up to date by the blocks around each edit", () =
     expect(entered).toBeLessThan(100);
   });
 
+  it("do not count every definition again on a key that changes none", () => {
+    let doc = "Typing here.\n\n";
+    for (let i = 0; i < 2_000; i++) doc += `[label ${i}]: /to/${i}\n`;
+    const state = parsedState(doc, [linkDefinitions]);
+    const tr = state.update({ changes: { from: 6, insert: "x" } });
+    const steps = countCursorSteps(() => tr.state.field(linkDefinitions));
+    expect(tr.state.field(linkDefinitions).labels).toBe(state.field(linkDefinitions).labels);
+    expect(steps).toBeLessThan(100);
+  });
+
   it("are read once per state that has no field", () => {
     const state = EditorState.create({ doc: DEFINED, extensions: [markdown({ base: markdownLanguage })] });
     expect(definedLabels(state)).toBe(definedLabels(state));
@@ -136,6 +139,26 @@ function labelsInTree(state: EditorState): string[] {
     },
   });
   return [...found].sort();
+}
+
+/** Steps taken by every range set cursor while `run` runs. */
+function countCursorSteps(run: () => void): number {
+  type Cursor = { next(): void };
+  const proto = RangeSet.prototype as unknown as { iter(this: unknown, from?: number): Cursor };
+  const iter = proto.iter;
+  let steps = 0;
+  proto.iter = function (from) {
+    const cursor = iter.call(this, from);
+    const next = cursor.next.bind(cursor);
+    cursor.next = () => (steps++, next());
+    return cursor;
+  };
+  try {
+    run();
+  } finally {
+    proto.iter = iter;
+  }
+  return steps;
 }
 
 /** Tree nodes entered by every tree walk while `run` runs. */
