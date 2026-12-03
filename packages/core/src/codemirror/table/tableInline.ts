@@ -17,7 +17,6 @@
 
 import { type EditorState } from "@codemirror/state";
 
-import { docTree, inCode } from "../core/codeContext";
 import { escapeAttr, escapeText } from "../core/htmlEscape";
 import { inlineScanRulesFacet, scanInline } from "../core/inlineScan";
 import { type NodeLike } from "../core/paint";
@@ -152,6 +151,21 @@ function straddlesChild(cell: SyntaxNodeLike, from: number, to: number): boolean
 }
 
 /**
+ * Whether the character at `pos` is inside a code span of the cell. A cell's
+ * code can only be an `InlineCode` below it, so the cell's own nodes answer
+ * this without a document tree: asking for one here would re-parse the whole
+ * document for every cell while a fenced block's language is still loading.
+ */
+function inCodeSpan(node: SyntaxNodeLike, pos: number): boolean {
+  for (let child = node.firstChild; child; child = child.nextSibling) {
+    if (child.from > pos) return false;
+    if (child.to <= pos) continue;
+    return child.name === "InlineCode" || inCodeSpan(child, pos);
+  }
+  return false;
+}
+
+/**
  * Inline-render one `TableCell` node to a (still-to-be-sanitised) HTML string.
  *
  * The constructs Lezer parses come from the tree; the four it does not
@@ -161,13 +175,12 @@ function straddlesChild(cell: SyntaxNodeLike, from: number, to: number): boolean
  */
 export function renderInlineCell(state: EditorState, cell: SyntaxNodeLike): string {
   const rules = state.facet(inlineScanRulesFacet);
-  const tree = docTree(state);
   let html = "";
   let pos = cell.from;
   for (const span of scanInline(rules, state.sliceDoc(cell.from, cell.to), cell.from)) {
     // Code is literal, exactly as in the body: `$x$` inside a code span is text.
     if (span.from < pos) continue;
-    if (inCode(tree, span.from) || inCode(tree, span.to - 1)) continue;
+    if (inCodeSpan(cell, span.from) || inCodeSpan(cell, span.to - 1)) continue;
     if (straddlesChild(cell, span.from, span.to)) continue;
     html += renderRange(state, cell, pos, span.from) + span.html;
     pos = span.to;
