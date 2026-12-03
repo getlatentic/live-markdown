@@ -6,6 +6,7 @@
 
 import { lstatSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 function isSymlink(path) {
   try {
@@ -15,7 +16,7 @@ function isSymlink(path) {
   }
 }
 
-const store = new URL("../node_modules/.pnpm/", import.meta.url).pathname;
+const store = fileURLToPath(new URL("../node_modules/.pnpm/", import.meta.url));
 const copies = new Map();
 for (const entry of readdirSync(store)) {
   // A dependency is a symlink; a real directory here is a package's own store
