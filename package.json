@@ -15,7 +15,7 @@
   },
   "pnpm": {
     "overrides": {
-      "@lezer/highlight": "npm:@latentic/lezer-highlight@^1.0.0"
+      "@lezer/highlight": "npm:@latentic/lezer-highlight@^1.0.1"
     }
   }
 }
