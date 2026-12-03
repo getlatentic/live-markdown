@@ -14,6 +14,8 @@ import { ensureSyntaxTree, syntaxTree } from "@codemirror/language";
 import type { EditorState } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 
+import { coveringTree } from "./treeAt";
+
 type Tree = ReturnType<typeof syntaxTree>;
 
 /** The slice of Lezer's SyntaxNode the ancestor walk touches. */
@@ -32,7 +34,7 @@ export function viewportTree(view: EditorView): Tree {
  * (math). Falls back to the partial tree when the parse budget runs out —
  * the guard then degrades to the unguarded behavior past the parse frontier. */
 export function docTree(state: EditorState): Tree {
-  return ensureSyntaxTree(state, state.doc.length, 20) ?? syntaxTree(state);
+  return coveringTree(state, state.doc.length) ?? ensureSyntaxTree(state, state.doc.length, 20) ?? syntaxTree(state);
 }
 
 /** Whether the character at `pos` is code — inside a fenced or indented code

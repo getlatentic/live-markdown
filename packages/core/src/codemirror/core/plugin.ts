@@ -194,6 +194,9 @@ function buildDecorations(view: EditorView): BuildResult {
           }
           case "widget": {
             const hideEnd = expandTrailingSpace(view, node);
+            // A plugin may not replace a line break: an image whose alt text
+            // spans two lines stays source, its marks included.
+            if (view.state.doc.lineAt(node.from).to < hideEnd) return false;
             markDecs.push(paint.deco.range(node.from, hideEnd));
             atomicBuilder.add(
               node.from,

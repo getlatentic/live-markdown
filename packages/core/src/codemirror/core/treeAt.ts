@@ -50,5 +50,18 @@ const PARSE_BUDGET_MS = 150;
 type Tree = ReturnType<typeof syntaxTree>;
 
 export function treeAt(state: EditorState, pos: number): Tree {
-  return ensureSyntaxTree(state, pos + 1, PARSE_BUDGET_MS) ?? syntaxTree(state);
+  return coveringTree(state, pos + 1) ?? ensureSyntaxTree(state, pos + 1, PARSE_BUDGET_MS) ?? syntaxTree(state);
+}
+
+/**
+ * The installed tree, when it already reaches `upto`. `ensureSyntaxTree`
+ * returns early only from a parse that counts as finished, and a fenced block
+ * whose language is still loading keeps it unfinished: each call would parse
+ * the document again, for every lookup, until the language arrives. The
+ * markdown structure is complete either way; only the fence's nested
+ * language is missing.
+ */
+export function coveringTree(state: EditorState, upto: number): Tree | null {
+  const tree = syntaxTree(state);
+  return tree.length >= Math.min(upto, state.doc.length) ? tree : null;
 }
