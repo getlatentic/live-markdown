@@ -3,6 +3,8 @@ import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { EditorState } from "@codemirror/state";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { docTree } from "../core/codeContext";
+import { treeAt } from "../core/treeAt";
 import { allTables } from "./tableField";
 
 /**
@@ -62,5 +64,22 @@ describe("reading tables while a fenced language loads", () => {
     });
     expect(tables).toBe(40);
     expect(rounds).toBe(0);
+  });
+
+  it("answers a position or the whole document from the tree that covers it", () => {
+    const state = loadingState(40);
+    countParseRounds();
+    for (let pos = 0; pos < state.doc.length; pos += 97) treeAt(state, pos);
+    docTree(state);
+    expect(rounds).toBe(0);
+  });
+
+  it("still sees the fence while its language loads", () => {
+    const state = loadingState(1);
+    const pos = state.doc.toString().indexOf("still");
+    let node: { name: string; parent: unknown } | null = treeAt(state, pos).resolveInner(pos, 1);
+    const names: string[] = [];
+    for (; node; node = node.parent as typeof node) names.push(node.name);
+    expect(names).toContain("FencedCode");
   });
 });
