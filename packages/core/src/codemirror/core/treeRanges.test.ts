@@ -5,7 +5,7 @@
 import { type Range, RangeValue, StateField, type RangeSet } from "@codemirror/state";
 import { describe, expect, it } from "vitest";
 
-import { parsed, parsedState, randomEdit, SAMPLE, seeded } from "./randomEdits";
+import { NESTED, parsed, parsedState, randomEdit, SAMPLE, seeded } from "./randomEdits";
 import { nodesNamed, readAfter, readAll } from "./treeRanges";
 
 class Text extends RangeValue {
@@ -28,11 +28,14 @@ function listed(set: RangeSet<Text>): string[] {
   return rows;
 }
 
-describe.each(["FencedCode", "Table", "Paragraph", "BulletList", "Blockquote", "ATXHeading2"])("%s nodes kept up to date by the blocks around each edit", (name) => {
-  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])("match a fresh read after every one of 300 random edits (seed %i)", (seed) => {
+describe.each(["FencedCode", "Table", "Paragraph", "BulletList", "OrderedList", "ListItem", "Blockquote", "ATXHeading2"])("%s nodes kept up to date by the blocks around each edit", (name) => {
+  it.each([
+    ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((seed) => ["SAMPLE", seed] as const),
+    ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((seed) => ["NESTED", seed] as const),
+  ])("match a fresh read after every one of 300 random edits (%s, seed %i)", (sample, seed) => {
     const { reader, field } = fieldOf(name);
     const random = seeded(seed);
-    let state = parsedState(SAMPLE, [field]);
+    let state = parsedState(sample === "SAMPLE" ? SAMPLE : NESTED, [field]);
     for (let step = 0; step < 300; step++) {
       const spec = randomEdit(state, random);
       state = parsed(state.update(spec).state).update({}).state;

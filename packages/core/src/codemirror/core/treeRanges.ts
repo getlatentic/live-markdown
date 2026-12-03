@@ -7,7 +7,7 @@
 import { syntaxTree } from "@codemirror/language";
 import { type EditorState, type Range, RangeSet, type RangeValue, type Transaction } from "@codemirror/state";
 
-import { blockStartAt, editedBlocks, type Span } from "./editedBlocks";
+import { blockStartAt, editedBlocks, holdsBlocks, type Span } from "./editedBlocks";
 
 type Tree = ReturnType<typeof syntaxTree>;
 
@@ -39,24 +39,74 @@ function changedSpans(tr: Transaction, before: Tree, after: Tree): Span[] | null
   return spans;
 }
 
-/** `value` after `tr`: unchanged when neither the text nor the tree changed. */
-export function readAfter<T extends RangeValue>(value: RangeSet<T>, tr: Transaction, read: Reader<T>): RangeSet<T> {
-  const before = syntaxTree(tr.startState);
-  const after = syntaxTree(tr.state);
-  if (!tr.docChanged && before === after) return value;
-  const spans = changedSpans(tr, before, after);
-  if (!spans) return readAll(tr.state, read);
-  let ranges = tr.docChanged ? value.map(tr.changes) : value;
-  for (const span of spans) {
-    const found = read(tr.state, after, span);
-    const { from, to } = found.span;
-    ranges = ranges.update({ filterFrom: from, filterTo: to, filter: (rangeFrom, rangeTo) => rangeTo < from || rangeFrom > to, add: found.ranges, sort: true });
-  }
-  return ranges;
+/** A range set after a transaction, with the values it dropped and took in. */
+export interface ReadChanges<T extends RangeValue> {
+  ranges: RangeSet<T>;
+  removed: T[];
+  added: T[];
 }
 
-/** A reader of the nodes named `name`: each gives its ranges, and is read
- *  whole, so the span widens to it. */
+/** `value` after `tr`, with the values it dropped and took in: unchanged
+ *  when neither the text nor the tree changed. Every range must be non-empty:
+ *  mapping drops or empties a range whose text was deleted, so those are
+ *  found before the mapping and an emptied one is not counted twice. */
+export function readChanges<T extends RangeValue>(value: RangeSet<T>, tr: Transaction, read: Reader<T>): ReadChanges<T> {
+  const before = syntaxTree(tr.startState);
+  const after = syntaxTree(tr.state);
+  if (!tr.docChanged && before === after) return { ranges: value, removed: [], added: [] };
+  const spans = changedSpans(tr, before, after);
+  if (!spans) {
+    const ranges = readAll(tr.state, read);
+    return { ranges, removed: valuesOf(value), added: valuesOf(ranges) };
+  }
+  const deleted = deletedWhole(value, tr);
+  const changes = replaceIn(tr.docChanged ? value.map(tr.changes) : value, tr.state, after, read, spans);
+  return { ...changes, removed: [...deleted, ...changes.removed] };
+}
+
+/** The values of `value` whose whole text `tr` deletes. */
+function deletedWhole<T extends RangeValue>(value: RangeSet<T>, tr: Transaction): T[] {
+  const deleted: T[] = [];
+  tr.changes.iterChangedRanges((fromA, toA) => {
+    if (toA > fromA) value.between(fromA, toA, (from, to, kept) => void (from >= fromA && to <= toA && deleted.push(kept)));
+  });
+  return deleted;
+}
+
+/** `value` after `tr`: unchanged when neither the text nor the tree changed. */
+export function readAfter<T extends RangeValue>(value: RangeSet<T>, tr: Transaction, read: Reader<T>): RangeSet<T> {
+  return readChanges(value, tr, read).ranges;
+}
+
+/** `value` with what stands in each of `spans` read again from `state`. */
+export function readAgain<T extends RangeValue>(value: RangeSet<T>, state: EditorState, read: Reader<T>, spans: readonly Span[]): RangeSet<T> {
+  return replaceIn(value, state, syntaxTree(state), read, spans).ranges;
+}
+
+function replaceIn<T extends RangeValue>(value: RangeSet<T>, state: EditorState, tree: Tree, read: Reader<T>, spans: readonly Span[]): ReadChanges<T> {
+  const removed: T[] = [];
+  const added: T[] = [];
+  let ranges = value;
+  for (const span of spans) {
+    const found = read(state, tree, span);
+    const { from, to } = found.span;
+    // An empty range is one whose text was deleted, already counted.
+    const keep = (rangeFrom: number, rangeTo: number, kept: T): boolean => rangeTo < from || rangeFrom > to || (rangeTo > rangeFrom && removed.push(kept), false);
+    ranges = ranges.update({ filterFrom: from, filterTo: to, filter: keep, add: found.ranges, sort: true });
+    for (const range of found.ranges) added.push(range.value);
+  }
+  return { ranges, removed, added };
+}
+
+function valuesOf<T extends RangeValue>(set: RangeSet<T>): T[] {
+  const values: T[] = [];
+  for (const cursor = set.iter(); cursor.value; cursor.next()) values.push(cursor.value);
+  return values;
+}
+
+/** A reader of the block nodes named `name`: each gives its ranges, and is
+ *  read whole, so the span widens to it. The walk goes into blocks that hold
+ *  blocks only, never into a paragraph's inline content. */
 export function nodesNamed<T extends RangeValue>(name: string, rangesOf: (state: EditorState, node: ReturnType<Tree["resolveInner"]>) => Range<T>[]): Reader<T> {
   return (state, tree, span) => {
     const ranges: Range<T>[] = [];
@@ -65,7 +115,7 @@ export function nodesNamed<T extends RangeValue>(name: string, rangesOf: (state:
       from: span.from,
       to: span.to,
       enter(node) {
-        if (node.name !== name) return;
+        if (node.name !== name) return holdsBlocks(node.type);
         widened.from = Math.min(widened.from, node.from);
         widened.to = Math.max(widened.to, node.to);
         ranges.push(...rangesOf(state, node.node));

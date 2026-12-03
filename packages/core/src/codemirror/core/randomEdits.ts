@@ -60,8 +60,101 @@ after the table
 Last $a$ line.
 `;
 
+/** Blocks inside blocks: lists in quotes, quotes and fences in items,
+ *  ordered and bullet lists side by side, lazy continuation lines. */
+export const NESTED = `- one
+- two with a long line
+  that continues lazily
+- three
+
+  second paragraph of three
+  \`\`\`js
+  const inItem = 1;
+  \`\`\`
+- four
+  - nested a
+  - nested b
+    > quote in b
+    > - list in the quote
+    > - and its second item
+  - nested c
+
+  | In | Item |
+  | -- | ---- |
+  | 1  | 2    |
+- five
+
+1. first
+2. second
+   \`\`\`mermaid
+   flowchart TD
+     A --> B
+   \`\`\`
+3) third with another delimiter
+
+> quoted line
+> - quoted item
+>   \`\`\`
+>   fenced in a quoted item
+>   \`\`\`
+> - another quoted item
+lazy quote line
+
+* star one
+* star two
++ plus one
+
+- item with $m^2$ math
+  > [deep]: /deep
+  - [deeper]: /deeper
+> $$
+> \\sum x
+> $$
+`;
+
+export const SAMPLES = { SAMPLE, NESTED };
+
+/** Each sample with each seed from 1 to `seeds`, for \`it.each\`. */
+export function fuzzCases(seeds: number): [keyof typeof SAMPLES, number][] {
+  const cases: [keyof typeof SAMPLES, number][] = [];
+  for (const sample of Object.keys(SAMPLES) as (keyof typeof SAMPLES)[]) for (let seed = 1; seed <= seeds; seed++) cases.push([sample, seed]);
+  return cases;
+}
+
+/** Tables whose cells refer to labels, and the definitions of some. */
+export const LINKED = `| Ref | Other |
+| --- | ----- |
+| [one] | [two words] |
+| [x][three] | [four][] |
+
+[one]: /1
+> [Two   Words]: /two
+
+| Plain | Cells |
+| ----- | ----- |
+| a | b |
+
+- [four]: /four
+
+| Late |
+| ---- |
+| [five] |
+`;
+
+/** Pieces that make, break or rename a definition. */
+export const DEFINITION_PIECES = ["[x]: /x\n", "[", "]", ": ", "[One]: /o\n", "\n\n[y]: y\n", "\n[five]: /5\n", "[three]: /3\n"];
+
+/** A random edit that, one time in three, makes or breaks a definition. */
+export function randomDefinitionEdit(state: EditorState, random: () => number): TransactionSpec {
+  if (random() < 0.3) {
+    const from = Math.floor(random() * (state.doc.length + 1));
+    return { changes: { from, insert: DEFINITION_PIECES[Math.floor(random() * DEFINITION_PIECES.length)] } };
+  }
+  return randomEdit(state, random);
+}
+
 /** Pieces that start, end or break the constructs the editor draws. */
-const PIECES = ["x", " ", "\n", "\n\n", "|", "-", "`", "```\n", "```mermaid\n", "~~~\n", "$", "$$\n", "- ", "> ", "    ", "| a | b |\n| - | - |\n| 1 | 2 |\n", "$q$ "];
+const PIECES = ["x", " ", "\n", "\n\n", "|", "-", "`", "```\n", "```mermaid\n", "~~~\n", "$", "$$\n", "- ", "> ", "    ", "| a | b |\n| - | - |\n| 1 | 2 |\n", "$q$ ", "  ", "* ", "1. ", "1) ", "\n- ", "\n  - ", "\n> "];
 
 export function randomEdit(state: EditorState, random: () => number): TransactionSpec {
   const length = state.doc.length;

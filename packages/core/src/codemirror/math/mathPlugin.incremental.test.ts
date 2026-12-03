@@ -5,7 +5,7 @@
 import type { DecorationSet } from "@codemirror/view";
 import { describe, expect, it } from "vitest";
 
-import { parsed, parsedState, randomEdit, SAMPLE, seeded } from "../core/randomEdits";
+import { fuzzCases, parsed, parsedState, randomEdit, SAMPLE, SAMPLES, seeded } from "../core/randomEdits";
 import { computeDecorations, mathPlugin } from "./mathPlugin";
 import type { MathWidget } from "./mathWidget";
 
@@ -19,15 +19,15 @@ function listed(set: DecorationSet): string[] {
 }
 
 describe("math kept up to date by the lines an edit touches", () => {
-  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16])("matches a fresh read after every one of 400 random edits (seed %i)", (seed) => {
+  it.each(fuzzCases(16))("matches a fresh read after every one of 400 random edits (%s, seed %i)", (sample, seed) => {
     const random = seeded(seed);
-    let state = parsedState(SAMPLE, [mathPlugin]);
+    let state = parsedState(SAMPLES[sample], [mathPlugin]);
     for (let step = 0; step < 400; step++) {
       const spec = randomEdit(state, random);
       state = parsed(state.update(spec).state);
       const fresh = computeDecorations(state);
       const kept = state.field(mathPlugin);
-      const where = `seed ${seed}, step ${step}: ${JSON.stringify(spec.changes)}\n${state.doc.toString()}`;
+      const where = `${sample}, seed ${seed}, step ${step}: ${JSON.stringify(spec.changes)}\n${state.doc.toString()}`;
       expect(listed(kept.decorations), where).toEqual(listed(fresh.decorations));
       expect(listed(kept.atomic), where).toEqual(listed(fresh.atomic));
     }
