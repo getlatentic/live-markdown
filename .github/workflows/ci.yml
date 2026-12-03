@@ -27,6 +27,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # One copy of the highlighter, the replacement: see the script.
+      - run: pnpm check:highlight
       - run: pnpm typecheck
       # The declaration build is its own gate: `tsc --noEmit` never emits, so
       # the errors that only appear when rolling up types (an exported
