@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { syntaxTree } from "@codemirror/language";
 import { EditorSelection } from "@codemirror/state";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -60,3 +61,30 @@ describe("a loose list is one with an empty line in front of an item", () => {
     expect(looseAt("- a\n- b\n  - c", "c")).toBe(false);
   });
 });
+
+describe("finding a loose list", () => {
+  afterEach(destroyEditors);
+
+  it("does not walk the items of a long tight list", () => {
+    let doc = "";
+    for (let i = 0; i < 2_000; i++) doc += `- item **${i}** with \`code\`\n`;
+    const view = makeEditor(doc, 0);
+    view.dispatch({ selection: EditorSelection.cursor(doc.length - 3) });
+    const tree = syntaxTree(view.state) as unknown as { constructor: { prototype: { iterate: Iterate } } };
+    const proto = tree.constructor.prototype;
+    const iterate = proto.iterate;
+    let entered = 0;
+    proto.iterate = function (spec) {
+      const enter = spec.enter;
+      return iterate.call(this, { ...spec, enter: (node: unknown) => (entered++, enter(node)) });
+    };
+    try {
+      expect(lineState(view.state).loose).toBe(false);
+    } finally {
+      proto.iterate = iterate;
+    }
+    expect(entered).toBeLessThan(100);
+  });
+});
+
+type Iterate = (this: unknown, spec: { enter: (node: unknown) => unknown; [key: string]: unknown }) => void;
