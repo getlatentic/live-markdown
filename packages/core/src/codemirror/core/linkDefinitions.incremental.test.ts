@@ -90,6 +90,18 @@ describe("link definitions kept up to date by the blocks around each edit", () =
     }
   });
 
+  it("do not walk a long list without definitions on each key inside it", () => {
+    let doc = "";
+    for (let i = 0; i < 2_000; i++) doc += `- item **${i}** with \`code\`\n`;
+    const state = parsedState(doc, [linkDefinitions]);
+    const at = Math.floor(doc.length / 2);
+    const tr = state.update({ changes: { from: at, insert: "x" } });
+    syntaxTree(tr.startState);
+    const entered = countEntered(() => tr.state.field(linkDefinitions));
+    expect(tr.state.field(linkDefinitions).labels.size).toBe(0);
+    expect(entered).toBeLessThan(100);
+  });
+
   it("are read once per state that has no field", () => {
     const state = EditorState.create({ doc: DEFINED, extensions: [markdown({ base: markdownLanguage })] });
     expect(definedLabels(state)).toBe(definedLabels(state));
@@ -124,4 +136,22 @@ function labelsInTree(state: EditorState): string[] {
     },
   });
   return [...found].sort();
+}
+
+/** Tree nodes entered by every tree walk while `run` runs. */
+function countEntered(run: () => void): number {
+  type Iterate = (this: unknown, spec: { enter: (node: unknown) => unknown; [key: string]: unknown }) => void;
+  const proto = Object.getPrototypeOf(syntaxTree(EditorState.create({}))) as { iterate: Iterate };
+  const iterate = proto.iterate;
+  let entered = 0;
+  proto.iterate = function (spec) {
+    const enter = spec.enter;
+    return iterate.call(this, { ...spec, enter: (node: unknown) => (entered++, enter(node)) });
+  };
+  try {
+    run();
+  } finally {
+    proto.iterate = iterate;
+  }
+  return entered;
 }
