@@ -39,11 +39,19 @@ function countParseRounds(): void {
   };
 }
 
+/** The state once the parse has reached the end, with that tree installed.
+ *  It is built with only a first chunk parsed on creation, as on a busy
+ *  machine, so the tests do not depend on how far that first parse got. */
 function loadingState(tables: number): EditorState {
   const doc = noteWithTables(tables);
-  const state = EditorState.create({ doc, extensions: [markdown({ base: markdownLanguage, codeLanguages: [neverLoads] })] });
-  ensureSyntaxTree(state, doc.length, 5_000);
-  return state;
+  context.work = function (_until, upto) {
+    return work.call(this, () => true, upto);
+  };
+  const created = EditorState.create({ doc, extensions: [markdown({ base: markdownLanguage, codeLanguages: [neverLoads] })] });
+  context.work = work;
+  ensureSyntaxTree(created, doc.length, 5_000);
+  // `ensureSyntaxTree` parses but installs the tree only on the next transaction.
+  return created.update({}).state;
 }
 
 describe("reading tables while a fenced language loads", () => {
