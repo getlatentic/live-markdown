@@ -1,6 +1,7 @@
-import { type EditorState, StateField, type Range } from "@codemirror/state";
+import { type EditorState, StateField, type Range, type Transaction } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView } from "@codemirror/view";
 
+import { linkDefinitions } from "../core/linkResolution";
 import { nodesNamed, readAfter, readAll } from "../core/treeRanges";
 import { parseTableNode, type TableModel } from "./tableModel";
 import { TableWidgetV2 } from "../tablev2/tableWidgetV2";
@@ -14,8 +15,15 @@ const tables = nodesNamed<Decoration>("Table", (state, node) => parseTableNode(s
 /** Every table of the document, read from nothing. */
 export const allTables = (state: EditorState): DecorationSet => readAll(state, tables);
 
+/** A cell draws `[label]` as a link only while the document defines the
+ *  label, wherever the definition stands: a change of labels redraws every
+ *  table. Definitions change rarely; typing keeps the same label set. */
+function labelsChanged(tr: Transaction): boolean {
+  return tr.state.field(linkDefinitions, false)?.labels !== tr.startState.field(linkDefinitions, false)?.labels;
+}
+
 export const tableField = StateField.define<DecorationSet>({
   create: allTables,
-  update: (value, tr) => readAfter(value, tr, tables),
+  update: (value, tr) => (labelsChanged(tr) ? allTables(tr.state) : readAfter(value, tr, tables)),
   provide: (f) => EditorView.decorations.from(f),
 });
