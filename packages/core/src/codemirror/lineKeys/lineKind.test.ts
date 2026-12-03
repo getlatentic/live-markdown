@@ -44,6 +44,18 @@ describe("a loose list is one with an empty line in front of an item", () => {
     expect(looseAt("- a\n\n  ```\n  x\n\n  - y\n  ```\n- b", "b")).toBe(false);
   });
 
+  it("an empty line in front of a nested item makes the outer list loose", () => {
+    expect(looseAt("- a\n  - b\n\n  - c\n- d", "d")).toBe(true);
+  });
+
+  it("an empty line in front of a nested ordered item makes it loose", () => {
+    expect(looseAt("- zero\n\n   1. word", "word")).toBe(true);
+  });
+
+  it("two empty lines in front of an item make it loose", () => {
+    expect(looseAt("- a\n\n\n- b", "b")).toBe(true);
+  });
+
   it("items with no empty line between them are not", () => {
     expect(looseAt("- a\n- b\n  - c", "c")).toBe(false);
   });

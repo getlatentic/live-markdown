@@ -156,6 +156,10 @@ function inFrontOfText(state: EditorState, line: Line, pos: number): CaretAt {
 /** The outermost list around `pos` has an empty line in front of one of its
  *  items. Items come from the parser, so list-like text in a code block inside
  *  an item is not one. */
+/** The outermost list around `pos` has an empty line in front of one of its
+ *  items. Blank lines are few in a list, so the text finds them and the
+ *  parser says whether the line after one starts an item: a list of
+ *  thousands of items costs one scan, not a visit to every item. */
 function inLooseList(state: EditorState, pos: number): boolean {
   const tree = treeAt(state, pos);
   let list: { from: number; to: number } | null = null;
@@ -163,19 +167,24 @@ function inLooseList(state: EditorState, pos: number): boolean {
     if (node.name === "BulletList" || node.name === "OrderedList") list = node;
   }
   if (!list) return false;
-  const outer = list;
-  let loose = false;
-  tree.iterate({
-    from: outer.from,
-    to: outer.to,
-    enter: (node) => {
-      if (loose) return false;
-      if (node.name !== "ListItem" || node.from <= outer.from) return;
-      const line = state.doc.lineAt(node.from);
-      loose = line.number > 1 && state.doc.line(line.number - 1).text.trim() === "";
-    },
-  });
-  return loose;
+  const blank = /\n[ \t]*\n/g;
+  const text = state.sliceDoc(list.from, list.to);
+  for (let match = blank.exec(text); match; match = blank.exec(text)) {
+    // The match's closing newline may open the next blank line.
+    blank.lastIndex = match.index + match[0].length - 1;
+    if (itemStartsOn(tree, state.doc.lineAt(list.from + match.index + match[0].length))) return true;
+  }
+  return false;
+}
+
+/** Whether a list item starts on `line`. An item's node may start inside the
+ *  indent before its marker, so the test is the line, not the marker. */
+function itemStartsOn(tree: ReturnType<typeof treeAt>, line: Line): boolean {
+  const text = line.from + line.text.length - line.text.trimStart().length;
+  for (let node: TreeNode | null = tree.resolveInner(text, 1) as unknown as TreeNode; node; node = node.parent) {
+    if (node.name === "ListItem") return node.from >= line.from;
+  }
+  return false;
 }
 
 export function lineState(state: EditorState): LineState {
