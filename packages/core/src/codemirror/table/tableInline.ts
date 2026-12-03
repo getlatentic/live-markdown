@@ -151,21 +151,6 @@ function straddlesChild(cell: SyntaxNodeLike, from: number, to: number): boolean
 }
 
 /**
- * Whether the character at `pos` is inside a code span of the cell. A cell's
- * code can only be an `InlineCode` below it, so the cell's own nodes answer
- * this without a document tree: asking for one here would re-parse the whole
- * document for every cell while a fenced block's language is still loading.
- */
-function inCodeSpan(node: SyntaxNodeLike, pos: number): boolean {
-  for (let child = node.firstChild; child; child = child.nextSibling) {
-    if (child.from > pos) return false;
-    if (child.to <= pos) continue;
-    return child.name === "InlineCode" || inCodeSpan(child, pos);
-  }
-  return false;
-}
-
-/**
  * Inline-render one `TableCell` node to a (still-to-be-sanitised) HTML string.
  *
  * The constructs Lezer parses come from the tree; the four it does not
@@ -178,9 +163,9 @@ export function renderInlineCell(state: EditorState, cell: SyntaxNodeLike): stri
   let html = "";
   let pos = cell.from;
   for (const span of scanInline(rules, state.sliceDoc(cell.from, cell.to), cell.from)) {
-    // Code is literal, exactly as in the body: `$x$` inside a code span is text.
     if (span.from < pos) continue;
-    if (inCodeSpan(cell, span.from) || inCodeSpan(cell, span.to - 1)) continue;
+    // A span inside a code span cuts the child holding it, so code stays
+    // literal, exactly as in the body: `$x$` inside a code span is text.
     if (straddlesChild(cell, span.from, span.to)) continue;
     html += renderRange(state, cell, pos, span.from) + span.html;
     pos = span.to;
