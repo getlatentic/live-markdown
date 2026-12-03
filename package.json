@@ -11,7 +11,8 @@
     "test:browser": "pnpm --filter @latentic/live-markdown-core test:browser",
     "check": "pnpm check:highlight && pnpm build && pnpm check:api && pnpm typecheck && pnpm test && pnpm test:browser",
     "check:api": "pnpm --filter @latentic/live-markdown check:api",
-    "check:highlight": "node scripts/check-highlight-copy.mjs"
+    "check:highlight": "node scripts/check-highlight-copy.mjs",
+    "bench": "pnpm --filter @latentic/live-markdown-core bench"
   },
   "pnpm": {
     "overrides": {
