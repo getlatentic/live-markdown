@@ -48,13 +48,32 @@ function atomicSets(view: EditorView): RangeQueryable[] {
 }
 
 /** The first atomic range at `p` that `match` accepts, or null. */
+/** Drawn content is one visible character: a content widget, or a block
+ *  (a formula, a diagram) whose hidden source spans lines. Skipping a block
+ *  as markup would land on the line break past it, and a delete there would
+ *  join lines inside the block. Tables have their own steps (`tableEdgeAt`). */
+function isContent(view: EditorView, from: number, to: number, value: unknown): boolean {
+  if (isContentWidget(value)) return true;
+  return view.state.doc.lineAt(from).to < to && !isTable(view, from, to);
+}
+
+function isTable(view: EditorView, from: number, to: number): boolean {
+  let found = false;
+  view.state.field(tableField, false)?.between(from, from, (f, t) => {
+    if (f !== from || t !== to) return;
+    found = true;
+    return false;
+  });
+  return found;
+}
+
 function findAtom(view: EditorView, p: number, match: (from: number, to: number) => boolean): Atom | null {
   let found: Atom | null = null;
   for (const set of atomicSets(view)) {
     if (found) break;
     set.between(p, p, (from, to, value) => {
       if (!match(from, to)) return;
-      found = { from, to, content: isContentWidget(value) };
+      found = { from, to, content: isContent(view, from, to, value) };
       return false;
     });
   }

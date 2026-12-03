@@ -277,7 +277,8 @@ export function deleteBefore(view: EditorView, pos: number): boolean {
   // an inline delete: delete only the preceding newline + this line's block
   // prefix (a quote's `> `), leaving inline content and its hidden leading
   // markers (`**B**`) intact.
-  if (ch.from < line.from && line.from > 0) {
+  // A drawn block ending at the caret is the character itself, not a join.
+  if (ch.to <= line.from && line.from > 0) {
     // Fence lines are structure: crossing one walls, parks, or collapses the
     // block instead of merging text into a fence (§12.1–.2).
     if (fenceBackspaceGuard(view, pos)) return true;

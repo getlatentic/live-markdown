@@ -55,6 +55,29 @@ describe("caret steps and deletes skip the extension modules' hidden markers", (
     });
   }
 
+  /** A block formula or diagram is drawn content spanning lines. A delete
+   *  beside it removes it whole or leaves it whole; it never joins lines
+   *  inside its hidden source. */
+  const BLOCKS = [
+    { name: "a block formula", block: "$$\nx\n$$" },
+    { name: "a mermaid diagram", block: "```mermaid\ngraph TD\n```" },
+  ];
+  for (const b of BLOCKS) {
+    it(`Backspace at the end of a note that ends in ${b.name} deletes the block whole`, () => {
+      const doc = `para\n\n${b.block}`;
+      const view = makeFullEditor(doc, doc.length);
+      visibleBackspace(view);
+      expect(text(view)).toBe("para\n\n");
+    });
+
+    it(`Delete at the start of a note that opens with ${b.name} deletes the block whole`, () => {
+      const doc = `${b.block}\n\npara`;
+      const view = makeFullEditor(doc, 0);
+      visibleDeleteForward(view);
+      expect(text(view)).toBe("\n\npara");
+    });
+  }
+
   it("Backspace after inline math deletes the formula, which is the character shown there", () => {
     const doc = "a $x+y$ b";
     const view = makeFullEditor(doc, doc.indexOf(" b"));
