@@ -251,6 +251,33 @@ describe("blockCommands — code fence wrapping", () => {
     expect(text(view)).toBe("> ```\n> quoted\n> ```");
   });
 
+  it("takes the fences off a block in a list item and keeps the item", () => {
+    const doc = "- ```\n  code\n  ```";
+    const view = makeEditor(doc, doc.indexOf("code"));
+    blockCommands.toggleCodeBlock(view);
+    expect(text(view)).toBe("- code");
+  });
+
+  it("takes the fences off an empty block in a list item and keeps the marker", () => {
+    const doc = "- ```\n  ```";
+    const view = makeEditor(doc, 3);
+    blockCommands.toggleCodeBlock(view);
+    expect(text(view)).toBe("- ");
+  });
+
+  it("with the caret at the very end of a block, takes that block's fences off", () => {
+    const doc = "```\ncode\n```";
+    const view = makeEditor(doc, doc.length);
+    blockCommands.toggleCodeBlock(view);
+    expect(text(view)).toBe("code");
+  });
+
+  it("fences an indented code block with fences that are fences", () => {
+    const view = makeEditor("    code", 4);
+    blockCommands.toggleCodeBlock(view);
+    expect(text(view)).toBe("```\n    code\n```");
+  });
+
   it("takes the fences off a quoted block and keeps the quote", () => {
     const doc = "> ```\n> quoted\n> ```";
     const view = makeEditor(doc, doc.indexOf("quoted"));

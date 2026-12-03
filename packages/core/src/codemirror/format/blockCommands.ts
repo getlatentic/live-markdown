@@ -187,27 +187,47 @@ const toggleBlockquote: Command = (view) => {
 
 /** The fenced code block the parser places `pos` in, fence lines included. */
 function fencedCodeAt(state: EditorState, pos: number): { from: number; to: number; marks: { from: number; to: number }[] } | null {
-  for (let node: SyntaxNodeLike | null = treeAt(state, pos).resolveInner(pos, 1) as unknown as SyntaxNodeLike; node; node = node.parent) {
-    if (node.name !== "FencedCode") continue;
-    const marks: { from: number; to: number }[] = [];
-    for (let child = node.firstChild; child; child = child.nextSibling) {
-      if (child.name === "CodeMark") marks.push({ from: child.from, to: child.to });
+  // Both sides: a caret at a block's very end touches it only from the left.
+  for (const side of [1, -1] as const) {
+    for (let node: SyntaxNodeLike | null = treeAt(state, pos).resolveInner(pos, side) as unknown as SyntaxNodeLike; node; node = node.parent) {
+      if (node.name !== "FencedCode") continue;
+      const marks: { from: number; to: number }[] = [];
+      for (let child = node.firstChild; child; child = child.nextSibling) {
+        if (child.name === "CodeMark") marks.push({ from: child.from, to: child.to });
+      }
+      return { from: node.from, to: node.to, marks };
     }
-    return { from: node.from, to: node.to, marks };
   }
   return null;
 }
 
 /** Take the fence lines off the block the caret is in. An unclosed block has
- *  only its opening fence to take. Content lines keep their container
- *  prefixes (`> `, indentation). */
+ *  only its opening fence to take. What stands before the opening fence (a
+ *  list marker, `> `) stays, and the first content line moves up behind it in
+ *  place of its own container prefix, which spans as wide as that. */
 function unfence(view: EditorView, block: { marks: { from: number; to: number }[] }): void {
   const doc = view.state.doc;
-  const opener = doc.lineAt(block.marks[0].from);
+  const open = block.marks[0];
+  const opener = doc.lineAt(open.from);
   const closer = block.marks.length > 1 ? doc.lineAt(block.marks[block.marks.length - 1].from) : null;
-  const changes: ChangeSpec[] = [{ from: opener.from, to: Math.min(doc.length, opener.to + 1) }];
+  const twoLines = closer !== null && closer.number === opener.number + 1;
+  if (twoLines) {
+    view.dispatch({ changes: { from: open.from, to: closer.to }, userEvent: "input.format.code-block" });
+    return;
+  }
+  const changes: ChangeSpec[] = [{ from: open.from, to: firstContentFrom(view.state, opener, open.from) }];
   if (closer && closer.number !== opener.number) changes.push({ from: closer.from - 1, to: closer.to });
   view.dispatch({ changes, userEvent: "input.format.code-block" });
+}
+
+/** Where the content of the line after `opener` starts: past as much of its
+ *  container prefix (spaces, `>`) as the opening fence is indented. */
+function firstContentFrom(state: EditorState, opener: Line, fenceFrom: number): number {
+  if (opener.number === state.doc.lines) return opener.to;
+  const next = state.doc.line(opener.number + 1);
+  const width = fenceFrom - opener.from;
+  const prefix = /^[ \t>]*/.exec(next.text)?.[0].length ?? 0;
+  return next.from + Math.min(width, prefix);
 }
 
 /** Fence the selected lines. The fence must be LONGER than any backtick run
@@ -220,7 +240,7 @@ function fence(view: EditorView, firstLine: Line, lastLine: Line): void {
   const inner = state.sliceDoc(firstLine.from, lastLine.to);
   const longestRun = (inner.match(/`+/g) ?? []).reduce((max, run) => Math.max(max, run.length), 0);
   const marks = "`".repeat(Math.max(3, longestRun + 1));
-  const prefix = state.sliceDoc(firstLine.from, lineStructure(state, firstLine).contentFrom);
+  const prefix = fencePrefix(state, firstLine);
   view.dispatch({
     changes: [
       { from: firstLine.from, insert: `${prefix}${marks}\n` },
@@ -229,6 +249,21 @@ function fence(view: EditorView, firstLine: Line, lastLine: Line): void {
     selection: EditorSelection.cursor(firstLine.from + prefix.length + marks.length + 1),
     userEvent: "input.format.code-block",
   });
+}
+
+/** The container prefix fence lines take from `line`. Indented code counts
+ *  its 4 spaces as content: a fence indented that far is not a fence. */
+function fencePrefix(state: EditorState, line: Line): string {
+  const contentFrom = lineStructure(state, line).contentFrom;
+  const prefix = state.sliceDoc(line.from, contentFrom);
+  return inIndentedCode(state, contentFrom) ? prefix.slice(0, Math.max(0, prefix.length - 4)) : prefix;
+}
+
+function inIndentedCode(state: EditorState, pos: number): boolean {
+  for (let node: SyntaxNodeLike | null = treeAt(state, pos).resolveInner(pos, 1) as unknown as SyntaxNodeLike; node; node = node.parent) {
+    if (node.name === "CodeBlock") return true;
+  }
+  return false;
 }
 
 /** Inside a fenced block (on a fence line or its content) the toggle takes
