@@ -495,6 +495,8 @@ export const editorBaseTheme = EditorView.theme({
     pointerEvents: "none",
   },
   ".cm-mermaid-block--pending": {
+    boxSizing: "border-box",
+    alignItems: "center",
     color: "var(--cds-text-secondary, #525252)",
     fontStyle: "italic",
   },

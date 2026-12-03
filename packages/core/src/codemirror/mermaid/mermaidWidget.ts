@@ -94,11 +94,16 @@ export class MermaidWidget extends WidgetType {
     if (cached) {
       this.fill(container, cached, view);
     } else {
+      // The placeholder stands at the height the editor laid the diagram out
+      // with. A shorter one pulls further diagrams into view on every layout
+      // pass, and a jump into a note of many diagrams never settles.
       container.classList.add("cm-mermaid-block--pending");
+      container.style.minHeight = `${this.estimatedHeight}px`;
       container.textContent = "Rendering diagram…";
       void renderMermaidToSvg(this.source).then((result) => {
         if (!container.isConnected) return;
         container.classList.remove("cm-mermaid-block--pending");
+        container.style.minHeight = "";
         container.textContent = "";
         this.fill(container, result, view);
       });
