@@ -113,6 +113,29 @@ describe("caret steps and deletes skip the extension modules' hidden markers", (
     expect(caret(view)).toBe(doc.indexOf(" b"));
   });
 
+  // Drawn content inside hidden markers is stepped as a letter there is: in
+  // `a **y** b` ArrowLeft from after `**` stops before `y` and ArrowRight
+  // from before `**` stops after it, both inside the markers.
+  it.each([
+    ["bold", "a **$x$** b", "$x$"],
+    ["a highlight", "a ==$x$== b", "$x$"],
+    ["bold", "a **![i](p)** b", "![i](p)"],
+  ])("ArrowLeft from after %s markers passes only the drawn content inside: %j", (_wrap, doc, content) => {
+    const view = makeFullEditor(doc, doc.indexOf(" b"));
+    cursorVisibleCharLeft(view);
+    expect(caret(view)).toBe(doc.indexOf(content));
+  });
+
+  it.each([
+    ["bold", "a **$x$** b", "$x$"],
+    ["a highlight", "a ==$x$== b", "$x$"],
+    ["bold", "a **![i](p)** b", "![i](p)"],
+  ])("ArrowRight from before %s markers passes only the drawn content inside: %j", (_wrap, doc, content) => {
+    const view = makeFullEditor(doc, 2);
+    cursorVisibleCharRight(view);
+    expect(caret(view)).toBe(doc.indexOf(content) + content.length);
+  });
+
   it("a caret is never left strictly inside a hidden marker by ArrowLeft", () => {
     const doc = "x [[Note]] ==hi== y";
     const view = makeFullEditor(doc, doc.length);

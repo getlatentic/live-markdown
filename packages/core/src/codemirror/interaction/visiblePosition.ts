@@ -162,14 +162,17 @@ export function visibleCharAfter(
 
 export function previousVisiblePosition(view: EditorView, pos: number): number {
   if (pos <= 0) return 0;
+  // `stood` is where the walk stands once past the hidden ranges it has met.
+  let stood = pos;
   let p = pos - 1;
   while (p > 0) {
     const inside = containingAtomic(view, p);
     // Drawn content is the one character this step passes.
-    if (inside?.content && inside.to === pos) return inside.from;
+    if (inside?.content && inside.to === stood) return inside.from;
     const range = inside ?? tableEdgeAt(view, p, "backward");
     if (!range) return p;
-    p = beforeIndent(view, range.from) - 1;
+    stood = beforeIndent(view, range.from);
+    p = stood - 1;
   }
   // In front of the first line's marker is no place to rest; in front of a
   // table that starts the document is.
@@ -186,14 +189,16 @@ function beforeIndent(view: EditorView, pos: number): number {
 export function nextVisiblePosition(view: EditorView, pos: number): number {
   const docLen = view.state.doc.length;
   if (pos >= docLen) return docLen;
+  let stood = pos;
   let p = pos + 1;
   while (p < docLen) {
     const inside = containingAtomic(view, p);
     // Drawn content is the one character this step passes.
-    if (inside?.content && inside.from === pos) return inside.to;
+    if (inside?.content && inside.from === stood) return inside.to;
     const range = inside ?? tableEdgeAt(view, p, "forward");
     if (!range) return afterLineMarker(view, p);
-    p = range.to + 1;
+    stood = range.to;
+    p = stood + 1;
   }
   return docLen;
 }
