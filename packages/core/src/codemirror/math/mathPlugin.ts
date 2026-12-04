@@ -197,12 +197,13 @@ function hidesBackticksOn(tree: Tree, from: number, to: number): boolean {
  * backtick, a backslash before one, a tag or autolink around one, text
  * typed or deleted beside a backslash or backtick, or the paragraph's lines
  * changing. An edit no paragraph held, such as one that breaks a list
- * marker or fills a blank line, can join lines to a paragraph. The tree
+ * marker or fills a blank line, can join lines to a paragraph; so can one
+ * the tree before it does not reach, since no paragraph there holds it. The tree
  * after the edit is asked about tags and new blocks once it reaches the
  * edit (`partsToRead`).
  */
 function reachesBeyondItsLines(tr: Transaction): boolean {
-  const before = parsedSoFar(tr.startState);
+  const before = parsedSoFar(tr.startState).tree;
   let reaching = false;
   tr.changes.iterChanges((fromA, toA, _fromB, _toB, inserted) => {
     if (reaching) return;
@@ -212,9 +213,8 @@ function reachesBeyondItsLines(tr: Transaction): boolean {
       REACHING_TEXT.test(doc.sliceString(fromA, toA)) ||
       REACHING_TEXT.test(inserted.toString()) ||
       BINDS_NEIGHBOUR.test(neighbours) ||
-      toA > before.reach ||
-      !inParagraph(before.tree, fromA, toA) ||
-      hidesBackticksOn(before.tree, tr.startState.doc.lineAt(fromA).from, tr.startState.doc.lineAt(toA).to);
+      !inParagraph(before, fromA, toA) ||
+      hidesBackticksOn(before, tr.startState.doc.lineAt(fromA).from, tr.startState.doc.lineAt(toA).to);
   });
   return reaching;
 }
