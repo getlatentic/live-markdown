@@ -425,12 +425,26 @@ const NAMED: Record<Named, () => Start[]> = {
 /** Every press the model covers, in a stable order: of the editor alone, or
  *  with a host's modules mounted and its lines among the editor's. Pauses
  *  between documents, so a long run does not hold the thread it shares. */
+/** A pause for whatever waits on the event loop, at most every `ms`: the
+ *  exploration runs for minutes, and a test worker that sends nothing for
+ *  that long is taken for dead. */
+function pauses(ms: number): () => Promise<void> {
+  let last = performance.now();
+  return async () => {
+    if (performance.now() - last < ms) return;
+    await new Promise((resume) => setTimeout(resume, 0));
+    last = performance.now();
+  };
+}
+
 export async function explore(host: Host = NO_HOST): Promise<Transition[]> {
   const fixtures = fixturesFor(host);
   const found: Transition[] = [];
+  const pause = pauses(50);
   for (const key of KEYS.filter(({ name }) => !host.keys || host.keys.includes(name))) {
     for (const at of key.at) {
       for (const start of documents(at, key, fixtures)) {
+        await pause();
         const step = transition(key, start, host.modules);
         // Text right under a table is one more of its rows, and a table's
         // source is not a place the caret rests.
@@ -439,9 +453,13 @@ export async function explore(host: Host = NO_HOST): Promise<Transition[]> {
         const plain = start.hosts && !step.claimed;
         if (!plain && step.line !== "table" && (step.at === at || step.at === "blank")) found.push(step);
       }
-      await new Promise((resume) => setTimeout(resume, 0));
     }
-    for (const named of key.also ?? []) found.push(...NAMED[named]().map((start) => transition(key, start, host.modules)));
+    for (const named of key.also ?? []) {
+      for (const start of NAMED[named]()) {
+        await pause();
+        found.push(transition(key, start, host.modules));
+      }
+    }
   }
   return found;
 }
