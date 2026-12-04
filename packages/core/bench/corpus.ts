@@ -133,6 +133,15 @@ const shapes: Shape[] = [
   // One paragraph: lines with no blank line between them, so the whole
   // document is a single top-level block.
   { name: "paragraph", unit: (i) => `line ${n(i)} of one paragraph that never ends, with *some* emphasis`, separator: "\n", typeLine: "line", typeColumn: 5 },
+  // One paragraph whose every line holds links: the parser reads a
+  // paragraph's links when it closes it, so their cost lands on every key.
+  {
+    name: "paragraph-links",
+    unit: (i) => `line ${n(i)} has a [link](https://example.com/${n(i)}), a [reference][ref ${n(i)}] and [a shortcut]`,
+    separator: "\n",
+    typeLine: "line",
+    typeColumn: 5,
+  },
   // One quote: paragraphs inside it, a `>` line between them, so the whole
   // document is a single top-level block that holds blocks.
   { name: "quote", unit: (i) => `> quoted paragraph ${n(i)} with *emphasis*, a [link](https://example.com/${n(i)}) and $x_${n(i)}$\n>`, separator: "\n", typeLine: "> quoted", typeColumn: 9 },
