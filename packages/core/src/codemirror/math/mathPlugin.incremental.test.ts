@@ -59,15 +59,42 @@ describe("math kept up to date by the lines an edit touches", () => {
     }
   });
 
+  /** A tag over three lines that hides a backtick, with math below: a key
+   *  on its middle line makes it a tag or not, and so pairs the backtick. */
+  const TAG_LINES = ["a <span", "title=v", 'data="`">', "$m$ `w"];
+  const CONTAINERS = [
+    ["a paragraph", (lines: string[]) => lines.join("\n")],
+    ["a quote", (lines: string[]) => lines.map((line) => `> ${line}`).join("\n")],
+    ["a list item", (lines: string[]) => lines.map((line, i) => (i === 0 ? `- ${line}` : `  ${line}`)).join("\n")],
+  ] as const;
+  const tagCases = CONTAINERS.flatMap(([container, wrap]) =>
+    ["", "\n", "\n\nAfter $z$.\n"].flatMap((tail) =>
+      [
+        ["breaks", "title=v", "title=v="],
+        ["mends", "title=v=", "title=v"],
+      ].map(([change, before, after]) => [container, change, JSON.stringify(tail), wrap, before, after, tail] as const),
+    ),
+  );
+
+  it.each(tagCases)("matches a fresh read in %s when a key on a tag's middle line %s it (%s after)", (_container, _change, _tail, wrap, before, after, tail) => {
+    const lines = (middle: string) => [...Array.from({ length: 8 }, (_, i) => `p${i} $a_${i}$`), ...TAG_LINES.map((line) => (line === "title=v" ? middle : line))];
+    let state = parsedState(wrap(lines(before)) + tail, [mathPlugin]);
+    // One key at the end of "title=v": an "=" typed, or deleted.
+    const at = state.doc.toString().indexOf("title=v") + "title=v".length;
+    const changes = after.length > before.length ? { from: at, insert: "=" } : { from: at, to: at + 1 };
+    state = parsed(state.update({ changes }).state);
+    expect(listed(state.field(mathPlugin).decorations)).toEqual(listed(computeDecorations(state).decorations));
+  });
+
   it("matches a fresh read in a paragraph where tags, autolinks and escapes decide what is code", () => {
     const paragraph = Array.from({ length: 30 }, (_, i) =>
-      [`line ${i} <span title="\`">$a_${i}$</span> and $b$`, `see <http://x\`y> then \`$c$\``, `an escaped \\\` before $d_${i}$`, `line ${i} with $x_${i}$`][i % 4],
+      [`line ${i} <span title="\`">$a_${i}$</span> and $b$`, `see <http://x\`y> then \`$c$\``, `an escaped \\\` before $d_${i}$`, `line ${i} with $x_${i}$`, ...TAG_LINES][i % 8],
     ).join("\n");
-    const pieces = ["x", "`", "\\", "<", ">", '"', "'", " ", "$", "\n", "    "];
-    for (const budget of ["never runs out", "one chunk per transaction"] as const) {
+    const pieces = ["x", "`", "\\", "<", ">", '"', "'", " ", "$", "\n", "    ", "=", "v"];
+    for (const [budget, tail] of [["never runs out", ""], ["never runs out", "\n"], ["one chunk per transaction", ""], ["one chunk per transaction", "\n"]] as const) {
       for (let seed = 1; seed <= 12; seed++) {
         const random = seeded(seed);
-        let state = parsedState(`${paragraph}\n`, [mathPlugin]);
+        let state = parsedState(paragraph + tail, [mathPlugin]);
         for (let step = 0; step < 150; step++) {
           const at = Math.floor(random() * (state.doc.length + 1));
           const remove = random() < 0.3 ? Math.min(state.doc.length - at, 1 + Math.floor(random() * 3)) : 0;
@@ -75,7 +102,7 @@ describe("math kept up to date by the lines an edit touches", () => {
           state = withParseBudget(budget, () => state.update({ changes }).state);
           if (random() < 0.5) state = parsed(state);
           const settled = parsed(state);
-          expect(listed(settled.field(mathPlugin).decorations), `${budget}, seed ${seed}, step ${step}: ${JSON.stringify(changes)}`).toEqual(listed(computeDecorations(settled).decorations));
+          expect(listed(settled.field(mathPlugin).decorations), `${budget}, ${JSON.stringify(tail)} after, seed ${seed}, step ${step}: ${JSON.stringify(changes)}`).toEqual(listed(computeDecorations(settled).decorations));
         }
       }
     }

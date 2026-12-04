@@ -6,6 +6,7 @@ import { type Span } from "../core/editedBlocks";
 import { contentWidget } from "../core/contentWidget";
 import { parsedSoFar } from "../core/treeAt";
 import { treeEdits } from "../core/treeEdits";
+import { visitRange } from "../core/visitRange";
 import { DISPLAY_LINE_RE, INLINE_MATH_RE, isLoneMark, type MathLines, mathLinesAfter, mathLinesOf } from "./mathLines";
 import { MathWidget } from "./mathWidget";
 
@@ -171,30 +172,50 @@ export const computeDecorations = (state: EditorState): Marks => readAll(state, 
  *  or join or split lines. */
 const REACHING_TEXT = /[`~\\<>"'\n]/;
 
+/** Characters that change what their neighbour means: a backslash escapes
+ *  the character after it, and backticks and tildes count in runs. */
+const BINDS_NEIGHBOUR = /[`~\\]/;
+
+/** Inline nodes whose text is not code even where it holds a backtick. A
+ *  tag can span lines, so a key on one of them can make it a tag or not. */
+const HIDES_BACKTICKS = new Set(["HTMLTag", "Comment", "ProcessingInstruction", "Autolink"]);
+
+/** Whether `tree` has a tag, comment or autolink on `[from, to]`. */
+function hidesBackticksOn(tree: Tree, from: number, to: number): boolean {
+  let found = false;
+  visitRange(tree, from, to, (node) => {
+    if (HIDES_BACKTICKS.has(node.name)) found = true;
+    return !found;
+  });
+  return found;
+}
+
 /**
  * Whether `tr` can change the math of lines it does not touch. Within one
  * paragraph a line's math depends on the line and on which of its `$` fall
  * in code, and code spans move only when backticks pair differently: by a
- * backtick, a backslash before one, an HTML tag or autolink around one, or
- * the paragraph's lines changing. An edit inside a line's indent can make
- * it another kind of block.
+ * backtick, a backslash before one, a tag or autolink around one, text
+ * typed or deleted beside a backslash or backtick, or the paragraph's lines
+ * changing. An edit inside a line's indent can make it
+ * another kind of block. The tree after the edit is asked about tags once
+ * it reaches the edit (`partsToRead`).
  */
 function reachesBeyondItsLines(tr: Transaction): boolean {
+  const before = parsedSoFar(tr.startState);
   let reaching = false;
-  tr.changes.iterChanges((fromA, toA, fromB, toB, inserted) => {
+  tr.changes.iterChanges((fromA, toA, fromB, _toB, inserted) => {
     if (reaching) return;
-    const deleted = tr.startState.doc.sliceString(fromA, toA);
     const line = tr.state.doc.lineAt(fromB);
     const indent = line.text.length - line.text.trimStart().length;
-    const oldLine = tr.startState.doc.lineAt(fromA);
-    const oldIndent = oldLine.text.length - oldLine.text.trimStart().length;
+    const doc = tr.startState.doc;
+    const neighbours = doc.sliceString(Math.max(0, fromA - 1), fromA) + doc.sliceString(toA, Math.min(doc.length, toA + 1));
     reaching =
-      REACHING_TEXT.test(deleted) ||
+      REACHING_TEXT.test(doc.sliceString(fromA, toA)) ||
       REACHING_TEXT.test(inserted.toString()) ||
+      BINDS_NEIGHBOUR.test(neighbours) ||
       fromB - line.from <= indent ||
-      fromA - oldLine.from <= oldIndent ||
-      line.text.includes("<") ||
-      tr.state.doc.lineAt(toB).text.includes("<");
+      toA > before.reach ||
+      hidesBackticksOn(before.tree, tr.startState.doc.lineAt(fromA).from, tr.startState.doc.lineAt(toA).to);
   });
   return reaching;
 }
@@ -218,13 +239,14 @@ function inOneParagraph(tree: Tree, span: Span): boolean {
 
 /**
  * What to read of `span`: the lines edits touched in it, when it is one
- * paragraph the math has read before and no edit reached beyond its lines;
- * otherwise all of it.
+ * paragraph the math has read before, no edit reached beyond its lines and
+ * no tag or autolink lies on them now; otherwise all of it.
  */
 function partsToRead(marks: Marks, tree: Tree, span: Span, readTo: number): Span[] {
   if (marks.reaching || span.to > readTo || !inOneParagraph(tree, span)) return [span];
   const parts = marks.touched.filter((part) => part.to >= span.from && part.from <= span.to);
-  return parts.length ? parts.map((part) => ({ from: Math.max(part.from, span.from), to: Math.min(part.to, span.to) })) : [span];
+  if (!parts.length || parts.some((part) => hidesBackticksOn(tree, part.from, part.to))) return [span];
+  return parts.map((part) => ({ from: Math.max(part.from, span.from), to: Math.min(part.to, span.to) }));
 }
 
 /**
