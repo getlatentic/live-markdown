@@ -16,7 +16,7 @@
 import { syntaxTree } from "@codemirror/language";
 import { type EditorState, type Range, RangeSet, RangeValue, StateField } from "@codemirror/state";
 
-import { readAfter, readAll, type Reader } from "./treeRanges";
+import { readAll, reread, type Reader } from "./treeRanges";
 import { type NodeLike } from "./paint";
 
 /** Block containers a `[label]: url` definition can sit inside. Inline nodes are
@@ -91,7 +91,12 @@ interface Definitions {
   /** Every label the document defines. The same object for as long as the
    *  labels stay the same, so a reader can tell a change by identity. */
   labels: ReadonlySet<string>;
+  /** The labels defined in this state and not the one before, or the other
+   *  way round. Empty while `labels` is the same object. */
+  changed: ReadonlySet<string>;
 }
+
+const NONE: ReadonlySet<string> = new Set();
 
 function labelsOf(ranges: RangeSet<Definition>): Set<string> {
   const labels = new Set<string>();
@@ -101,41 +106,72 @@ function labelsOf(ranges: RangeSet<Definition>): Set<string> {
 
 function readDefinitions(state: EditorState): Definitions {
   const ranges = readAll(state, definitionsIn);
-  return { ranges, labels: labelsOf(ranges) };
+  return { ranges, labels: labelsOf(ranges), changed: NONE };
 }
 
-function sameLabels(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
-  if (a.size !== b.size) return false;
-  for (const label of a) if (!b.has(label)) return false;
-  return true;
-}
-
-/** `ranges` without the definitions past the end of the parsed tree. Text
- *  the parser has not reached again may mean something else now: a fence
- *  above makes code of it. */
-function parsedOnly(ranges: RangeSet<Definition>, state: EditorState): RangeSet<Definition> {
+/** `ranges` without the definitions past the end of the parsed tree, each
+ *  dropped one added to `dropped`. Text the parser has not reached again
+ *  may mean something else now: a fence above makes code of it. */
+function parsedOnly(ranges: RangeSet<Definition>, state: EditorState, dropped: Definition[]): RangeSet<Definition> {
   const parsedTo = syntaxTree(state).length;
   let past = false;
   ranges.between(parsedTo, state.doc.length, (_from, to) => {
-    past = to > parsedTo;
-    return !past && undefined;
+    if (to <= parsedTo) return;
+    past = true;
+    return false;
   });
-  return past ? ranges.update({ filterFrom: parsedTo, filter: (_from, to) => to <= parsedTo }) : ranges;
+  if (!past) return ranges;
+  return ranges.update({
+    filterFrom: parsedTo,
+    filter: (_from, to, definition) => {
+      if (to <= parsedTo) return true;
+      dropped.push(definition);
+      return false;
+    },
+  });
+}
+
+/** The labels in `a` and not `b`, or in `b` and not `a`, of `candidates`. */
+function differing(candidates: Iterable<string>, a: ReadonlySet<string>, b: ReadonlySet<string>): Set<string> {
+  const changed = new Set<string>();
+  for (const label of candidates) if (a.has(label) !== b.has(label)) changed.add(label);
+  return changed;
+}
+
+/** The definitions after an edit dropped some and found others. Only a
+ *  label that was dropped and not found again can stop being defined, so
+ *  only then are all the definitions read for their labels. */
+function afterEdit(value: Definitions, ranges: RangeSet<Definition>, dropped: Definition[], found: Definition[]): Definitions {
+  const foundLabels = new Set(found.map((definition) => definition.label));
+  const gone = dropped.map((definition) => definition.label).filter((label) => !foundLabels.has(label));
+  const added = [...foundLabels].filter((label) => !value.labels.has(label));
+  if (gone.length === 0 && added.length === 0) return { ranges, labels: value.labels, changed: NONE };
+  const labels = gone.length > 0 ? labelsOf(ranges) : new Set([...value.labels, ...added]);
+  const changed = differing([...gone, ...added], value.labels, labels);
+  return changed.size > 0 ? { ranges, labels, changed } : { ranges, labels: value.labels, changed: NONE };
+}
+
+/** The definitions read again from nothing. */
+function afterWholeRead(value: Definitions, ranges: RangeSet<Definition>): Definitions {
+  const labels = labelsOf(ranges);
+  const changed = differing([...value.labels, ...labels], value.labels, labels);
+  return changed.size > 0 ? { ranges, labels, changed } : { ranges, labels: value.labels, changed: NONE };
 }
 
 /**
  * The document's link definitions, kept up to date edit by edit: an edit
  * reads again only the blocks it can have changed (`treeRanges`), so a key
- * costs the edited blocks and the definitions, not every block of the
- * document. Lezer resolves no references itself, so the painter asks here.
+ * costs the edited blocks, not every block or definition of the document.
+ * Lezer resolves no references itself, so the painter asks here.
  */
 export const linkDefinitions = StateField.define<Definitions>({
   create: readDefinitions,
   update: (value, tr) => {
-    const ranges = parsedOnly(readAfter(value.ranges, tr, definitionsIn), tr.state);
-    if (ranges === value.ranges) return value;
-    const labels = labelsOf(ranges);
-    return { ranges, labels: sameLabels(labels, value.labels) ? value.labels : labels };
+    const read = reread(value.ranges, tr, definitionsIn);
+    const ranges = parsedOnly(read.ranges, tr.state, read.dropped);
+    if (ranges === value.ranges) return value.changed === NONE ? value : { ...value, changed: NONE };
+    if (read.whole) return afterWholeRead(value, ranges);
+    return afterEdit(value, ranges, read.dropped, read.found);
   },
 });
 

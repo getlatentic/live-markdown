@@ -4,7 +4,7 @@
  */
 import { ParseContext, ensureSyntaxTree, syntaxTree } from "@codemirror/language";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
-import { EditorState, type TransactionSpec } from "@codemirror/state";
+import { EditorState, RangeSet, RangeValue, type TransactionSpec } from "@codemirror/state";
 import { type Tree } from "@lezer/common";
 import { describe, expect, it } from "vitest";
 
@@ -47,7 +47,12 @@ describe("link definitions kept up to date by the blocks around each edit", () =
     let state = parsedState(DEFINED, [linkDefinitions]);
     for (let step = 0; step < 400; step++) {
       const spec = edit(state, random);
-      state = parsed(state.update(spec).state);
+      const before = state.field(linkDefinitions).labels;
+      const tr = state.update(spec);
+      const { labels: now, changed } = tr.state.field(linkDefinitions);
+      const differ = [...new Set([...before, ...now])].filter((label) => before.has(label) !== now.has(label));
+      expect([...changed].sort(), `seed ${seed}, step ${step}: changed`).toEqual(differ.sort());
+      state = parsed(tr.state);
       state = state.update({}).state;
       const fresh = parsedState(state.doc.toString(), [linkDefinitions]);
       expect(labels(state), `seed ${seed}, step ${step}: ${JSON.stringify(spec.changes)}\n${state.doc.toString()}`).toEqual(labels(fresh));
@@ -119,6 +124,25 @@ describe("link definitions kept up to date by the blocks around each edit", () =
     expect(entered).toBeLessThan(100);
   });
 
+  it.each([
+    ["a paragraph", (doc: string) => doc.length - 10],
+    ["a definition's URL", (doc: string) => doc.indexOf("/u100\n") + 3],
+  ])("step through as many definitions for a key in %s whatever their number", (_where, at) => {
+    const steps = [2_000, 20_000].map((count) => {
+      let doc = "See [ref1].\n\n";
+      for (let i = 0; i < count; i++) doc += `[ref${i}]: /u${i}\n`;
+      doc += "\nA paragraph of plain prose.\n";
+      const state = parsedState(doc, [linkDefinitions]);
+      const tr = state.update({ changes: { from: at(doc), insert: "x" } });
+      syntaxTree(tr.startState);
+      return countRangeSteps(() => tr.state.field(linkDefinitions));
+    });
+    // RangeSet keeps its ranges in chunks of a few hundred and walks past
+    // whole chunks: well under one step per hundred definitions added.
+    expect(steps[1] - steps[0]).toBeLessThan((20_000 - 2_000) / 100);
+    expect(steps[1]).toBeLessThan(600);
+  });
+
   it("are read once per state that has no field", () => {
     const state = EditorState.create({ doc: DEFINED, extensions: [markdown({ base: markdownLanguage })] });
     expect(definedLabels(state)).toBe(definedLabels(state));
@@ -158,6 +182,24 @@ function labelsIn(tree: Tree, state: EditorState): string[] {
     },
   });
   return [...found].sort();
+}
+
+/** Steps taken over a range set's ranges while `run` runs. */
+function countRangeSteps(run: () => void): number {
+  const sample = RangeSet.of([new (class extends RangeValue {})().range(0, 1)]);
+  const proto = Object.getPrototypeOf(sample.iter()) as { next: (this: unknown) => void };
+  const next = proto.next;
+  let steps = 0;
+  proto.next = function () {
+    steps++;
+    next.call(this);
+  };
+  try {
+    run();
+  } finally {
+    proto.next = next;
+  }
+  return steps;
 }
 
 /** Tree nodes entered by every tree walk while `run` runs. */
