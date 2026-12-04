@@ -12,14 +12,17 @@
  *   included) or from node to node (`childAfter`, `nextSibling`,
  *   `resolveInner`, ...);
  * - `collectionSteps`: calls on a `Map` or `Set`, the entries visited by
- *   iterating one (copying included), the ranges a `RangeSet` cursor or
- *   `between` visits, and the ranges a `RangeSet` is built from.
+ *   iterating one (copying included), the ranges a `RangeSet` cursor,
+ *   `between` or `update`'s filter visits, and the ranges a `RangeSet` is
+ *   built from or updated with.
  *
  * The parser's own work is not counted: it reads the document and walks the
- * old tree to reuse it, and is measured by time instead. Neither is
- * CodeMirror's diff of the decorations it draws (`RangeSet.compare`). Neither is a walk
- * over a document's or tree's `children` arrays, which are plain fields no
- * counter can see.
+ * old tree to reuse it, and is measured by time instead. Neither is work
+ * done a chunk of up to 250 ranges at a time: CodeMirror's diff of the
+ * decorations it draws (`RangeSet.compare`), and the chunks `RangeSet.map`
+ * and `update` step through, which a field does on every key. Neither is a
+ * walk over a document's or tree's `children` arrays, which are plain
+ * fields no counter can see.
  */
 import { markdown } from "@codemirror/lang-markdown";
 import { ParseContext, syntaxTree } from "@codemirror/language";
@@ -210,8 +213,8 @@ function countCollections(): Array<() => void> {
 /** CodeMirror's own diff of the decorations before and after an update. */
 const REDRAW_DIFF = ["compare", "spans", "eq"];
 
-/** Range sets: a step per range a cursor or `between` visits, and per
- *  range a set is built from. CodeMirror's redraw diff is not counted: when
+/** Range sets: a step per range a cursor, `between` or a filter visits,
+ *  and per range a set is built from or updated with. CodeMirror's redraw diff is not counted: when
  *  any decoration changes it steps through every chunk of up to 250 ranges
  *  of every decoration set, so its cost grows with the note at a 250th of
  *  the rate, and no reader of ours calls it. */
@@ -250,8 +253,22 @@ function countRangeSets(): () => void {
         quiet--;
       }
     };
+  const updated = (original: Method): Method =>
+    function (this: unknown, spec: { add?: readonly unknown[]; filter?: (...args: unknown[]) => boolean }) {
+      if (quiet === 0) tally.collectionSteps += spec.add?.length ?? 0;
+      const filter = spec.filter;
+      const counted = filter && {
+        ...spec,
+        filter: (...args: unknown[]) => {
+          if (quiet === 0) tally.collectionSteps++;
+          return filter(...args);
+        },
+      };
+      return original.call(this, (counted || spec) as never);
+    };
   const undo = [
     patch(proto, "iter", iterated),
+    patch(proto, "update", updated),
     patch(statics, "iter", iterated),
     patch(proto, "between", visited),
     patch(statics, "of", built),

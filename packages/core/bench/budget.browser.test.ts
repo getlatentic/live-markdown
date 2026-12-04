@@ -20,11 +20,12 @@
  * is part of the key.
  *
  * What is counted is not all the work. The parser's own work is left out,
- * and so are CodeMirror's diff of the decorations it draws, regular
- * expressions, layout and work a timer runs later; `pnpm bench` reports
- * milliseconds for those. The fence scenario is left out: opening a fence
- * changes every line below it, so its cost grows with the document by
- * nature.
+ * and so is range-set work done a chunk of 250 ranges at a time
+ * (CodeMirror's diff of the decorations it draws, and the chunks `map` and
+ * `update` step through), regular expressions, layout and work a timer runs
+ * later; `pnpm bench` reports milliseconds for those. The fence scenario is
+ * left out: opening a fence changes every line below it, so its cost grows
+ * with the document by nature.
  */
 
 import { afterAll, describe, expect, it, vi } from "vitest";
