@@ -24,7 +24,7 @@ function isWidgetRoot(node: Node): boolean {
 /** Watches one view and attributes work to the operations it is handed. */
 export class WorkMeter {
   private readonly observer: MutationObserver;
-  private readonly total: WorkCount = { treeSteps: 0, linesRead: 0, charsRead: 0, domNodesAdded: 0, widgetsBuilt: 0 };
+  private readonly total: WorkCount = { treeSteps: 0, linesRead: 0, charsRead: 0, collectionSteps: 0, domNodesAdded: 0, widgetsBuilt: 0 };
   private operations = 0;
 
   constructor(private readonly view: EditorView) {
@@ -39,7 +39,7 @@ export class WorkMeter {
     operation();
     (this.view as unknown as { measure(): void }).measure();
     const after = readsSoFar();
-    for (const counter of ["treeSteps", "linesRead", "charsRead"] as const) this.total[counter] += after[counter] - before[counter];
+    for (const counter of ["treeSteps", "linesRead", "charsRead", "collectionSteps"] as const) this.total[counter] += after[counter] - before[counter];
     for (const record of this.observer.takeRecords()) {
       for (const node of record.addedNodes) {
         this.total.domNodesAdded += 1;
@@ -56,6 +56,7 @@ export class WorkMeter {
       treeSteps: per(this.total.treeSteps),
       linesRead: per(this.total.linesRead),
       charsRead: per(this.total.charsRead),
+      collectionSteps: per(this.total.collectionSteps),
       domNodesAdded: per(this.total.domNodesAdded),
       widgetsBuilt: per(this.total.widgetsBuilt),
     };

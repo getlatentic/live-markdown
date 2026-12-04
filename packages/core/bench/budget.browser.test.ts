@@ -1,8 +1,9 @@
 /**
  * The work budget. Each corpus shape is opened at three sizes and the same
  * operations run in the same surroundings; the deterministic counters of
- * `counters.ts` (tree steps, document lines looked up, characters read, DOM
- * nodes added, widgets built) are compared:
+ * `counters.ts` (tree steps, document lines looked up, characters read,
+ * collection and range-set steps, DOM nodes added, widgets built) are
+ * compared:
  *
  * - at 1 MB and 2 MB a counter may exceed its 100 KB value by at most 10%,
  *   or 4 for small counts. The 4 is CodeMirror's height map, a balanced tree
@@ -19,10 +20,11 @@
  * is part of the key.
  *
  * What is counted is not all the work. The parser's own work is left out,
- * and so are range-set scans, regular expressions, layout and work a timer
- * runs later; `pnpm bench` reports milliseconds for those. The fence
- * scenario is left out: opening a fence changes every line below it, so its
- * cost grows with the document by nature.
+ * and so are CodeMirror's diff of the decorations it draws, regular
+ * expressions, layout and work a timer runs later; `pnpm bench` reports
+ * milliseconds for those. The fence scenario is left out: opening a fence
+ * changes every line below it, so its cost grows with the document by
+ * nature.
  */
 
 import { afterAll, describe, expect, it, vi } from "vitest";

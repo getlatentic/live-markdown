@@ -92,8 +92,9 @@ describe("markdownDecorationsPlugin — work per key", () => {
 
   it("reads as much for a key in an unclosed fence whatever its length", () => {
     const reads = (lines: number) => {
-      const doc = "```ts\n" + Array.from({ length: lines }, (_, i) => `const value${i} = compute(${i});`).join("\n");
-      const at = doc.indexOf("value2");
+      const pad = (i: number) => String(i).padStart(6, "0");
+      const doc = "```ts\n" + Array.from({ length: lines }, (_, i) => `const value${pad(i)} = compute(${pad(i)});`).join("\n");
+      const at = doc.indexOf(`value${pad(2)}`);
       const view = makeEditor(doc, at);
       return measureReads(() => view.dispatch({ changes: { from: at, insert: "x" } }));
     };
