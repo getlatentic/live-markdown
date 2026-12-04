@@ -1,4 +1,4 @@
-import { LanguageDescription, ParseContext, ensureSyntaxTree } from "@codemirror/language";
+import { LanguageDescription, ParseContext, ensureSyntaxTree, syntaxTree } from "@codemirror/language";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { EditorState } from "@codemirror/state";
 import { afterEach, describe, expect, it } from "vitest";
@@ -79,6 +79,24 @@ describe("reading tables while a fenced language loads", () => {
     countParseRounds();
     for (let pos = 0; pos < state.doc.length; pos += 97) treeAt(state, pos);
     docTree(state);
+    expect(rounds).toBe(0);
+  });
+
+  it("renders cells without parsing again while the installed tree stops short of the end", () => {
+    // Half the note parsed and installed, as when the parser lags: no
+    // whole-tree request can be answered from the installed tree, so a cell
+    // must not make one.
+    const doc = noteWithTables(400);
+    const created = EditorState.create({ doc, extensions: [markdown({ base: markdownLanguage, codeLanguages: [neverLoads] })] });
+    ensureSyntaxTree(created, doc.length / 2, 5_000);
+    const state = created.update({}).state;
+    expect(syntaxTree(state).length).toBeLessThan(doc.length);
+    countParseRounds();
+    let tables = 0;
+    allTables(state).between(0, state.doc.length, () => {
+      tables += 1;
+    });
+    expect(tables).toBeGreaterThan(0);
     expect(rounds).toBe(0);
   });
 

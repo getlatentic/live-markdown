@@ -23,11 +23,13 @@ type NodeLike = { readonly name: string; readonly parent: NodeLike | null };
 
 const CODE_NODES = new Set(["FencedCode", "CodeBlock", "InlineCode"]);
 
-/** The tree parsed through the viewport — the painter's forced-parse bound
- * (see `plugin.ts`), so a just-typed fence is already in the tree when a
- * viewport-scanning plugin consults the guard. */
+/** The tree parsed through the viewport, so a just-typed fence is already in
+ * the tree when a viewport-scanning plugin consults the guard. The installed
+ * tree serves when it reaches that far: while a fenced language loads the
+ * parse never counts as finished, and parsing to the viewport's end then
+ * leaves a tree cut short of the document. */
 export function viewportTree(view: EditorView): Tree {
-  return ensureSyntaxTree(view.state, view.viewport.to, 100) ?? syntaxTree(view.state);
+  return coveringTree(view.state, view.viewport.to) ?? ensureSyntaxTree(view.state, view.viewport.to, 100) ?? syntaxTree(view.state);
 }
 
 /** The tree parsed through the whole document, for doc-wide state-level scans
