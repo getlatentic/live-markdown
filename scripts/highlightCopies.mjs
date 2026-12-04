@@ -9,7 +9,7 @@
 // branch's install) are never read.
 
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
-import { basename, dirname, join, relative } from "node:path";
+import { basename, dirname, join, relative, sep } from "node:path";
 
 const NAMES = new Set(["@lezer/highlight", "@latentic/lezer-highlight"]);
 
@@ -19,7 +19,9 @@ export function installedImporters(root) {
   const file = join(root, "node_modules/.pnpm/lock.yaml");
   if (!existsSync(file)) return null;
   const section = readFileSync(file, "utf8").split(/^importers:\s*$/m)[1]?.split(/^\S/m)[0] ?? "";
-  return [...section.matchAll(/^ {2}(['"]?)([^'"\s][^'"]*?)\1:\s*$/gm)].map((match) => join(root, match[2]));
+  // An importer key is one line: `name:` before its block, or `name: {}`
+  // when it has no dependencies.
+  return [...section.matchAll(/^ {2}(['"]?)([^'"\s][^'"\n]*?)\1:(?: \{\})?[ \t]*$/gm)].map((match) => join(root, match[2]));
 }
 
 /** The packages in one `node_modules` directory, by name. */
@@ -34,13 +36,20 @@ function packagesIn(dir) {
 }
 
 /** Every `node_modules` directory a package at `dir` resolves from, nearest
- *  first, stopping at the repository root. */
+ *  first. Inside the repository that is every one up to the root. Outside it
+ *  (a global store, a linked checkout) it is the package's own and the one
+ *  holding it, if any: the directories above belong to someone else. */
 function resolutionDirs(dir, root) {
+  const inside = (at) => !relative(root, at).startsWith("..");
+  if (!inside(dir)) {
+    const holder = dir.split(sep).lastIndexOf("node_modules");
+    const own = join(dir, "node_modules");
+    return holder < 0 ? [own] : [own, dir.split(sep).slice(0, holder + 1).join(sep)];
+  }
   const dirs = [];
   for (let at = dir; ; at = dirname(at)) {
     dirs.push(basename(at) === "node_modules" ? at : join(at, "node_modules"));
-    const inside = relative(root, at);
-    if (inside === "" || inside.startsWith("..") || at === dirname(at)) return dirs;
+    if (at === root || at === dirname(at)) return dirs;
   }
 }
 

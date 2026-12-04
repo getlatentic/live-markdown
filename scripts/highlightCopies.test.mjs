@@ -25,8 +25,13 @@ function link(target, path) {
   symlinkSync(target, path, "junction");
 }
 
-function lockfile(importers) {
-  const lines = importers.map((importer) => `  ${importer}:\n    dependencies: {}`);
+/** pnpm writes an importer with dependencies as a block, and one without
+ *  as `name: {}` on one line. */
+function lockfile(importers, empty = []) {
+  const lines = [
+    ...empty.map((importer) => `  ${importer}: {}`),
+    ...importers.map((importer) => `  ${importer}:\n    dependencies:\n      x:\n        specifier: ^1.0.0`),
+  ];
   writeFileSync(join(root, "node_modules/.pnpm/lock.yaml"), `lockfileVersion: '9.0'\n\nimporters:\n\n${lines.join("\n\n")}\n\npackages: {}\n`);
 }
 
@@ -147,4 +152,30 @@ test("reads every importer from the installed lockfile, wherever it lives", () =
   link(upstream, join(root, "apps/web/demo/node_modules/@lezer/highlight"));
   lockfile([".", "packages/core", "'apps/web/demo'"]);
   assert.match(problem(highlightCopies(root)), /expected one copy/);
+});
+
+test("reads an importer pnpm writes on one line as `name: {}`", () => {
+  const { store } = install();
+  pkg(join(root, "packages/react"), "react");
+  pkg(join(dependency(store, "core-only"), "@lezer/highlight"), "@lezer/highlight");
+  lockfile(["packages/core", "packages/react"], ["."]);
+  assert.match(problem(highlightCopies(root)), /expected one copy/);
+});
+
+test("follows a package whose real path is outside the repository", () => {
+  install();
+  const outside = join(base, "global-store");
+  const language = pkg(join(outside, "@codemirror+language@6.0.0/node_modules/@codemirror/language"), "@codemirror/language");
+  pkg(join(outside, "@codemirror+language@6.0.0/node_modules/@lezer/highlight"), "@lezer/highlight");
+  rmSync(join(root, "packages/core/node_modules/@codemirror/language"));
+  link(language, join(root, "packages/core/node_modules/@codemirror/language"));
+  assert.match(problem(highlightCopies(root)), /expected one copy/);
+});
+
+test("does not read node_modules above a package outside the repository", () => {
+  install();
+  const linked = pkg(join(base, "sibling-repo"), "sibling");
+  pkg(join(base, "node_modules/@lezer/highlight"), "@lezer/highlight");
+  link(linked, join(root, "packages/core/node_modules/sibling"));
+  assert.equal(problem(highlightCopies(root)), null);
 });
