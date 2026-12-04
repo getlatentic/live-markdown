@@ -29,11 +29,13 @@ export function readAll<T extends RangeValue>(state: EditorState, read: Reader<T
   return RangeSet.of(read(state, tree, { from: 0, to: tree.length }).ranges, true);
 }
 
-/** A range set after a transaction, with the values it dropped and took in. */
+/** A range set after a transaction, with the values it dropped and took in
+ *  and the spans it read again: null when it read the whole document. */
 export interface ReadChanges<T extends RangeValue> {
   ranges: RangeSet<T>;
   removed: T[];
   added: T[];
+  read: Span[] | null;
 }
 
 /** `value` after `tr`, with the values it dropped and took in: what
@@ -42,10 +44,10 @@ export interface ReadChanges<T extends RangeValue> {
  *  replacing it, so those ranges are taken out before the mapping. */
 export function readChanges<T extends RangeValue>(value: RangeSet<T>, tr: Transaction, read: Reader<T>): ReadChanges<T> {
   const { tree, spans } = tr.state.field(treeEdits);
-  if (!tr.docChanged && spans?.length === 0) return { ranges: value, removed: [], added: [] };
+  if (!tr.docChanged && spans?.length === 0) return { ranges: value, removed: [], added: [], read: [] };
   if (!spans) {
     const ranges = readAll(tr.state, read);
-    return { ranges, removed: valuesOf(value), added: valuesOf(ranges) };
+    return { ranges, removed: valuesOf(value), added: valuesOf(ranges), read: null };
   }
   const { kept, deleted } = withoutDeleted(value, tr);
   const changes = replaceIn(tr.docChanged ? kept.map(tr.changes) : kept, tr.state, tree, read, spans);
@@ -76,15 +78,17 @@ export function readAgain<T extends RangeValue>(value: RangeSet<T>, state: Edito
 function replaceIn<T extends RangeValue>(value: RangeSet<T>, state: EditorState, tree: Tree, read: Reader<T>, spans: readonly Span[]): ReadChanges<T> {
   const removed: T[] = [];
   const added: T[] = [];
+  const widened: Span[] = [];
   let ranges = value;
   for (const span of spans) {
     const found = read(state, tree, span);
     const { from, to } = found.span;
+    widened.push(found.span);
     const keep = (rangeFrom: number, rangeTo: number, kept: T): boolean => rangeTo < from || rangeFrom > to || (removed.push(kept), false);
     ranges = ranges.update({ filterFrom: from, filterTo: to, filter: keep, add: found.ranges, sort: true });
     for (const range of found.ranges) added.push(range.value);
   }
-  return { ranges, removed, added };
+  return { ranges, removed, added, read: widened };
 }
 
 function valuesOf<T extends RangeValue>(set: RangeSet<T>): T[] {

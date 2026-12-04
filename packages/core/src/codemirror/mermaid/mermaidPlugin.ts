@@ -9,11 +9,12 @@
  */
 
 import { isMermaidFenceInfo } from "./mermaidRender";
-import { type EditorState, type Range, RangeSet, RangeValue, StateField } from "@codemirror/state";
+import { type EditorState, type Range, type RangeSet, RangeValue, StateField, type Transaction } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView } from "@codemirror/view";
 
+import { type Span } from "../core/editedBlocks";
 import { treeEdits } from "../core/treeEdits";
-import { nodesNamed, readAfter, readAll } from "../core/treeRanges";
+import { nodesNamed, readAll, readChanges } from "../core/treeRanges";
 import { MermaidWidget } from "./mermaidWidget";
 
 // Structural stand-in for a Lezer node — `@lezer/common` is a transitive
@@ -94,29 +95,58 @@ function selectionCovers(state: EditorState, fence: MermaidFence): boolean {
   );
 }
 
+/** The diagram drawn for the fence at `from`-`to`, unless the selection
+ *  reveals its source. */
+function diagramAt(state: EditorState, from: number, to: number, source: string): Range<Decoration> | null {
+  const fence: MermaidFence = { from, to, source };
+  if (selectionReveals(state, fence)) return null;
+  return Decoration.replace({ widget: new MermaidWidget(source, selectionCovers(state, fence)), block: true }).range(from, to);
+}
+
 function build(state: EditorState, fences: RangeSet<FenceSource>): MermaidFieldValue {
   const ranges: Range<Decoration>[] = [];
   for (const cursor = fences.iter(); cursor.value; cursor.next()) {
-    const fence: MermaidFence = { from: cursor.from, to: cursor.to, source: cursor.value.source };
-    if (selectionReveals(state, fence)) continue;
-    ranges.push(
-      Decoration.replace({
-        widget: new MermaidWidget(fence.source, selectionCovers(state, fence)),
-        block: true,
-      }).range(fence.from, fence.to),
-    );
+    const diagram = diagramAt(state, cursor.from, cursor.to, cursor.value.source);
+    if (diagram) ranges.push(diagram);
   }
   return { fences, decorations: Decoration.set(ranges, true) };
+}
+
+/** `decorations` with the diagrams of the fences touching `span` drawn
+ *  again: what was drawn there goes, whatever fence it stood for. */
+function redrawIn(decorations: DecorationSet, state: EditorState, fences: RangeSet<FenceSource>, { from, to }: Span): DecorationSet {
+  const add: Range<Decoration>[] = [];
+  fences.between(from, to, (fenceFrom, fenceTo, value) => {
+    const diagram = diagramAt(state, fenceFrom, fenceTo, value.source);
+    if (diagram) add.push(diagram);
+  });
+  return decorations.update({ filterFrom: from, filterTo: to, filter: (drawnFrom, drawnTo) => drawnTo < from || drawnFrom > to, add });
+}
+
+/** Where `tr` can change what is drawn for fences it leaves in place: the
+ *  text it replaced, and the selection before and after it. */
+function touchedBy(tr: Transaction): Span[] {
+  const spans: Span[] = [];
+  tr.changes.iterChangedRanges((_fromA, _toA, from, to) => spans.push({ from, to }));
+  if (tr.selection || tr.docChanged) {
+    for (const range of [...tr.startState.selection.map(tr.changes).ranges, ...tr.state.selection.ranges]) spans.push({ from: range.from, to: range.to });
+  }
+  return spans;
 }
 
 export const mermaidField = StateField.define<MermaidFieldValue>({
   create: (state) => build(state, readAll(state, diagramFences)),
   update(value, tr) {
     // The fences are kept up to date by the blocks around each edit, and as
-    // the parser moves on (`treeRanges.ts`). A caret move alone flips a fence
-    // between widget and source, from the fences already known.
-    const fences = readAfter(value.fences, tr, diagramFences);
-    return fences !== value.fences || tr.selection ? build(tr.state, fences) : value;
+    // the parser moves on (`treeRanges.ts`). What is drawn moves with the
+    // text, and is drawn again only where a fence was read again or the
+    // edit or the selection can have flipped one between diagram and source.
+    const { ranges: fences, read } = readChanges(value.fences, tr, diagramFences);
+    if (fences === value.fences && !tr.selection) return value;
+    if (!read) return build(tr.state, fences);
+    let decorations = tr.docChanged ? value.decorations.map(tr.changes) : value.decorations;
+    for (const span of [...read, ...touchedBy(tr)]) decorations = redrawIn(decorations, tr.state, fences, span);
+    return { fences, decorations };
   },
   provide: (field) => [
     treeEdits,
