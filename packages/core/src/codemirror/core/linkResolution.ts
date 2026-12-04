@@ -13,6 +13,7 @@
  * nothing looked broken enough to report.
  */
 
+import { syntaxTree } from "@codemirror/language";
 import { type EditorState, type Range, RangeSet, RangeValue, StateField } from "@codemirror/state";
 
 import { readAfter, readAll, type Reader } from "./treeRanges";
@@ -109,6 +110,19 @@ function sameLabels(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
   return true;
 }
 
+/** `ranges` without the definitions past the end of the parsed tree. Text
+ *  the parser has not reached again may mean something else now: a fence
+ *  above makes code of it. */
+function parsedOnly(ranges: RangeSet<Definition>, state: EditorState): RangeSet<Definition> {
+  const parsedTo = syntaxTree(state).length;
+  let past = false;
+  ranges.between(parsedTo, state.doc.length, (_from, to) => {
+    past = to > parsedTo;
+    return !past && undefined;
+  });
+  return past ? ranges.update({ filterFrom: parsedTo, filter: (_from, to) => to <= parsedTo }) : ranges;
+}
+
 /**
  * The document's link definitions, kept up to date edit by edit: an edit
  * reads again only the blocks it can have changed (`treeRanges`), so a key
@@ -118,7 +132,7 @@ function sameLabels(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
 export const linkDefinitions = StateField.define<Definitions>({
   create: readDefinitions,
   update: (value, tr) => {
-    const ranges = readAfter(value.ranges, tr, definitionsIn);
+    const ranges = parsedOnly(readAfter(value.ranges, tr, definitionsIn), tr.state);
     if (ranges === value.ranges) return value;
     const labels = labelsOf(ranges);
     return { ranges, labels: sameLabels(labels, value.labels) ? value.labels : labels };

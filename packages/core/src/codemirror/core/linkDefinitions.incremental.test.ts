@@ -5,6 +5,7 @@
 import { ParseContext, ensureSyntaxTree, syntaxTree } from "@codemirror/language";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { EditorState, type TransactionSpec } from "@codemirror/state";
+import { type Tree } from "@lezer/common";
 import { describe, expect, it } from "vitest";
 
 import { definedLabels, linkDefinitions } from "./linkResolution";
@@ -67,7 +68,8 @@ describe("link definitions kept up to date by the blocks around each edit", () =
     expect(after.field(linkDefinitions).labels).not.toBe(state.field(linkDefinitions).labels);
   });
 
-  it("hold every label the tree has while the parser lags, and a fresh read's once it finishes", () => {
+  // Parses the whole 60 kB text again after each of 360 edits.
+  it("hold the labels the parsed part defines while the parser lags, and a fresh read's once it finishes", { timeout: 30_000 }, () => {
     // One chunk of parsing per transaction, so an edit's parse stops short
     // of where the tree stood: the field keeps what it read past that point.
     const doc = Array.from({ length: 60 }, (_, i) => `${DEFINED}\n[def${i}]: /d${i}\n`).join("\n");
@@ -82,12 +84,27 @@ describe("link definitions kept up to date by the blocks around each edit", () =
         state = withOneChunkParses(() => state.update(spec).state);
         const at = `seed ${seed}, step ${step}`;
         if (syntaxTree(state).length < state.doc.length) lagging++;
-        expect(labelsInTree(state).filter((label) => !state.field(linkDefinitions).labels.has(label)), at).toEqual([]);
+        const kept = state.field(linkDefinitions).labels;
+        expect(labelsInTree(state).filter((label) => !kept.has(label)), at).toEqual([]);
+        const defined = new Set(labelsIn(markdownLanguage.parser.parse(state.doc.toString()), state));
+        expect([...kept].filter((label) => !defined.has(label)), at).toEqual([]);
         // Finishing the parse is a transaction with no edit.
         if (step % 8 === 7) expect(labels(parsed(state)), at).toEqual(labels(parsedState(state.doc.toString(), [linkDefinitions])));
       }
       expect(lagging).toBeGreaterThan(60);
     }
+  });
+
+  it("drop a definition a fence above it makes code before the parser gets there", () => {
+    // One more fence on top pairs every fence below again, so the last one
+    // opens a block that runs to the end, over the definition.
+    const filler = "A paragraph of plain prose.\n\n```\ncode\n```\n\n".repeat(400);
+    const doc = `See [far].\n\n${filler}[far]: /far\n`;
+    let state = parsedState(doc, [linkDefinitions]);
+    expect(state.field(linkDefinitions).labels.has("far")).toBe(true);
+    state = withOneChunkParses(() => state.update({ changes: { from: 0, insert: "```\n" } }).state);
+    expect(syntaxTree(state).length).toBeLessThan(state.doc.toString().indexOf("[far]:"));
+    expect(state.field(linkDefinitions).labels.has("far")).toBe(false);
   });
 
   it("do not walk a long list without definitions on each key inside it", () => {
@@ -127,8 +144,13 @@ type Work = (this: ParseContext, until: unknown, upto?: number) => boolean;
 
 /** The labels of every definition in the installed tree, read without the field. */
 function labelsInTree(state: EditorState): string[] {
+  return labelsIn(syntaxTree(state), state);
+}
+
+/** The labels of every definition in `tree`, a tree of `state`'s text. */
+function labelsIn(tree: Tree, state: EditorState): string[] {
   const found = new Set<string>();
-  syntaxTree(state).iterate({
+  tree.iterate({
     enter: (node) => {
       if (node.name !== "LinkReference") return;
       const label = node.node.getChild("LinkLabel");
