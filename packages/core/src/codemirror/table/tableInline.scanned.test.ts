@@ -65,6 +65,13 @@ describe("a table cell renders the constructs Lezer does not parse", () => {
     expect(td?.querySelectorAll(".katex")).toHaveLength(0);
   });
 
+  it.each([
+    ["a code span", "`see [[Page]] here`"],
+    ["a code span inside bold", "**`see [[Page]] here`**"],
+  ])("keeps a wikilink literal inside %s", (_where, source) => {
+    expect(cell(source)?.textContent).toBe("see [[Page]] here");
+  });
+
   it("still renders the constructs Lezer DOES parse", () => {
     expect(cell("**bold** and `code`")?.innerHTML).toBe(
       '<span class="cm-strong">bold</span> and <span class="cm-inline-code">code</span>',
