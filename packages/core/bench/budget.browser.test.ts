@@ -1,23 +1,30 @@
 /**
  * The work budget. Each corpus shape is opened at three sizes and the same
  * operations run in the same surroundings; the deterministic counters of
- * `counters.ts` are compared:
+ * `counters.ts` (tree nodes visited, tree walks, document lines read, DOM
+ * nodes added, widgets built) are compared:
  *
- * - at 1 MB and 2 MB a counter may exceed its 100 KB value by at most 10%
- *   (or 2, for small counts): work per operation does not grow with the
- *   document;
+ * - at 1 MB and 2 MB a counter may exceed its 100 KB value by at most 10%,
+ *   or 4 for small counts: work per operation does not grow with the
+ *   document. The 4 is CodeMirror's height map, a balanced tree whose
+ *   lookups read a line per level, so a caret move reads 3 more lines at
+ *   1 MB than at 100 KB, and no more at 2 MB;
  * - at 100 KB it may use at most twice the count in `budget.ts`, plus 2.
  *
  * Milliseconds are not budgeted; `pnpm bench` reports them. The fence
  * scenario is left out: opening a fence changes every line below it, so its
  * cost grows with the document by nature.
+ *
+ * The parser's own work is not counted. An edit inside one long paragraph
+ * parses the whole paragraph again in `@lezer/markdown`: in bare CodeMirror
+ * a key takes about 19 ms in a 100 KB paragraph and 300 ms in a 1 MB one.
  */
 
 import { afterAll, describe, expect, it, vi } from "vitest";
 
 import { budget, type BudgetedScenario } from "./budget";
 import { corpus, type CorpusDoc } from "./corpus";
-import { countTreeWalks, parseWithoutDeadline, type WorkCount } from "./counters";
+import { countWork, parseWithoutDeadline, type WorkCount } from "./counters";
 import { caretMoves, enter, openEditor, paste, treeCovers, typing, type Plan, type Scenario } from "./scenarios";
 
 const sizes = [100_000, 1_000_000, 2_000_000] as const;
@@ -33,7 +40,7 @@ const scenarios: Record<BudgetedScenario, { scenario: Scenario; plan: Plan }> = 
   paste: { scenario: paste, plan: settled(2, 1) },
 };
 
-const stopCounting = countTreeWalks();
+const stopCounting = countWork();
 const restoreDeadline = parseWithoutDeadline();
 afterAll(() => {
   stopCounting();
@@ -66,7 +73,7 @@ async function countsFor(doc: CorpusDoc): Promise<Counts> {
   return counts;
 }
 
-const grewAtMost10Percent = (count: number, base: number): boolean => count <= base + Math.max(2, base * 0.1);
+const grewAtMost10Percent = (count: number, base: number): boolean => count <= base + Math.max(4, base * 0.1);
 const withinBudget = (count: number, budgeted: number): boolean => count <= budgeted * 2 + 2;
 
 describe("work per operation does not grow with the document", () => {

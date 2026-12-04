@@ -216,7 +216,15 @@ export const paste: Scenario = {
     await showCaretAt(view, doc.pasteAt);
     const at = doc.pasteAt;
     const length = doc.pasteText.length;
-    return repeat(view, plan, () => {
+    // The pasted text draws math and diagrams; each paste starts once the
+    // last one's have rendered, so what is on screen does not depend on how
+    // fast they render.
+    const between = async (target: EditorView, step: number) => {
+      await (plan.between ?? everyTenthFrame)(target, step);
+      await frame();
+      await rendered(target);
+    };
+    return repeat(view, { ...plan, between }, () => {
       view.dispatch({ changes: { from: at, insert: doc.pasteText }, selection: EditorSelection.cursor(at), userEvent: "input.paste" });
       view.dispatch({ changes: { from: at, to: at + length }, userEvent: "delete" });
     });
