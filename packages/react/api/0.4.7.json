@@ -215,20 +215,6 @@
   "inCode",
   "viewportTree"
  ],
- "codemirror/core/editorTestHarness.d.ts": [
-  "caret",
-  "destroyEditors",
-  "makeEditor",
-  "makeFullEditor",
-  "text"
- ],
- "codemirror/core/editorTestHarness.js": [
-  "caret",
-  "destroyEditors",
-  "makeEditor",
-  "makeFullEditor",
-  "text"
- ],
  "codemirror/core/editorTheme.d.ts": [
   "editorBaseTheme"
  ],
@@ -397,14 +383,6 @@
  "codemirror/core/registry.js": [
   "NODE_RULES"
  ],
- "codemirror/core/testKeys.d.ts": [
-  "MOD",
-  "modChord"
- ],
- "codemirror/core/testKeys.js": [
-  "MOD",
-  "modChord"
- ],
  "codemirror/core/treeAt.d.ts": [
   "treeAt"
  ],
@@ -501,16 +479,6 @@
  ],
  "codemirror/extensions/wikilinkExtension.js": [
   "wikilinkExtension"
- ],
- "codemirror/features/blockCommandSteps.d.ts": [
-  "ZWSP",
-  "defineBlockSteps",
-  "protectMarkdown"
- ],
- "codemirror/features/blockCommandSteps.js": [
-  "ZWSP",
-  "defineBlockSteps",
-  "protectMarkdown"
  ],
  "codemirror/footnote/footnotePlugin.d.ts": [
   "FOOTNOTE_REF_RE",
@@ -1149,12 +1117,6 @@
  "codemirror/selectionLayer.js": [
   "drawnSelection"
  ],
- "codemirror/table/cellDividerWidget.d.ts": [
-  "CellDividerWidget"
- ],
- "codemirror/table/cellDividerWidget.js": [
-  "CellDividerWidget"
- ],
  "codemirror/table/index.d.ts": [
   "ArmedTable",
   "addColumnAfter",
@@ -1332,20 +1294,6 @@
  ],
  "codemirror/tablev2/inlineCellSurface.js": [
   "InlineCellSurface"
- ],
- "codemirror/tablev2/overlayCellSurface.d.ts": [
-  "OverlayCellSurface"
- ],
- "codemirror/tablev2/overlayCellSurface.js": [
-  "OverlayCellSurface"
- ],
- "codemirror/tablev2/tableEditingSteps.d.ts": [
-  "cleanupTableSteps",
-  "defineTableSteps"
- ],
- "codemirror/tablev2/tableEditingSteps.js": [
-  "cleanupTableSteps",
-  "defineTableSteps"
  ],
  "codemirror/tablev2/tableV2HoverControls.d.ts": [
   "tableV2HoverControls"

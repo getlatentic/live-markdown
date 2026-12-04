@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Removed
+
+- **Test helpers are no longer in the package.** The build leaves out every
+  module that only tests use: `editorTestHarness`, `randomEdits`, `testKeys`,
+  `blockCommandSteps`, `tableEditingSteps` and `overlayCellSurface`. Two of
+  them imported `vitest`, so a host that reached them by path pulled a test
+  runner into its bundle. The unused `CellDividerWidget` is gone too. A
+  host's own tests still get the line-key checks from `/testing`.
+
 ## [0.7.1] - 2026-11-29
 
 ### Fixed

@@ -78,7 +78,7 @@
     "./dist/katexStyles.js"
   ],
   "scripts": {
-    "build": "tsup && node scripts/specifier-extensions.mjs && cp src/styles.css dist/styles.css",
+    "build": "tsup && node scripts/specifier-extensions.mjs && cp src/styles.css dist/styles.css && node scripts/check-dist.mjs src dist",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:browser": "vitest run --config vitest.browser.config.ts",
