@@ -196,28 +196,37 @@ function hidesBackticksOn(tree: Tree, from: number, to: number): boolean {
  * in code, and code spans move only when backticks pair differently: by a
  * backtick, a backslash before one, a tag or autolink around one, text
  * typed or deleted beside a backslash or backtick, or the paragraph's lines
- * changing. An edit inside a line's indent can make it
- * another kind of block. The tree after the edit is asked about tags once
- * it reaches the edit (`partsToRead`).
+ * changing. An edit no paragraph held, such as one that breaks a list
+ * marker or fills a blank line, can join lines to a paragraph. The tree
+ * after the edit is asked about tags and new blocks once it reaches the
+ * edit (`partsToRead`).
  */
 function reachesBeyondItsLines(tr: Transaction): boolean {
   const before = parsedSoFar(tr.startState);
   let reaching = false;
-  tr.changes.iterChanges((fromA, toA, fromB, _toB, inserted) => {
+  tr.changes.iterChanges((fromA, toA, _fromB, _toB, inserted) => {
     if (reaching) return;
-    const line = tr.state.doc.lineAt(fromB);
-    const indent = line.text.length - line.text.trimStart().length;
     const doc = tr.startState.doc;
     const neighbours = doc.sliceString(Math.max(0, fromA - 1), fromA) + doc.sliceString(toA, Math.min(doc.length, toA + 1));
     reaching =
       REACHING_TEXT.test(doc.sliceString(fromA, toA)) ||
       REACHING_TEXT.test(inserted.toString()) ||
       BINDS_NEIGHBOUR.test(neighbours) ||
-      fromB - line.from <= indent ||
       toA > before.reach ||
+      !inParagraph(before.tree, fromA, toA) ||
       hidesBackticksOn(before.tree, tr.startState.doc.lineAt(fromA).from, tr.startState.doc.lineAt(toA).to);
   });
   return reaching;
+}
+
+/** Whether one paragraph of `tree` holds all of `from`..`to`. */
+function inParagraph(tree: Tree, from: number, to: number): boolean {
+  for (const side of [1, -1] as const) {
+    for (let node: ReturnType<Tree["resolveInner"]> | null = tree.resolveInner(from, side); node; node = node.parent) {
+      if (node.name === "Paragraph" && node.from <= from && node.to >= to) return true;
+    }
+  }
+  return false;
 }
 
 /** The lines `tr` touched, in the document after it, with `touched` moved
@@ -275,7 +284,8 @@ function mathAfter(value: Marks, tr: Transaction): Marks {
   const lines = mathLinesAfter(value.lines, tr);
   if (!edits.spans) return readAll(tr.state, edits.tree, lines, edits.readTo);
   const mapped = tr.docChanged ? value.decorations.map(tr.changes) : value.decorations;
-  const readTo = tr.changes.mapPos(value.readTo, -1);
+  // Math read to the document's end has read text typed at its end too.
+  const readTo = tr.changes.mapPos(value.readTo, value.readTo === tr.startState.doc.length ? 1 : -1);
   let marks: Marks = {
     decorations: mapped,
     atomic: mapped,

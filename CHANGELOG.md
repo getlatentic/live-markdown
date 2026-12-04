@@ -35,7 +35,8 @@
   only when it can turn text below into code. That is a backtick, tilde,
   backslash, `<`, `>`, quote or line break typed or deleted, a key beside
   a backslash or backtick, a key on a line an HTML tag or autolink
-  crosses, or a change to a line's indent. A `$$` typed or pasted re-reads the blocks it touches, not the
+  crosses, or a key no paragraph held, such as one that breaks a list
+  marker or fills a blank line. A `$$` typed or pasted re-reads the blocks it touches, not the
   note, unless it pairs every `$$` below it differently. A key in an
   unclosed fence or a long paragraph styles only the lines in view. A key
   in a definition's label costs the same with 500 labels or 5,000. A
