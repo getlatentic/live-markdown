@@ -3,7 +3,7 @@
 // in front of it, and Arrow Left returns the same way.
 import { afterEach, describe, expect, it } from "vitest";
 
-import { caret, destroyEditors, makeEditor } from "../core/editorTestHarness";
+import { caret, destroyEditors, makeEditor, makeFullEditor, text } from "../core/editorTestHarness";
 import { cursorVisibleCharLeft, cursorVisibleCharRight, selectVisibleCharRight } from "./cursorModel";
 
 describe("arrow keys across the start of a marked line", () => {
@@ -55,5 +55,44 @@ describe("arrow keys across the start of a marked line", () => {
     expect(caret(view)).toBe(2);
     cursorVisibleCharRight(view);
     expect(caret(view)).toBe(doc.indexOf("b") + 1);
+  });
+});
+
+describe("arrow keys onto a line that starts with drawn content", () => {
+  afterEach(destroyEditors);
+
+  // Only a line's markers are stepped over on arrival. A formula, an image
+  // or a block at the start of the line is its first character: the caret
+  // lands in front of it, and the next press passes it.
+  it.each([
+    ["a formula", "x\n$a+b$ y"],
+    ["an image", "x\n![i](a.png) y"],
+    ["a block formula", "x\n$$\nx\n$$\ny"],
+  ])("Right from the line above %s lands in front of it", (_name, doc) => {
+    const view = makeFullEditor(doc, 1);
+    cursorVisibleCharRight(view);
+    expect(caret(view)).toBe(2);
+  });
+
+  it("Shift+Right from the line above a formula selects only the line break", () => {
+    const view = makeFullEditor("x\n$a+b$ y", 1);
+    selectVisibleCharRight(view);
+    const { from, to } = view.state.selection.main;
+    expect([from, to]).toEqual([1, 2]);
+  });
+
+  it("the space after an image that starts a line is its own character", () => {
+    const doc = "![i](a.png) y";
+    const view = makeFullEditor(doc, 0);
+    cursorVisibleCharRight(view);
+    expect(caret(view)).toBe(doc.indexOf(" "));
+    view.dispatch(view.state.replaceSelection("Z"));
+    expect(text(view)).toBe("![i](a.png)Z y");
+  });
+
+  it("a bullet before an image is still stepped over", () => {
+    const view = makeFullEditor("x\n- ![i](a.png) y", 1);
+    cursorVisibleCharRight(view);
+    expect(caret(view)).toBe(4);
   });
 });

@@ -26,6 +26,7 @@ import { findClusterBreak } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 
 import { isContentWidget } from "../core/contentWidget";
+import { blockPrefixEnd } from "../core/lineStructure";
 import { tableField } from "../table/tableField";
 
 type RangeQueryable = {
@@ -198,17 +199,21 @@ export function nextVisiblePosition(view: EditorView, pos: number): number {
 }
 
 /** A caret arriving in front of a line's marker (bullet, number, checkbox,
- *  hashes) lands after it: in front of it is no place to type, and the next
- *  step from there would pass over the line's first character. */
+ *  hashes, quote) lands after it: in front of it is no place to type, and
+ *  the next step from there would pass over the line's first character.
+ *  Only the markers the parser says start the line are passed: drawn
+ *  content there (a formula, an image, a block) is the first character. */
 function afterLineMarker(view: EditorView, pos: number): number {
   const line = view.state.doc.lineAt(pos);
   if (line.text.slice(0, pos - line.from).trim() !== "") return pos;
+  const indentEnd = line.from + (line.text.length - line.text.trimStart().length);
+  const prefixEnd = Math.max(blockPrefixEnd(view.state, line), indentEnd);
+  const markerAt = (p: number): Atom | null => {
+    const atom = atomicTouching(view, p, "after");
+    return atom && atom.to <= prefixEnd ? atom : null;
+  };
   // A nested item's marker stands after its indent.
-  const marked = line.from + (line.text.length - line.text.trimStart().length);
-  let p = atomicTouching(view, marked, "after") ? marked : pos;
-  for (;;) {
-    const marker = atomicTouching(view, p, "after");
-    if (!marker) return p;
-    p = marker.to;
-  }
+  let p = markerAt(indentEnd) ? indentEnd : pos;
+  for (let marker = markerAt(p); marker; marker = markerAt(p)) p = marker.to;
+  return p;
 }
