@@ -213,11 +213,19 @@ function ownLabel(state: EditorState, link: NodeLike): string | null {
  */
 export function linkResolves(link: NodeLike, state: EditorState): boolean {
   if (link.getChild("URL")) return true;
+  const label = referenceLabel(link, state);
+  return label !== null && definedLabels(state).has(label);
+}
+
+/** The normalized label a link resolves on, or null for an inline link
+ *  and for one with no label. */
+export function referenceLabel(link: NodeLike, state: EditorState): string | null {
+  if (link.getChild("URL")) return null;
   const reference = link.getChild("LinkLabel");
   const explicit = reference ? labelInner(state, reference) : "";
   // Collapsed `[text][]` and shortcut `[text]` both resolve on their own label.
   const key = explicit.trim() === "" ? (ownLabel(state, link) ?? "") : explicit;
-  return key.trim() !== "" && definedLabels(state).has(normalizeLabel(key));
+  return key.trim() === "" ? null : normalizeLabel(key);
 }
 
 /**

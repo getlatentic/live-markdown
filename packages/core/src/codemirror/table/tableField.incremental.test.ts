@@ -2,6 +2,8 @@
  * The tables kept up to date edit by edit are the tables a fresh read of the
  * document gives, after any run of edits.
  */
+import { syntaxTree } from "@codemirror/language";
+import { EditorState, type TransactionSpec } from "@codemirror/state";
 import type { DecorationSet } from "@codemirror/view";
 import { describe, expect, it } from "vitest";
 
@@ -50,6 +52,32 @@ describe("tables kept up to date by the blocks around each edit", () => {
     expect(widgets(after.field(tableField))[0]).toBe(widgets(state.field(tableField))[0]);
   });
 
+  it("reads again only the tables that use a label a key renames, whatever the number of tables", () => {
+    const read = [300, 3_000].map((count) => {
+      let doc = "[ref]: /r\n\nprose\n\n| a |\n|---|\n| [ref] |\n\n";
+      for (let i = 0; i < count; i++) doc += `| a | b |\n|---|---|\n| [other] ${i} | **b** |\n\nprose\n\n`;
+      const state = parsedState(doc, [linkDefinitions, tableField]);
+      const tr = state.update({ changes: { from: 2, insert: "x" } });
+      syntaxTree(tr.startState);
+      const tables = countTablesRead(() => tr.state.field(tableField));
+      const after = parsed(tr.state);
+      expect(listed(after.field(tableField))).toEqual(listed(allTables(after)));
+      return tables;
+    });
+    expect(read).toEqual([1, 1]);
+  });
+
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])("match a fresh read while definitions their cells use come and go (seed %i)", (seed) => {
+    const random = seeded(seed);
+    let state = parsedState(LABELLED, [linkDefinitions, tableField]);
+    for (let step = 0; step < 200; step++) {
+      const spec = labelEdit(state, random);
+      state = parsed(state.update(spec).state);
+      state = state.update({}).state;
+      expect(listed(state.field(tableField)), `seed ${seed}, step ${step}: ${JSON.stringify(spec.changes)}\n${state.doc.toString()}`).toEqual(listed(allTables(state)));
+    }
+  });
+
   it("draws a cell's [label] again when its definition comes or goes far from the table", () => {
     const doc = "| a |\n|---|\n| [far] |\n\npara\n";
     let state = parsedState(doc, [linkDefinitions, tableField]);
@@ -64,3 +92,43 @@ describe("tables kept up to date by the blocks around each edit", () => {
     expect(html()).toEqual(plain);
   });
 });
+
+const LABELLED = `${SAMPLE}
+| x | y |
+|---|---|
+| [aa] | [bb] |
+| [cc] | plain |
+
+[aa]: /a
+
+| z |
+|---|
+| [bb] and [aa] |
+`;
+
+/** Pieces that make, break or rename a definition the cells use. */
+const LABEL_PIECES = ["[aa]: /a\n", "[bb]: /b\n", "\n\n[cc]: /c\n", "[", "]", ": ", "a", "b", "```\n"];
+
+function labelEdit(state: EditorState, random: () => number): TransactionSpec {
+  if (random() < 0.5) return randomEdit(state, random);
+  const from = Math.floor(random() * (state.doc.length + 1));
+  return { changes: { from, insert: LABEL_PIECES[Math.floor(random() * LABEL_PIECES.length)] } };
+}
+
+/** Table nodes entered by every tree walk while `run` runs. */
+function countTablesRead(run: () => void): number {
+  type Iterate = (this: unknown, spec: { enter: (node: { name: string }) => unknown; [key: string]: unknown }) => void;
+  const proto = Object.getPrototypeOf(syntaxTree(EditorState.create({}))) as { iterate: Iterate };
+  const iterate = proto.iterate;
+  let tables = 0;
+  proto.iterate = function (spec) {
+    const enter = spec.enter;
+    return iterate.call(this, { ...spec, enter: (node: { name: string }) => (node.name === "Table" && tables++, enter(node)) });
+  };
+  try {
+    run();
+  } finally {
+    proto.iterate = iterate;
+  }
+  return tables;
+}
