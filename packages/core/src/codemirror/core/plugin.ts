@@ -21,7 +21,6 @@
  *     "decorations out of order" runtime error.
  */
 
-import { ensureSyntaxTree, syntaxTree } from "@codemirror/language";
 import { RangeSetBuilder, type Range } from "@codemirror/state";
 import {
   Decoration,
@@ -32,6 +31,7 @@ import {
   type ViewUpdate,
 } from "@codemirror/view";
 
+import { viewportTree } from "./codeContext";
 import { nodeRulesFacet, type NodeLike, type NodeRules } from "./paint";
 import { ruleCaretChanged } from "./hrWidget";
 import { NODE_RULES } from "./registry";
@@ -116,11 +116,11 @@ function buildDecorations(view: EditorView): BuildResult {
   const lineDecs: Range<Decoration>[] = [];
   const markDecs: Range<Decoration>[] = [];
   const atomicBuilder = new RangeSetBuilder<Decoration>();
-  // Force-parse through the viewport so a list/task marker stays rendered while
+  // Parsed through the viewport so a list/task marker stays rendered while
   // typing: the incremental tree can lag for the just-edited line on a large
-  // doc, briefly dropping the widget back to raw source (#37). Bounded to the
+  // doc, briefly dropping the widget back to raw source. Bounded to the
   // viewport + a timeout, so a large note doesn't pay a full re-parse per key.
-  const tree = ensureSyntaxTree(view.state, view.viewport.to, 100) ?? syntaxTree(view.state);
+  const tree = viewportTree(view);
 
   // Stamp a Decoration.line on every line overlapping the given
   // range. CM6 requires `Decoration.line` to be anchored at a line
