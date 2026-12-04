@@ -46,6 +46,12 @@
   source lines of an open diagram or code block no longer change how tall
   the editor thinks unseen lines are. Either one could swing the view back
   and forth between two spots in a long note.
+- **A click below display math or a diagram lands on the line clicked.** The
+  editor left the blocks' margins out of their height, and in a note shorter
+  than the window it did not measure a formula or diagram again once it
+  rendered. Each line below was drawn lower than the editor placed it, by
+  34 px under a formula and 42 px under a diagram.
+
 ### Changed
 
 - **A later line of dashes in a table is a body row**, as GFM and the export

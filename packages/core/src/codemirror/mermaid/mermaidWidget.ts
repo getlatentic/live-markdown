@@ -12,6 +12,7 @@
 
 import { EditorView, WidgetType } from "@codemirror/view";
 
+import { widgetResized } from "../core/widgetResized";
 import {
   getCachedMermaidSvg,
   renderMermaidToSvg,
@@ -106,6 +107,7 @@ export class MermaidWidget extends WidgetType {
         container.style.minHeight = "";
         container.textContent = "";
         this.fill(container, result, view);
+        widgetResized(view);
       });
     }
     return container;
