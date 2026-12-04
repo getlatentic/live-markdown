@@ -54,8 +54,7 @@ function atomicSets(view: EditorView): RangeQueryable[] {
  *  as markup would land on the line break past it, and a delete there would
  *  join lines inside the block. Tables have their own steps (`tableEdgeAt`). */
 function isContent(view: EditorView, from: number, to: number, value: unknown): boolean {
-  if (isContentWidget(value)) return true;
-  return view.state.doc.lineAt(from).to < to && !isTable(view, from, to);
+  return isContentWidget(value) || isBlock(view, from, to);
 }
 
 function isTable(view: EditorView, from: number, to: number): boolean {
@@ -79,6 +78,18 @@ function findAtom(view: EditorView, p: number, match: (from: number, to: number)
     });
   }
   return found;
+}
+
+/** A drawn block (a formula, a diagram; not a table) with an edge at `pos`
+ *  that is also the edge of its line: where the caret rests beside it. */
+export function drawnBlockEdgeAt(view: EditorView, pos: number): { from: number; to: number } | null {
+  const line = view.state.doc.lineAt(pos);
+  const atEdge = (from: number, to: number) => (from === pos && pos === line.from) || (to === pos && pos === line.to);
+  return findAtom(view, pos, (from, to) => atEdge(from, to) && isBlock(view, from, to));
+}
+
+function isBlock(view: EditorView, from: number, to: number): boolean {
+  return view.state.doc.lineAt(from).to < to && !isTable(view, from, to);
 }
 
 /** The atomic range strictly containing `p` (inline marker or table), or null. */
