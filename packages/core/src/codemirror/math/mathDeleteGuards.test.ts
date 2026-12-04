@@ -61,6 +61,14 @@ describe("joining a line onto a block of math", () => {
     expect(text(view)).toBe("para\nafter");
   });
 
+  it("an empty block that ends the document, approached from above, goes with the line break before it", () => {
+    const doc = "para\n$$\n$$";
+    const view = makeFullEditor(doc, "para".length);
+    visibleDeleteForward(view);
+    expect(text(view)).toBe("para");
+    expect(caret(view)).toBe("para".length);
+  });
+
   it("a `$$` line inside a code block is text, and joins as text", () => {
     const doc = "```\npara\n$$\n```";
     const view = makeFullEditor(doc, doc.indexOf("para") + 4);
