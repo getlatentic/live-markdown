@@ -32,10 +32,14 @@ import { EditorSelection, type ChangeSpec } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 
 import { fenceBackspaceGuard, fenceDeleteGuard } from "../code/fenceDeleteGuards";
+import { mathBackspaceGuard, mathDeleteGuard } from "../math/mathDeleteGuards";
 import { setArmedTable } from "../table/tableArmed";
 import { tableField } from "../table/tableField";
 import { visibleCharAfter, visibleCharBefore } from "./visiblePosition";
+import { blockPrefixEnd } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
+
+export { blockPrefixEnd };
 
 // Lezer's SyntaxNode type isn't directly exposed via @codemirror/language's
 // public types and `@lezer/common` is a transitive dep. The structural
@@ -60,13 +64,12 @@ const COLLAPSIBLE_SPAN_NAMES = new Set([
 ]);
 
 /**
- * Length of a line's leading **block** prefix — the list marker (`- `, `* `,
- * `1. `), ATX heading marker (`## `), and/or blockquote marker (`> `), including
- * nesting/indentation. Everything after is **inline** content (which may begin
- * with hidden inline markers like `**`). Used to line-join without eating inline
- * markers: backspacing at the visible start of `- **B**` deletes the newline +
- * `- ` but keeps `**B**`. Pure (operates on the line text) so it's unit-testable
- * without an `EditorView`.
+ * Length of a line's leading block prefix, read from its text alone.
+ *
+ * @deprecated Text alone cannot tell a marker from text that looks like one:
+ * `2. foo` continuing a paragraph, `- b` in indented code. The editor uses
+ * {@link blockPrefixEnd}, which asks the parser; this stays for callers of
+ * the published API.
  */
 export function blockPrefixLength(lineText: string): number {
   const match = lineText.match(/^(?:\s*(?:[-*+]|\d+[.)])\s+|#{1,6}\s+|>\s?)+/);
@@ -250,12 +253,12 @@ export function deleteBefore(view: EditorView, pos: number): boolean {
   // an inline delete: delete only the preceding newline + this line's block
   // prefix (a quote's `> `), leaving inline content and its hidden leading
   // markers (`**B**`) intact.
-  if (ch.from < line.from && line.from > 0) {
-    // Fence lines are structure: crossing one walls, parks, or collapses the
-    // block instead of merging text into a fence (§12.1–.2).
-    if (fenceBackspaceGuard(view, pos)) return true;
-    const prefixLen = blockPrefixLength(view.state.doc.sliceString(line.from, line.to));
-    return applyDeletion(view, line.from - 1, line.from + prefixLen);
+  // A drawn block ending at the caret is the character itself, not a join.
+  if (ch.to <= line.from && line.from > 0) {
+    // Fence and `$$` lines are structure: crossing one walls, parks, or
+    // collapses the block instead of merging text into it (§12.1–.2).
+    if (fenceBackspaceGuard(view, pos) || mathBackspaceGuard(view, pos)) return true;
+    return applyDeletion(view, line.from - 1, blockPrefixEnd(view.state, line));
   }
   return applyDeletion(view, ch.from, ch.to);
 }
@@ -279,10 +282,9 @@ export function deleteAfter(view: EditorView, pos: number): boolean {
   // is on a later line; delete only the newline + the next line's block
   // prefix, keeping inline markers on both sides.
   if (ch.from >= line.to && line.to < docLen) {
-    if (fenceDeleteGuard(view, pos)) return true;
+    if (fenceDeleteGuard(view, pos) || mathDeleteGuard(view, pos)) return true;
     const next = view.state.doc.lineAt(line.to + 1);
-    const prefixLen = blockPrefixLength(view.state.doc.sliceString(next.from, next.to));
-    return applyDeletion(view, line.to, next.from + prefixLen);
+    return applyDeletion(view, line.to, blockPrefixEnd(view.state, next));
   }
   return applyDeletion(view, ch.from, ch.to);
 }

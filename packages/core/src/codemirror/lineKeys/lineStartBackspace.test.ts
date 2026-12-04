@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { visibleBackspace } from "../interaction/deleteNormalizer";
 import { caret, destroyEditors, makeEditor, text } from "../core/editorTestHarness";
+import { marked, mount, press, unmount } from "./drive";
 import { armedTableField } from "../table/tableArmed";
 import { tableField } from "../table/tableField";
 
@@ -109,5 +110,23 @@ describe("a heading below text joins it in one press (§8.2c)", () => {
     visibleBackspace(view);
     expect(text(view)).toBe(doc);
     expect(caret(view)).toBe(table.length);
+  });
+});
+
+// A line whose markers nest (`- > `, `- # `) keeps them together: a press at
+// its text takes the outer marker, and a join from above takes them all, never
+// leaving one as literal text or a heading's hashes without their space.
+describe("Backspace and Delete at a line of nested markers", () => {
+  it.each([
+    ["Backspace", "x\n- > ‸quoted", "x\n‸> quoted"],
+    ["Backspace", "x\n- # ‸Head", "x\n‸# Head"],
+    ["Backspace", "x\n> > ‸quoted", "x‸quoted"],
+    ["Delete", "x‸\n- > quoted", "x‸quoted"],
+    ["Delete", "x‸\n- # Head", "x‸Head"],
+  ])("%s in %j gives %j", (key, before, after) => {
+    const view = mount(before);
+    press(view, key);
+    expect(marked(view)).toBe(after);
+    unmount(view);
   });
 });

@@ -32,6 +32,7 @@ import {
   type ViewUpdate,
 } from "@codemirror/view";
 
+import { isContentWidget } from "./contentWidget";
 import { nodeRulesFacet, type NodeLike, type NodeRules } from "./paint";
 import { ruleCaretChanged } from "./hrWidget";
 import { NODE_RULES } from "./registry";
@@ -192,7 +193,8 @@ function buildDecorations(view: EditorView): BuildResult {
             return;
           }
           case "widget": {
-            const hideEnd = expandTrailingSpace(view, node);
+            // Drawn content is not a block marker: the space after it is text.
+            const hideEnd = isContentWidget(paint.deco) ? node.to : expandTrailingSpace(view, node);
             markDecs.push(paint.deco.range(node.from, hideEnd));
             atomicBuilder.add(
               node.from,

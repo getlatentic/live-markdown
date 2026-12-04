@@ -37,6 +37,7 @@ import { listMarkRule } from "../list/bulletWidget";
 import {
   headingLine,
   hideAlways,
+  hideBlockMark,
   line,
   mark,
   none,
@@ -52,6 +53,8 @@ import { taskMarkerRule } from "../list/taskCheckboxWidget";
 function parentLink(ctx: NodeContext): NodeLike | null {
   return ctx.parentName === "Link" ? ctx.node.parent : null;
 }
+
+const blockMark = hideBlockMark();
 
 export const NODE_RULES: NodeRules = {
   // ----- Structural wrappers (never directly styled) -----
@@ -129,8 +132,7 @@ export const NODE_RULES: NodeRules = {
   // `#` marks on ATX headings hide; a SETEXT heading's underline is that
   // heading's only marker on its own line — hiding it left an invisible,
   // unclickable dead line. Visible until setext gets real styling.
-  HeaderMark: (ctx) =>
-    ctx.parentName?.startsWith("SetextHeading") ? { paint: "none" } : { paint: "hide" },
+  HeaderMark: (ctx) => (ctx.parentName?.startsWith("SetextHeading") ? { paint: "none" } : blockMark(ctx)),
   EmphasisMark: hideAlways(), // `*` / `_`
   CodeMark: hideAlways(), // backticks for inline / fence pairs for blocks
   // `[`/`]`/`(`/`)` — chrome only where they really are chrome. An unresolved
@@ -139,7 +141,7 @@ export const NODE_RULES: NodeRules = {
     const link = parentLink(ctx);
     return link && !linkResolves(link, ctx.state) ? none : { paint: "hide" };
   },
-  QuoteMark: hideAlways(), // `>`
+  QuoteMark: blockMark, // `>`
   ListMark: listMarkRule, // `-`/`1.` → bullet / number / nothing beside a checkbox
   TaskMarker: taskMarkerRule, // `[ ]` / `[x]` → real checkbox
 

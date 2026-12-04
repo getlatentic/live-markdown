@@ -1,8 +1,10 @@
+import { syntaxTree } from "@codemirror/language";
 import { type EditorState, type Line, type Range, StateField, type Text, type Transaction } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView } from "@codemirror/view";
 
 import { docTree, inCode } from "../core/codeContext";
 import { editedBlocks, type Span } from "../core/editedBlocks";
+import { contentWidget } from "../core/contentWidget";
 import { MathWidget } from "./mathWidget";
 
 export const INLINE_MATH_RE = /(?<![\\$])\$(?!\s)([^\n$]+?)(?<!\s)\$(?!\d)/g;
@@ -10,7 +12,8 @@ export const INLINE_MATH_RE = /(?<![\\$])\$(?!\s)([^\n$]+?)(?<!\s)\$(?!\d)/g;
 type Tree = ReturnType<typeof docTree>;
 type Marks = { decorations: DecorationSet; atomic: DecorationSet };
 
-const widgetOver = (tex: string, display: boolean, block = false): Decoration => Decoration.replace({ widget: new MathWidget(tex, display), ...(block ? { block: true } : {}) });
+const widgetOver = (tex: string, display: boolean, block = false): Decoration =>
+  block ? Decoration.replace({ widget: new MathWidget(tex, display), block: true }) : contentWidget(new MathWidget(tex, display));
 
 /** A lone `$$` line opens or closes a block only in prose: inside a code
  *  block it is literal text. */
@@ -77,6 +80,14 @@ function holdsBlockMark(doc: Text, { from, to }: Span): boolean {
   return false;
 }
 
+/** The tree reaches further than when the math was last read. What lay past
+ *  it was read as prose, though the parser may now place it in code. */
+function parserMovedOn(tr: Transaction): boolean {
+  const before = syntaxTree(tr.startState).length;
+  if (before >= tr.startState.doc.length) return false;
+  return syntaxTree(tr.state).length > tr.changes.mapPos(before);
+}
+
 /**
  * Math after a transaction, from the math before it. Reading the whole
  * document again on every key costs time in step with its length, so only
@@ -85,6 +96,7 @@ function holdsBlockMark(doc: Text, { from, to }: Span): boolean {
  * one, or a lone `$$`, reads everything again.
  */
 function mathAfter(value: Marks, tr: Transaction): Marks {
+  if (parserMovedOn(tr)) return computeDecorations(tr.state);
   if (!tr.docChanged) return value;
   const doc = tr.state.doc;
   const tree = docTree(tr.state);
