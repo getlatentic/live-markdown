@@ -32,6 +32,7 @@ import { EditorSelection, type ChangeSpec } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 
 import { fenceBackspaceGuard, fenceDeleteGuard } from "../code/fenceDeleteGuards";
+import { mathBackspaceGuard, mathDeleteGuard } from "../math/mathDeleteGuards";
 import { setArmedTable } from "../table/tableArmed";
 import { tableField } from "../table/tableField";
 import { visibleCharAfter, visibleCharBefore } from "./visiblePosition";
@@ -254,9 +255,9 @@ export function deleteBefore(view: EditorView, pos: number): boolean {
   // markers (`**B**`) intact.
   // A drawn block ending at the caret is the character itself, not a join.
   if (ch.to <= line.from && line.from > 0) {
-    // Fence lines are structure: crossing one walls, parks, or collapses the
-    // block instead of merging text into a fence (§12.1–.2).
-    if (fenceBackspaceGuard(view, pos)) return true;
+    // Fence and `$$` lines are structure: crossing one walls, parks, or
+    // collapses the block instead of merging text into it (§12.1–.2).
+    if (fenceBackspaceGuard(view, pos) || mathBackspaceGuard(view, pos)) return true;
     return applyDeletion(view, line.from - 1, blockPrefixEnd(view.state, line));
   }
   return applyDeletion(view, ch.from, ch.to);
@@ -281,7 +282,7 @@ export function deleteAfter(view: EditorView, pos: number): boolean {
   // is on a later line; delete only the newline + the next line's block
   // prefix, keeping inline markers on both sides.
   if (ch.from >= line.to && line.to < docLen) {
-    if (fenceDeleteGuard(view, pos)) return true;
+    if (fenceDeleteGuard(view, pos) || mathDeleteGuard(view, pos)) return true;
     const next = view.state.doc.lineAt(line.to + 1);
     return applyDeletion(view, line.to, blockPrefixEnd(view.state, next));
   }
