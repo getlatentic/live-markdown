@@ -95,4 +95,16 @@ describe("arrow keys onto a line that starts with drawn content", () => {
     cursorVisibleCharRight(view);
     expect(caret(view)).toBe(4);
   });
+
+  // A diagram is drawn as one block, like a block formula: from the line
+  // above the caret stops in front of it, never inside its fence, where the
+  // source would show.
+  it("Right from the line above a diagram lands in front of it, as for a block formula", () => {
+    const doc = "x\n```mermaid\ngraph\n```\ny";
+    const view = makeFullEditor(doc, 1);
+    cursorVisibleCharRight(view);
+    expect(caret(view)).toBe(2);
+    cursorVisibleCharRight(view);
+    expect(caret(view)).toBe(doc.indexOf("y"));
+  });
 });
