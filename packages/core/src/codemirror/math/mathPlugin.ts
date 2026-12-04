@@ -177,10 +177,10 @@ const REACHING_TEXT = /[`~\\<>"'\n]/;
 const BINDS_NEIGHBOUR = /[`~\\]/;
 
 /** Inline nodes whose text is not code even where it holds a backtick: a
- *  link's destination or label, a tag's attributes. A key that makes or
- *  breaks one pairs that backtick differently, and a link or tag can span
- *  lines. */
-const HIDES_BACKTICKS = new Set(["HTMLTag", "Comment", "ProcessingInstruction", "Autolink", "Link", "Image"]);
+ *  link's destination or label, a bare URL, a superscript or subscript, a
+ *  tag's attributes. A key that makes or breaks one pairs that backtick
+ *  differently, and a link or tag can span lines. */
+const HIDES_BACKTICKS = new Set(["HTMLTag", "Comment", "ProcessingInstruction", "Autolink", "Link", "Image", "URL", "Superscript", "Subscript"]);
 
 /** Whether `tree` has a node on `[from, to]` that hides a backtick of `doc`.
  *  One with no backtick in it hides nothing, so a key there stays cheap. */

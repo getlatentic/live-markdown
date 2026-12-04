@@ -104,6 +104,24 @@ describe("math kept up to date by the lines an edit touches", () => {
   });
 
   it.each([
+    ["deleting a w of www. breaks", "p www.a.com/x`y\n$m$ `\n", "ww.", 0, ""],
+    ["typing the third w of www. makes", "p ww.a.com/x`y\n$m$ `\n", "ww.", 0, "w"],
+    ["typing a letter before it breaks", "p www.a.com/x`y\n$m$ `\n", "www", 0, "x"],
+    ["deleting the opening ^ breaks", "p ^ac`b^\n$m$ `\n", "^", 0, ""],
+    ["typing a space in it breaks", "p ^ac`b^\n$m$ `\n", "c`", 0, " "],
+    ["typing a space in a subscript breaks", "p ~ac`b~\n$m$ `\n", "c`", 0, " "],
+  ] as const)("matches a fresh read when %s a bare URL, superscript or subscript holding a backtick", (_name, doc, near, offset, insert) => {
+    // Each hides its backtick from code spans, as a link does.
+    for (const budget of ["never runs out", "one chunk per transaction"] as const) {
+      let state = parsedState(doc, [mathPlugin]);
+      const from = doc.indexOf(near) + offset;
+      const changes = insert ? { from, insert } : { from, to: from + 1 };
+      state = withParseBudget(budget, () => parsed(state.update({ changes }).state));
+      expect(listed(state.field(mathPlugin).decorations), budget).toEqual(listed(computeDecorations(state).decorations));
+    }
+  });
+
+  it.each([
     ["breaks a list item's marker", "p `a $c$\n* q` r\n", "* q", 1, "|"],
     ["fills a quote's empty line", `${"> line $l$\n".repeat(40)}>\n> p \`a $c$\n>\n> q\` r\n`, ">\n> q", 1, "x"],
     ["fills a blank line", "p `a $c$\n\nq` r\n", "\n\nq", 1, "x"],
@@ -199,9 +217,13 @@ describe("math kept up to date by the lines an edit touches", () => {
     expectReadsAsMuch(readsForKey(paragraph(10_000), (doc) => at(doc, tail)), readsForKey(paragraph(1_000), (doc) => at(doc, tail)));
   });
 
-  it.each(KEYED_TAILS)("reads as much for a key %s in a long paragraph with a link and math on every line whatever its length, %s", (_key, _tail, at, tail) => {
-    const paragraph = (lines: number) => Array.from({ length: lines }, (_, i) => `line ${n(i)} has [a link](https://e.com/${n(i)}) and $x_${i % 9}$`).join("\n") + tail;
-    expectReadsAsMuch(readsForKey(paragraph(10_000), (doc) => at(doc, tail)), readsForKey(paragraph(1_000), (doc) => at(doc, tail)));
+  /** A link, bare URL, superscript and subscript with no backtick in them
+   *  hide nothing, so a key beside them stays cheap. Their lines parse
+   *  slowly, so the notes are shorter: tenfold still tells flat from linear. */
+  it.each(KEYED_TAILS)("reads as much for a key %s in a long paragraph with links, URLs, superscripts and math on every line whatever its length, %s", (_key, _tail, at, tail) => {
+    const paragraph = (lines: number) =>
+      Array.from({ length: lines }, (_, i) => `line ${n(i)} has [a link](https://e.com/${n(i)}), www.e.com/${n(i)}, ^up^, ~dn~ and $x_${i % 9}$`).join("\n") + tail;
+    expectReadsAsMuch(readsForKey(paragraph(3_000), (doc) => at(doc, tail)), readsForKey(paragraph(300), (doc) => at(doc, tail)));
   });
 
   it.each(KEYED_TAILS)("reads as much for a key %s in a long paragraph with math on every line whatever its length, %s", (_key, _tail, at, tail) => {
