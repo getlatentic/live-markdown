@@ -18,7 +18,7 @@
 
 import { EditorSelection, Prec, StateEffect, StateField, type ChangeSet, type ChangeSpec, type EditorState, type Extension } from "@codemirror/state";
 import { type Command, EditorView, keymap } from "@codemirror/view";
-import { lineStructure } from "../core/lineStructure";
+import { blockPrefixEnd, lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 
 type SyntaxNodeLike = {
@@ -168,13 +168,14 @@ function contentAfter(edit: Rewrap, changes: { mapPos(pos: number, assoc?: numbe
 }
 
 /** The selected text of each line from `from` to `to`, starting where the
- *  line's own text starts. Code keeps its text as written. */
+ *  line's own text starts, after every marker that starts it. Code keeps its
+ *  text as written. */
 function selectedParts(state: EditorState, from: number, to: number): { from: number; to: number }[] {
   const parts: { from: number; to: number }[] = [];
   for (let n = state.doc.lineAt(from).number; n <= state.doc.lineAt(to).number; n++) {
     const line = state.doc.line(n);
     const structure = lineStructure(state, line);
-    const textStart = (structure.list ?? structure.heading)?.markTo ?? structure.contentFrom;
+    const textStart = Math.max(blockPrefixEnd(state, line), structure.contentFrom);
     const part = { from: Math.max(from, textStart), to: Math.min(to, line.to) };
     if (!structure.inCode && state.sliceDoc(part.from, part.to).trim() !== "") parts.push(part);
   }
@@ -299,10 +300,12 @@ function makeToggleCommand(spec: FormatSpec): Command {
       });
       return true;
     }
-    // Shrink the wrap to the selection's non-whitespace core where the grammar
+    // The line's markers stay outside: `**- item**` is no list item. Shrink
+    // the wrap to the selection's non-whitespace core where the grammar
     // demands it — wrapping edge spaces would emit markdown the parser is
     // REQUIRED to treat as literal text (see keepEdgeWhitespaceOutside).
-    const on = wrapping(view.state, sel, spec);
+    const [part] = selectedParts(view.state, sel.from, sel.to);
+    const on = part && wrapping(view.state, part, spec);
     if (on) dispatchRewrap(view, on, "input.format.wrap");
     return true;
   };
