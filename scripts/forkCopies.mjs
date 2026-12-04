@@ -1,7 +1,9 @@
-// Finds every copy of the highlighter that installed packages can resolve.
-// The workspace replaces `@lezer/highlight` with `@latentic/lezer-highlight`
-// (`pnpm.overrides` in the root package.json); a package may also depend on
-// the fork by its own name. Both names must reach one copy.
+// Finds every copy of a forked package that installed packages can resolve.
+// The workspace replaces each upstream package with its fork (`pnpm.overrides`
+// in the root package.json); a package may also depend on the fork by its own
+// name. Both names must reach one copy of the fork: a second copy keeps its
+// own registries (the highlighter's rule table, the parser's node types), so
+// what one copy registers the other never sees, and nothing reports an error.
 //
 // The walk starts at each importer pnpm installed and follows what Node would
 // resolve: from a package, every `node_modules` directory above it, up to the
@@ -11,7 +13,10 @@
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, join, relative, sep } from "node:path";
 
-const NAMES = new Set(["@lezer/highlight", "@latentic/lezer-highlight"]);
+export const FORKS = [
+  { upstream: "@lezer/highlight", fork: "@latentic/lezer-highlight" },
+  { upstream: "@lezer/markdown", fork: "@latentic/lezer-markdown" },
+];
 
 /** The importer directories pnpm installed, from the lockfile it wrote into
  *  `node_modules/.pnpm`, or null when there is no install. */
@@ -53,13 +58,14 @@ function resolutionDirs(dir, root) {
   }
 }
 
-/** Each copy's directory with its package name and how many links reach it,
- *  the highlighter links that point nowhere, and whether an install exists. */
-export function highlightCopies(repository) {
+/** For each fork, every copy installed packages reach (its real directory,
+ *  package name and how many links reach it) and the links to it that point
+ *  nowhere; and whether an install exists at all. */
+export function forkCopies(repository, forks) {
   // Packages are compared by real path, so the root must be one too.
   const root = realpathSync(repository);
-  const copies = new Map();
-  const broken = [];
+  const forkOf = new Map(forks.flatMap((entry) => [[entry.upstream, entry.fork], [entry.fork, entry.fork]]));
+  const found = new Map(forks.map((entry) => [entry.fork, { copies: new Map(), broken: [] }]));
   const importers = installedImporters(root);
   const queue = (importers ?? []).map((importer) => join(importer, "node_modules"));
   const readDirs = new Set();
@@ -70,34 +76,43 @@ export function highlightCopies(repository) {
     readDirs.add(dir);
     for (const name of packagesIn(dir)) {
       const path = join(dir, ...name.split("/"));
+      const fork = found.get(forkOf.get(name));
       let real;
       try {
         real = realpathSync(path);
       } catch {
-        if (NAMES.has(name)) broken.push(path);
+        fork?.broken.push(path);
         continue;
       }
-      if (NAMES.has(name)) {
-        const copy = copies.get(real) ?? { name: JSON.parse(readFileSync(join(real, "package.json"), "utf8")).name, links: 0 };
+      if (fork) {
+        const copy = fork.copies.get(real) ?? { name: JSON.parse(readFileSync(join(real, "package.json"), "utf8")).name, links: 0 };
         copy.links += 1;
-        copies.set(real, copy);
+        fork.copies.set(real, copy);
       }
       if (reachedPackages.has(real)) continue;
       reachedPackages.add(real);
       queue.push(...resolutionDirs(real, root));
     }
   }
-  return { installed: importers !== null, copies, broken };
+  return { installed: importers !== null, forks: found };
 }
 
-/** Why the install fails the check, or null when every importer shares one
- *  copy of the fork. */
-export function problem({ installed, copies, broken }) {
-  if (!installed) return "not installed: node_modules/.pnpm/lock.yaml is missing";
-  if (broken.length > 0) return `broken link to the highlighter:\n${broken.map((path) => `  ${path}`).join("\n")}`;
-  if (copies.size === 0) return "no installed package reaches the highlighter";
+/** What is wrong with one fork's copies, or null when every importer shares
+ *  one copy of it. */
+function forkProblem(fork, { copies, broken }) {
+  if (broken.length > 0) return `broken link:\n${broken.map((path) => `  ${path}`).join("\n")}`;
+  if (copies.size === 0) return "no installed package reaches it";
   const found = [...copies].map(([dir, { name, links }]) => `  ${name} at ${dir} (${links} links)`).join("\n");
-  if (copies.size !== 1) return `expected one copy of @latentic/lezer-highlight, found:\n${found}`;
+  if (copies.size !== 1) return `expected one copy, found:\n${found}`;
   const [{ name }] = copies.values();
-  return name === "@latentic/lezer-highlight" ? null : `expected @latentic/lezer-highlight, found:\n${found}`;
+  return name === fork ? null : `expected ${fork}, found:\n${found}`;
+}
+
+/** Why the install fails the check, one line per fork at fault. */
+export function problems({ installed, forks }) {
+  if (!installed) return ["not installed: node_modules/.pnpm/lock.yaml is missing"];
+  return [...forks].flatMap(([fork, copies]) => {
+    const problem = forkProblem(fork, copies);
+    return problem ? [`${fork}: ${problem}`] : [];
+  });
 }
