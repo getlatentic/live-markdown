@@ -18,8 +18,8 @@
  * a deliberate act (double-click / Edit chip / click-to-edit).
  *
  * Unclosed fences keep the caret — typing a language on a pasted opener
- * needs it — and blocks with no content line are left alone (§12.7 re-sites
- * any typing there safely). Range selections and multi-cursor pass through.
+ * needs it — and so does the opener of a block with no content line, where
+ * the language is typed (§12.7 re-sites any typing there safely). Range selections and multi-cursor pass through.
  */
 
 import { EditorSelection, EditorState, type Transaction } from "@codemirror/state";
@@ -60,13 +60,13 @@ export const fenceCaretGuard = EditorState.transactionFilter.of((tr: Transaction
   if (!onOpener && line.number !== closerLine.number) return tr;
 
   const covered = widgetCovered(state, node.from, node.to);
-  // §12.9 exempts no-content blocks, and a body of only blank (or
-  // quote-prefixed blank) lines is no content — the shape type-time
-  // auto-close leaves while the language is still being typed on the
-  // opener, where arrowing over a typo must not throw the caret out.
-  // Widget-rendered fences keep the outside-snap: their opener is hidden
-  // chrome regardless of body.
-  if (!covered) {
+  // §12.9 exempts the opener of a block with no content, and a body of only
+  // blank (or quote-prefixed blank) lines is no content — the shape
+  // type-time auto-close leaves while the language is still being typed on
+  // the opener, where arrowing over a typo must not throw the caret out.
+  // The closer holds no caret whatever the body. Widget-rendered fences keep
+  // the outside-snap: their opener is hidden chrome regardless of body.
+  if (!covered && onOpener) {
     let bodyEmpty = true;
     for (let n = openerLine.number + 1; n < closerLine.number; n += 1) {
       if (!/^[>\s]*$/.test(state.doc.line(n).text)) {

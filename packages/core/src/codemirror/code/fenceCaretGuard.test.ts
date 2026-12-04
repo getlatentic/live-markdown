@@ -108,3 +108,30 @@ describe("no-content blocks are exempt — the language-typing state (§12.9/§1
   });
 });
 
+
+// The exemption is for the opener, where the language is typed. A closer
+// row holds no caret whatever the body: moving forward from the blank line
+// of an empty block leaves it, as from the last line of a full one.
+describe("an empty-body fence's closer row", () => {
+  afterEach(destroyEditors);
+
+  const doc = "some text\n```\n\n```\nafter";
+  const blank = doc.indexOf("\n\n") + 1;
+  const closerStart = blank + 1;
+
+  it("forward motion onto it exits below the block", () => {
+    const view = makeEditor(doc, blank, [fenceCaretGuard]);
+    expect(place(view, closerStart)).toBe(doc.indexOf("after"));
+  });
+
+  it("backward motion onto it returns to the blank line", () => {
+    const view = makeEditor(doc, doc.indexOf("after"), [fenceCaretGuard]);
+    expect(place(view, closerStart + 3)).toBe(blank);
+  });
+
+  it("at the end of the document, forward motion holds on the blank line", () => {
+    const endDoc = "```\n\n```";
+    const view = makeEditor(endDoc, 4, [fenceCaretGuard]);
+    expect(place(view, 5)).toBe(4);
+  });
+});
