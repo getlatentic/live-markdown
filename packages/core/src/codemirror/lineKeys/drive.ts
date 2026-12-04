@@ -54,11 +54,14 @@ export function unmount(view: EditorView): void {
 }
 
 /** Every rule reads the syntax tree; one that has not reached the end of the
- *  document answers "plain text" for what lies beyond it. */
+ *  document answers "plain text" for what lies beyond it. `ensureSyntaxTree`
+ *  finishes the parse, but the state takes the tree only with the next
+ *  transaction. */
 function parsed(view: EditorView): void {
   if (ensureSyntaxTree(view.state, view.state.doc.length, 5000) === null) {
     throw new Error("the markdown parse did not finish");
   }
+  view.dispatch({});
 }
 
 export function marked(view: EditorView): string {
