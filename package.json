@@ -9,7 +9,13 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "test:browser": "pnpm --filter @latentic/live-markdown-core test:browser",
-    "check": "pnpm build && pnpm check:api && pnpm typecheck && pnpm test && pnpm test:browser",
-    "check:api": "pnpm --filter @latentic/live-markdown check:api"
+    "check": "pnpm check:highlight && pnpm build && pnpm check:api && pnpm typecheck && pnpm test && pnpm test:browser",
+    "check:api": "pnpm --filter @latentic/live-markdown check:api",
+    "check:highlight": "node --test scripts/highlightCopies.test.mjs && node scripts/check-highlight-copy.mjs"
+  },
+  "pnpm": {
+    "overrides": {
+      "@lezer/highlight": "npm:@latentic/lezer-highlight@^1.0.1"
+    }
   }
 }
