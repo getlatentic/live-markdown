@@ -16,7 +16,7 @@
  * non-collapsed selections (where they wrap the visible content).
  */
 
-import { EditorSelection, Prec, StateEffect, StateField, type ChangeSpec, type EditorState, type Extension } from "@codemirror/state";
+import { EditorSelection, Prec, StateEffect, StateField, type ChangeSet, type ChangeSpec, type EditorState, type Extension } from "@codemirror/state";
 import { type Command, EditorView, keymap } from "@codemirror/view";
 import { lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
@@ -226,20 +226,36 @@ function toggleLines(view: EditorView, spec: FormatSpec): boolean {
   const changes = state.changes(edits.flatMap(rewrapChanges));
   const from = contentAfter(edits[0], changes).from;
   const to = contentAfter(edits[edits.length - 1], changes).to;
-  view.dispatch({ changes, selection: selectLike(sel, from, to), userEvent: unwrap ? "input.format.unwrap" : "input.format.wrap" });
+  dispatchToggle(view, changes, selectLike(sel, from, to), unwrap ? "input.format.unwrap" : "input.format.wrap");
   return true;
 }
 
-/** Apply one rewrap and select its content, or keep a caret where it stood
- *  in the content. */
+/**
+ * Dispatch a toggle's `changes` with the `selection` it leaves. Redo puts
+ * back the selection from before the toggle, mapped through it, unless one
+ * was recorded after it; a selection that differs from that mapping is
+ * recorded, so redo leaves the same selection the toggle did.
+ */
+function dispatchToggle(view: EditorView, changes: ChangeSet, selection: EditorSelection, userEvent: string): void {
+  const redone = view.state.selection.map(changes);
+  view.dispatch({ changes, selection, userEvent });
+  if (!redone.eq(selection)) view.dispatch({ selection, userEvent: "select" });
+}
+
+/** Apply one rewrap. A caret keeps its place in the content. New markers
+ *  select their content; markers taken away leave the selected text as it
+ *  was, which may reach past the construct. */
 function dispatchRewrap(view: EditorView, edit: Rewrap, userEvent: string): void {
   const sel = view.state.selection.main;
   const changes = view.state.changes(rewrapChanges(edit));
   const content = contentAfter(edit, changes);
+  const unwrap = edit.newOpen === "" && edit.newClose === "";
   const selection = sel.empty
-    ? EditorSelection.cursor(Math.min(content.to, Math.max(content.from, changes.mapPos(sel.head, -1))))
-    : selectLike(sel, content.from, content.to);
-  view.dispatch({ changes, selection, userEvent });
+    ? EditorSelection.single(Math.min(content.to, Math.max(content.from, changes.mapPos(sel.head, -1))))
+    : unwrap
+      ? EditorSelection.create([sel.map(changes)])
+      : selectLike(sel, content.from, content.to);
+  dispatchToggle(view, changes, selection, userEvent);
 }
 
 function makeToggleCommand(spec: FormatSpec): Command {
@@ -253,7 +269,8 @@ function makeToggleCommand(spec: FormatSpec): Command {
     // Case 1: caret/selection sits inside an existing instance of this
     // construct → strip the markers (toggle off).
     // Just outside a marker is the same place on the screen as just inside.
-    const existing = nearestAncestor(view, sel.head, spec.markName, 1) ?? nearestAncestor(view, sel.head, spec.markName, -1);
+    // Either end of a selection may stand in one, whichever way it was made.
+    const existing = nearestAncestor(view, sel.from, spec.markName, 1) ?? nearestAncestor(view, sel.to, spec.markName, -1);
     const off = existing && unwrapping(view.state, existing, spec);
     if (off) {
       dispatchRewrap(view, off, "input.format.unwrap");

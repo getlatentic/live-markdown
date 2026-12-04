@@ -46,6 +46,22 @@ describe("formatCommands — toggle bold / italic / code", () => {
   });
 });
 
+describe("formatCommands — a selection that reaches into a construct", () => {
+  afterEach(destroyEditors);
+
+  it.each([
+    ["forwards", 0, 4],
+    ["backwards", 4, 0],
+  ])("selected %s, takes the bold off and keeps what was selected", (_direction, anchor, head) => {
+    const view = makeEditor("a**bc**d", 0);
+    select(view, anchor, head);
+    formatCommands.toggleBold(view);
+    expect(text(view)).toBe("abcd");
+    const { anchor: newAnchor, head: newHead } = view.state.selection.main;
+    expect(anchor < head ? [newAnchor, newHead] : [newHead, newAnchor]).toEqual([0, 2]);
+  });
+});
+
 describe("formatCommands — flanking-safe wrapping (CommonMark)", () => {
   afterEach(destroyEditors);
 
