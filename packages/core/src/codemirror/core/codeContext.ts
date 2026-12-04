@@ -33,11 +33,24 @@ export function viewportTree(view: EditorView): Tree {
   return coveringTree(view.state, view.viewport.to) ?? ensureSyntaxTree(view.state, view.viewport.to, 100) ?? syntaxTree(view.state);
 }
 
+/** What `docTree` answered for a state its parse did not cover. */
+const partialDocTrees = new WeakMap<EditorState, Tree>();
+
 /** The tree parsed through the whole document, for doc-wide state-level scans
  * (math). Falls back to the partial tree when the parse budget runs out —
- * the guard then degrades to the unguarded behavior past the parse frontier. */
+ * the guard then degrades to the unguarded behavior past the parse frontier.
+ * That answer is kept per state: a field asks again for the state before an
+ * edit, and must get the tree it read then rather than spend a second parse
+ * on a state the editor has already left. */
 export function docTree(state: EditorState): Tree {
-  return coveringTree(state, state.doc.length) ?? ensureSyntaxTree(state, state.doc.length, 20) ?? syntaxTree(state);
+  const covering = coveringTree(state, state.doc.length);
+  if (covering) return covering;
+  let tree = partialDocTrees.get(state);
+  if (!tree) {
+    tree = ensureSyntaxTree(state, state.doc.length, 20) ?? syntaxTree(state);
+    partialDocTrees.set(state, tree);
+  }
+  return tree;
 }
 
 /** Whether the character at `pos` is code — inside a fenced or indented code
