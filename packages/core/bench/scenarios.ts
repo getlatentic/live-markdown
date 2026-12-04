@@ -10,6 +10,7 @@ import { ensureSyntaxTree, syntaxTree } from "@codemirror/language";
 import { EditorSelection, EditorState } from "@codemirror/state";
 import { EditorView, keymap, runScopeHandlers } from "@codemirror/view";
 
+import { withParseBudget } from "../src/codemirror/core/parseBudget";
 import { mathTypesettingSettled } from "../src/codemirror/math/mathWidget";
 import { createMarkdownEditor } from "../src/createMarkdownEditor";
 import { type CorpusDoc } from "./corpus";
@@ -174,6 +175,27 @@ export const typing: Scenario = {
         selection: EditorSelection.cursor(head + 1),
         userEvent: "input.type",
       });
+    });
+  },
+};
+
+/**
+ * Typing on a machine too busy to keep up: the parse a key runs stops after
+ * one chunk, short of the edit, and the parse that catches up and hands its
+ * tree to the state is part of the operation. What the editor reads to bring
+ * itself up to date then is counted, however the work splits between them.
+ */
+export const typingCutShort: Scenario = {
+  name: "type, parse cut short",
+  async run(view, doc, plan) {
+    await showCaretAt(view, doc.typeAt);
+    return repeat(view, plan, () => {
+      const head = view.state.selection.main.head;
+      withParseBudget("one chunk per transaction", () =>
+        view.dispatch({ changes: { from: head, insert: "x" }, selection: EditorSelection.cursor(head + 1), userEvent: "input.type" }),
+      );
+      ensureSyntaxTree(view.state, view.state.doc.length, Infinity);
+      view.dispatch({});
     });
   },
 };

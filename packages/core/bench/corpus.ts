@@ -34,6 +34,10 @@ export interface CorpusShape {
 
 const PASTE_BYTES = 100_000;
 
+/** A unit's number at one width, so a unit is as long at 2 MB as at 100 KB
+ *  and the same operation reads the same characters. */
+const n = (i: number): string => String(i).padStart(7, "0");
+
 /** Units from `first` on, joined, until they reach `bytes`; with the offset
  *  each unit starts at. */
 function units(shape: Shape, bytes: number, first = 0): { text: string; starts: number[] } {
@@ -77,30 +81,30 @@ function corpusShape(shape: Shape): CorpusShape {
 
 function mixedSection(i: number): string {
   return [
-    `## Section ${i}`,
+    `## Section ${n(i)}`,
     "",
-    `Some **bold** text, *emphasis*, \`code ${i}\`, a [link](https://example.com/${i}) and [[Note ${i}]] in a paragraph that runs on for a while to look like prose.`,
+    `Some **bold** text, *emphasis*, \`code ${n(i)}\`, a [link](https://example.com/${n(i)}) and [[Note ${n(i)}]] in a paragraph that runs on for a while to look like prose.`,
     "",
     "- item one with **strong**",
     "- item two",
     "  - nested item",
-    `- [ ] a task ${i}`,
+    `- [ ] a task ${n(i)}`,
     "",
     "> a quote with *emphasis*",
     "",
     "| Name | Value | Note |",
     "| --- | ---: | --- |",
-    `| a${i} | ${i} | **x** |`,
-    `| b${i} | ${i + 1} | y |`,
+    `| a${n(i)} | ${n(i)} | **x** |`,
+    `| b${n(i)} | ${n(i + 1)} | y |`,
     "",
     `Inline math $x^${i % 9} + y$ here.`,
     "",
     "$$",
-    `\\sum_{k=0}^{${i}} k`,
+    `\\sum_{k=0}^{${n(i)}} k`,
     "$$",
     "",
     "```ts",
-    `const value${i} = ${i};`,
+    `const value${n(i)} = ${n(i)};`,
     "```",
     "",
   ].join("\n");
@@ -110,7 +114,7 @@ const shapes: Shape[] = [
   { name: "mixed", unit: mixedSection, separator: "\n", typeLine: "Some **bold**", typeColumn: 10 },
   {
     name: "prose",
-    unit: (i) => `Paragraph ${i} carries plain sentences with no markup at all, the way a long essay or a transcript reads from one end to the other.\n`,
+    unit: (i) => `Paragraph ${n(i)} carries plain sentences with no markup at all, the way a long essay or a transcript reads from one end to the other.\n`,
     separator: "\n",
     typeLine: "Paragraph",
     typeColumn: 10,
@@ -119,29 +123,32 @@ const shapes: Shape[] = [
     name: "links",
     unit: (i) =>
       i % 10 === 9
-        ? `[ref ${i}]: https://example.com/ref/${i}\n`
-        : `See [ref ${i + 1}], [ref ${i + 2}] and [an inline one](https://example.com/${i}), then [x] and [y][ref ${i}].\n`,
+        ? `[ref ${n(i)}]: https://example.com/ref/${n(i)}\n`
+        : `See [ref ${n(i + 1)}], [ref ${n(i + 2)}] and [an inline one](https://example.com/${n(i)}), then [x] and [y][ref ${n(i)}].\n`,
     separator: "\n",
     typeLine: "See [ref",
     typeColumn: 4,
   },
-  { name: "list", unit: (i) => `- list item ${i} with a few words`, separator: "\n", typeLine: "- list item", typeColumn: 11 },
+  { name: "list", unit: (i) => `- list item ${n(i)} with a few words`, separator: "\n", typeLine: "- list item", typeColumn: 11 },
   // One paragraph: lines with no blank line between them, so the whole
   // document is a single top-level block.
-  { name: "paragraph", unit: (i) => `line ${i} of one paragraph that never ends, with *some* emphasis`, separator: "\n", typeLine: "line", typeColumn: 5 },
+  { name: "paragraph", unit: (i) => `line ${n(i)} of one paragraph that never ends, with *some* emphasis`, separator: "\n", typeLine: "line", typeColumn: 5 },
+  // One quote: paragraphs inside it, a `>` line between them, so the whole
+  // document is a single top-level block that holds blocks.
+  { name: "quote", unit: (i) => `> quoted paragraph ${n(i)} with *emphasis*, a [link](https://example.com/${n(i)}) and $x_${n(i)}$\n>`, separator: "\n", typeLine: "> quoted", typeColumn: 9 },
   // A fence opened at the top and never closed: the rest is code.
-  { name: "unclosed-fence", head: "```ts\n", unit: (i) => `const value${i} = compute(${i}); // and a comment`, separator: "\n", typeLine: "const value", typeColumn: 6 },
+  { name: "unclosed-fence", head: "```ts\n", unit: (i) => `const value${n(i)} = compute(${n(i)}); // and a comment`, separator: "\n", typeLine: "const value", typeColumn: 6 },
   {
     name: "tables",
     unit: (i) =>
       [
-        `Between tables ${i}, a short paragraph.`,
+        `Between tables ${n(i)}, a short paragraph.`,
         "",
         "| Key | Count | Note |",
         "| --- | ---: | --- |",
-        `| k${i} | ${i} | **bold** |`,
-        `| j${i} | ${i + 1} | \`code\` |`,
-        `| m${i} | ${i + 2} | [link](https://example.com) |`,
+        `| k${n(i)} | ${n(i)} | **bold** |`,
+        `| j${n(i)} | ${n(i + 1)} | \`code\` |`,
+        `| m${n(i)} | ${n(i + 2)} | [link](https://example.com) |`,
         "",
       ].join("\n"),
     separator: "\n",
@@ -150,7 +157,7 @@ const shapes: Shape[] = [
   },
   {
     name: "mermaid",
-    unit: (i) => [`Diagram ${i} follows.`, "", "```mermaid", "graph TD", `  A${i} --> B${i}`, `  B${i} --> C${i}`, "```", ""].join("\n"),
+    unit: (i) => [`Diagram ${n(i)} follows.`, "", "```mermaid", "graph TD", `  A${n(i)} --> B${n(i)}`, `  B${n(i)} --> C${n(i)}`, "```", ""].join("\n"),
     separator: "\n",
     typeLine: "Diagram",
     typeColumn: 8,

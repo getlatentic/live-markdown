@@ -6,96 +6,15 @@
  * an async render does later is taken out before the operation starts.
  */
 
-import { markdown } from "@codemirror/lang-markdown";
-import { ParseContext, syntaxTree } from "@codemirror/language";
-import { EditorState, Text } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 
-export interface WorkCount {
-  /** Syntax nodes entered through `Tree.iterate`. Direct cursor walks are not
-   *  seen, so this undercounts. */
-  nodesVisited: number;
-  /** Calls to `Tree.iterate`. */
-  iterateCalls: number;
-  /** Document lines looked up by number or position: a scan of the text
-   *  line by line, which no tree walk shows. */
-  linesRead: number;
+import { readsSoFar, type Reads } from "../src/codemirror/core/workCounters";
+
+export interface WorkCount extends Reads {
   /** DOM nodes added under the content element. */
   domNodesAdded: number;
   /** Widget roots added: CodeMirror marks a widget's DOM non-editable. */
   widgetsBuilt: number;
-}
-
-const tally = { nodesVisited: 0, iterateCalls: 0, linesRead: 0 };
-
-type Iterate = (spec: { enter(node: unknown): unknown }) => void;
-
-type LineLookup = (this: Text, at: number) => unknown;
-
-/** Count `Text.line` and `Text.lineAt`. Returns the function that removes
- *  the count. */
-function countLineReads(): () => void {
-  const proto = Text.prototype as unknown as Record<"line" | "lineAt", LineLookup>;
-  const original = { line: proto.line, lineAt: proto.lineAt };
-  for (const name of ["line", "lineAt"] as const) {
-    proto[name] = function (at) {
-      tally.linesRead += 1;
-      return original[name].call(this, at);
-    };
-  }
-  return () => {
-    Object.assign(proto, original);
-  };
-}
-
-/** Count tree walks and line lookups. Returns the function that removes the
- *  counts. */
-export function countWork(): () => void {
-  const stopTreeWalks = countTreeWalks();
-  const stopLineReads = countLineReads();
-  return () => {
-    stopTreeWalks();
-    stopLineReads();
-  };
-}
-
-/** Count `Tree.iterate` on the Tree class the markdown grammar builds. Returns
- *  the function that removes the count. */
-function countTreeWalks(): () => void {
-  const sample = syntaxTree(EditorState.create({ doc: "# a", extensions: [markdown()] }));
-  const proto = Object.getPrototypeOf(sample) as { iterate: Iterate };
-  const original = proto.iterate;
-  proto.iterate = function (this: unknown, spec) {
-    tally.iterateCalls += 1;
-    const enter = spec.enter;
-    return original.call(this, {
-      ...spec,
-      enter(node: unknown) {
-        tally.nodesVisited += 1;
-        return enter(node);
-      },
-    });
-  };
-  return () => {
-    proto.iterate = original;
-  };
-}
-
-/** One round of parse work; CodeMirror marks the method internal. */
-type Work = (this: ParseContext, until: unknown, upto?: number) => boolean;
-
-/** Let every parse round run to its target instead of stopping at its time
- *  budget, so how far the tree reaches after an edit does not depend on the
- *  machine's speed. Returns the function that restores the budget. */
-export function parseWithoutDeadline(): () => void {
-  const context = ParseContext.prototype as unknown as { work: Work };
-  const work = context.work;
-  context.work = function (_until, upto) {
-    return work.call(this, () => false, upto);
-  };
-  return () => {
-    context.work = work;
-  };
 }
 
 function isWidgetRoot(node: Node): boolean {
@@ -105,7 +24,7 @@ function isWidgetRoot(node: Node): boolean {
 /** Watches one view and attributes work to the operations it is handed. */
 export class WorkMeter {
   private readonly observer: MutationObserver;
-  private readonly total: WorkCount = { nodesVisited: 0, iterateCalls: 0, linesRead: 0, domNodesAdded: 0, widgetsBuilt: 0 };
+  private readonly total: WorkCount = { treeSteps: 0, linesRead: 0, charsRead: 0, domNodesAdded: 0, widgetsBuilt: 0 };
   private operations = 0;
 
   constructor(private readonly view: EditorView) {
@@ -116,14 +35,11 @@ export class WorkMeter {
   /** Run `operation` and the layout read that follows it, and count both. */
   measure(operation: () => void): void {
     this.observer.takeRecords();
-    const nodes = tally.nodesVisited;
-    const calls = tally.iterateCalls;
-    const lines = tally.linesRead;
+    const before = readsSoFar();
     operation();
     (this.view as unknown as { measure(): void }).measure();
-    this.total.nodesVisited += tally.nodesVisited - nodes;
-    this.total.iterateCalls += tally.iterateCalls - calls;
-    this.total.linesRead += tally.linesRead - lines;
+    const after = readsSoFar();
+    for (const counter of ["treeSteps", "linesRead", "charsRead"] as const) this.total[counter] += after[counter] - before[counter];
     for (const record of this.observer.takeRecords()) {
       for (const node of record.addedNodes) {
         this.total.domNodesAdded += 1;
@@ -137,9 +53,9 @@ export class WorkMeter {
   perOperation(): WorkCount {
     const per = (n: number) => Math.round((n / Math.max(1, this.operations)) * 10) / 10;
     return {
-      nodesVisited: per(this.total.nodesVisited),
-      iterateCalls: per(this.total.iterateCalls),
+      treeSteps: per(this.total.treeSteps),
       linesRead: per(this.total.linesRead),
+      charsRead: per(this.total.charsRead),
       domNodesAdded: per(this.total.domNodesAdded),
       widgetsBuilt: per(this.total.widgetsBuilt),
     };

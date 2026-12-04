@@ -1,31 +1,38 @@
 /**
  * The work budget. Each corpus shape is opened at three sizes and the same
  * operations run in the same surroundings; the deterministic counters of
- * `counters.ts` (tree nodes visited, tree walks, document lines read, DOM
+ * `counters.ts` (tree steps, document lines looked up, characters read, DOM
  * nodes added, widgets built) are compared:
  *
  * - at 1 MB and 2 MB a counter may exceed its 100 KB value by at most 10%,
- *   or 4 for small counts: work per operation does not grow with the
- *   document. The 4 is CodeMirror's height map, a balanced tree whose
- *   lookups read a line per level, so a caret move reads 3 more lines at
- *   1 MB than at 100 KB, and no more at 2 MB;
- * - at 100 KB it may use at most twice the count in `budget.ts`, plus 2.
+ *   or 4 for small counts. The 4 is CodeMirror's height map, a balanced tree
+ *   whose lookups read a line per level, so a caret move reads 3 more lines
+ *   at 1 MB than at 100 KB, and no more at 2 MB. Tree steps may grow by a
+ *   third: the syntax tree is balanced too, and a lookup that descends it
+ *   takes a step per level, a level more as the note grows tenfold. Work
+ *   that grows with the note grows tenfold at 1 MB;
+ * - at 100 KB a counter the budget sets to zero must stay zero, and any
+ *   other may use at most twice its count in `budget.ts`.
  *
- * Milliseconds are not budgeted; `pnpm bench` reports them. The fence
+ * Typing is measured twice: with a parse that keeps up, and with one cut
+ * short after a chunk, as on a busy machine, where the parse that catches up
+ * is part of the key.
+ *
+ * What is counted is not all the work. The parser's own work is left out,
+ * and so are range-set scans, regular expressions, layout and work a timer
+ * runs later; `pnpm bench` reports milliseconds for those. The fence
  * scenario is left out: opening a fence changes every line below it, so its
  * cost grows with the document by nature.
- *
- * The parser's own work is not counted. An edit inside one long paragraph
- * parses the whole paragraph again in `@lezer/markdown`: in bare CodeMirror
- * a key takes about 19 ms in a 100 KB paragraph and 300 ms in a 1 MB one.
  */
 
 import { afterAll, describe, expect, it, vi } from "vitest";
 
 import { budget, type BudgetedScenario } from "./budget";
 import { corpus, type CorpusDoc } from "./corpus";
-import { countWork, parseWithoutDeadline, type WorkCount } from "./counters";
-import { caretMoves, enter, openEditor, paste, treeCovers, typing, type Plan, type Scenario } from "./scenarios";
+import { setParseBudget } from "../src/codemirror/core/parseBudget";
+import { countReads } from "../src/codemirror/core/workCounters";
+import { type WorkCount } from "./counters";
+import { caretMoves, enter, openEditor, paste, treeCovers, typing, typingCutShort, type Plan, type Scenario } from "./scenarios";
 
 const sizes = [100_000, 1_000_000, 2_000_000] as const;
 
@@ -35,16 +42,19 @@ const settled = (operations: number, warmUp: number): Plan => ({ operations, war
 
 const scenarios: Record<BudgetedScenario, { scenario: Scenario; plan: Plan }> = {
   type: { scenario: typing, plan: settled(20, 5) },
+  typeCut: { scenario: typingCutShort, plan: settled(20, 5) },
   caret: { scenario: caretMoves, plan: settled(30, 5) },
   enter: { scenario: enter, plan: settled(10, 2) },
   paste: { scenario: paste, plan: settled(2, 1) },
 };
 
-const stopCounting = countWork();
-const restoreDeadline = parseWithoutDeadline();
+// A parse round that runs to its target, so how far the tree reaches after
+// an edit does not depend on the machine's speed.
+const stopCounting = countReads();
+const restoreBudget = setParseBudget("never runs out");
 afterAll(() => {
+  restoreBudget();
   stopCounting();
-  restoreDeadline();
 });
 
 type Counts = Record<BudgetedScenario, WorkCount>;
@@ -73,10 +83,13 @@ async function countsFor(doc: CorpusDoc): Promise<Counts> {
   return counts;
 }
 
-const grewAtMost10Percent = (count: number, base: number): boolean => count <= base + Math.max(4, base * 0.1);
-const withinBudget = (count: number, budgeted: number): boolean => count <= budgeted * 2 + 2;
+/** Whether `count`, at 1 MB or 2 MB, is no more than its 100 KB `base`
+ *  allows: see the head of this file. */
+const grewWithin = (counter: keyof WorkCount, count: number, base: number): boolean =>
+  counter === "treeSteps" ? count <= Math.ceil((base * 4) / 3) : count <= base + Math.max(4, base * 0.1);
+const withinBudget = (count: number, budgeted: number): boolean => (budgeted === 0 ? count === 0 : count <= budgeted * 2);
 
-describe("work per operation does not grow with the document", () => {
+describe("the counted work per operation does not grow with the document", () => {
   for (const shape of corpus) {
     it(shape.name, { timeout: 300_000 }, async () => {
       // Unmeasured: the first document of a shape loads what it needs (KaTeX,
@@ -93,7 +106,7 @@ describe("work per operation does not grow with the document", () => {
           expect(withinBudget(base[name][counter], budgeted), `${shape.name} ${name} ${counter} at 100 KB: ${base[name][counter]}, budget ${budgeted}`).toBe(true);
           for (const [i, counts] of bySize.entries()) {
             const label = `${shape.name} ${name} ${counter} at ${sizes[i] / 1000} KB: ${counts[name][counter]}, at 100 KB: ${base[name][counter]}`;
-            expect(grewAtMost10Percent(counts[name][counter], base[name][counter]), label).toBe(true);
+            expect(grewWithin(counter, counts[name][counter], base[name][counter]), label).toBe(true);
           }
         }
       }
