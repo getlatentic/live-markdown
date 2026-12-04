@@ -244,6 +244,7 @@ function fence(view: EditorView, firstLine: Line, lastLine: Line): void {
   view.dispatch({
     changes: [
       { from: firstLine.from, insert: `${prefix}${marks}\n` },
+      ...codeIndents(state, firstLine, lastLine),
       { from: lastLine.to, insert: `\n${prefix}${marks}` },
     ],
     selection: EditorSelection.cursor(firstLine.from + prefix.length + marks.length + 1),
@@ -256,14 +257,48 @@ function fence(view: EditorView, firstLine: Line, lastLine: Line): void {
 function fencePrefix(state: EditorState, line: Line): string {
   const contentFrom = lineStructure(state, line).contentFrom;
   const prefix = state.sliceDoc(line.from, contentFrom);
-  return inIndentedCode(state, contentFrom) ? prefix.slice(0, Math.max(0, prefix.length - 4)) : prefix;
+  return indentedCodeAt(state, line) ? withoutCodeIndent(prefix) : prefix;
 }
 
-function inIndentedCode(state: EditorState, pos: number): boolean {
-  for (let node: SyntaxNodeLike | null = treeAt(state, pos).resolveInner(pos, 1) as unknown as SyntaxNodeLike; node; node = node.parent) {
-    if (node.name === "CodeBlock") return true;
+/** `prefix` without the indent that makes indented code: its last 4 spaces,
+ *  or the tab that stands for them. */
+function withoutCodeIndent(prefix: string): string {
+  if (prefix.endsWith("\t")) return prefix.slice(0, -1);
+  const spaces = prefix.length - prefix.trimEnd().length;
+  return prefix.slice(0, prefix.length - Math.min(4, spaces));
+}
+
+/** Inside a fence the indent of indented code would be code: each line of
+ *  indented code between `firstLine` and `lastLine` loses it. */
+function codeIndents(state: EditorState, firstLine: Line, lastLine: Line): ChangeSpec[] {
+  const changes: ChangeSpec[] = [];
+  for (let number = firstLine.number; number <= lastLine.number; number++) {
+    const line = state.doc.line(number);
+    if (!indentedCodeAt(state, line)) continue;
+    const prefix = state.sliceDoc(line.from, lineStructure(state, line).contentFrom);
+    const kept = withoutCodeIndent(prefix).length;
+    if (kept < prefix.length) changes.push({ from: line.from + kept, to: line.from + prefix.length });
   }
-  return false;
+  return changes;
+}
+
+/** The indented code block `line` belongs to, or null. */
+function indentedCodeAt(state: EditorState, line: Line): { from: number; to: number } | null {
+  const pos = lineStructure(state, line).contentFrom;
+  for (let node: SyntaxNodeLike | null = treeAt(state, pos).resolveInner(pos, 1) as unknown as SyntaxNodeLike; node; node = node.parent) {
+    if (node.name === "CodeBlock") return node;
+  }
+  return null;
+}
+
+/** The lines a new fence goes around: the selected ones, widened to the
+ *  whole of an indented code block at either end. */
+function linesToFence(state: EditorState, from: number, to: number): [Line, Line] {
+  const first = state.doc.lineAt(from);
+  const last = state.doc.lineAt(to);
+  const firstBlock = indentedCodeAt(state, first);
+  const lastBlock = indentedCodeAt(state, last);
+  return [firstBlock ? state.doc.lineAt(firstBlock.from) : first, lastBlock ? state.doc.lineAt(lastBlock.to) : last];
 }
 
 /** Inside a fenced block (on a fence line or its content) the toggle takes
@@ -274,7 +309,7 @@ const toggleCodeBlock: Command = (view) => {
   const sel = view.state.selection.main;
   const block = fencedCodeAt(view.state, sel.from);
   if (block && block.marks.length > 0) unfence(view, block);
-  else fence(view, view.state.doc.lineAt(sel.from), view.state.doc.lineAt(sel.to));
+  else fence(view, ...linesToFence(view.state, sel.from, sel.to));
   return true;
 };
 
