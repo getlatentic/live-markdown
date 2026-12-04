@@ -59,6 +59,28 @@ describe("math kept up to date by the lines an edit touches", () => {
     }
   });
 
+  it("matches a fresh read in a paragraph where tags, autolinks and escapes decide what is code", () => {
+    const paragraph = Array.from({ length: 30 }, (_, i) =>
+      [`line ${i} <span title="\`">$a_${i}$</span> and $b$`, `see <http://x\`y> then \`$c$\``, `an escaped \\\` before $d_${i}$`, `line ${i} with $x_${i}$`][i % 4],
+    ).join("\n");
+    const pieces = ["x", "`", "\\", "<", ">", '"', "'", " ", "$", "\n", "    "];
+    for (const budget of ["never runs out", "one chunk per transaction"] as const) {
+      for (let seed = 1; seed <= 12; seed++) {
+        const random = seeded(seed);
+        let state = parsedState(`${paragraph}\n`, [mathPlugin]);
+        for (let step = 0; step < 150; step++) {
+          const at = Math.floor(random() * (state.doc.length + 1));
+          const remove = random() < 0.3 ? Math.min(state.doc.length - at, 1 + Math.floor(random() * 3)) : 0;
+          const changes = { from: at, to: at + remove, insert: random() < 0.8 ? pieces[Math.floor(random() * pieces.length)] : "" };
+          state = withParseBudget(budget, () => state.update({ changes }).state);
+          if (random() < 0.5) state = parsed(state);
+          const settled = parsed(state);
+          expect(listed(settled.field(mathPlugin).decorations), `${budget}, seed ${seed}, step ${step}: ${JSON.stringify(changes)}`).toEqual(listed(computeDecorations(settled).decorations));
+        }
+      }
+    }
+  });
+
   /** What a key at `at(doc)` reads to bring the math up to date, the
    *  parse that settles the tree included: with a parse that keeps up, and
    *  with one a busy machine cuts short, which settles a transaction later. */
@@ -81,6 +103,11 @@ describe("math kept up to date by the lines an edit touches", () => {
 
   it("reads as much for a key in a long paragraph with a $ on every line whatever its length", () => {
     const paragraph = (lines: number) => Array.from({ length: lines }, (_, i) => `line ${n(i)} costs $5 and $6`).join("\n");
+    expectReadsAsMuch(readsForKey(paragraph(10_000), middle), readsForKey(paragraph(1_000), middle));
+  });
+
+  it("reads as much for a key in a long paragraph with math on every line whatever its length", () => {
+    const paragraph = (lines: number) => Array.from({ length: lines }, (_, i) => `line ${n(i)} with $x_${i % 9}$ math`).join("\n");
     expectReadsAsMuch(readsForKey(paragraph(10_000), middle), readsForKey(paragraph(1_000), middle));
   });
 
