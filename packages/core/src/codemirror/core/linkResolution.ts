@@ -79,7 +79,6 @@ function recount(value: Definitions, ranges: RangeSet<Definition>, removed: Defi
   let counts = value.counts;
   const flipped = new Set<string>();
   for (const [label, change] of delta) {
-    if (change === 0) continue;
     const was = counts.count(label);
     counts = counts.with(label, was + change);
     if (was > 0 !== was + change > 0) flipped.add(label);

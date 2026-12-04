@@ -66,9 +66,12 @@ export class LabelCounts {
     return (node as Leaf | undefined)?.find(([other]) => other === label)?.[1] ?? 0;
   }
 
-  /** These counts with `label` counted `count` times. */
+  /** These counts with `label` counted `count` times: these same counts
+   *  when that is what they hold already. */
   with(label: string, count: number): LabelCounts {
-    const had = this.count(label) > 0;
+    const was = this.count(label);
+    if (count === was) return this;
+    const had = was > 0;
     const size = this.size + (count > 0 ? 1 : 0) - (had ? 1 : 0);
     return new LabelCounts(branchWith(this.root, hash(label), 0, label, count), size);
   }
