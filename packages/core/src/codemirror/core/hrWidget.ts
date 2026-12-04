@@ -7,11 +7,11 @@
  * the rule via a full-width border.
  */
 
+import { syntaxTree } from "@codemirror/language";
 import type { EditorState } from "@codemirror/state";
 import { Decoration, EditorView, WidgetType, type ViewUpdate } from "@codemirror/view";
 
 import { type NodeLike, type NodeRule } from "./paint";
-import { treeAt } from "./treeAt";
 
 export class HorizontalRuleWidget extends WidgetType {
   override eq(_other: HorizontalRuleWidget): boolean {
@@ -35,13 +35,18 @@ export class HorizontalRuleWidget extends WidgetType {
 // is pure GC pressure.
 const HR_REPLACE = Decoration.replace({ widget: new HorizontalRuleWidget() });
 
-/** The rule the caret is inside, between two of its characters. */
-function ruleAroundCaret(state: EditorState): { from: number; to: number } | null {
+/** The caret is inside `rule`, between two of its characters. */
+function caretInside(state: EditorState, rule: { from: number; to: number }): boolean {
   const { head, empty } = state.selection.main;
-  const line = state.doc.lineAt(head);
-  if (!empty || head === line.from || head === line.to) return null;
-  for (let node: NodeLike | null = treeAt(state, head).resolveInner(head, 1); node; node = node.parent) {
-    if (node.name === "HorizontalRule") return head > node.from && head < node.to ? node : null;
+  return empty && head > rule.from && head < rule.to;
+}
+
+/** The rule the caret is inside, in the installed tree: asked on every
+ *  selection change, so it reads the tree the painter draws from. */
+function ruleAroundCaret(state: EditorState): { from: number; to: number } | null {
+  const { head } = state.selection.main;
+  for (let node: NodeLike | null = syntaxTree(state).resolveInner(head, 1); node; node = node.parent) {
+    if (node.name === "HorizontalRule") return caretInside(state, node) ? node : null;
   }
   return null;
 }
@@ -53,10 +58,8 @@ function ruleAroundCaret(state: EditorState): { from: number; to: number } | nul
  * dash typed in front of a rule, the `****` of an empty bold), and then the
  * source shows, with the caret where the next key goes.
  */
-export const horizontalRuleRule: NodeRule = (ctx) => {
-  const open = ruleAroundCaret(ctx.state);
-  return open && open.from === ctx.from ? { paint: "none" } : { paint: "widget", deco: HR_REPLACE };
-};
+export const horizontalRuleRule: NodeRule = (ctx) =>
+  caretInside(ctx.state, ctx) ? { paint: "none" } : { paint: "widget", deco: HR_REPLACE };
 
 /** Did the caret go into or out of a rule without an edit? */
 export function ruleCaretChanged(update: ViewUpdate): boolean {

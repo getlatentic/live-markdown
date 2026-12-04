@@ -15,7 +15,6 @@ import { type EditorState, type Line, type Range } from "@codemirror/state";
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from "@codemirror/view";
 
 import type { NodeLike } from "../core/paint";
-import { treeAt } from "../core/treeAt";
 import { BulletWidget, OrderedMarkerWidget, drawnNumber } from "./bulletWidget";
 
 class MarkerSpace extends WidgetType {
@@ -40,10 +39,12 @@ class MarkerSpace extends WidgetType {
   }
 }
 
+type Tree = ReturnType<typeof syntaxTree>;
+
 /** The list item `line` continues: the innermost one around its text that
  *  started on an earlier line. Null in code, and for a line that starts an item. */
-function continuedItem(state: EditorState, line: Line, textFrom: number): NodeLike | null {
-  for (let node: NodeLike | null = treeAt(state, textFrom).resolveInner(textFrom, 1) as unknown as NodeLike; node; node = node.parent) {
+function continuedItem(tree: Tree, line: Line, textFrom: number): NodeLike | null {
+  for (let node: NodeLike | null = tree.resolveInner(textFrom, 1) as unknown as NodeLike; node; node = node.parent) {
     if (node.name === "FencedCode" || node.name === "CodeBlock") return null;
     if (node.name === "ListItem") return node.from < line.from ? node : null;
   }
@@ -51,10 +52,10 @@ function continuedItem(state: EditorState, line: Line, textFrom: number): NodeLi
 }
 
 /** The indentation of `line` that stands for the marker of the item it continues. */
-function markerSpace(state: EditorState, line: Line): Range<Decoration> | null {
+function markerSpace(state: EditorState, tree: Tree, line: Line): Range<Decoration> | null {
   const indent = /^ +/.exec(line.text)?.[0].length ?? 0;
   if (indent === 0 || indent === line.length) return null;
-  const item = continuedItem(state, line, line.from + indent);
+  const item = continuedItem(tree, line, line.from + indent);
   const mark = item?.getChild("ListMark");
   if (!item || !mark || item.getChild("Task")) return null;
   const itemLine = state.doc.lineAt(mark.from);
@@ -69,12 +70,15 @@ function markerSpace(state: EditorState, line: Line): Range<Decoration> | null {
   return Decoration.replace({ widget: new MarkerSpace(number, gap) }).range(from, from + width);
 }
 
+/** Drawn from the installed tree: the plugin runs on every draw, and a line
+ *  the tree has not reached yet is drawn when it does (see `update`). */
 function build(view: EditorView): DecorationSet {
+  const tree = syntaxTree(view.state);
   const spaces: Range<Decoration>[] = [];
   for (const { from, to } of view.visibleRanges) {
     for (let pos = from; pos <= to; ) {
       const line = view.state.doc.lineAt(pos);
-      const space = markerSpace(view.state, line);
+      const space = markerSpace(view.state, tree, line);
       if (space) spaces.push(space);
       pos = line.to + 1;
     }
