@@ -1,5 +1,5 @@
-import { ensureSyntaxTree, syntaxTree } from "@codemirror/language";
-import type { EditorState } from "@codemirror/state";
+import { Language, ensureSyntaxTree, syntaxTree } from "@codemirror/language";
+import type { EditorState, StateField } from "@codemirror/state";
 
 /**
  * How long a structural lookup may spend parsing. It runs inside a keystroke,
@@ -54,14 +54,28 @@ export function treeAt(state: EditorState, pos: number): Tree {
 }
 
 /**
- * The installed tree, when it already reaches `upto`. `ensureSyntaxTree`
- * returns early only from a parse that counts as finished, and a fenced block
- * whose language is still loading keeps it unfinished: each call would parse
- * the document again, for every lookup, until the language arrives. The
- * markdown structure is complete either way; only the fence's nested
- * language is missing.
+ * The parsed tree, when it is known to be right up to `upto`.
+ * `ensureSyntaxTree` returns early only from a parse that counts as finished,
+ * and a fenced block whose language is still loading keeps it unfinished:
+ * each call would parse the document again, for every lookup, until the
+ * language arrives. The markdown structure is complete either way; only the
+ * fence's nested language is missing.
+ *
+ * A tree's length is not how far it is right: a parse cut short by its time
+ * budget finishes the line it stood on and drops the block left open, so the
+ * tree reaches that line's end without it.
  */
 export function coveringTree(state: EditorState, upto: number): Tree | null {
-  const tree = syntaxTree(state);
-  return tree.length >= Math.min(upto, state.doc.length) ? tree : null;
+  const context = parseContext(state);
+  return context && context.treeLen >= Math.min(upto, state.doc.length) ? context.tree : null;
+}
+
+/** The editor's parse context: its tree and how far that tree is right.
+ *  CodeMirror marks both internal, as it does the field holding them; null
+ *  when their shape is not the one read here, so the lookup parses instead. */
+function parseContext(state: EditorState): { tree: Tree; treeLen: number } | null {
+  const field = (Language as unknown as { state?: StateField<{ context?: { tree?: Partial<Tree>; treeLen?: unknown } }> }).state;
+  const context = field ? state.field(field, false)?.context : undefined;
+  if (typeof context?.tree?.resolveInner !== "function" || typeof context.treeLen !== "number") return null;
+  return { tree: context.tree as Tree, treeLen: context.treeLen };
 }
