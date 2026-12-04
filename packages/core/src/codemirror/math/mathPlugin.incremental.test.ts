@@ -120,7 +120,7 @@ describe("math kept up to date by the lines an edit touches", () => {
   it.each([
     ["a table under it", "p `a one\nx y\n| - | - |\n| $c$ ` | d |\n"],
     ["a table with a row between", "p `a one\nx y\n| - | - |\n| e | f |\n| $c$ ` | d |\n"],
-  ])("matches a fresh read when a key makes the lines below a paragraph %s", (_name, doc) => {
+  ])("matches a fresh read when a key makes the lines below a paragraph %s, and reads only a key's lines otherwise", (_name, doc) => {
     // While the rows are paragraph text, the backtick above pairs with one
     // in a row and makes `$c$` code. A "|" on the line above the delimiter
     // row makes them a table, which changes the math of a row the key did
@@ -129,6 +129,12 @@ describe("math kept up to date by the lines an edit touches", () => {
     const at = doc.indexOf("x y") + 1;
     state = parsed(state.update({ changes: { from: at, insert: " |" } }).state);
     expect(listed(state.field(mathPlugin).decorations)).toEqual(listed(computeDecorations(state).decorations));
+    // The span of a key in that paragraph runs past its end, over the line
+    // break below it. While no block starts there, a key that makes none
+    // still reads only its lines, however long the paragraph is.
+    const long = (lines: number) => `p \`a one\n${Array.from({ length: lines }, (_, i) => `line ${n(i)} with $x_${i % 9}$ math`).join("\n")}\n${doc.slice(doc.indexOf("x y"))}`;
+    const midLine = KEYS[0][1];
+    expectReadsAsMuch(readsForKey(long(10_000), midLine), readsForKey(long(1_000), midLine));
   });
 
   it("matches a fresh read in a paragraph where tags, autolinks and escapes decide what is code", () => {
