@@ -253,19 +253,35 @@ function fence(view: EditorView, firstLine: Line, lastLine: Line): void {
 }
 
 /** The container prefix fence lines take from `line`. Indented code counts
- *  its 4 spaces as content: a fence indented that far is not a fence. */
+ *  its 4 columns of indent as content: a fence indented that far is not a
+ *  fence. */
 function fencePrefix(state: EditorState, line: Line): string {
-  const contentFrom = lineStructure(state, line).contentFrom;
-  const prefix = state.sliceDoc(line.from, contentFrom);
-  return indentedCodeAt(state, line) ? withoutCodeIndent(prefix) : prefix;
+  const block = indentedCodeAt(state, line);
+  const end = block ? codeIndent(state, line, block).from : lineStructure(state, line).contentFrom;
+  return state.sliceDoc(line.from, end);
 }
 
-/** `prefix` without the indent that makes indented code: its last 4 spaces,
- *  or the tab that stands for them. */
-function withoutCodeIndent(prefix: string): string {
-  if (prefix.endsWith("\t")) return prefix.slice(0, -1);
-  const spaces = prefix.length - prefix.trimEnd().length;
-  return prefix.slice(0, prefix.length - Math.min(4, spaces));
+/** The column `pos` stands at on `line`; a tab reaches the next multiple of 4. */
+function columnOf(line: Line, pos: number): number {
+  let column = 0;
+  for (const char of line.text.slice(0, pos - line.from)) column = char === "\t" ? column + 4 - (column % 4) : column + 1;
+  return column;
+}
+
+/** Where `line` reaches `column`, never past its end. */
+function atColumn(line: Line, column: number): number {
+  let reached = 0;
+  let i = 0;
+  for (; i < line.text.length && reached < column; i++) reached = line.text[i] === "\t" ? reached + 4 - (reached % 4) : reached + 1;
+  return line.from + i;
+}
+
+/** The indent that makes `line` part of the indented code `block`: the 4
+ *  columns in front of the column the block's code starts at. Any further
+ *  indent is code. */
+function codeIndent(state: EditorState, line: Line, block: { from: number }): { from: number; to: number } {
+  const column = columnOf(state.doc.lineAt(block.from), block.from);
+  return { from: atColumn(line, column - 4), to: atColumn(line, column) };
 }
 
 /** Inside a fence the indent of indented code would be code: each line of
@@ -274,10 +290,10 @@ function codeIndents(state: EditorState, firstLine: Line, lastLine: Line): Chang
   const changes: ChangeSpec[] = [];
   for (let number = firstLine.number; number <= lastLine.number; number++) {
     const line = state.doc.line(number);
-    if (!indentedCodeAt(state, line)) continue;
-    const prefix = state.sliceDoc(line.from, lineStructure(state, line).contentFrom);
-    const kept = withoutCodeIndent(prefix).length;
-    if (kept < prefix.length) changes.push({ from: line.from + kept, to: line.from + prefix.length });
+    const block = indentedCodeAt(state, line);
+    if (!block) continue;
+    const indent = codeIndent(state, line, block);
+    if (indent.to > indent.from && state.sliceDoc(indent.from, indent.to).trim() === "") changes.push(indent);
   }
   return changes;
 }

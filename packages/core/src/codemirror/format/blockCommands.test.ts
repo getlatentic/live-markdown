@@ -307,6 +307,25 @@ describe("blockCommands — code fence wrapping", () => {
     expect(text(view)).toBe("```\ncode\n```");
   });
 
+  it("fences code indented by two tabs, keeping the second as code", () => {
+    const view = makeEditor("\t\tcode", 2);
+    blockCommands.toggleCodeBlock(view);
+    expect(text(view)).toBe("```\n\tcode\n```");
+  });
+
+  it("fences code indented by eight spaces, keeping the second four as code", () => {
+    const view = makeEditor("        code\n        more", 8);
+    blockCommands.toggleCodeBlock(view);
+    expect(text(view)).toBe("```\n    code\n    more\n```");
+  });
+
+  it("fences code in a list item indented by a tab after spaces, inside the item", () => {
+    const doc = "- a\n\n  \t  code";
+    const view = makeEditor(doc, doc.indexOf("code"));
+    blockCommands.toggleCodeBlock(view);
+    expect(text(view)).toBe("- a\n\n  ```\n  code\n  ```");
+  });
+
   it("takes the fences off a quoted block and keeps the quote", () => {
     const doc = "> ```\n> quoted\n> ```";
     const view = makeEditor(doc, doc.indexOf("quoted"));
