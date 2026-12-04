@@ -229,12 +229,25 @@ function touchedAfter(touched: readonly Span[], tr: Transaction): Span[] {
   return spans;
 }
 
-/** Whether one paragraph holds all of `span`. */
+/** Whether `span` holds one paragraph and no other block: it may run on
+ *  past the paragraph's end, over line breaks, to where the next block
+ *  starts or the document ends. */
 function inOneParagraph(tree: Tree, span: Span): boolean {
   for (let node: ReturnType<Tree["resolveInner"]> | null = tree.resolveInner(span.from, 1); node; node = node.parent) {
-    if (node.name === "Paragraph") return node.from <= span.from && node.to >= span.to;
+    if (node.name === "Paragraph") return node.from <= span.from && !blockStartsIn(tree, node.to, span.to);
   }
   return false;
+}
+
+/** Whether a block starts after `from` and before `to`. */
+function blockStartsIn(tree: Tree, from: number, to: number): boolean {
+  if (to <= from) return false;
+  let found = false;
+  visitRange(tree, from, to, (node) => {
+    if (node.from > from && node.from < to && node.type.is("Block")) found = true;
+    return !found;
+  });
+  return found;
 }
 
 /**

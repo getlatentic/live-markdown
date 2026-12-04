@@ -86,6 +86,20 @@ describe("math kept up to date by the lines an edit touches", () => {
     expect(listed(state.field(mathPlugin).decorations)).toEqual(listed(computeDecorations(state).decorations));
   });
 
+  it.each([
+    ["a table under it", "p `a one\nx y\n| - | - |\n| $c$ ` | d |\n"],
+    ["a table with a row between", "p `a one\nx y\n| - | - |\n| e | f |\n| $c$ ` | d |\n"],
+  ])("matches a fresh read when a key makes the lines below a paragraph %s", (_name, doc) => {
+    // While the rows are paragraph text, the backtick above pairs with one
+    // in a row and makes `$c$` code. A "|" on the line above the delimiter
+    // row makes them a table, which changes the math of a row the key did
+    // not touch.
+    let state = parsedState(doc, [mathPlugin]);
+    const at = doc.indexOf("x y") + 1;
+    state = parsed(state.update({ changes: { from: at, insert: " |" } }).state);
+    expect(listed(state.field(mathPlugin).decorations)).toEqual(listed(computeDecorations(state).decorations));
+  });
+
   it("matches a fresh read in a paragraph where tags, autolinks and escapes decide what is code", () => {
     const paragraph = Array.from({ length: 30 }, (_, i) =>
       [`line ${i} <span title="\`">$a_${i}$</span> and $b$`, `see <http://x\`y> then \`$c$\``, `an escaped \\\` before $d_${i}$`, `line ${i} with $x_${i}$`, ...TAG_LINES][i % 8],
@@ -116,25 +130,34 @@ describe("math kept up to date by the lines an edit touches", () => {
       const state = parsedState(doc, [mathPlugin]);
       return withParseBudget(budget, () => measureReads(() => parsed(state.update({ changes: { from: at(doc), insert } }).state).field(mathPlugin)));
     });
-  const middle = (doc: string) => doc.length >> 1;
+  /** Inside the middle line, past its first word: a key at a line's start
+   *  can begin a list item or heading, so it reads the whole block. */
+  const middle = (doc: string) => doc.lastIndexOf("\n", (doc.length >> 1) - 1) + 6;
   const expectReadsAsMuch = (large: Reads[], small: Reads[]) => {
     for (const [i, reads] of large.entries()) expect(readsAsMuch(reads, small[i]), `${JSON.stringify(reads)} against ${JSON.stringify(small[i])}`).toBe(true);
   };
+  /** What follows the paragraph: an edit's span runs to the next block or
+   *  the document's end, past the paragraph's last line. */
+  const TAILS = [
+    ["with nothing after it", ""],
+    ["ending in a line break", "\n"],
+    ["with a paragraph after it", "\n\nThe end.\n"],
+  ] as const;
   /** `i`, always as wide, so every size of a note has lines as long. */
   const n = (i: number) => String(i).padStart(6, "0");
 
-  it("reads as much for a key in a long paragraph whatever its length", () => {
-    const paragraph = (lines: number) => Array.from({ length: lines }, (_, i) => `line ${n(i)} of one paragraph, with *some* emphasis`).join("\n");
+  it.each(TAILS)("reads as much for a key in a long paragraph whatever its length, %s", (_tail, tail) => {
+    const paragraph = (lines: number) => Array.from({ length: lines }, (_, i) => `line ${n(i)} of one paragraph, with *some* emphasis`).join("\n") + tail;
     expectReadsAsMuch(readsForKey(paragraph(10_000), middle), readsForKey(paragraph(1_000), middle));
   });
 
-  it("reads as much for a key in a long paragraph with a $ on every line whatever its length", () => {
-    const paragraph = (lines: number) => Array.from({ length: lines }, (_, i) => `line ${n(i)} costs $5 and $6`).join("\n");
+  it.each(TAILS)("reads as much for a key in a long paragraph with a $ on every line whatever its length, %s", (_tail, tail) => {
+    const paragraph = (lines: number) => Array.from({ length: lines }, (_, i) => `line ${n(i)} costs $5 and $6`).join("\n") + tail;
     expectReadsAsMuch(readsForKey(paragraph(10_000), middle), readsForKey(paragraph(1_000), middle));
   });
 
-  it("reads as much for a key in a long paragraph with math on every line whatever its length", () => {
-    const paragraph = (lines: number) => Array.from({ length: lines }, (_, i) => `line ${n(i)} with $x_${i % 9}$ math`).join("\n");
+  it.each(TAILS)("reads as much for a key in a long paragraph with math on every line whatever its length, %s", (_tail, tail) => {
+    const paragraph = (lines: number) => Array.from({ length: lines }, (_, i) => `line ${n(i)} with $x_${i % 9}$ math`).join("\n") + tail;
     expectReadsAsMuch(readsForKey(paragraph(10_000), middle), readsForKey(paragraph(1_000), middle));
   });
 
