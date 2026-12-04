@@ -51,9 +51,8 @@ export function mathLinesAfter(lines: MathLines, tr: Transaction): MathLines {
   if (!tr.docChanged) return lines;
   const doc = tr.state.doc;
   let next = lines.map(tr.changes);
-  tr.changes.iterChangedRanges((_fromA, _toA, fromB, toB) => {
-    const from = doc.lineAt(fromB).from;
-    const to = doc.lineAt(toB).to;
+  // A line that overlaps a change is dropped and scanned again whole.
+  tr.changes.iterChangedRanges((_fromA, _toA, from, to) => {
     next = next.update({ filterFrom: from, filterTo: to, filter: (lineFrom, lineTo) => lineTo < from || lineFrom > to, add: scan(doc, from, to), sort: true });
   });
   return next;
