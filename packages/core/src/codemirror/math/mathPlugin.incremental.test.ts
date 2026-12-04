@@ -275,6 +275,27 @@ describe("math kept up to date by the lines an edit touches", () => {
     expect(listed(state.field(mathPlugin).decorations)).toEqual(listed(computeDecorations(state).decorations));
   });
 
+  /** A `$$` typed at the top pairs every `$$` below differently, so the
+   *  whole note below it is read again; blocks pasted lower down in the
+   *  same transaction are part of that read and are not read once more. */
+  it("reads blocks pasted below a newly opened $$ once, in the read of everything below it", () => {
+    const run = (from: number, units: number) => Array.from({ length: units }, (_, i) => `Text ${n(from + i)} with $a$.\n\n$$\nx_${n(from + i)}\n$$\n`).join("\n");
+    const head = run(0, 1_000) + "\n";
+    const pasted = run(1_000, 1_000) + "\n";
+    const tail = run(2_000, 100);
+    const before = parsedState(head + tail, [mathPlugin]);
+    let after = before;
+    const both = measureReads(() => {
+      after = parsed(before.update({ changes: [{ from: 0, insert: "$$\n" }, { from: head.length, insert: pasted }] }).state);
+      after.field(mathPlugin);
+    });
+    const alreadyPasted = parsedState(head + pasted + tail, [mathPlugin]);
+    const openedOnly = measureReads(() => parsed(alreadyPasted.update({ changes: { from: 0, insert: "$$\n" } }).state).field(mathPlugin));
+    expect(listed(after.field(mathPlugin).decorations)).toEqual(listed(computeDecorations(after).decorations));
+    expect(both.treeSteps).toBeLessThan(openedOnly.treeSteps * 1.1);
+    expect(both.collectionSteps).toBeLessThan(openedOnly.collectionSteps * 1.1);
+  });
+
   it("reads as much to paste whole blocks among blocks whatever the note's length", () => {
     const atMiddleLine = (text: string) => text.indexOf("\n\n", text.length >> 1) + 2;
     const pasted = "\n$$\npasted\n$$\n\nand $b$ after\n";
