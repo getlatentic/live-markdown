@@ -48,8 +48,8 @@ function labelsChanged(tr: Transaction): ReadonlySet<string> {
   return changed;
 }
 
-/** `value` with every table that refers to one of `labels` read again. */
-function redrawReferring(value: DecorationSet, state: EditorState, labels: ReadonlySet<string>): DecorationSet {
+/** Where the tables of `value` that refer to one of `labels` stand. */
+function referring(value: DecorationSet, labels: ReadonlySet<string>): Span[] {
   const spans: Span[] = [];
   for (const cursor = value.iter(); cursor.value; cursor.next()) {
     const references = cursor.value.spec.references as ReadonlySet<string>;
@@ -59,19 +59,45 @@ function redrawReferring(value: DecorationSet, state: EditorState, labels: Reado
       break;
     }
   }
-  return spans.length ? readAgain(value, state, tables, spans) : value;
+  return spans;
 }
+
+/**
+ * The tables to draw again because a label they refer to gained or lost its
+ * definition: `now` those the tree reaches, read in this transaction, and
+ * `later` the rest, read once a tree reaches them. Read from a tree that
+ * stops short, a table would be dropped, and nothing would read it again.
+ */
+interface Redraws {
+  now: readonly Span[];
+  later: readonly Span[];
+}
+
+const mapSpan = (span: Span, tr: Transaction): Span => ({ from: tr.changes.mapPos(span.from, 1), to: tr.changes.mapPos(span.to, -1) });
+
+const tableRedraws = StateField.define<Redraws>({
+  create: () => ({ now: [], later: [] }),
+  update(value, tr) {
+    const flipped = labelsChanged(tr);
+    if (!value.later.length && !flipped.size) return value.now.length ? { now: [], later: [] } : value;
+    const waiting = value.later.map((span) => mapSpan(span, tr));
+    const fresh = flipped.size ? referring(tr.startState.field(tableField), flipped).map((span) => mapSpan(span, tr)) : [];
+    const { reach } = tr.state.field(treeEdits);
+    const all = [...waiting, ...fresh];
+    return { now: all.filter((span) => span.to <= reach), later: all.filter((span) => span.to > reach) };
+  },
+});
 
 /** Each table is drawn over its source and is one atomic block: the caret,
  *  clicks and selection skip over it instead of landing on its hidden
  *  `| … |` source, where Backspace would edit a hidden pipe and corrupt the
  *  grid (and eat the blank-line separator). */
-export const tableField = StateField.define<DecorationSet>({
+export const tableField: StateField<DecorationSet> = StateField.define<DecorationSet>({
   create: allTables,
   update: (value, tr) => {
     const read = readAfter(value, tr, tables);
-    const changed = labelsChanged(tr);
-    return changed.size ? redrawReferring(read, tr.state, changed) : read;
+    const { now } = tr.state.field(tableRedraws);
+    return now.length ? readAgain(read, tr.state, tables, now) : read;
   },
-  provide: (f) => [treeEdits, EditorView.decorations.from(f), EditorView.atomicRanges.of((view) => view.state.field(f))],
+  provide: (f) => [treeEdits, tableRedraws, EditorView.decorations.from(f), EditorView.atomicRanges.of((view) => view.state.field(f))],
 });
