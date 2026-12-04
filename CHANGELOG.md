@@ -31,16 +31,22 @@
 - **A key in a long list or quote costs what its neighbourhood costs.** An
   edit inside one list or quote that is the whole document re-reads the few
   lines around it, not the block. Math looks only at the lines that can hold
-  math: a key reads those around it, and a `$$` typed or pasted re-reads the
-  blocks it touches, not the note, unless it pairs every `$$` below it
-  differently. A key in an unclosed fence or a long paragraph styles only
-  the lines in view. A changed link definition redraws only the tables that
-  refer to it, and a task checkbox is no longer rebuilt by each key typed
-  above it.
+  math: a key reads the lines it changed, and the rest of their paragraph
+  only when it types or deletes a backtick, tilde, backslash, `<`, `>`,
+  quote or line break, or changes a line's indent, any of which can turn
+  text below into code. A `$$` typed or pasted re-reads the blocks it touches, not the
+  note, unless it pairs every `$$` below it differently. A key in an
+  unclosed fence or a long paragraph styles only the lines in view. A key
+  in a definition's label costs the same with 500 labels or 5,000. A
+  changed link definition redraws only the tables that refer to it. A key
+  or a caret move redraws only the diagrams beside it, and a task checkbox
+  is no longer rebuilt by each key typed above it.
 - **Typing on a busy machine no longer re-reads the note.** When the parse a
   key runs stops short of the edit, tables, diagrams, link definitions and
   math wait for a tree that reaches past it, then read the few lines around
-  it. They used to read from the parse's end to the end of the note.
+  it. They used to read from the parse's end to the end of the note. A
+  table whose link definition changes while the parse is cut short is
+  redrawn once the parse reaches it; it used to stop being drawn.
 - **A note of many diagrams settles where it is scrolled to.** A diagram
   still rendering keeps the height the editor laid it out with, and the
   source lines of an open diagram or code block no longer change how tall
