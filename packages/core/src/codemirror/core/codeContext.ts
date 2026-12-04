@@ -24,10 +24,11 @@ type NodeLike = { readonly name: string; readonly parent: NodeLike | null };
 const CODE_NODES = new Set(["FencedCode", "CodeBlock", "InlineCode"]);
 
 /** The tree parsed through the viewport, so a just-typed fence is already in
- * the tree when a viewport-scanning plugin consults the guard. The installed
- * tree serves when it reaches that far: while a fenced language loads the
- * parse never counts as finished, and parsing to the viewport's end then
- * leaves a tree cut short of the document. */
+ * the tree when a viewport-scanning plugin consults the guard. The parse
+ * context's tree serves when it is right that far (`coveringTree`); it can
+ * reach further than the installed `syntaxTree(state)`. While a fenced
+ * language loads the parse never counts as finished, and parsing to the
+ * viewport's end then leaves a tree cut short of the document. */
 export function viewportTree(view: EditorView): Tree {
   return coveringTree(view.state, view.viewport.to) ?? ensureSyntaxTree(view.state, view.viewport.to, 100) ?? syntaxTree(view.state);
 }
