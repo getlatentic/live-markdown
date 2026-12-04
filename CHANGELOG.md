@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **Typing no longer slows down with the number of `[…]` links.** The
+  document's link definitions are kept up to date by the blocks an edit
+  touches, where every key used to walk every block of the document again
+  while a `[label]` or `[[wikilink]]` was on screen. A definition the parser
+  reaches later turns its `[label]` into a link without an edit.
+- **A line straight under a paragraph is never drawn as a definition.**
+  After an edit, `@lezer/common` before 1.5.6 could reuse a paragraph so the
+  next line, such as `[x]: /x`, began a definition of its own. The editor
+  now depends on `@lezer/common` ^1.5.6.
+
 ## [0.7.1] - 2026-11-29
 
 ### Fixed

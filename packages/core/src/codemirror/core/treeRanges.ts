@@ -39,20 +39,50 @@ function changedSpans(tr: Transaction, before: Tree, after: Tree): Span[] | null
   return spans;
 }
 
-/** `value` after `tr`: unchanged when neither the text nor the tree changed. */
-export function readAfter<T extends RangeValue>(value: RangeSet<T>, tr: Transaction, read: Reader<T>): RangeSet<T> {
+/** What `reread` changed: the values it dropped, and the ones it found in
+ *  their place. `whole` when it read the document again from nothing, and
+ *  so tells neither. */
+export interface Reread<T extends RangeValue> {
+  ranges: RangeSet<T>;
+  dropped: T[];
+  found: T[];
+  whole: boolean;
+}
+
+/** `value` after `tr`, and what changed in it: unchanged when neither the
+ *  text nor the tree changed. */
+export function reread<T extends RangeValue>(value: RangeSet<T>, tr: Transaction, read: Reader<T>): Reread<T> {
   const before = syntaxTree(tr.startState);
   const after = syntaxTree(tr.state);
-  if (!tr.docChanged && before === after) return value;
+  if (!tr.docChanged && before === after) return { ranges: value, dropped: [], found: [], whole: false };
   const spans = changedSpans(tr, before, after);
-  if (!spans) return readAll(tr.state, read);
-  let ranges = tr.docChanged ? value.map(tr.changes) : value;
+  if (!spans) return { ranges: readAll(tr.state, read), dropped: [], found: [], whole: true };
+  return readSpans(tr.docChanged ? value.map(tr.changes) : value, tr.state, spans, read);
+}
+
+/** `ranges` with what `read` finds in each of `spans` in place of what
+ *  stood there. */
+export function readSpans<T extends RangeValue>(ranges: RangeSet<T>, state: EditorState, spans: Span[], read: Reader<T>): Reread<T> {
+  const tree = syntaxTree(state);
+  const dropped: T[] = [];
+  const found: T[] = [];
   for (const span of spans) {
-    const found = read(tr.state, after, span);
-    const { from, to } = found.span;
-    ranges = ranges.update({ filterFrom: from, filterTo: to, filter: (rangeFrom, rangeTo) => rangeTo < from || rangeFrom > to, add: found.ranges, sort: true });
+    const result = read(state, tree, span);
+    const { from, to } = result.span;
+    for (const range of result.ranges) found.push(range.value);
+    const outside = (rangeFrom: number, rangeTo: number, old: T): boolean => {
+      if (rangeTo < from || rangeFrom > to) return true;
+      dropped.push(old);
+      return false;
+    };
+    ranges = ranges.update({ filterFrom: from, filterTo: to, filter: outside, add: result.ranges, sort: true });
   }
-  return ranges;
+  return { ranges, dropped, found, whole: false };
+}
+
+/** `value` after `tr`: unchanged when neither the text nor the tree changed. */
+export function readAfter<T extends RangeValue>(value: RangeSet<T>, tr: Transaction, read: Reader<T>): RangeSet<T> {
+  return reread(value, tr, read).ranges;
 }
 
 /** A reader of the nodes named `name`: each gives its ranges, and is read

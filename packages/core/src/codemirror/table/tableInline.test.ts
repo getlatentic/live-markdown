@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
-import { syntaxTree } from "@codemirror/language";
+import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
+import { ParseContext, syntaxTree } from "@codemirror/language";
+import { EditorState } from "@codemirror/state";
+import { type SyntaxNode } from "@lezer/common";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { destroyEditors, makeEditor } from "../core/editorTestHarness";
@@ -66,5 +69,29 @@ describe("renderInlineCell", () => {
 
   it("leaves plain text unchanged", () => {
     expect(renderFirstCell("just text")).toBe("just text");
+  });
+});
+
+describe("renderInlineCell on a note the parser has not finished", () => {
+  it("parses nothing more: the cell is in the tree it was read from", () => {
+    const filler = "A paragraph of plain prose that only takes up room.\n\n".repeat(20_000);
+    const state = EditorState.create({ doc: `| \`c\` $x$ |\n| --- |\n| x |\n\n${filler}`, extensions: [markdown({ base: markdownLanguage })] });
+    expect(syntaxTree(state).length).toBeLessThan(state.doc.length);
+    let cell: SyntaxNode | null = null;
+    syntaxTree(state).iterate({ enter: (node) => void (node.name === "TableCell" && (cell ??= node.node)) });
+
+    const context = ParseContext.prototype as unknown as { work: (...args: unknown[]) => boolean };
+    const work = context.work;
+    let rounds = 0;
+    context.work = function (...args) {
+      rounds++;
+      return work.apply(this, args);
+    };
+    try {
+      expect(renderInlineCell(state, cell!)).toContain('<span class="cm-inline-code">c</span>');
+    } finally {
+      context.work = work;
+    }
+    expect(rounds).toBe(0);
   });
 });
