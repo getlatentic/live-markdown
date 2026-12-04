@@ -21,7 +21,7 @@
  *     "decorations out of order" runtime error.
  */
 
-import { RangeSetBuilder, type Range } from "@codemirror/state";
+import type { Range } from "@codemirror/state";
 import {
   Decoration,
   EditorView,
@@ -116,7 +116,7 @@ function buildDecorations(view: EditorView): BuildResult {
   const rules = effectiveRules(view);
   const lineDecs: Range<Decoration>[] = [];
   const markDecs: Range<Decoration>[] = [];
-  const atomicBuilder = new RangeSetBuilder<Decoration>();
+  const atomicDecs: Range<Decoration>[] = [];
   // Parsed through the viewport so a list/task marker stays rendered while
   // typing: the incremental tree can lag for the just-edited line on a large
   // doc, briefly dropping the widget back to raw source. Bounded to the
@@ -133,6 +133,29 @@ function buildDecorations(view: EditorView): BuildResult {
       lineDecs.push(deco.range(line.from));
       if (line.to >= to) break;
       pos = line.to + 1;
+    }
+  };
+
+  // CodeMirror throws when a plugin replaces a line break. Hidden markup is
+  // hidden line by line, each line's part its own atom, so the caret can still
+  // stop on the break. A widget cannot be split: it is left out, and the
+  // construct shows as source, its marks included (returns false).
+  const replace = (deco: Decoration, from: number, to: number, atomicTo = to): false | undefined => {
+    const doc = view.state.doc;
+    if (doc.lineAt(from).to >= to) {
+      markDecs.push(deco.range(from, to));
+      atomicDecs.push(deco.range(from, Math.max(to, atomicTo)));
+      return undefined;
+    }
+    if (deco !== HIDE_MARKER) return false;
+    for (let line = doc.lineAt(from); ; line = doc.line(line.number + 1)) {
+      const start = Math.max(from, line.from);
+      const end = Math.min(to, line.to);
+      const last = line.to >= to;
+      const atomEnd = last ? Math.max(end, atomicTo) : end;
+      if (end > start) markDecs.push(deco.range(start, end));
+      if (atomEnd > start) atomicDecs.push(deco.range(start, atomEnd));
+      if (last) return undefined;
     }
   };
 
@@ -186,26 +209,11 @@ function buildDecorations(view: EditorView): BuildResult {
             const range = paint.range ?? node;
             const hideEnd =
               paint.expandSpace === false ? range.to : expandTrailingSpace(view, range);
-            markDecs.push(HIDE_MARKER.range(range.from, hideEnd));
-            atomicBuilder.add(
-              range.from,
-              Math.max(hideEnd, paint.atomicTo ?? hideEnd),
-              HIDE_MARKER,
-            );
+            replace(HIDE_MARKER, range.from, hideEnd, paint.atomicTo);
             return;
           }
           case "widget": {
-            const hideEnd = expandTrailingSpace(view, node);
-            // A plugin may not replace a line break: an image whose alt text
-            // spans two lines stays source, its marks included.
-            if (view.state.doc.lineAt(node.from).to < hideEnd) return false;
-            markDecs.push(paint.deco.range(node.from, hideEnd));
-            atomicBuilder.add(
-              node.from,
-              Math.max(hideEnd, paint.atomicTo ?? hideEnd),
-              paint.deco,
-            );
-            return;
+            return replace(paint.deco, node.from, expandTrailingSpace(view, node), paint.atomicTo);
           }
           case "none":
             return;
@@ -220,7 +228,7 @@ function buildDecorations(view: EditorView): BuildResult {
   const all: Range<Decoration>[] = lineDecs.concat(markDecs);
   return {
     decorations: Decoration.set(all, /* sort */ true),
-    atomic: atomicBuilder.finish(),
+    atomic: Decoration.set(atomicDecs, /* sort */ true),
   };
 }
 

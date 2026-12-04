@@ -4,6 +4,10 @@
  * Drawing the screen must not parse only to the viewport's end then: that
  * leaves a tree cut short of the document, so every whole-tree lookup parses
  * the document again and the last table falls back to source.
+ *
+ * Parse budgets are driven here, not timed: `ParseContext.prototype.work`
+ * runs with a time budget that either never runs out (an idle parser) or runs
+ * out after one step (a parser on a busy machine).
  */
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { LanguageDescription, ParseContext, ensureSyntaxTree, syntaxTree } from "@codemirror/language";
@@ -16,15 +20,19 @@ import { mathScanRule } from "../math/mathScanRule";
 import { tableField } from "../table/tableField";
 import { inlineScanRulesFacet } from "./inlineScan";
 import { markdownDecorationsPlugin } from "./plugin";
+import { coveringTree } from "./treeAt";
 
 const neverLoads = LanguageDescription.of({ name: "Slow", alias: ["slow"], load: () => new Promise(() => {}) });
 
+type Budget = "real" | "never runs out" | "runs out at once";
 type Work = (this: ParseContext, until: unknown, upto?: number) => boolean;
 const context = ParseContext.prototype as unknown as { work: Work };
 const work = context.work;
+let budget: Budget = "real";
 let rounds = 0;
 context.work = function (until, upto) {
   rounds += 1;
+  if (typeof until === "number" && budget !== "real") until = budget === "never runs out" ? () => false : () => true;
   return work.call(this, until, upto);
 };
 
@@ -32,6 +40,7 @@ let view: EditorView | null = null;
 afterEach(() => {
   view?.destroy();
   view = null;
+  budget = "real";
 });
 
 function open(tail: string): EditorView {
@@ -52,22 +61,37 @@ const tables = (state: EditorState): number => {
   return n;
 };
 
+/** Parse rounds for each of five keys typed near the top. */
+function typeFiveKeys(editor: EditorView, each: (key: number) => void = () => {}): number[] {
+  const perKey: number[] = [];
+  for (let key = 0; key < 5; key++) {
+    rounds = 0;
+    editor.dispatch({ changes: { from: 2, insert: "x" } });
+    perKey.push(rounds);
+    each(key);
+  }
+  return perKey;
+}
+
 describe("typing near the top while a fenced language loads", () => {
-  it.each(["", "\n", "\n\n"])("keeps the tree covering the document (ends with %j)", (tail) => {
+  it.each(["", "\n", "\n\n"])("an idle parser keeps the tree covering the document (ends with %j)", (tail) => {
     const editor = open(tail);
-    for (let key = 0; key < 5; key++) {
-      editor.dispatch({ changes: { from: 2, insert: "x" } });
+    budget = "never runs out";
+    const perKey = typeFiveKeys(editor, (key) => {
       expect(syntaxTree(editor.state).length, `key ${key}`).toBe(editor.state.doc.length);
-    }
+      expect(coveringTree(editor.state, editor.state.doc.length), `key ${key}`).not.toBeNull();
+    });
+    expect(perKey).toEqual([1, 1, 1, 1, 1]);
     editor.dispatch({ selection: { anchor: 1 } });
     expect(tables(editor.state)).toBe(400);
   });
 
-  it("parses a bounded number of rounds per key", () => {
+  it("a busy parser keeps every table, in a fixed number of rounds per key", () => {
     const editor = open("");
-    editor.dispatch({ changes: { from: 2, insert: "x" } });
-    rounds = 0;
-    for (let key = 0; key < 5; key++) editor.dispatch({ changes: { from: 2, insert: "x" } });
-    expect(rounds / 5).toBeLessThanOrEqual(2);
+    budget = "runs out at once";
+    const perKey = typeFiveKeys(editor);
+    editor.dispatch({ selection: { anchor: 1 } });
+    expect(tables(editor.state)).toBe(400);
+    expect(perKey).toEqual([3, 3, 3, 3, 3]);
   });
 });
