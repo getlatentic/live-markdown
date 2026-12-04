@@ -39,8 +39,9 @@
   marker or fills a blank line. A `$$` typed or pasted re-reads the blocks it touches, not the
   note, unless it pairs every `$$` below it differently. A key in an
   unclosed fence or a long paragraph styles only the lines in view. A key
-  in a definition's label costs the same with 500 labels or 5,000. A
-  changed link definition redraws only the tables that refer to it. A key
+  in a definition's label costs the same with 500 labels or 5,000, and with
+  200 tables or 2,000 when none of them refers to the label. A changed link
+  definition redraws only the tables that refer to it. A key
   or a caret move redraws only the diagrams beside it, and a task checkbox
   is no longer rebuilt by each key typed above it.
 - **Typing on a busy machine no longer re-reads the note.** When the parse a

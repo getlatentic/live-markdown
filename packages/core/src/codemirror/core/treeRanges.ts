@@ -70,9 +70,10 @@ export function readAfter<T extends RangeValue>(value: RangeSet<T>, tr: Transact
   return readChanges(value, tr, read).ranges;
 }
 
-/** `value` with what stands in each of `spans` read again from `state`. */
-export function readAgain<T extends RangeValue>(value: RangeSet<T>, state: EditorState, read: Reader<T>, spans: readonly Span[]): RangeSet<T> {
-  return replaceIn(value, state, parsedSoFar(state).tree, read, spans).ranges;
+/** `value` with what stands in each of `spans` read again from `state`,
+ *  and the values it dropped and took in. */
+export function readAgain<T extends RangeValue>(value: RangeSet<T>, state: EditorState, read: Reader<T>, spans: readonly Span[]): ReadChanges<T> {
+  return replaceIn(value, state, parsedSoFar(state).tree, read, spans);
 }
 
 function replaceIn<T extends RangeValue>(value: RangeSet<T>, state: EditorState, tree: Tree, read: Reader<T>, spans: readonly Span[]): ReadChanges<T> {
