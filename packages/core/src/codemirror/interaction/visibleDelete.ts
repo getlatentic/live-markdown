@@ -28,15 +28,18 @@
  * `firstChild.to .. lastChild.from`.
  */
 
-import { EditorSelection, type ChangeSpec, type EditorState, type Line } from "@codemirror/state";
+import { EditorSelection, type ChangeSpec } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 
 import { fenceBackspaceGuard, fenceDeleteGuard } from "../code/fenceDeleteGuards";
+import { mathBackspaceGuard, mathDeleteGuard } from "../math/mathDeleteGuards";
 import { setArmedTable } from "../table/tableArmed";
 import { tableField } from "../table/tableField";
 import { visibleCharAfter, visibleCharBefore } from "./visiblePosition";
-import { lineStructure } from "../core/lineStructure";
+import { blockPrefixEnd } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
+
+export { blockPrefixEnd };
 
 // Lezer's SyntaxNode type isn't directly exposed via @codemirror/language's
 // public types and `@lezer/common` is a transitive dep. The structural
@@ -71,33 +74,6 @@ const COLLAPSIBLE_SPAN_NAMES = new Set([
 export function blockPrefixLength(lineText: string): number {
   const match = lineText.match(/^(?:\s*(?:[-*+]|\d+[.)])\s+|#{1,6}\s+|>\s?)+/);
   return match ? match[0].length : 0;
-}
-
-/**
- * Where a line's leading **block** prefix ends: the list marker (with its
- * checkbox), the ATX heading marker or the blockquote markers that start it,
- * with the indentation in front of them. Everything after is **inline**
- * content (which may begin with hidden inline markers like `**`). Used to
- * line-join without eating inline markers: backspacing at the visible start of
- * `- **B**` deletes the newline + `- ` but keeps `**B**`.
- *
- * The prefix is what the parser says starts the line, not what looks like a
- * marker: `2. foo` continuing a paragraph is paragraph text, and `- b` in an
- * indented code block is code. A line with no marker keeps its spaces.
- */
-export function blockPrefixEnd(state: EditorState, line: Line): number {
-  const structure = lineStructure(state, line);
-  if (structure.inCode) return line.from;
-  const marker = structure.list?.markTo ?? structure.heading?.markTo;
-  if (marker !== undefined) return marker;
-  return structure.quote ? afterQuoteMarks(line) : line.from;
-}
-
-/** Past the line's quote marks, each `>` with at most one space after it: a
- *  further space is the text's own. The parser has said the line is quoted,
- *  so the marks are the line's leading `>`s. */
-function afterQuoteMarks(line: Line): number {
-  return line.from + (/^(?:[ \t]*> ?)+/.exec(line.text)?.[0].length ?? 0);
 }
 
 /**
@@ -279,9 +255,9 @@ export function deleteBefore(view: EditorView, pos: number): boolean {
   // markers (`**B**`) intact.
   // A drawn block ending at the caret is the character itself, not a join.
   if (ch.to <= line.from && line.from > 0) {
-    // Fence lines are structure: crossing one walls, parks, or collapses the
-    // block instead of merging text into a fence (§12.1–.2).
-    if (fenceBackspaceGuard(view, pos)) return true;
+    // Fence and `$$` lines are structure: crossing one walls, parks, or
+    // collapses the block instead of merging text into it (§12.1–.2).
+    if (fenceBackspaceGuard(view, pos) || mathBackspaceGuard(view, pos)) return true;
     return applyDeletion(view, line.from - 1, blockPrefixEnd(view.state, line));
   }
   return applyDeletion(view, ch.from, ch.to);
@@ -306,7 +282,7 @@ export function deleteAfter(view: EditorView, pos: number): boolean {
   // is on a later line; delete only the newline + the next line's block
   // prefix, keeping inline markers on both sides.
   if (ch.from >= line.to && line.to < docLen) {
-    if (fenceDeleteGuard(view, pos)) return true;
+    if (fenceDeleteGuard(view, pos) || mathDeleteGuard(view, pos)) return true;
     const next = view.state.doc.lineAt(line.to + 1);
     return applyDeletion(view, line.to, blockPrefixEnd(view.state, next));
   }

@@ -4,12 +4,12 @@
  * CodeMirror delivers them.
  */
 
-import { ensureSyntaxTree } from "@codemirror/language";
 import { EditorSelection, EditorState, type Extension } from "@codemirror/state";
 import { EditorView, runScopeHandlers } from "@codemirror/view";
 
 import { markdownPaste } from "../clipboard/pasteMarkdown";
 import { markdownDecorationsPlugin } from "../core";
+import { parseWhole } from "../core/editorTestHarness";
 import { editingStackWith } from "../editingStack";
 import { mergeExtensions, tableExtension, type MarkdownExtension } from "../extensions";
 
@@ -43,7 +43,9 @@ export function mount(marked: string, modules: readonly MarkdownExtension[] = []
     parent,
     state: EditorState.create({ doc, selection, extensions: modules.length ? stack(modules) : EXTENSIONS }),
   });
-  parsed(view);
+  // Every rule reads the syntax tree; one that stops short of the end of the
+  // document answers "plain text" for what lies beyond it.
+  parseWhole(view);
   return view;
 }
 
@@ -51,19 +53,6 @@ export function unmount(view: EditorView): void {
   const parent = view.dom.parentElement;
   view.destroy();
   parent?.remove();
-}
-
-/** Every rule reads the syntax tree; one that has not reached the end of the
- *  document answers "plain text" for what lies beyond it. `ensureSyntaxTree`
- *  finishes the parse but installs the tree only on the next transaction, so
- *  one is dispatched, as the editor's background parse does: fields built
- *  from a parse cut short (a busy machine parses less inside each
- *  transaction) would otherwise keep it. */
-export function parsed(view: EditorView): void {
-  if (ensureSyntaxTree(view.state, view.state.doc.length, 5000) === null) {
-    throw new Error("the markdown parse did not finish");
-  }
-  view.dispatch({});
 }
 
 export function marked(view: EditorView): string {
@@ -102,7 +91,7 @@ export function held({ shift, mod, word, line }: Chord): { shiftKey: boolean; al
 export function press(view: EditorView, key: string | Chord): boolean {
   const chord = typeof key === "string" ? { key } : key;
   const handled = runScopeHandlers(view, new KeyboardEvent("keydown", { key: chord.key, ...held(chord) }), "editor");
-  parsed(view);
+  parseWhole(view);
   return handled;
 }
 
@@ -121,7 +110,7 @@ export function paste(view: EditorView, { text, html = "" }: Pasted): void {
   const clipboardData = { getData: (type: string) => kinds[type] ?? "", files: [], items: [], types: Object.keys(kinds).filter((type) => kinds[type]) };
   Object.defineProperty(event, "clipboardData", { value: clipboardData });
   view.contentDOM.dispatchEvent(event);
-  parsed(view);
+  parseWhole(view);
 }
 
 /** Type `text` one character at a time, through the typing rules. */
@@ -131,6 +120,6 @@ export function type(view: EditorView, text: string): void {
     const insert = () => view.state.update({ ...view.state.replaceSelection(char), userEvent: "input.type", scrollIntoView: true });
     const taken = view.state.facet(EditorView.inputHandler).some((handler) => handler(view, from, to, char, insert));
     if (!taken) view.dispatch(insert());
-    parsed(view);
+    parseWhole(view);
   }
 }

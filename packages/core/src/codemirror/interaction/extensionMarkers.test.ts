@@ -99,6 +99,27 @@ describe("caret steps and deletes skip the extension modules' hidden markers", (
     expect(text(view)).toBe("a  b");
   });
 
+  it("Backspace after an inline HTML image deletes the image, as after a Markdown one", () => {
+    const doc = 'x <img src="a.png"> y';
+    const view = makeFullEditor(doc, doc.indexOf(" y"));
+    visibleBackspace(view);
+    expect(text(view)).toBe("x  y");
+  });
+
+  it("Delete before an inline HTML image deletes the image", () => {
+    const doc = 'x <img src="a.png"> y';
+    const view = makeFullEditor(doc, 2);
+    visibleDeleteForward(view);
+    expect(text(view)).toBe("x  y");
+  });
+
+  it("Backspace after a one-line HTML block deletes the block, and joins no lines", () => {
+    const doc = "a\n<div>hi</div>";
+    const view = makeFullEditor(doc, doc.length);
+    visibleBackspace(view);
+    expect(text(view)).toBe("a\n");
+  });
+
   it("ArrowLeft from after inline math steps over the whole formula, and no further", () => {
     const doc = "a $x+y$ b";
     const view = makeFullEditor(doc, doc.indexOf(" b"));
@@ -111,6 +132,29 @@ describe("caret steps and deletes skip the extension modules' hidden markers", (
     const view = makeFullEditor(doc, 2);
     cursorVisibleCharRight(view);
     expect(caret(view)).toBe(doc.indexOf(" b"));
+  });
+
+  // Drawn content inside hidden markers is stepped as a letter there is: in
+  // `a **y** b` ArrowLeft from after `**` stops before `y` and ArrowRight
+  // from before `**` stops after it, both inside the markers.
+  it.each([
+    ["bold", "a **$x$** b", "$x$"],
+    ["a highlight", "a ==$x$== b", "$x$"],
+    ["bold", "a **![i](p)** b", "![i](p)"],
+  ])("ArrowLeft from after %s markers passes only the drawn content inside: %j", (_wrap, doc, content) => {
+    const view = makeFullEditor(doc, doc.indexOf(" b"));
+    cursorVisibleCharLeft(view);
+    expect(caret(view)).toBe(doc.indexOf(content));
+  });
+
+  it.each([
+    ["bold", "a **$x$** b", "$x$"],
+    ["a highlight", "a ==$x$== b", "$x$"],
+    ["bold", "a **![i](p)** b", "![i](p)"],
+  ])("ArrowRight from before %s markers passes only the drawn content inside: %j", (_wrap, doc, content) => {
+    const view = makeFullEditor(doc, 2);
+    cursorVisibleCharRight(view);
+    expect(caret(view)).toBe(doc.indexOf(content) + content.length);
   });
 
   it("a caret is never left strictly inside a hidden marker by ArrowLeft", () => {

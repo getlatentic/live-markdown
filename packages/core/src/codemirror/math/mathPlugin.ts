@@ -1,3 +1,4 @@
+import { syntaxTree } from "@codemirror/language";
 import { type EditorState, type Line, type Range, StateField, type Text, type Transaction } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView } from "@codemirror/view";
 
@@ -115,6 +116,14 @@ function readLines(doc: Text, tree: Tree, from: number, to: number): Range<Decor
   return read;
 }
 
+/** The tree reaches further than when the math was last read. What lay past
+ *  it was read as prose, though the parser may now place it in code. */
+function parserMovedOn(tr: Transaction): boolean {
+  const before = syntaxTree(tr.startState).length;
+  if (before >= tr.startState.doc.length) return false;
+  return syntaxTree(tr.state).length > tr.changes.mapPos(before);
+}
+
 /**
  * Math after a transaction, from the math before it. Reading the whole
  * document again on every key costs time in step with its length, so only
@@ -125,6 +134,7 @@ function readLines(doc: Text, tree: Tree, from: number, to: number): Range<Decor
  * as it was. Any other edit of a lone `$$` reads everything again.
  */
 function mathAfter(value: Marks, tr: Transaction): Marks {
+  if (parserMovedOn(tr)) return computeDecorations(tr.state);
   if (!tr.docChanged) return value;
   const doc = tr.state.doc;
   const tree = docTree(tr.state);

@@ -272,10 +272,39 @@ describe("blockCommands — code fence wrapping", () => {
     expect(text(view)).toBe("code");
   });
 
-  it("fences an indented code block with fences that are fences", () => {
+  it("fences an indented code block with fences that are fences, and its code loses the indent", () => {
     const view = makeEditor("    code", 4);
     blockCommands.toggleCodeBlock(view);
-    expect(text(view)).toBe("```\n    code\n```");
+    expect(text(view)).toBe("```\ncode\n```");
+  });
+
+  it("fences the whole of an indented code block from any of its lines", () => {
+    const doc = "para\n\n    code\n\n      more\n\nafter";
+    for (const at of ["code", "more"]) {
+      const view = makeEditor(doc, doc.indexOf(at));
+      blockCommands.toggleCodeBlock(view);
+      expect(text(view)).toBe("para\n\n```\ncode\n\n  more\n```\n\nafter");
+    }
+  });
+
+  it("fences indented code in a list item inside the item", () => {
+    const doc = "- a\n\n      code\n      more";
+    const view = makeEditor(doc, doc.indexOf("more"));
+    blockCommands.toggleCodeBlock(view);
+    expect(text(view)).toBe("- a\n\n  ```\n  code\n  more\n  ```");
+  });
+
+  it("fences indented code in a quote inside the quote", () => {
+    const doc = ">     code\n>     more";
+    const view = makeEditor(doc, doc.indexOf("code"));
+    blockCommands.toggleCodeBlock(view);
+    expect(text(view)).toBe("> ```\n> code\n> more\n> ```");
+  });
+
+  it("fences tab-indented code without its tab", () => {
+    const view = makeEditor("\tcode", 1);
+    blockCommands.toggleCodeBlock(view);
+    expect(text(view)).toBe("```\ncode\n```");
   });
 
   it("takes the fences off a quoted block and keeps the quote", () => {

@@ -7,7 +7,8 @@
 import { ParseContext, syntaxTree } from "@codemirror/language";
 import { afterEach, expect, it } from "vitest";
 
-import { mount, parsed, unmount } from "./drive";
+import { parseWhole } from "../core/editorTestHarness";
+import { mount, unmount } from "./drive";
 
 type Work = (this: ParseContext, until: unknown, upto?: number) => boolean;
 const context = ParseContext.prototype as unknown as { work: Work };
@@ -27,7 +28,7 @@ it("installs the whole tree after a key, even when a transaction parses one chun
     expect(syntaxTree(view.state).length).toBe(view.state.doc.length);
     view.dispatch({ changes: { from: 0, insert: "x" } });
     expect(syntaxTree(view.state).length).toBeLessThan(view.state.doc.length);
-    parsed(view);
+    parseWhole(view);
     expect(syntaxTree(view.state).length).toBe(view.state.doc.length);
   } finally {
     unmount(view);

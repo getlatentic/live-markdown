@@ -6,7 +6,8 @@
  */
 
 import { deleteLineBackward, deleteLineForward } from "../interaction/groupDelete";
-import { CARET, marked, mount, parsed, paste, press, SELECTED, type, unmount, type Chord, type Pasted } from "./drive";
+import { parseWhole } from "../core/editorTestHarness";
+import { CARET, marked, mount, paste, press, SELECTED, type, unmount, type Chord, type Pasted } from "./drive";
 import type { EditorState } from "@codemirror/state";
 
 import type { MarkdownExtension } from "../extensions/types";
@@ -271,7 +272,7 @@ function transition(key: Key, { before, span }: Start, modules: readonly Markdow
   try {
     const start = view.state;
     const handled = key.run(view);
-    parsed(view);
+    parseWhole(view);
     const after = marked(view);
     return {
       key: key.name,
