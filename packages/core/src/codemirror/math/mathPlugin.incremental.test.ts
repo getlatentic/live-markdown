@@ -87,6 +87,23 @@ describe("math kept up to date by the lines an edit touches", () => {
   });
 
   it.each([
+    ["deleting the [ of", "p\n[x](y`z)\n$m$ `\nq", "[", 0, ""],
+    ["typing the [ of", "p\nx](y`z)\n$m$ `\nq\n\nend\n", "x]", 0, "["],
+    ["typing the ( of", "p\n[x]y`z)\n$m$ `\nq", "y`", 0, "("],
+    ["typing the ] of a reference to", "[x[y`z]\n$m$ `\n", "[y", 0, "]"],
+  ] as const)("matches a fresh read after %s a link whose destination or label holds a backtick", (_name, doc, near, offset, insert) => {
+    // The link hides its backtick from code spans. Made or broken, the
+    // backtick pairs differently with the one on the `$m$` line below.
+    for (const budget of ["never runs out", "one chunk per transaction"] as const) {
+      let state = parsedState(doc, [mathPlugin]);
+      const from = doc.indexOf(near) + offset;
+      const changes = insert ? { from, insert } : { from, to: from + 1 };
+      state = withParseBudget(budget, () => parsed(state.update({ changes }).state));
+      expect(listed(state.field(mathPlugin).decorations), budget).toEqual(listed(computeDecorations(state).decorations));
+    }
+  });
+
+  it.each([
     ["breaks a list item's marker", "p `a $c$\n* q` r\n", "* q", 1, "|"],
     ["fills a quote's empty line", "> p `a $c$\n>\n> q` r\n", ">\n> q", 1, "x"],
     ["fills a blank line", "p `a $c$\n\nq` r\n", "\n\nq", 1, "x"],
@@ -173,6 +190,11 @@ describe("math kept up to date by the lines an edit touches", () => {
 
   it.each(KEYED_TAILS)("reads as much for a key %s in a long paragraph with a $ on every line whatever its length, %s", (_key, _tail, at, tail) => {
     const paragraph = (lines: number) => Array.from({ length: lines }, (_, i) => `line ${n(i)} costs $5 and $6`).join("\n") + tail;
+    expectReadsAsMuch(readsForKey(paragraph(10_000), (doc) => at(doc, tail)), readsForKey(paragraph(1_000), (doc) => at(doc, tail)));
+  });
+
+  it.each(KEYED_TAILS)("reads as much for a key %s in a long paragraph with a link and math on every line whatever its length, %s", (_key, _tail, at, tail) => {
+    const paragraph = (lines: number) => Array.from({ length: lines }, (_, i) => `line ${n(i)} has [a link](https://e.com/${n(i)}) and $x_${i % 9}$`).join("\n") + tail;
     expectReadsAsMuch(readsForKey(paragraph(10_000), (doc) => at(doc, tail)), readsForKey(paragraph(1_000), (doc) => at(doc, tail)));
   });
 

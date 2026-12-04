@@ -176,15 +176,18 @@ const REACHING_TEXT = /[`~\\<>"'\n]/;
  *  the character after it, and backticks and tildes count in runs. */
 const BINDS_NEIGHBOUR = /[`~\\]/;
 
-/** Inline nodes whose text is not code even where it holds a backtick. A
- *  tag can span lines, so a key on one of them can make it a tag or not. */
-const HIDES_BACKTICKS = new Set(["HTMLTag", "Comment", "ProcessingInstruction", "Autolink"]);
+/** Inline nodes whose text is not code even where it holds a backtick: a
+ *  link's destination or label, a tag's attributes. A key that makes or
+ *  breaks one pairs that backtick differently, and a link or tag can span
+ *  lines. */
+const HIDES_BACKTICKS = new Set(["HTMLTag", "Comment", "ProcessingInstruction", "Autolink", "Link", "Image"]);
 
-/** Whether `tree` has a tag, comment or autolink on `[from, to]`. */
-function hidesBackticksOn(tree: Tree, from: number, to: number): boolean {
+/** Whether `tree` has a node on `[from, to]` that hides a backtick of `doc`.
+ *  One with no backtick in it hides nothing, so a key there stays cheap. */
+function hidesBackticksOn(tree: Tree, doc: Text, from: number, to: number): boolean {
   let found = false;
   visitRange(tree, from, to, (node) => {
-    if (HIDES_BACKTICKS.has(node.name)) found = true;
+    if (HIDES_BACKTICKS.has(node.name) && doc.sliceString(node.from, node.to).includes("`")) found = true;
     return !found;
   });
   return found;
@@ -194,13 +197,13 @@ function hidesBackticksOn(tree: Tree, from: number, to: number): boolean {
  * Whether `tr` can change the math of lines it does not touch. Within one
  * paragraph a line's math depends on the line and on which of its `$` fall
  * in code, and code spans move only when backticks pair differently: by a
- * backtick, a backslash before one, a tag or autolink around one, text
+ * backtick, a backslash before one, a link, tag or autolink around one, text
  * typed or deleted beside a backslash or backtick, or the paragraph's lines
  * changing. An edit no paragraph held, such as one that breaks a list
  * marker or fills a blank line, can join lines to a paragraph; so can one
- * the tree before it does not reach, since no paragraph there holds it. The tree
- * after the edit is asked about tags and new blocks once it reaches the
- * edit (`partsToRead`).
+ * the tree before it does not reach, since no paragraph there holds it. The
+ * tree after the edit is asked about links, tags and new blocks once it
+ * reaches the edit (`partsToRead`).
  */
 function reachesBeyondItsLines(tr: Transaction): boolean {
   const before = parsedSoFar(tr.startState).tree;
@@ -214,7 +217,7 @@ function reachesBeyondItsLines(tr: Transaction): boolean {
       REACHING_TEXT.test(inserted.toString()) ||
       BINDS_NEIGHBOUR.test(neighbours) ||
       !inParagraph(before, fromA, toA) ||
-      hidesBackticksOn(before, tr.startState.doc.lineAt(fromA).from, tr.startState.doc.lineAt(toA).to);
+      hidesBackticksOn(before, doc, doc.lineAt(fromA).from, doc.lineAt(toA).to);
   });
   return reaching;
 }
@@ -262,12 +265,12 @@ function blockStartsIn(tree: Tree, from: number, to: number): boolean {
 /**
  * What to read of `span`: the lines edits touched in it, when it is one
  * paragraph the math has read before, no edit reached beyond its lines and
- * no tag or autolink lies on them now; otherwise all of it.
+ * no link, tag or autolink on them hides a backtick now; otherwise all of it.
  */
-function partsToRead(marks: Marks, tree: Tree, span: Span, readTo: number): Span[] {
+function partsToRead(marks: Marks, doc: Text, tree: Tree, span: Span, readTo: number): Span[] {
   if (marks.reaching || span.to > readTo || !inOneParagraph(tree, span)) return [span];
   const parts = marks.touched.filter((part) => part.to >= span.from && part.from <= span.to);
-  if (!parts.length || parts.some((part) => hidesBackticksOn(tree, part.from, part.to))) return [span];
+  if (!parts.length || parts.some((part) => hidesBackticksOn(tree, doc, part.from, part.to))) return [span];
   return parts.map((part) => ({ from: Math.max(part.from, span.from), to: Math.min(part.to, span.to) }));
 }
 
@@ -298,7 +301,7 @@ function mathAfter(value: Marks, tr: Transaction): Marks {
   };
   // While no tree decides the edits, what they touched waits with them.
   if (!edits.spans.length) return marks;
-  const parts = edits.spans.flatMap((span) => partsToRead(marks, edits.tree, span, readTo));
+  const parts = edits.spans.flatMap((span) => partsToRead(marks, tr.state.doc, edits.tree, span, readTo));
   for (const part of parts.sort((a, b) => a.from - b.from)) {
     const next = readSpan(marks, tr.state.doc, edits.tree, part);
     marks = next.marks;
