@@ -118,29 +118,40 @@ export function lineStructure(state: EditorState, line: Line): LineStructure {
   return result;
 }
 
-/**
- * Where a line's leading **block** prefix ends: the list marker (with its
- * checkbox), the ATX heading marker or the blockquote markers that start it,
- * with the indentation in front of them. Everything after is **inline**
- * content (which may begin with hidden inline markers like `**`). Used to
- * line-join without eating inline markers: backspacing at the visible start of
- * `- **B**` deletes the newline + `- ` but keeps `**B**`.
- *
- * The prefix is what the parser says starts the line, not what looks like a
- * marker: `2. foo` continuing a paragraph is paragraph text, and `- b` in an
- * indented code block is code. A line with no marker keeps its spaces.
- */
-export function blockPrefixEnd(state: EditorState, line: Line): number {
-  const structure = lineStructure(state, line);
-  if (structure.inCode) return line.from;
-  const marker = structure.list?.markTo ?? structure.heading?.markTo;
-  if (marker !== undefined) return marker;
-  return structure.quote ? afterQuoteMarks(line) : line.from;
+/** Markers that start a block on their line, wherever it nests. */
+const LINE_MARKS = new Set(["QuoteMark", "ListMark", "TaskMarker"]);
+
+/** The block marker that starts at `pos`, or null: a quote's `>`, a list
+ *  item's marker, its checkbox or an ATX heading's opening hashes. */
+function blockMarkAt(tree: ReturnType<typeof treeAt>, pos: number): NodeLike | null {
+  const node = tree.resolveInner(pos, 1) as unknown as NodeLike;
+  if (node.from !== pos) return null;
+  if (LINE_MARKS.has(node.name)) return node;
+  return node.name === "HeaderMark" && HEADING.test(node.parent?.name ?? "") ? node : null;
 }
 
-/** Past the line's quote marks, each `>` with at most one space after it: a
- *  further space is the text's own. The parser has said the line is quoted,
- *  so the marks are the line's leading `>`s. */
-function afterQuoteMarks(line: Line): number {
-  return line.from + (/^(?:[ \t]*> ?)+/.exec(line.text)?.[0].length ?? 0);
+/**
+ * Where a line's leading **block** prefix ends: every block marker that
+ * starts it, however they nest (`> - # `, `- > `, `- [ ] `), each with its
+ * one separator space, and the indentation in front of them. Everything
+ * after is **inline** content (which may begin with hidden inline markers
+ * like `**`). Used to line-join without eating inline markers: backspacing
+ * at the visible start of `- **B**` deletes the newline + `- ` but keeps
+ * `**B**`; and to land a caret where typing keeps the line's structure.
+ *
+ * The prefix is what the parser says starts the line, not what looks like a
+ * marker: `2. foo` continuing a paragraph is paragraph text, `- b` in an
+ * indented code block is code, and `# x` after a task's checkbox is the
+ * task's text. A line with no marker keeps its spaces.
+ */
+export function blockPrefixEnd(state: EditorState, line: Line): number {
+  const tree = treeAt(state, line.to);
+  let end = line.from;
+  for (let at = firstNonWhitespace(state, line.from, line.to); at < line.to; ) {
+    const mark = blockMarkAt(tree, at);
+    if (!mark) break;
+    end = withMarkerSpace(state, mark.to, line.to);
+    at = firstNonWhitespace(state, mark.to, line.to);
+  }
+  return end;
 }

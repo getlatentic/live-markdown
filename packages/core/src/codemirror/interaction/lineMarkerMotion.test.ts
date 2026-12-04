@@ -108,3 +108,34 @@ describe("arrow keys onto a line that starts with drawn content", () => {
     expect(caret(view)).toBe(doc.indexOf("y"));
   });
 });
+
+// A marker nested inside another (a quote in an item, a heading in a quote)
+// is part of the line's prefix too. Typing where the caret lands must go in
+// front of the text, never between two markers or a marker and its space.
+describe("arrow keys onto a line of nested markers", () => {
+  afterEach(destroyEditors);
+
+  it.each([
+    ["a quote in a bullet", "x\n- > quoted", "x\n- > Zquoted"],
+    ["a heading in a bullet", "x\n- # Head", "x\n- # ZHead"],
+    ["a heading in a quote", "x\n> # Head", "x\n> # ZHead"],
+    ["a heading in a numbered item", "x\n1. ## Head", "x\n1. ## ZHead"],
+    ["a heading in a bullet in a quote", "x\n> - # Head", "x\n> - # ZHead"],
+    ["a quote in a quote", "x\n> > quoted", "x\n> > Zquoted"],
+    ["a bullet in a bullet", "x\n- - inner", "x\n- - Zinner"],
+    ["a quoted bullet in a bullet", "x\n- > - inner", "x\n- > - Zinner"],
+    ["a task, whose text may look like a heading", "x\n- [ ] # Head", "x\n- [ ] Z# Head"],
+    ["a quote two spaces into a bullet", "x\n-  > quoted", "x\n-  > Zquoted"],
+  ])("Right from the line above %s, then typing, keeps the structure", (_name, doc, typed) => {
+    const view = makeFullEditor(doc, 1);
+    cursorVisibleCharRight(view);
+    view.dispatch(view.state.replaceSelection("Z"));
+    expect(text(view)).toBe(typed);
+  });
+
+  it.each(["x\n> # Head", "x\n- # Head", "x\n- > Head", "x\n> > Head"])("Left from the text of %j returns to the line above", (doc) => {
+    const view = makeFullEditor(doc, doc.indexOf("Head"));
+    cursorVisibleCharLeft(view);
+    expect(caret(view)).toBe(1);
+  });
+});

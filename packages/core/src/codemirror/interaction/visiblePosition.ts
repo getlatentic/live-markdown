@@ -217,8 +217,10 @@ function afterLineMarker(view: EditorView, pos: number): number {
     const atom = atomicTouching(view, p, "after");
     return atom && atom.to <= prefixEnd ? atom : null;
   };
+  // Spaces between two markers of the prefix are passed with them.
+  const pastSpaces = (p: number): number => p + (/^ */.exec(view.state.sliceDoc(p, prefixEnd))?.[0].length ?? 0);
   // A nested item's marker stands after its indent.
   let p = markerAt(indentEnd) ? indentEnd : pos;
-  for (let marker = markerAt(p); marker; marker = markerAt(p)) p = marker.to;
+  for (let marker = markerAt(p); marker; marker = markerAt(p)) p = pastSpaces(marker.to);
   return p;
 }
