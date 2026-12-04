@@ -54,7 +54,7 @@ describe("the span of a key in a container", () => {
   it.each(["list", "nested list", "quote", "list in a quote"] as const)("in a long %s is a few lines", (name) => {
     const tr = keyInTheMiddle(LONG[name], []);
     const [{ now }] = editedBlocks(tr, syntaxTree(tr.startState), syntaxTree(tr.state));
-    expect(tr.state.doc.lineAt(now.to).number - tr.state.doc.lineAt(now.from).number).toBeLessThan(4);
+    expect(tr.state.doc.lineAt(now.to).number - tr.state.doc.lineAt(now.from).number).toBeLessThan(6);
   });
 
 });

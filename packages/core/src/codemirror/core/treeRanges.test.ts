@@ -28,6 +28,18 @@ function listed(set: RangeSet<Text>): string[] {
   return rows;
 }
 
+describe("a block above the edit", () => {
+  it("is read again when the edited line changes how its last line parses", () => {
+    // The edit leaves "  -  | ---- |" below the quote's lazy line, and the
+    // parser's look at that line splits the paragraph above the edit.
+    const doc = "- three\n- four\n  - nested a\n  - nested b\n    > quote in b\n    > - list in the quote\n    >and its second item|\n  - nested c\n\n  | In | Item |\n  | -- | ---- |\n  | 1  | 2    |\n- five\n";
+    const from = doc.indexOf("nested c");
+    const { reader, field } = fieldOf("Paragraph");
+    const state = parsed(parsedState(doc, [field]).update({ changes: { from, to: from + 32 } }).state).update({}).state;
+    expect(listed(state.field(field))).toEqual(listed(readAll(state, reader)));
+  });
+});
+
 describe.each(["FencedCode", "Table", "Paragraph", "BulletList", "OrderedList", "ListItem", "Blockquote", "ATXHeading2"])("%s nodes kept up to date by the blocks around each edit", (name) => {
   it.each([
     ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((seed) => ["SAMPLE", seed] as const),

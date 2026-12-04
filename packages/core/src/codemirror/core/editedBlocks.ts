@@ -108,10 +108,15 @@ export interface EditedBlocks {
 export function editedBlocks(tr: Transaction, before: Tree, after: Tree): EditedBlocks[] {
   const back = tr.changes.invertedDesc;
   const edited: EditedBlocks[] = [];
-  tr.changes.iterChangedRanges((_fromA, _toA, fromB, toB) => {
+  const doc = tr.state.doc;
+  tr.changes.iterChangedRanges((_fromA, _toA, editFrom, toB) => {
+    // From the line above the edit: the parser looks one line ahead, so a
+    // line can change what the line before it is (a setext underline, a
+    // table's delimiter row ends a lazy continuation).
+    const fromB = Math.max(0, doc.lineAt(editFrom).from - 1);
     // Below the edit's last line: on that line the edit can have changed
     // the indent a block starts behind, and so what the block is.
-    const below = tr.state.doc.lineAt(toB).to;
+    const below = doc.lineAt(toB).to;
     let level: Level | null = { before: before.topNode, after: after.topNode };
     let now: Span;
     do {
