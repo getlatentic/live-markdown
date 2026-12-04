@@ -12,5 +12,5 @@ if (failure) {
   console.error(failure);
   process.exit(1);
 }
-const [[dir, { importers }]] = found.copies;
-console.log(`${importers} importers share one @latentic/lezer-highlight: ${dir}`);
+const [[dir, { links }]] = found.copies;
+console.log(`${links} links share one @latentic/lezer-highlight: ${dir}`);

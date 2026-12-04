@@ -9,8 +9,9 @@ import { afterEach, test } from "node:test";
 
 import { highlightCopies, problem } from "./highlightCopies.mjs";
 
+let base;
 let root;
-afterEach(() => rmSync(root, { recursive: true, force: true }));
+afterEach(() => rmSync(base, { recursive: true, force: true }));
 
 function pkg(dir, name) {
   mkdirSync(dir, { recursive: true });
@@ -24,17 +25,32 @@ function link(target, path) {
   symlinkSync(target, path, "junction");
 }
 
-/** A workspace whose store holds the fork, linked from one store package and
- *  from `packages/core`. */
+function lockfile(importers) {
+  const lines = importers.map((importer) => `  ${importer}:\n    dependencies: {}`);
+  writeFileSync(join(root, "node_modules/.pnpm/lock.yaml"), `lockfileVersion: '9.0'\n\nimporters:\n\n${lines.join("\n\n")}\n\npackages: {}\n`);
+}
+
+/** The fork in the store, reached by `packages/core` directly and through
+ *  `@codemirror/language`, as the override installs it. */
 function install() {
-  root = mkdtempSync(join(tmpdir(), "highlight-"));
-  writeFileSync(join(root, "pnpm-workspace.yaml"), 'packages:\n  - "packages/*"\n');
+  base = mkdtempSync(join(tmpdir(), "highlight-"));
+  root = join(base, "repo");
   const store = join(root, "node_modules/.pnpm");
   const fork = pkg(join(store, "@latentic+lezer-highlight@1.0.1/node_modules/@latentic/lezer-highlight"), "@latentic/lezer-highlight");
+  const language = pkg(join(store, "@codemirror+language@6.0.0/node_modules/@codemirror/language"), "@codemirror/language");
   link(fork, join(store, "@codemirror+language@6.0.0/node_modules/@lezer/highlight"));
   pkg(join(root, "packages/core"), "core");
   link(fork, join(root, "packages/core/node_modules/@lezer/highlight"));
+  link(language, join(root, "packages/core/node_modules/@codemirror/language"));
+  lockfile([".", "packages/core"]);
   return { store, fork };
+}
+
+/** A store package `name` that `packages/core` depends on. */
+function dependency(store, name) {
+  const dir = pkg(join(store, `${name}@1.0.0/node_modules/${name}`), name);
+  link(dir, join(root, "packages/core/node_modules", name));
+  return join(store, `${name}@1.0.0/node_modules`);
 }
 
 test("passes when every importer reaches the fork", () => {
@@ -42,30 +58,93 @@ test("passes when every importer reaches the fork", () => {
   assert.equal(problem(highlightCopies(root)), null);
 });
 
-test("fails on a second copy installed as a real directory", () => {
+test("fails on a single upstream copy, as when the override is removed", () => {
   const { store } = install();
-  pkg(join(store, "some-lib@1.0.0/node_modules/@lezer/highlight"), "@lezer/highlight");
+  rmSync(join(store, "@latentic+lezer-highlight@1.0.1"), { recursive: true });
+  const upstream = pkg(join(store, "@lezer+highlight@1.2.5/node_modules/@lezer/highlight"), "@lezer/highlight");
+  rmSync(join(store, "@codemirror+language@6.0.0/node_modules/@lezer/highlight"));
+  rmSync(join(root, "packages/core/node_modules/@lezer/highlight"));
+  link(upstream, join(store, "@codemirror+language@6.0.0/node_modules/@lezer/highlight"));
+  link(upstream, join(root, "packages/core/node_modules/@lezer/highlight"));
+  assert.match(problem(highlightCopies(root)), /expected @latentic\/lezer-highlight/);
+});
+
+test("fails on a second copy installed as a real directory inside a dependency", () => {
+  const { store } = install();
+  pkg(join(dependency(store, "some-lib"), "@lezer/highlight"), "@lezer/highlight");
   assert.match(problem(highlightCopies(root)), /expected one copy/);
 });
 
-test("fails on a package that depends on the fork by name at another version", () => {
+test("fails on a dependency that reaches the fork by name at another version", () => {
   const { store } = install();
   const other = pkg(join(store, "@latentic+lezer-highlight@1.0.0/node_modules/@latentic/lezer-highlight"), "@latentic/lezer-highlight");
-  link(other, join(store, "other-lib@1.0.0/node_modules/@latentic/lezer-highlight"));
+  link(other, join(dependency(store, "other-lib"), "@latentic/lezer-highlight"));
   assert.match(problem(highlightCopies(root)), /expected one copy/);
 });
 
-test("fails when the store links no highlighter at all", () => {
-  install();
-  rmSync(join(root, "node_modules/.pnpm/@codemirror+language@6.0.0"), { recursive: true });
-  assert.match(problem(highlightCopies(root)), /store was not read/);
+test("fails on a copy two dependencies deep", () => {
+  const { store } = install();
+  const outer = dependency(store, "outer-lib");
+  const inner = pkg(join(store, "inner-lib@1.0.0/node_modules/inner-lib"), "inner-lib");
+  link(inner, join(outer, "inner-lib"));
+  pkg(join(inner, "node_modules/@lezer/highlight"), "@lezer/highlight");
+  assert.match(problem(highlightCopies(root)), /expected one copy/);
 });
 
-test("reads packages outside packages/ from the workspace file", () => {
+test("ignores node_modules above the repository", () => {
   install();
-  writeFileSync(join(root, "pnpm-workspace.yaml"), 'packages:\n  - "packages/*"\n  - "apps/*"\n');
+  pkg(join(base, "node_modules/@lezer/highlight"), "@lezer/highlight");
+  assert.equal(problem(highlightCopies(root)), null);
+});
+
+test("fails on a copy that only the root importer reaches", () => {
+  install();
+  pkg(join(root, "node_modules/@lezer/highlight"), "@lezer/highlight");
+  assert.match(problem(highlightCopies(root)), /expected one copy/);
+});
+
+test("fails on a copy a store package resolves from the hoisted directory", () => {
+  install();
+  pkg(join(root, "node_modules/.pnpm/node_modules/@latentic/lezer-highlight"), "@latentic/lezer-highlight");
+  assert.match(problem(highlightCopies(root)), /expected one copy/);
+});
+
+test("fails on a highlighter link that points nowhere", () => {
+  const { store } = install();
+  link(join(store, "gone@1.0.0/node_modules/@lezer/highlight"), join(dependency(store, "broken-lib"), "@lezer/highlight"));
+  assert.match(problem(highlightCopies(root)), /broken link/);
+});
+
+test("ignores a dangling link to anything else", () => {
+  const { store } = install();
+  link(join(store, "gone@1.0.0/node_modules/gone"), join(root, "packages/core/node_modules/gone"));
+  assert.equal(problem(highlightCopies(root)), null);
+});
+
+test("ignores a stale store entry that no importer reaches", () => {
+  const { store } = install();
+  const stale = pkg(join(store, "@lezer+highlight@1.2.3/node_modules/@lezer/highlight"), "@lezer/highlight");
+  link(stale, join(store, "old-lib@1.0.0/node_modules/@lezer/highlight"));
+  assert.equal(problem(highlightCopies(root)), null);
+});
+
+test("fails when no importer reaches a highlighter", () => {
+  install();
+  rmSync(join(root, "packages/core/node_modules"), { recursive: true });
+  assert.match(problem(highlightCopies(root)), /no installed package reaches the highlighter/);
+});
+
+test("fails when the install has no lockfile", () => {
+  install();
+  rmSync(join(root, "node_modules/.pnpm/lock.yaml"));
+  assert.match(problem(highlightCopies(root)), /not installed/);
+});
+
+test("reads every importer from the installed lockfile, wherever it lives", () => {
+  install();
   const upstream = pkg(join(root, "elsewhere/@lezer/highlight"), "@lezer/highlight");
-  pkg(join(root, "apps/demo"), "demo");
-  link(upstream, join(root, "apps/demo/node_modules/@lezer/highlight"));
+  pkg(join(root, "apps/web/demo"), "demo");
+  link(upstream, join(root, "apps/web/demo/node_modules/@lezer/highlight"));
+  lockfile([".", "packages/core", "'apps/web/demo'"]);
   assert.match(problem(highlightCopies(root)), /expected one copy/);
 });

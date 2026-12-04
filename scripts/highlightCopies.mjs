@@ -1,74 +1,93 @@
-// Finds every copy of the highlighter that installed packages resolve to.
+// Finds every copy of the highlighter that installed packages can resolve.
 // The workspace replaces `@lezer/highlight` with `@latentic/lezer-highlight`
 // (`pnpm.overrides` in the root package.json); a package may also depend on
 // the fork by its own name. Both names must reach one copy.
+//
+// The walk starts at each importer pnpm installed and follows what Node would
+// resolve: from a package, every `node_modules` directory above it, up to the
+// repository root. Store entries nothing reaches (left over from another
+// branch's install) are never read.
 
-import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import { basename, dirname, join, relative } from "node:path";
 
-const NAMES = ["@lezer/highlight", "@latentic/lezer-highlight"];
+const NAMES = new Set(["@lezer/highlight", "@latentic/lezer-highlight"]);
 
-/** The store entries that are the highlighter packages themselves. */
-const isOwnEntry = (entry) => entry.startsWith("@lezer+highlight@") || entry.startsWith("@latentic+lezer-highlight@");
-
-/** The workspace's package directories, from the `packages:` list in
- *  pnpm-workspace.yaml: exact paths and `dir/*` patterns. */
-export function workspacePackages(root) {
-  const file = join(root, "pnpm-workspace.yaml");
-  if (!existsSync(file)) return [];
-  const patterns = [...readFileSync(file, "utf8").matchAll(/^\s*-\s*["']?([^"'\s#]+)["']?/gm)].map((match) => match[1]);
-  return patterns.flatMap((pattern) => {
-    if (!pattern.endsWith("/*")) return [join(root, pattern)];
-    const dir = join(root, pattern.slice(0, -2));
-    return existsSync(dir) ? readdirSync(dir).map((name) => join(dir, name)) : [];
-  });
+/** The importer directories pnpm installed, from the lockfile it wrote into
+ *  `node_modules/.pnpm`, or null when there is no install. */
+export function installedImporters(root) {
+  const file = join(root, "node_modules/.pnpm/lock.yaml");
+  if (!existsSync(file)) return null;
+  const section = readFileSync(file, "utf8").split(/^importers:\s*$/m)[1]?.split(/^\S/m)[0] ?? "";
+  return [...section.matchAll(/^ {2}(['"]?)([^'"\s][^'"]*?)\1:\s*$/gm)].map((match) => join(root, match[2]));
 }
 
-/** Each copy's directory, its package name and how many packages reach it,
- *  and how many of those links were found in the store. */
-export function highlightCopies(root) {
+/** The packages in one `node_modules` directory, by name. */
+function packagesIn(dir) {
+  const names = [];
+  for (const entry of readdirSync(dir)) {
+    if (entry.startsWith(".")) continue;
+    if (!entry.startsWith("@")) names.push(entry);
+    else for (const scoped of readdirSync(join(dir, entry))) names.push(`${entry}/${scoped}`);
+  }
+  return names;
+}
+
+/** Every `node_modules` directory a package at `dir` resolves from, nearest
+ *  first, stopping at the repository root. */
+function resolutionDirs(dir, root) {
+  const dirs = [];
+  for (let at = dir; ; at = dirname(at)) {
+    dirs.push(basename(at) === "node_modules" ? at : join(at, "node_modules"));
+    const inside = relative(root, at);
+    if (inside === "" || inside.startsWith("..") || at === dirname(at)) return dirs;
+  }
+}
+
+/** Each copy's directory with its package name and how many links reach it,
+ *  the highlighter links that point nowhere, and whether an install exists. */
+export function highlightCopies(repository) {
+  // Packages are compared by real path, so the root must be one too.
+  const root = realpathSync(repository);
   const copies = new Map();
-  let fromStore = 0;
-  const count = (path) => {
-    const dir = realpathSync(path);
-    const copy = copies.get(dir) ?? { name: JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).name, importers: 0 };
-    copy.importers += 1;
-    copies.set(dir, copy);
-  };
-  const store = join(root, "node_modules/.pnpm");
-  for (const entry of existsSync(store) ? readdirSync(store) : []) {
-    if (isOwnEntry(entry)) continue;
-    for (const name of NAMES) {
-      const path = join(store, entry, "node_modules", name);
-      // A link is the usual dependency; a real directory is a copy of its own.
-      if (existsSync(path) || isLink(path)) {
-        count(path);
-        fromStore += 1;
+  const broken = [];
+  const importers = installedImporters(root);
+  const queue = (importers ?? []).map((importer) => join(importer, "node_modules"));
+  const readDirs = new Set();
+  const reachedPackages = new Set();
+  while (queue.length > 0) {
+    const dir = queue.pop();
+    if (readDirs.has(dir) || !existsSync(dir)) continue;
+    readDirs.add(dir);
+    for (const name of packagesIn(dir)) {
+      const path = join(dir, ...name.split("/"));
+      let real;
+      try {
+        real = realpathSync(path);
+      } catch {
+        if (NAMES.has(name)) broken.push(path);
+        continue;
       }
+      if (NAMES.has(name)) {
+        const copy = copies.get(real) ?? { name: JSON.parse(readFileSync(join(real, "package.json"), "utf8")).name, links: 0 };
+        copy.links += 1;
+        copies.set(real, copy);
+      }
+      if (reachedPackages.has(real)) continue;
+      reachedPackages.add(real);
+      queue.push(...resolutionDirs(real, root));
     }
   }
-  for (const importer of [root, ...workspacePackages(root)]) {
-    for (const name of NAMES) {
-      const path = join(importer, "node_modules", name);
-      if (existsSync(path)) count(path);
-    }
-  }
-  return { copies, fromStore };
-}
-
-function isLink(path) {
-  try {
-    return lstatSync(path).isSymbolicLink();
-  } catch {
-    return false;
-  }
+  return { installed: importers !== null, copies, broken };
 }
 
 /** Why the install fails the check, or null when every importer shares one
  *  copy of the fork. */
-export function problem({ copies, fromStore }) {
-  if (fromStore === 0) return "no installed package links the highlighter: the store was not read";
-  const found = [...copies].map(([dir, { name, importers }]) => `  ${name} at ${dir} (${importers} importers)`).join("\n");
+export function problem({ installed, copies, broken }) {
+  if (!installed) return "not installed: node_modules/.pnpm/lock.yaml is missing";
+  if (broken.length > 0) return `broken link to the highlighter:\n${broken.map((path) => `  ${path}`).join("\n")}`;
+  if (copies.size === 0) return "no installed package reaches the highlighter";
+  const found = [...copies].map(([dir, { name, links }]) => `  ${name} at ${dir} (${links} links)`).join("\n");
   if (copies.size !== 1) return `expected one copy of @latentic/lezer-highlight, found:\n${found}`;
   const [{ name }] = copies.values();
   return name === "@latentic/lezer-highlight" ? null : `expected @latentic/lezer-highlight, found:\n${found}`;
