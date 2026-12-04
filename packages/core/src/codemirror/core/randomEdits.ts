@@ -144,11 +144,16 @@ export const LINKED = `| Ref | Other |
 /** Pieces that make, break or rename a definition. */
 export const DEFINITION_PIECES = ["[x]: /x\n", "[", "]", ": ", "[One]: /o\n", "\n\n[y]: y\n", "\n[five]: /5\n", "[three]: /3\n"];
 
-/** A random edit that, one time in three, makes or breaks a definition. */
+/** A random edit that, one time in three, makes, breaks or replaces a
+ *  definition; a replacement starts at a line start, where a definition does. */
 export function randomDefinitionEdit(state: EditorState, random: () => number): TransactionSpec {
   if (random() < 0.3) {
-    const from = Math.floor(random() * (state.doc.length + 1));
-    return { changes: { from, insert: DEFINITION_PIECES[Math.floor(random() * DEFINITION_PIECES.length)] } };
+    const insert = DEFINITION_PIECES[Math.floor(random() * DEFINITION_PIECES.length)];
+    if (random() < 0.5) {
+      const line = state.doc.line(1 + Math.floor(random() * state.doc.lines));
+      return { changes: { from: line.from, to: line.to, insert: insert.replace(/\n$/, "") } };
+    }
+    return { changes: { from: Math.floor(random() * (state.doc.length + 1)), insert } };
   }
   return randomEdit(state, random);
 }
@@ -156,13 +161,21 @@ export function randomDefinitionEdit(state: EditorState, random: () => number): 
 /** Pieces that start, end or break the constructs the editor draws. */
 const PIECES = ["x", " ", "\n", "\n\n", "|", "-", "`", "```\n", "```mermaid\n", "~~~\n", "$", "$$\n", "- ", "> ", "    ", "| a | b |\n| - | - |\n| 1 | 2 |\n", "$q$ ", "  ", "* ", "1. ", "1) ", "\n- ", "\n  - ", "\n> "];
 
+/** One to three changes at once, each a deletion, an insertion or a
+ *  replacement, as multiple cursors, paste over a selection and undo make. */
 export function randomEdit(state: EditorState, random: () => number): TransactionSpec {
-  const length = state.doc.length;
-  const from = Math.floor(random() * (length + 1));
-  if (random() < 0.35 && length > 0) {
-    return { changes: { from, to: Math.min(length, from + 1 + Math.floor(random() * (random() < 0.2 ? 60 : 4))) } };
-  }
-  return { changes: { from, insert: PIECES[Math.floor(random() * PIECES.length)] } };
+  const count = random() < 0.8 ? 1 : 2 + Math.floor(random() * 2);
+  const starts = Array.from({ length: count }, () => Math.floor(random() * (state.doc.length + 1))).sort((a, b) => a - b);
+  const changes = starts.map((from, i) => {
+    const room = (i + 1 < count ? starts[i + 1] : state.doc.length) - from;
+    const kind = random();
+    const length = Math.min(room, 1 + Math.floor(random() * (random() < 0.2 ? 60 : 4)));
+    const insert = PIECES[Math.floor(random() * PIECES.length)];
+    if (kind < 0.3 && length > 0) return { from, to: from + length };
+    if (kind < 0.5 && length > 0) return { from, to: from + length, insert };
+    return { from, insert };
+  });
+  return { changes };
 }
 
 /** A state with the markdown grammar, parsed to its end. */

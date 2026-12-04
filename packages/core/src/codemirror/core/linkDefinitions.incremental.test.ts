@@ -46,6 +46,16 @@ describe("link definitions kept up to date by the blocks around each edit", () =
     }
   });
 
+  it.each([
+    ["a corrected definition pasted over the only one", "See [a].\n\n[a]: /old\n", "[a]: /old", "[a]: /new"],
+    ["one of two definitions of a label replaced", "See [a].\n\n[a]: /1\n[a]: /2\n", "[a]: /2", "zz"],
+    ["a definition replaced by one of another label", "See [a].\n\n[a]: /1\n[a]: /2\n", "[a]: /2", "[b]: /3"],
+  ])("match a fresh read after %s", (_name, doc, replaced, insert) => {
+    const from = doc.indexOf(replaced);
+    const state = parsed(parsedState(doc, [linkDefinitions]).update({ changes: { from, to: from + replaced.length, insert } }).state);
+    expect(labels(state)).toEqual(labels(parsedState(state.doc.toString(), [linkDefinitions])));
+  });
+
   it("keeps the same label set object while no definition changes", () => {
     const state = parsedState(DEFINED, [linkDefinitions]);
     const at = DEFINED.indexOf("See [one]");

@@ -47,9 +47,9 @@ export interface ReadChanges<T extends RangeValue> {
 }
 
 /** `value` after `tr`, with the values it dropped and took in: unchanged
- *  when neither the text nor the tree changed. Every range must be non-empty:
- *  mapping drops or empties a range whose text was deleted, so those are
- *  found before the mapping and an emptied one is not counted twice. */
+ *  when neither the text nor the tree changed. Mapping drops a range whose
+ *  text was deleted, or moves it onto text replacing it, so those ranges are
+ *  taken out before the mapping. */
 export function readChanges<T extends RangeValue>(value: RangeSet<T>, tr: Transaction, read: Reader<T>): ReadChanges<T> {
   const before = syntaxTree(tr.startState);
   const after = syntaxTree(tr.state);
@@ -59,18 +59,20 @@ export function readChanges<T extends RangeValue>(value: RangeSet<T>, tr: Transa
     const ranges = readAll(tr.state, read);
     return { ranges, removed: valuesOf(value), added: valuesOf(ranges) };
   }
-  const deleted = deletedWhole(value, tr);
-  const changes = replaceIn(tr.docChanged ? value.map(tr.changes) : value, tr.state, after, read, spans);
+  const { kept, deleted } = withoutDeleted(value, tr);
+  const changes = replaceIn(tr.docChanged ? kept.map(tr.changes) : kept, tr.state, after, read, spans);
   return { ...changes, removed: [...deleted, ...changes.removed] };
 }
 
-/** The values of `value` whose whole text `tr` deletes. */
-function deletedWhole<T extends RangeValue>(value: RangeSet<T>, tr: Transaction): T[] {
+/** `value` without the ranges whose whole text `tr` deletes or replaces,
+ *  and the values of those ranges. */
+function withoutDeleted<T extends RangeValue>(value: RangeSet<T>, tr: Transaction): { kept: RangeSet<T>; deleted: T[] } {
   const deleted: T[] = [];
+  let kept = value;
   tr.changes.iterChangedRanges((fromA, toA) => {
-    if (toA > fromA) value.between(fromA, toA, (from, to, kept) => void (from >= fromA && to <= toA && deleted.push(kept)));
+    if (toA > fromA) kept = kept.update({ filterFrom: fromA, filterTo: toA, filter: (from, to, range) => from < fromA || to > toA || (deleted.push(range), false) });
   });
-  return deleted;
+  return { kept, deleted };
 }
 
 /** `value` after `tr`: unchanged when neither the text nor the tree changed. */
@@ -90,8 +92,7 @@ function replaceIn<T extends RangeValue>(value: RangeSet<T>, state: EditorState,
   for (const span of spans) {
     const found = read(state, tree, span);
     const { from, to } = found.span;
-    // An empty range is one whose text was deleted, already counted.
-    const keep = (rangeFrom: number, rangeTo: number, kept: T): boolean => rangeTo < from || rangeFrom > to || (rangeTo > rangeFrom && removed.push(kept), false);
+    const keep = (rangeFrom: number, rangeTo: number, kept: T): boolean => rangeTo < from || rangeFrom > to || (removed.push(kept), false);
     ranges = ranges.update({ filterFrom: from, filterTo: to, filter: keep, add: found.ranges, sort: true });
     for (const range of found.ranges) added.push(range.value);
   }
