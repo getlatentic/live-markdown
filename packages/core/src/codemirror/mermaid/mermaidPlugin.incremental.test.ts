@@ -64,6 +64,13 @@ function randomSelection(state: EditorState, random: () => number): EditorSelect
 }
 
 describe("the diagrams drawn, kept up to date edit by edit", () => {
+  it("stay as they were after a transaction that changes neither the text, the tree nor the selection", () => {
+    // CodeMirror takes the same value back as no change, and computes
+    // nothing again from the field.
+    const state = parsedState(SAMPLES.SAMPLE, [mermaidField]);
+    expect(state.update({}).state.field(mermaidField)).toBe(state.field(mermaidField));
+  });
+
   /** The samples, and one longer than a parse chunk reaches, so that under
    *  the cut budget an edit can land past the end of the tree. */
   const docs: Record<string, string> = {
