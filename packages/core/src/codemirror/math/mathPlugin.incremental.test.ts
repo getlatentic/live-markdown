@@ -105,7 +105,7 @@ describe("math kept up to date by the lines an edit touches", () => {
 
   it.each([
     ["breaks a list item's marker", "p `a $c$\n* q` r\n", "* q", 1, "|"],
-    ["fills a quote's empty line", "> p `a $c$\n>\n> q` r\n", ">\n> q", 1, "x"],
+    ["fills a quote's empty line", `${"> line $l$\n".repeat(40)}>\n> p \`a $c$\n>\n> q\` r\n`, ">\n> q", 1, "x"],
     ["fills a blank line", "p `a $c$\n\nq` r\n", "\n\nq", 1, "x"],
   ] as const)("matches a fresh read when a key that %s joins lines to the paragraph above", (_name, doc, near, offset, insert) => {
     // Apart, the backtick above pairs with nothing and `$c$` is math. Joined,
