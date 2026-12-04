@@ -60,6 +60,25 @@ describe("formatCommands — a selection that reaches into a construct", () => {
     const { anchor: newAnchor, head: newHead } = view.state.selection.main;
     expect(anchor < head ? [newAnchor, newHead] : [newHead, newAnchor]).toEqual([0, 2]);
   });
+
+});
+
+describe("formatCommands — a whole line with markers", () => {
+  afterEach(destroyEditors);
+
+  it.each([
+    ["a bullet", "- one two", "- **one two**"],
+    ["a task", "- [ ] one two", "- [ ] **one two**"],
+    ["a heading", "## one two", "## **one two**"],
+    ["a quoted bullet", "> - one two", "> - **one two**"],
+    ["a quote in a bullet", "- > one two", "- > **one two**"],
+  ])("on the whole line of %s, bolds the text and keeps the markers", (_name, doc, bolded) => {
+    const view = makeEditor(doc, 0);
+    select(view, 0, doc.length);
+    formatCommands.toggleBold(view);
+    expect(text(view)).toBe(bolded);
+    expect(view.state.sliceDoc(view.state.selection.main.from, view.state.selection.main.to)).toBe("one two");
+  });
 });
 
 describe("formatCommands — flanking-safe wrapping (CommonMark)", () => {

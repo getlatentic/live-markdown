@@ -26,6 +26,7 @@ const CASES: { name: string; doc: string; anchor: number; head: number }[] = [
   { name: "two prose lines", doc: "one\ntwo", anchor: 0, head: 7 },
   { name: "text reaching into a bold span", doc: "a**bc**d", anchor: 0, head: 4 },
   { name: "text reaching into a bold span, backwards", doc: "a**bc**d", anchor: 4, head: 0 },
+  { name: "the whole line of a list item", doc: "- one two", anchor: 0, head: 9 },
 ];
 
 function selection(view: EditorView) {
