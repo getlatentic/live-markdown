@@ -12,7 +12,7 @@
  * changed.
  */
 import { type syntaxTree } from "@codemirror/language";
-import { type ChangeDesc, type Transaction } from "@codemirror/state";
+import { type ChangeDesc, type ChangeSet, type Text } from "@codemirror/state";
 
 type Tree = ReturnType<typeof syntaxTree>;
 type SyntaxNode = Tree["topNode"];
@@ -87,12 +87,12 @@ function sharedStartBelow(level: Level, back: ChangeDesc, pos: number): number {
  * is (a list's marker, an item's indent). Inside it the same argument as at
  * the top level holds, between its own children.
  */
-function levelInside(level: Level, span: Span, back: ChangeDesc, tr: Transaction, fromB: number, below: number): Level | null {
+function levelInside(level: Level, span: Span, back: ChangeDesc, doc: Text, fromB: number, below: number): Level | null {
   const block = blockStarting(level.after, span.from);
   if (!block || !holdsBlocks(block.type) || below > block.to) return null;
   const next = nextBlock(block);
   if (next && next.from < span.to) return null;
-  if (fromB <= tr.state.doc.lineAt(block.from).to) return null;
+  if (fromB <= doc.lineAt(block.from).to) return null;
   const before = blockStarting(level.before, back.mapPos(block.from, -1));
   return before && { before, after: block };
 }
@@ -104,12 +104,12 @@ export interface EditedBlocks {
   now: Span;
 }
 
-/** For each edit of `tr`, the part of the document it can have changed. */
-export function editedBlocks(tr: Transaction, before: Tree, after: Tree): EditedBlocks[] {
-  const back = tr.changes.invertedDesc;
+/** For each edit of `changes`, the part of `doc`, the document after them,
+ *  it can have changed. `before` is the tree of the document before them. */
+export function editedBlocks(changes: ChangeSet, doc: Text, before: Tree, after: Tree): EditedBlocks[] {
+  const back = changes.invertedDesc;
   const edited: EditedBlocks[] = [];
-  const doc = tr.state.doc;
-  tr.changes.iterChangedRanges((_fromA, _toA, editFrom, toB) => {
+  changes.iterChangedRanges((_fromA, _toA, editFrom, toB) => {
     // From the line above the edit: the parser looks one line ahead, so a
     // line can change what the line before it is (a setext underline, a
     // table's delimiter row ends a lazy continuation).
@@ -121,7 +121,7 @@ export function editedBlocks(tr: Transaction, before: Tree, after: Tree): Edited
     let now: Span;
     do {
       now = { from: sharedStartAbove(level, back, fromB), to: sharedStartBelow(level, back, below) };
-      level = levelInside(level, now, back, tr, fromB, below);
+      level = levelInside(level, now, back, doc, fromB, below);
     } while (level);
     edited.push({ now, old: { from: back.mapPos(now.from, -1), to: back.mapPos(now.to, 1) } });
   });

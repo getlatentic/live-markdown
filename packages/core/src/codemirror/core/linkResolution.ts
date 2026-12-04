@@ -15,6 +15,7 @@
 
 import { type EditorState, RangeSet, RangeValue, StateField } from "@codemirror/state";
 
+import { treeEdits } from "./treeEdits";
 import { nodesNamed, readAll, readChanges, type Reader } from "./treeRanges";
 import { type NodeLike } from "./paint";
 
@@ -94,6 +95,7 @@ export const linkDefinitions = StateField.define<Definitions>({
     const { ranges, removed, added } = readChanges(value.ranges, tr, definitionsIn);
     return ranges === value.ranges ? value : recount(value, ranges, removed, added);
   },
+  provide: () => treeEdits,
 });
 
 const labelsWithoutField = new WeakMap<EditorState, ReadonlySet<string>>();

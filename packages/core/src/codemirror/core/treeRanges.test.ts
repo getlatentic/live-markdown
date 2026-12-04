@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import { NESTED, parsed, parsedState, randomEdit, SAMPLE, seeded } from "./randomEdits";
 import { nodesNamed, readAfter, readAll } from "./treeRanges";
+import { treeEdits } from "./treeEdits";
 
 class Text extends RangeValue {
   constructor(readonly text: string) {
@@ -18,7 +19,7 @@ class Text extends RangeValue {
  *  paragraphs come and go with single characters. */
 const fieldOf = (name: string) => {
   const reader = nodesNamed<Text>(name, (state, node): Range<Text>[] => (node.to > node.from ? [new Text(state.sliceDoc(node.from, node.to)).range(node.from, node.to)] : []));
-  const field = StateField.define<RangeSet<Text>>({ create: (state) => readAll(state, reader), update: (value, tr) => readAfter(value, tr, reader) });
+  const field = StateField.define<RangeSet<Text>>({ create: (state) => readAll(state, reader), update: (value, tr) => readAfter(value, tr, reader), provide: () => treeEdits });
   return { reader, field };
 };
 

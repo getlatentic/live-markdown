@@ -92,6 +92,6 @@ describe("typing near the top while a fenced language loads", () => {
     const perKey = typeFiveKeys(editor);
     editor.dispatch({ selection: { anchor: 1 } });
     expect(tables(editor.state)).toBe(400);
-    expect(perKey).toEqual([3, 3, 3, 3, 3]);
+    expect(perKey).toEqual([2, 2, 2, 2, 2]);
   });
 });

@@ -64,12 +64,29 @@ export function coveringTree(state: EditorState, upto: number): Tree | null {
   return context && context.treeLen >= Math.min(upto, state.doc.length) ? context.tree : null;
 }
 
+/** The tree parsed so far and how far it is right: the parse context's,
+ *  which can be ahead of the installed `syntaxTree`, or the installed tree
+ *  when that context cannot be read. */
+export function parsedSoFar(state: EditorState): { tree: Tree; reach: number } {
+  const context = parseContext(state);
+  if (context) return { tree: context.tree, reach: Math.min(context.treeLen, state.doc.length) };
+  // Without a language nothing parses: the empty tree is the whole answer.
+  const tree = syntaxTree(state);
+  return { tree, reach: languageState(state) ? Math.min(tree.length, state.doc.length) : state.doc.length };
+}
+
 /** The editor's parse context: its tree and how far that tree is right.
  *  CodeMirror marks both internal, as it does the field holding them; null
  *  when their shape is not the one read here, so the lookup parses instead. */
+type LanguageState = { context?: { tree?: Partial<Tree>; treeLen?: unknown } };
+
+const languageState = (state: EditorState): LanguageState | undefined => {
+  const field = (Language as unknown as { state?: StateField<LanguageState> }).state;
+  return field ? state.field(field, false) : undefined;
+};
+
 function parseContext(state: EditorState): { tree: Tree; treeLen: number } | null {
-  const field = (Language as unknown as { state?: StateField<{ context?: { tree?: Partial<Tree>; treeLen?: unknown } }> }).state;
-  const context = field ? state.field(field, false)?.context : undefined;
+  const context = languageState(state)?.context;
   if (typeof context?.tree?.resolveInner !== "function" || typeof context.treeLen !== "number") return null;
   return { tree: context.tree as Tree, treeLen: context.treeLen };
 }

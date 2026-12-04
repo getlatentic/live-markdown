@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { destroyEditors, makeEditor } from "./editorTestHarness";
 import { mark, nodeRulesFacet } from "./paint";
 import { markdownDecorationsPlugin } from "./plugin";
-import { countLineReads } from "./lineReads";
+import { measureReads } from "./workCounters";
 
 /** The plugin's atomic (= hidden) source ranges as [from, to] pairs. */
 function atomicRanges(view: EditorView): Array<[number, number]> {
@@ -90,13 +90,14 @@ describe("nodeRulesFacet — extensions contribute rules without touching core",
 describe("markdownDecorationsPlugin — work per key", () => {
   afterEach(destroyEditors);
 
-  it("reads as many lines for a key in an unclosed fence whatever its length", () => {
-    const linesRead = (lines: number): number => {
+  it("reads as much for a key in an unclosed fence whatever its length", () => {
+    const reads = (lines: number) => {
       const doc = "```ts\n" + Array.from({ length: lines }, (_, i) => `const value${i} = compute(${i});`).join("\n");
       const at = doc.indexOf("value2");
       const view = makeEditor(doc, at);
-      return countLineReads(() => view.dispatch({ changes: { from: at, insert: "x" } }));
+      return measureReads(() => view.dispatch({ changes: { from: at, insert: "x" } }));
     };
-    expect(linesRead(20_000)).toBe(linesRead(2_000));
+    expect(reads(20_000)).toEqual(reads(2_000));
   });
+
 });

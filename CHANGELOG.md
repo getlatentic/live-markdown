@@ -30,17 +30,21 @@
   reaches later turns its `[label]` into a link without an edit.
 - **A key in a long list or quote costs what its neighbourhood costs.** An
   edit inside one list or quote that is the whole document re-reads the few
-  lines around it, not the block. In one long paragraph, math re-reads only
-  the lines that hold a `$`; a paste of whole `$$` blocks re-reads only
-  them, not the note; a key in an unclosed fence styles only the lines in
-  view. A changed link definition redraws only the tables that refer to it,
-  and a task checkbox is no longer rebuilt by each key typed above it.
+  lines around it, not the block. Math looks only at the lines that can hold
+  math: a key reads those around it, and a `$$` typed or pasted re-reads the
+  blocks it touches, not the note, unless it pairs every `$$` below it
+  differently. A key in an unclosed fence styles only the lines in view. A
+  changed link definition redraws only the tables that refer to it, and a
+  task checkbox is no longer rebuilt by each key typed above it.
+- **Typing on a busy machine no longer re-reads the note.** When the parse a
+  key runs stops short of the edit, tables, diagrams, link definitions and
+  math wait for a tree that reaches past it, then read the few lines around
+  it. They used to read from the parse's end to the end of the note.
 - **A note of many diagrams settles where it is scrolled to.** A diagram
   still rendering keeps the height the editor laid it out with, and the
   source lines of an open diagram or code block no longer change how tall
   the editor thinks unseen lines are. Either one could swing the view back
   and forth between two spots in a long note.
-
 ### Changed
 
 - **A later line of dashes in a table is a body row**, as GFM and the export

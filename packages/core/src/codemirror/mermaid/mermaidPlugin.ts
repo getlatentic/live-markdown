@@ -12,6 +12,7 @@ import { isMermaidFenceInfo } from "./mermaidRender";
 import { type EditorState, type Range, RangeSet, RangeValue, StateField } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView } from "@codemirror/view";
 
+import { treeEdits } from "../core/treeEdits";
 import { nodesNamed, readAfter, readAll } from "../core/treeRanges";
 import { MermaidWidget } from "./mermaidWidget";
 
@@ -118,6 +119,7 @@ export const mermaidField = StateField.define<MermaidFieldValue>({
     return fences !== value.fences || tr.selection ? build(tr.state, fences) : value;
   },
   provide: (field) => [
+    treeEdits,
     EditorView.decorations.from(field, (value) => value.decorations),
     // The replaced span is atomic: the caret skips over the widget instead
     // of stepping through hidden fence source. Revealed fences carry no

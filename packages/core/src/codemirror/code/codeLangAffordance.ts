@@ -13,6 +13,7 @@
 import { type Extension, StateField } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, WidgetType } from "@codemirror/view";
 
+import { treeEdits } from "../core/treeEdits";
 import { nodesNamed, readAfter, readAll } from "../core/treeRanges";
 import { fenceAtLoose, showCodeBlockMenu, showLanguageMenu } from "./codeLanguageMenu";
 
@@ -45,7 +46,7 @@ const plainPills = nodesNamed<Decoration>("FencedCode", (_state, node) => {
 const plainPillField = StateField.define<DecorationSet>({
   create: (state) => readAll(state, plainPills),
   update: (value, tr) => readAfter(value, tr, plainPills),
-  provide: (f) => EditorView.decorations.from(f),
+  provide: (f) => [treeEdits, EditorView.decorations.from(f)],
 });
 
 /** The fence containing the event point, resolved through the view. */

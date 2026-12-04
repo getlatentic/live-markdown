@@ -70,9 +70,10 @@ describe("link definitions kept up to date by the blocks around each edit", () =
     expect(after.field(linkDefinitions).labels).not.toBe(state.field(linkDefinitions).labels);
   });
 
-  it("hold every label the tree has while the parser lags, and a fresh read's once it finishes", () => {
+  it("keep every label they read while the parser lags, and hold a fresh read's once it finishes", () => {
     // One chunk of parsing per transaction, so an edit's parse stops short
     // of where the tree stood: the field keeps what it read past that point.
+    // What an edit defines is read once a tree reaches past the edit.
     const doc = Array.from({ length: 60 }, (_, i) => `${DEFINED}\n[def${i}]: /d${i}\n`).join("\n");
     for (const seed of [1, 2, 3]) {
       const random = seeded(seed);
@@ -82,10 +83,11 @@ describe("link definitions kept up to date by the blocks around each edit", () =
         const covered = syntaxTree(state).length;
         if (random() < 0.5 && covered < state.doc.length) ensureSyntaxTree(state, covered + 20_000, 5_000);
         const spec = random() < 0.5 ? edit(state, random) : {};
+        const held = state.field(linkDefinitions).labels;
         state = withOneChunkParses(() => state.update(spec).state);
         const at = `seed ${seed}, step ${step}`;
         if (syntaxTree(state).length < state.doc.length) lagging++;
-        expect(labelsInTree(state).filter((label) => !state.field(linkDefinitions).labels.has(label)), at).toEqual([]);
+        expect(labelsInTree(state).filter((label) => held.has(label) && !state.field(linkDefinitions).labels.has(label)), at).toEqual([]);
         // Finishing the parse is a transaction with no edit.
         if (step % 8 === 7) expect(labels(parsed(state)), at).toEqual(labels(parsedState(state.doc.toString(), [linkDefinitions])));
       }

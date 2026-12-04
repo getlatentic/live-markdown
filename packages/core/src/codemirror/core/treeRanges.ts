@@ -2,14 +2,16 @@
  * Ranges read off the syntax tree (tables, diagrams, code blocks), kept up
  * to date edit by edit. Reading the whole tree again on every key costs time
  * in step with the document's length; here only the part an edit can have
- * changed is read again (`editedBlocks`), and the rest moves with the text.
+ * changed is read again (`treeEdits`), and the rest moves with the text.
+ * A field that reads through here provides `treeEdits`.
  */
-import { syntaxTree } from "@codemirror/language";
 import { type EditorState, type Range, RangeSet, type RangeValue, type Transaction } from "@codemirror/state";
 
-import { blockStartAt, editedBlocks, holdsBlocks, type Span } from "./editedBlocks";
+import { holdsBlocks, type Span } from "./editedBlocks";
+import { parsedSoFar } from "./treeAt";
+import { type TreeEdits, treeEdits } from "./treeEdits";
 
-type Tree = ReturnType<typeof syntaxTree>;
+type Tree = TreeEdits["tree"];
 
 /** What a reader found in a span, and the span widened to the nodes it
  *  read whole: what stood there before is replaced by what was found. */
@@ -22,21 +24,8 @@ export type Reader<T extends RangeValue> = (state: EditorState, tree: Tree, span
 
 /** Everything `read` finds in the document, as far as it is parsed. */
 export function readAll<T extends RangeValue>(state: EditorState, read: Reader<T>): RangeSet<T> {
-  const tree = syntaxTree(state);
+  const { tree } = parsedSoFar(state);
   return RangeSet.of(read(state, tree, { from: 0, to: tree.length }).ranges, true);
-}
-
-/** What a transaction may have changed: the blocks around each edit, and
- *  whatever the parser newly reached. Null when the tree changed in a way
- *  neither of those explains. */
-function changedSpans(tr: Transaction, before: Tree, after: Tree): Span[] | null {
-  const spans = editedBlocks(tr, before, after).map(({ now }) => now);
-  // CodeMirror parses lazily: on a long document what lies below the parsed
-  // region enters the tree only as the parser moves on.
-  const stood = tr.changes.mapPos(Math.min(before.length, tr.startState.doc.length), -1);
-  if (after.length > stood) spans.push({ from: blockStartAt(after, stood), to: after.length });
-  else if (!tr.docChanged) return null;
-  return spans;
 }
 
 /** A range set after a transaction, with the values it dropped and took in. */
@@ -46,21 +35,19 @@ export interface ReadChanges<T extends RangeValue> {
   added: T[];
 }
 
-/** `value` after `tr`, with the values it dropped and took in: unchanged
- *  when neither the text nor the tree changed. Mapping drops a range whose
- *  text was deleted, or moves it onto text replacing it, so those ranges are
- *  taken out before the mapping. */
+/** `value` after `tr`, with the values it dropped and took in: what
+ *  `treeEdits` names is read again, and the rest moves with the text.
+ *  Mapping drops a range whose text was deleted, or moves it onto text
+ *  replacing it, so those ranges are taken out before the mapping. */
 export function readChanges<T extends RangeValue>(value: RangeSet<T>, tr: Transaction, read: Reader<T>): ReadChanges<T> {
-  const before = syntaxTree(tr.startState);
-  const after = syntaxTree(tr.state);
-  if (!tr.docChanged && before === after) return { ranges: value, removed: [], added: [] };
-  const spans = changedSpans(tr, before, after);
+  const { tree, spans } = tr.state.field(treeEdits);
+  if (!tr.docChanged && spans?.length === 0) return { ranges: value, removed: [], added: [] };
   if (!spans) {
     const ranges = readAll(tr.state, read);
     return { ranges, removed: valuesOf(value), added: valuesOf(ranges) };
   }
   const { kept, deleted } = withoutDeleted(value, tr);
-  const changes = replaceIn(tr.docChanged ? kept.map(tr.changes) : kept, tr.state, after, read, spans);
+  const changes = replaceIn(tr.docChanged ? kept.map(tr.changes) : kept, tr.state, tree, read, spans);
   return { ...changes, removed: [...deleted, ...changes.removed] };
 }
 
@@ -82,7 +69,7 @@ export function readAfter<T extends RangeValue>(value: RangeSet<T>, tr: Transact
 
 /** `value` with what stands in each of `spans` read again from `state`. */
 export function readAgain<T extends RangeValue>(value: RangeSet<T>, state: EditorState, read: Reader<T>, spans: readonly Span[]): RangeSet<T> {
-  return replaceIn(value, state, syntaxTree(state), read, spans).ranges;
+  return replaceIn(value, state, parsedSoFar(state).tree, read, spans).ranges;
 }
 
 function replaceIn<T extends RangeValue>(value: RangeSet<T>, state: EditorState, tree: Tree, read: Reader<T>, spans: readonly Span[]): ReadChanges<T> {

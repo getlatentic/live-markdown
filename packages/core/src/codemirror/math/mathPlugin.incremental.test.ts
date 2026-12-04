@@ -8,7 +8,8 @@ import { describe, expect, it } from "vitest";
 import { fuzzCases, parsed, parsedState, randomEdit, SAMPLE, SAMPLES, seeded } from "../core/randomEdits";
 import { computeDecorations, mathPlugin } from "./mathPlugin";
 import type { MathWidget } from "./mathWidget";
-import { countLineReads } from "../core/lineReads";
+import { measureReads, readsAsMuch, type Reads } from "../core/workCounters";
+import { withParseBudget } from "../core/parseBudget";
 
 function listed(set: DecorationSet): string[] {
   const rows: string[] = [];
@@ -58,15 +59,48 @@ describe("math kept up to date by the lines an edit touches", () => {
     }
   });
 
-  it("reads as many lines for a key in a long paragraph whatever its length", () => {
-    const linesRead = (lines: number): number => {
-      const doc = Array.from({ length: lines }, (_, i) => `line ${i} of one paragraph, with *some* emphasis`).join("\n");
+  /** What a key at `at(doc)` reads to bring the math up to date, the
+   *  parse that settles the tree included: with a parse that keeps up, and
+   *  with one a busy machine cuts short, which settles a transaction later. */
+  const readsForKey = (doc: string, at: (doc: string) => number, insert = "x") =>
+    (["never runs out", "one chunk per transaction"] as const).map((budget) => {
       const state = parsedState(doc, [mathPlugin]);
-      const tr = state.update({ changes: { from: Math.floor(doc.length / 2), insert: "x" } });
-      parsed(tr.startState);
-      return countLineReads(() => tr.state.field(mathPlugin));
-    };
-    expect(linesRead(20_000)).toBe(linesRead(2_000));
+      return withParseBudget(budget, () => measureReads(() => parsed(state.update({ changes: { from: at(doc), insert } }).state).field(mathPlugin)));
+    });
+  const middle = (doc: string) => doc.length >> 1;
+  const expectReadsAsMuch = (large: Reads[], small: Reads[]) => {
+    for (const [i, reads] of large.entries()) expect(readsAsMuch(reads, small[i]), `${JSON.stringify(reads)} against ${JSON.stringify(small[i])}`).toBe(true);
+  };
+  /** `i`, always as wide, so every size of a note has lines as long. */
+  const n = (i: number) => String(i).padStart(6, "0");
+
+  it("reads as much for a key in a long paragraph whatever its length", () => {
+    const paragraph = (lines: number) => Array.from({ length: lines }, (_, i) => `line ${n(i)} of one paragraph, with *some* emphasis`).join("\n");
+    expectReadsAsMuch(readsForKey(paragraph(10_000), middle), readsForKey(paragraph(1_000), middle));
+  });
+
+  it("reads as much for a key in a long paragraph with a $ on every line whatever its length", () => {
+    const paragraph = (lines: number) => Array.from({ length: lines }, (_, i) => `line ${n(i)} costs $5 and $6`).join("\n");
+    expectReadsAsMuch(readsForKey(paragraph(10_000), middle), readsForKey(paragraph(1_000), middle));
+  });
+
+  const blocks = (units: number) => Array.from({ length: units }, (_, i) => `Text ${n(i)} with $a_${n(i)}$.\n\n$$\nx_${n(i)}\n$$\n`).join("\n");
+
+  it("reads as much for a key in a block holding a blank line whatever the note's length", () => {
+    const doc = (units: number) => `$$\na\n\nb\n$$\n\n${blocks(units)}`;
+    expectReadsAsMuch(readsForKey(doc(4_000), () => 3), readsForKey(doc(400), () => 3));
+  });
+
+  it("reads as much for a lone $$ typed below the last block whatever the note's length", () => {
+    const doc = (units: number) => `${blocks(units)}\nThe end.\n`;
+    expectReadsAsMuch(readsForKey(doc(4_000), (text) => text.length, "$$\n"), readsForKey(doc(400), (text) => text.length, "$$\n"));
+  });
+
+  it("reads as much for a key below a $$ left open above whatever the note's length", () => {
+    const paragraphs = (units: number) => Array.from({ length: units }, (_, i) => `Text ${n(i)} with $a_${n(i)}$.`).join("\n\n");
+    const doc = (units: number) => `$$\n\n${paragraphs(units)}\n`;
+    const nearEnd = (text: string) => text.lastIndexOf("Text");
+    expectReadsAsMuch(readsForKey(doc(4_000), nearEnd), readsForKey(doc(400), nearEnd));
   });
 
   it("matches a fresh read when whole blocks are pasted among blocks, or a lone $$ is left open", () => {
@@ -94,15 +128,9 @@ describe("math kept up to date by the lines an edit touches", () => {
     expect(listed(state.field(mathPlugin).decorations)).toEqual(listed(computeDecorations(state).decorations));
   });
 
-  it("reads as many lines to paste whole blocks among blocks whatever the note's length", () => {
-    const linesRead = (units: number): number => {
-      const doc = Array.from({ length: units }, (_, i) => `Text ${i} with $a_${i}$.\n\n$$\nx_${i}\n$$\n`).join("\n");
-      const state = parsedState(doc, [mathPlugin]);
-      const at = state.doc.line(Math.floor(state.doc.lines / 2)).from;
-      const tr = state.update({ changes: { from: at, insert: "\n$$\npasted\n$$\n\nand $b$ after\n" } });
-      parsed(tr.startState);
-      return countLineReads(() => tr.state.field(mathPlugin));
-    };
-    expect(linesRead(4_000)).toBe(linesRead(400));
+  it("reads as much to paste whole blocks among blocks whatever the note's length", () => {
+    const atMiddleLine = (text: string) => text.indexOf("\n\n", text.length >> 1) + 2;
+    const pasted = "\n$$\npasted\n$$\n\nand $b$ after\n";
+    expectReadsAsMuch(readsForKey(blocks(4_000), atMiddleLine, pasted), readsForKey(blocks(400), atMiddleLine, pasted));
   });
 });

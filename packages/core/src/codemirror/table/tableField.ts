@@ -4,6 +4,7 @@ import { Decoration, type DecorationSet, EditorView } from "@codemirror/view";
 
 import { type Span } from "../core/editedBlocks";
 import { linkDefinitions, referenceKey } from "../core/linkResolution";
+import { treeEdits } from "../core/treeEdits";
 import { nodesNamed, readAfter, readAgain, readAll } from "../core/treeRanges";
 import { readTable, type TableModel } from "./tableModel";
 import { TableWidgetV2 } from "../tablev2/tableWidgetV2";
@@ -72,5 +73,5 @@ export const tableField = StateField.define<DecorationSet>({
     const changed = labelsChanged(tr);
     return changed.size ? redrawReferring(read, tr.state, changed) : read;
   },
-  provide: (f) => [EditorView.decorations.from(f), EditorView.atomicRanges.of((view) => view.state.field(f))],
+  provide: (f) => [treeEdits, EditorView.decorations.from(f), EditorView.atomicRanges.of((view) => view.state.field(f))],
 });
