@@ -99,6 +99,27 @@ describe("caret steps and deletes skip the extension modules' hidden markers", (
     expect(text(view)).toBe("a  b");
   });
 
+  it("Backspace after an inline HTML image deletes the image, as after a Markdown one", () => {
+    const doc = 'x <img src="a.png"> y';
+    const view = makeFullEditor(doc, doc.indexOf(" y"));
+    visibleBackspace(view);
+    expect(text(view)).toBe("x  y");
+  });
+
+  it("Delete before an inline HTML image deletes the image", () => {
+    const doc = 'x <img src="a.png"> y';
+    const view = makeFullEditor(doc, 2);
+    visibleDeleteForward(view);
+    expect(text(view)).toBe("x  y");
+  });
+
+  it("Backspace after a one-line HTML block deletes the block, and joins no lines", () => {
+    const doc = "a\n<div>hi</div>";
+    const view = makeFullEditor(doc, doc.length);
+    visibleBackspace(view);
+    expect(text(view)).toBe("a\n");
+  });
+
   it("ArrowLeft from after inline math steps over the whole formula, and no further", () => {
     const doc = "a $x+y$ b";
     const view = makeFullEditor(doc, doc.indexOf(" b"));
