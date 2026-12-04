@@ -8,7 +8,7 @@
  * position, and nothing past that block is, so the parse stops there.
  */
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
-import { Language, ParseContext } from "@codemirror/language";
+import { Language, LanguageDescription, ParseContext, ensureSyntaxTree, syntaxTree } from "@codemirror/language";
 import { EditorState, type StateField } from "@codemirror/state";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -107,3 +107,27 @@ describe("treeAt parses no further than the block holding the position", () => {
     expect(parsedTo(long)).toBeLessThan(head.length + 2048);
   });
 });
+
+describe("treeAt with a fenced language that never loads", () => {
+  const never = LanguageDescription.of({ name: "Never", alias: ["never"], load: () => new Promise(() => {}) });
+
+  it("does no parsing on an unchanged state", () => {
+    const doc = `\`\`\`never\nx\n\`\`\`\n\n${filler(2000)}`;
+    const state = EditorState.create({ doc, extensions: [markdown({ base: markdownLanguage, codeLanguages: [never] })] });
+    ensureSyntaxTree(state, doc.length, Infinity);
+    let parses = 0;
+    context.work = function (until, upto) {
+      parses++;
+      return work.call(this, until, upto);
+    };
+    for (const pos of [3, doc.length >> 1, doc.length - 3]) treeAt(state, pos);
+    expect(parses).toBe(0);
+    expect(treeAt(state, doc.length - 3)).toBe(syntaxTreeOf(state));
+  });
+});
+
+/** The parse context's tree, which `treeAt` hands back once it covers. */
+function syntaxTreeOf(state: EditorState): ReturnType<typeof syntaxTree> {
+  const field = (Language as unknown as { state: StateField<{ context: { tree: ReturnType<typeof syntaxTree> } }> }).state;
+  return state.field(field).context.tree;
+}
