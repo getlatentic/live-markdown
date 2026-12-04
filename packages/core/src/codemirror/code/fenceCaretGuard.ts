@@ -8,7 +8,8 @@
  *   - pointer clicks: nearest content edge (opener → first content line's
  *     start, closer → last content line's end)
  *   - forward motion (Down/Right): through the row into the block, or out
- *     below it; holds at the content edge when nothing follows the block
+ *     below it, past the next line's markers; holds at the content edge when
+ *     nothing follows the block
  *   - backward motion (Up/Left): out above the block, or back to content
  *
  * A fence currently rendered as a BLOCK WIDGET (a mermaid diagram) inverts
@@ -24,7 +25,9 @@
 
 import { EditorSelection, EditorState, type Transaction } from "@codemirror/state";
 
+import { blockPrefixEnd } from "../core/lineStructure";
 import { fenceAt } from "./fenceAutoClose";
+import { fenceContentFrom } from "./fenceContent";
 import { mermaidField } from "../mermaid/mermaidPlugin";
 
 /** Is this fence currently replaced by a rendered block widget? */
@@ -85,14 +88,16 @@ export const fenceCaretGuard = EditorState.transactionFilter.of((tr: Transaction
   if (covered) {
     target = onOpener ? openerLine.from : closerLine.to;
   } else {
-    const contentStart = openerLine.to + 1;
+    // Past the prefix a fence in a list item or a quote carries on each line:
+    // typed in front of it, text would leave the container, and the fence.
+    const contentStart = fenceContentFrom(state.doc.line(openerLine.number + 1), node.from - openerLine.from);
     const lastContentEnd = closerLine.from - 1;
     if (onOpener) {
       target = backward && openerLine.from > 0 ? openerLine.from - 1 : contentStart;
     } else if (pointer || backward) {
       target = lastContentEnd;
     } else {
-      target = closerLine.to < state.doc.length ? closerLine.to + 1 : lastContentEnd;
+      target = closerLine.to < state.doc.length ? blockPrefixEnd(state, state.doc.line(closerLine.number + 1)) : lastContentEnd;
     }
   }
   if (target === sel.head) return tr;
