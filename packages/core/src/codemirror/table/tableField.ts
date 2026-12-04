@@ -38,15 +38,13 @@ const tables = nodesNamed<Decoration>("Table", (state, node) => {
 export const allTables = (state: EditorState): DecorationSet => readAll(state, tables);
 
 /** The labels that gained their first definition or lost their last. */
-function labelsChanged(tr: Transaction): ReadonlySet<string> {
-  const before = tr.startState.field(linkDefinitions, false)?.labels;
-  const after = tr.state.field(linkDefinitions, false)?.labels;
-  if (before === after || !before || !after) return new Set();
-  const changed = new Set<string>();
-  for (const label of before) if (!after.has(label)) changed.add(label);
-  for (const label of after) if (!before.has(label)) changed.add(label);
-  return changed;
+function labelsFlipped(tr: Transaction): ReadonlySet<string> {
+  const before = tr.startState.field(linkDefinitions, false);
+  const after = tr.state.field(linkDefinitions, false);
+  return before && after && before.labels !== after.labels ? after.flipped : NONE;
 }
+
+const NONE: ReadonlySet<string> = new Set();
 
 /** Where the tables of `value` that refer to one of `labels` stand. */
 function referring(value: DecorationSet, labels: ReadonlySet<string>): Span[] {
@@ -78,7 +76,7 @@ const mapSpan = (span: Span, tr: Transaction): Span => ({ from: tr.changes.mapPo
 const tableRedraws = StateField.define<Redraws>({
   create: () => ({ now: [], later: [] }),
   update(value, tr) {
-    const flipped = labelsChanged(tr);
+    const flipped = labelsFlipped(tr);
     if (!value.later.length && !flipped.size) return value.now.length ? { now: [], later: [] } : value;
     const waiting = value.later.map((span) => mapSpan(span, tr));
     const fresh = flipped.size ? referring(tr.startState.field(tableField), flipped).map((span) => mapSpan(span, tr)) : [];

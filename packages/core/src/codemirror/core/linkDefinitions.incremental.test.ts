@@ -7,7 +7,9 @@ import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { EditorState, RangeSet } from "@codemirror/state";
 import { describe, expect, it } from "vitest";
 
+import { tableField } from "../table/tableField";
 import { definedLabels, linkDefinitions } from "./linkResolution";
+import { measureReads, readsAsMuch } from "./workCounters";
 import { fuzzCases, parsed, parsedState, randomDefinitionEdit, SAMPLES, seeded } from "./randomEdits";
 
 const definedIn = (sample: string): string => `${sample}
@@ -190,3 +192,33 @@ function countEntered(run: () => void): number {
   }
   return entered;
 }
+
+describe("a key in a definition's label", () => {
+  const pad = (i: number) => String(i).padStart(6, "0");
+  /** Tables that refer to labels, then `count` definitions. */
+  const doc = (count: number) =>
+    Array.from({ length: 20 }, (_, i) => `| Ref |\n| --- |\n| [label ${pad(i)}] |\n`).join("\n") +
+    "\n" +
+    Array.from({ length: count }, (_, i) => `[label ${pad(i)}]: /u${pad(i)}`).join("\n") +
+    "\n";
+
+  /** What three keys in the middle definition's label read: each moves the
+   *  definition to a label no other has, and back. */
+  const readsForKeys = (count: number) => {
+    let state = parsedState(doc(count), [linkDefinitions, tableField]);
+    const at = state.doc.toString().indexOf(`[label ${pad(count >> 1)}]:`) + 2;
+    return measureReads(() => {
+      for (const insert of ["x", "y", ""]) {
+        const changes = insert ? { from: at, insert } : { from: at, to: at + 2 };
+        state = parsed(state.update({ changes }).state);
+        state.field(tableField);
+      }
+    });
+  };
+
+  it("reads as much whatever the number of labels", () => {
+    const small = readsForKeys(500);
+    const large = readsForKeys(5_000);
+    expect(readsAsMuch(large, small), `${JSON.stringify(large)} against ${JSON.stringify(small)}`).toBe(true);
+  });
+});

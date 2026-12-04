@@ -15,6 +15,7 @@
 
 import { type EditorState, RangeSet, RangeValue, StateField } from "@codemirror/state";
 
+import { DefinedLabels, LabelCounts } from "./labelCounts";
 import { treeEdits } from "./treeEdits";
 import { nodesNamed, readAll, readChanges, type Reader } from "./treeRanges";
 import { type NodeLike } from "./paint";
@@ -48,38 +49,42 @@ const definitionsIn: Reader<Definition> = nodesNamed("LinkReference", (state, no
 interface Definitions {
   ranges: RangeSet<Definition>;
   /** How many definitions each label has. */
-  counts: ReadonlyMap<string, number>;
+  counts: LabelCounts;
   /** Every label the document defines. The same object for as long as the
    *  labels stay the same, so a reader can tell a change by identity. */
   labels: ReadonlySet<string>;
+  /** The labels that gained their first definition or lost their last in
+   *  the transaction that made `labels`. */
+  flipped: ReadonlySet<string>;
 }
+
+const NONE: ReadonlySet<string> = new Set();
 
 function readDefinitions(state: EditorState): Definitions {
   const ranges = readAll(state, definitionsIn);
-  const counts = new Map<string, number>();
-  for (const cursor = ranges.iter(); cursor.value; cursor.next()) counts.set(cursor.value.label, (counts.get(cursor.value.label) ?? 0) + 1);
-  return { ranges, counts, labels: new Set(counts.keys()) };
+  const tally = new Map<string, number>();
+  for (const cursor = ranges.iter(); cursor.value; cursor.next()) tally.set(cursor.value.label, (tally.get(cursor.value.label) ?? 0) + 1);
+  let counts = LabelCounts.empty;
+  for (const [label, count] of tally) counts = counts.with(label, count);
+  return { ranges, counts, labels: new DefinedLabels(counts), flipped: NONE };
 }
 
 /** `value` with the definitions an edit removed and added counted: the
- *  labels are rebuilt only when one gains its first definition or loses its
- *  last. */
+ *  labels are replaced only when one gains its first definition or loses
+ *  its last. */
 function recount(value: Definitions, ranges: RangeSet<Definition>, removed: Definition[], added: Definition[]): Definitions {
   const delta = new Map<string, number>();
   for (const { label } of removed) delta.set(label, (delta.get(label) ?? 0) - 1);
   for (const { label } of added) delta.set(label, (delta.get(label) ?? 0) + 1);
-  let labelsChanged = false;
-  let counts: ReadonlyMap<string, number> = value.counts;
+  let counts = value.counts;
+  const flipped = new Set<string>();
   for (const [label, change] of delta) {
     if (change === 0) continue;
-    if (counts === value.counts) counts = new Map(value.counts);
-    const was = counts.get(label) ?? 0;
-    const now = was + change;
-    if (now > 0) (counts as Map<string, number>).set(label, now);
-    else (counts as Map<string, number>).delete(label);
-    labelsChanged ||= was > 0 !== now > 0;
+    const was = counts.count(label);
+    counts = counts.with(label, was + change);
+    if (was > 0 !== was + change > 0) flipped.add(label);
   }
-  return { ranges, counts, labels: labelsChanged ? new Set(counts.keys()) : value.labels };
+  return flipped.size ? { ranges, counts, labels: new DefinedLabels(counts), flipped } : { ranges, counts, labels: value.labels, flipped: value.flipped };
 }
 
 /**
