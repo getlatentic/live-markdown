@@ -51,9 +51,6 @@ function nextBlock(block: SyntaxNode): SyntaxNode | null {
   return next;
 }
 
-/** The start of the top-level block `pos` is in, or of the one above it. */
-export const blockStartAt = (tree: Tree, pos: number): number => blockAbove(tree.topNode, pos)?.from ?? 0;
-
 /** One block that holds blocks, in the tree before the edit and after it. */
 interface Level {
   before: SyntaxNode;

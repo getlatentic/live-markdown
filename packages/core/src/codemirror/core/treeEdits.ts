@@ -17,7 +17,7 @@
  */
 import { type ChangeSet, StateField, type Transaction } from "@codemirror/state";
 
-import { blockStartAt, editedBlocks, type Span } from "./editedBlocks";
+import { editedBlocks, type Span } from "./editedBlocks";
 import { parsedSoFar } from "./treeAt";
 
 type Tree = ReturnType<typeof parsedSoFar>["tree"];
@@ -62,8 +62,10 @@ function treeEditsAfter(value: TreeEdits, tr: Transaction): TreeEdits {
   const readTo = tr.changes.mapPos(value.readTo, -1);
   const decided = since ? decidedSpans(value, since, tr, tree, reach) : [];
   const spans = decided ?? [];
-  // What the parser reached that no reader has read yet.
-  if (reach > readTo) spans.push({ from: blockStartAt(tree, readTo), to: reach });
+  // What the parser reached that no reader has read yet. A parse stops only
+  // at the end of the top-level block it stops in, so readers saw the whole
+  // of a block across `readTo` and need not read it again.
+  if (reach > readTo) spans.push({ from: readTo, to: reach });
   const read = Math.max(readTo, reach);
   if (decided && reach >= readTo) return settledOn(tree, reach, read, spans);
   return { tree, reach, spans, readTo: read, settled: value.settled, since };

@@ -264,11 +264,11 @@ function blockStartsIn(tree: Tree, from: number, to: number): boolean {
 
 /**
  * What to read of `span`: the lines edits touched in it, when it is one
- * paragraph the math has read before, no edit reached beyond its lines and
- * no link, tag or autolink on them hides a backtick now; otherwise all of it.
+ * paragraph, no edit reached beyond its lines and no link, tag or autolink
+ * on them hides a backtick now; otherwise all of it.
  */
-function partsToRead(marks: Marks, doc: Text, tree: Tree, span: Span, readTo: number): Span[] {
-  if (marks.reaching || span.to > readTo || !inOneParagraph(tree, span)) return [span];
+function partsToRead(marks: Marks, doc: Text, tree: Tree, span: Span): Span[] {
+  if (marks.reaching || !inOneParagraph(tree, span)) return [span];
   const parts = marks.touched.filter((part) => part.to >= span.from && part.from <= span.to);
   if (!parts.length || parts.some((part) => hidesBackticksOn(tree, doc, part.from, part.to))) return [span];
   return parts.map((part) => ({ from: Math.max(part.from, span.from), to: Math.min(part.to, span.to) }));
@@ -301,7 +301,7 @@ function mathAfter(value: Marks, tr: Transaction): Marks {
   };
   // While no tree decides the edits, what they touched waits with them.
   if (!edits.spans.length) return marks;
-  const parts = edits.spans.flatMap((span) => partsToRead(marks, tr.state.doc, edits.tree, span, readTo));
+  const parts = edits.spans.flatMap((span) => partsToRead(marks, tr.state.doc, edits.tree, span));
   for (const part of parts.sort((a, b) => a.from - b.from)) {
     const next = readSpan(marks, tr.state.doc, edits.tree, part);
     marks = next.marks;

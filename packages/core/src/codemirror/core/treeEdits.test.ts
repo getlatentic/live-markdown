@@ -11,6 +11,7 @@ import { computeDecorations, mathPlugin } from "../math/mathPlugin";
 import { definedLabels, linkDefinitions } from "./linkResolution";
 import { setParseBudget } from "./parseBudget";
 import { parsed, parsedState } from "./randomEdits";
+import { parsedSoFar } from "./treeAt";
 import { treeEdits } from "./treeEdits";
 import { nodesNamed, readAfter, readAll } from "./treeRanges";
 
@@ -107,5 +108,29 @@ describe("an edit the parse has not reached", () => {
     expect(reached).toBeLessThan(doc.length);
     state = parsed(state);
     expect(listed(state.field(paragraphField))).toEqual(listed(readAll(state, paragraphs)));
+  });
+});
+
+describe("a parse that stops partway", () => {
+  // `treeEdits` reads what the parser reaches from where readers stopped,
+  // not from the start of the block there: it relies on this.
+  const body = Array.from({ length: 400 }, (_, i) => `l${i} $m$ and \`code\``).join("\n");
+  const above = "Filler.\n\n".repeat(150);
+  const shapes = [
+    ["a paragraph", `${above}p \`open\n${body}\nclose\` end`],
+    ["a list item", `${above}- p \`open\n${body.replace(/^/gm, "  ")}\n  close\` end`],
+    ["a quote", `${above}> p \`open\n${body.replace(/^/gm, "> ")}\n> close\` end`],
+    ["a fence", `${above}\`\`\`\n${body}\n\`\`\``],
+  ] as const;
+
+  it.each(shapes)("inside %s finishes the block it stops in", (_shape, block) => {
+    const doc = `${block}\n\nAfter.\n`;
+    const { tree, reach } = parsedSoFar(EditorState.create({ doc, extensions: [markdown({ base: markdownLanguage })] }));
+    const end = doc.indexOf("\n\nAfter.");
+    expect(reach).toBeGreaterThan(above.length);
+    expect(reach).toBeLessThan(end);
+    let top = tree.resolveInner(reach, 1);
+    while (top.parent && !top.parent.type.isTop) top = top.parent;
+    expect(top.to).toBe(end);
   });
 });
