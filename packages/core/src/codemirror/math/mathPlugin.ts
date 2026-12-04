@@ -9,7 +9,10 @@ import { MathWidget } from "./mathWidget";
 export const INLINE_MATH_RE = /(?<![\\$])\$(?!\s)([^\n$]+?)(?<!\s)\$(?!\d)/g;
 
 type Tree = ReturnType<typeof docTree>;
-type Marks = { decorations: DecorationSet; atomic: DecorationSet };
+/** The math of a document, and the start of its last lone `$$` line when
+ *  no line below closes it. Lone `$$` lines pair in turn from the top, so at
+ *  most the last one is left open. */
+type Marks = { decorations: DecorationSet; atomic: DecorationSet; unclosed: number | null };
 
 const widgetOver = (tex: string, display: boolean, block = false): Decoration =>
   block ? Decoration.replace({ widget: new MathWidget(tex, display), block: true }) : contentWidget(new MathWidget(tex, display));
@@ -43,30 +46,34 @@ function closingMark(doc: Text, tree: Tree, open: number): number | null {
   return null;
 }
 
-const marks = (ranges: Range<Decoration>[]): Marks => {
+const marks = (ranges: Range<Decoration>[], unclosed: number | null): Marks => {
   const set = Decoration.set(ranges, true);
-  return { decorations: set, atomic: set };
+  return { decorations: set, atomic: set, unclosed };
 };
+
+const blockOver = (doc: Text, open: Line, close: Line): Range<Decoration> =>
+  widgetOver(doc.sliceString(open.to, close.from).trim(), true, true).range(open.from, close.to);
 
 export function computeDecorations(state: EditorState): Marks {
   const ranges: Range<Decoration>[] = [];
   const doc = state.doc;
   const tree = docTree(state);
+  let unclosed: number | null = null;
   for (let number = 1; number <= doc.lines; number++) {
     const line = doc.line(number);
     // A block crosses line breaks, so it must be a `block: true` replacement
     // and is delivered via a StateField: CM6 forbids a plugin-supplied or a
     // non-block replace from covering a line break.
-    const close = isBlockMark(tree, line) && !/^\$\$(.+)\$\$\s*$/.test(line.text) ? closingMark(doc, tree, number) : null;
+    const close = isBlockMark(tree, line) ? closingMark(doc, tree, number) : null;
     if (close !== null) {
-      const closeLine = doc.line(close);
-      ranges.push(widgetOver(doc.sliceString(line.to, closeLine.from).trim(), true, true).range(line.from, closeLine.to));
+      ranges.push(blockOver(doc, line, doc.line(close)));
       number = close;
       continue;
     }
+    if (isBlockMark(tree, line)) unclosed = line.from;
     ranges.push(...lineMath(tree, line));
   }
-  return marks(ranges);
+  return marks(ranges, unclosed);
 }
 
 /** The lines of `[from, to]` that hold a `$`: no other line can hold math.
@@ -89,19 +96,33 @@ function linesOf(doc: Text, { from, to }: Span): Span {
   return { from: doc.lineAt(Math.min(from, doc.length)).from, to: doc.lineAt(Math.min(to, doc.length)).to };
 }
 
-/** A line of `span` is a lone `$$`: it may open or close a block, and that
- *  pairs every `$$` below it again. */
-function holdsBlockMark(doc: Text, span: Span): boolean {
-  const { from, to } = linesOf(doc, span);
-  return linesWithDollar(doc, from, to).some((line) => line.text.trim() === "$$");
+/** The lone `$$` lines of `span`. */
+function blockMarksIn(doc: Text, tree: Tree, { from, to }: Span): Line[] {
+  return linesWithDollar(doc, from, to).filter((line) => isBlockMark(tree, line));
+}
+
+/** The math of the whole lines `[from, to]`, whose lone `$$` lines pair
+ *  among themselves. */
+function readLines(doc: Text, tree: Tree, from: number, to: number): Range<Decoration>[] {
+  const read: Range<Decoration>[] = [];
+  let open: Line | null = null;
+  for (const line of linesWithDollar(doc, from, to)) {
+    if (isBlockMark(tree, line)) {
+      if (open) read.push(blockOver(doc, open, line));
+      open = open ? null : line;
+    } else if (!open) read.push(...lineMath(tree, line));
+  }
+  return read;
 }
 
 /**
  * Math after a transaction, from the math before it. Reading the whole
  * document again on every key costs time in step with its length, so only
  * the lines of the blocks around the edit are read again (`editedBlocks`).
- * Blocks of `$$` pair from the top of the document, so an edit that touches
- * one, or a lone `$$`, reads everything again.
+ * Lone `$$` lines pair in turn from the top of the document. An edit that
+ * leaves an even number of them in its span, none open above it and no block
+ * across its edges, pairs them among themselves and leaves every pair below
+ * as it was. Any other edit of a lone `$$` reads everything again.
  */
 function mathAfter(value: Marks, tr: Transaction): Marks {
   if (!tr.docChanged) return value;
@@ -109,16 +130,19 @@ function mathAfter(value: Marks, tr: Transaction): Marks {
   const tree = docTree(tr.state);
   const edited = editedBlocks(tr, docTree(tr.startState), tree);
   let kept = value.decorations.map(tr.changes);
+  const unclosed = value.unclosed === null ? null : tr.changes.mapPos(value.unclosed, -1);
   for (const { old, now } of edited) {
     const { from, to } = linesOf(doc, now);
-    let inBlock = false;
-    kept.between(from, to, (_from, _to, decoration) => void (inBlock ||= decoration.spec.block === true));
-    if (inBlock || tree.length < to || holdsBlockMark(tr.startState.doc, old) || holdsBlockMark(doc, now)) return computeDecorations(tr.state);
-    const read: Range<Decoration>[] = [];
-    for (const line of linesWithDollar(doc, from, to)) read.push(...lineMath(tree, line));
-    kept = kept.update({ filterFrom: from, filterTo: to, filter: (rangeFrom, rangeTo) => rangeTo < from || rangeFrom > to, add: read, sort: true });
+    let acrossEdge = false;
+    kept.between(from, to, (blockFrom, blockTo, decoration) => void (acrossEdge ||= decoration.spec.block === true && (blockFrom < from || blockTo > to)));
+    if (acrossEdge || tree.length < to) return computeDecorations(tr.state);
+    const before = blockMarksIn(tr.startState.doc, docTree(tr.startState), linesOf(tr.startState.doc, old)).length;
+    const after = blockMarksIn(doc, tree, { from, to }).length;
+    const openAbove = unclosed !== null && unclosed < from;
+    if (before % 2 !== 0 || after % 2 !== 0 || (after > 0 && openAbove)) return computeDecorations(tr.state);
+    kept = kept.update({ filterFrom: from, filterTo: to, filter: (rangeFrom, rangeTo) => rangeTo < from || rangeFrom > to, add: readLines(doc, tree, from, to), sort: true });
   }
-  return { decorations: kept, atomic: kept };
+  return { decorations: kept, atomic: kept, unclosed };
 }
 
 export const mathPlugin = StateField.define<Marks>({

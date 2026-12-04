@@ -2,13 +2,13 @@
  * The math kept up to date edit by edit is the math a fresh read of the
  * document gives, after any run of edits.
  */
-import { Text } from "@codemirror/state";
 import type { DecorationSet } from "@codemirror/view";
 import { describe, expect, it } from "vitest";
 
 import { fuzzCases, parsed, parsedState, randomEdit, SAMPLE, SAMPLES, seeded } from "../core/randomEdits";
 import { computeDecorations, mathPlugin } from "./mathPlugin";
 import type { MathWidget } from "./mathWidget";
+import { countLineReads } from "../core/lineReads";
 
 function listed(set: DecorationSet): string[] {
   const rows: string[] = [];
@@ -68,23 +68,41 @@ describe("math kept up to date by the lines an edit touches", () => {
     };
     expect(linesRead(20_000)).toBe(linesRead(2_000));
   });
-});
 
-/** Lines looked up by number or position while `run` runs. */
-function countLineReads(run: () => void): number {
-  const proto = Text.prototype as unknown as Record<"line" | "lineAt", (this: Text, at: number) => unknown>;
-  const original = { line: proto.line, lineAt: proto.lineAt };
-  let reads = 0;
-  for (const name of ["line", "lineAt"] as const) {
-    proto[name] = function (at) {
-      reads++;
-      return original[name].call(this, at);
+  it("matches a fresh read when whole blocks are pasted among blocks, or a lone $$ is left open", () => {
+    const blocks = Array.from({ length: 12 }, (_, i) => `Text ${i} with $a_${i}$.\n\n$$\nx_${i}\n$$\n`).join("\n");
+    const pieces = ["$$\nnew\n$$\n", "\n$$\ny\n$$\n\n", "$$\n", "\n$$", "`$$`\n", "```\n$$\n```\n"];
+    for (let seed = 1; seed <= 16; seed++) {
+      const random = seeded(seed);
+      let state = parsedState(blocks, [mathPlugin]);
+      for (let step = 0; step < 200; step++) {
+        const from = state.doc.line(1 + Math.floor(random() * state.doc.lines)).from;
+        const spec = random() < 0.5 ? { changes: { from, insert: pieces[Math.floor(random() * pieces.length)] } } : randomEdit(state, random);
+        state = parsed(state.update(spec).state);
+        const where = `seed ${seed}, step ${step}: ${JSON.stringify(spec.changes)}`;
+        const fresh = computeDecorations(state);
+        expect(listed(state.field(mathPlugin).decorations), where).toEqual(listed(fresh.decorations));
+        expect(state.field(mathPlugin).unclosed, where).toBe(fresh.unclosed);
+      }
+    }
+  });
+
+  it("pairs a lone $$ left open above with the first of a block pasted below it", () => {
+    const doc = "Intro\n\n$$\nopened, never closed\n\nText\n\nMore\n";
+    const at = doc.indexOf("More");
+    const state = parsed(parsedState(doc, [mathPlugin]).update({ changes: { from: at, insert: "$$\nz\n$$\n" } }).state);
+    expect(listed(state.field(mathPlugin).decorations)).toEqual(listed(computeDecorations(state).decorations));
+  });
+
+  it("reads as many lines to paste whole blocks among blocks whatever the note's length", () => {
+    const linesRead = (units: number): number => {
+      const doc = Array.from({ length: units }, (_, i) => `Text ${i} with $a_${i}$.\n\n$$\nx_${i}\n$$\n`).join("\n");
+      const state = parsedState(doc, [mathPlugin]);
+      const at = state.doc.line(Math.floor(state.doc.lines / 2)).from;
+      const tr = state.update({ changes: { from: at, insert: "\n$$\npasted\n$$\n\nand $b$ after\n" } });
+      parsed(tr.startState);
+      return countLineReads(() => tr.state.field(mathPlugin));
     };
-  }
-  try {
-    run();
-  } finally {
-    Object.assign(proto, original);
-  }
-  return reads;
-}
+    expect(linesRead(4_000)).toBe(linesRead(400));
+  });
+});
