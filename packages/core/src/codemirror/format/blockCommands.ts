@@ -17,6 +17,7 @@
 import { EditorSelection, type ChangeSpec, type EditorState, type Line, Prec } from "@codemirror/state";
 import { type Command, EditorView, keymap } from "@codemirror/view";
 
+import { fenceContentFrom } from "../code/fenceContent";
 import { lineStructure, type LineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 
@@ -220,14 +221,10 @@ function unfence(view: EditorView, block: { marks: { from: number; to: number }[
   view.dispatch({ changes, userEvent: "input.format.code-block" });
 }
 
-/** Where the content of the line after `opener` starts: past as much of its
- *  container prefix (spaces, `>`) as the opening fence is indented. */
+/** Where the content of the line after `opener` starts. */
 function firstContentFrom(state: EditorState, opener: Line, fenceFrom: number): number {
   if (opener.number === state.doc.lines) return opener.to;
-  const next = state.doc.line(opener.number + 1);
-  const width = fenceFrom - opener.from;
-  const prefix = /^[ \t>]*/.exec(next.text)?.[0].length ?? 0;
-  return next.from + Math.min(width, prefix);
+  return fenceContentFrom(state.doc.line(opener.number + 1), fenceFrom - opener.from);
 }
 
 /** Fence the selected lines. The fence must be LONGER than any backtick run
