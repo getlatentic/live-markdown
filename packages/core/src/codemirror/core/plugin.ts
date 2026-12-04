@@ -172,7 +172,9 @@ function buildDecorations(view: EditorView): BuildResult {
               const line = view.state.doc.lineAt(node.from);
               lineDecs.push(lineDeco(paint.className).range(line.from));
             } else {
-              stampLineRange(lineDeco(paint.className), node.from, node.to);
+              // Only the lines in view: an unclosed fence runs to the end of
+              // the document, and the painter runs again when the view moves.
+              stampLineRange(lineDeco(paint.className), Math.max(node.from, from), Math.min(node.to, to));
             }
             return;
           }
