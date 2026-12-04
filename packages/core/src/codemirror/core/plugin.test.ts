@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { destroyEditors, makeEditor } from "./editorTestHarness";
 import { mark, nodeRulesFacet } from "./paint";
 import { markdownDecorationsPlugin } from "./plugin";
-import { measureReads } from "./workCounters";
+import { measureReads, readsAsMuch } from "./workCounters";
 
 /** The plugin's atomic (= hidden) source ranges as [from, to] pairs. */
 function atomicRanges(view: EditorView): Array<[number, number]> {
@@ -100,4 +100,16 @@ describe("markdownDecorationsPlugin — work per key", () => {
     expect(reads(20_000)).toEqual(reads(2_000));
   });
 
+  it("reads as much for a key in a long paragraph whatever its length", () => {
+    const pad = (i: number) => String(i).padStart(6, "0");
+    const reads = (lines: number) => {
+      const doc = Array.from({ length: lines }, (_, i) => `line ${pad(i)} of one *long* paragraph with a [link](u${pad(i)})`).join("\n");
+      const at = doc.indexOf(`line ${pad(lines >> 1)}`);
+      const view = makeEditor(doc, at);
+      return measureReads(() => view.dispatch({ changes: { from: at, insert: "x" } }));
+    };
+    const small = reads(500);
+    const large = reads(5_000);
+    expect(readsAsMuch(large, small), `${JSON.stringify(large)} vs ${JSON.stringify(small)}`).toBe(true);
+  });
 });

@@ -33,9 +33,10 @@
   lines around it, not the block. Math looks only at the lines that can hold
   math: a key reads those around it, and a `$$` typed or pasted re-reads the
   blocks it touches, not the note, unless it pairs every `$$` below it
-  differently. A key in an unclosed fence styles only the lines in view. A
-  changed link definition redraws only the tables that refer to it, and a
-  task checkbox is no longer rebuilt by each key typed above it.
+  differently. A key in an unclosed fence or a long paragraph styles only
+  the lines in view. A changed link definition redraws only the tables that
+  refer to it, and a task checkbox is no longer rebuilt by each key typed
+  above it.
 - **Typing on a busy machine no longer re-reads the note.** When the parse a
   key runs stops short of the edit, tables, diagrams, link definitions and
   math wait for a tree that reaches past it, then read the few lines around

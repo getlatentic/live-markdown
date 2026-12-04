@@ -38,6 +38,7 @@ import { ruleCaretChanged } from "./hrWidget";
 import { linkDefinitions } from "./linkResolution";
 import { NODE_RULES } from "./registry";
 import { openNumberChanged } from "../list/numberEditing";
+import { visitRange } from "./visitRange";
 
 /* ---------------- Decoration instances ----------------- */
 //
@@ -161,67 +162,63 @@ function buildDecorations(view: EditorView): BuildResult {
   };
 
   for (const { from, to } of view.visibleRanges) {
-    tree.iterate({
-      from,
-      to,
-      enter: (node) => {
-        const rule = rules[node.name];
-        if (!rule) {
-          // Unknown node — the coverage test prevents this for the base
-          // grammar; an extension grammar's node without a contributed rule
-          // lands here. Skip silently rather than throw: a missing rule
-          // must not break editing.
+    visitRange(tree, from, to, (node) => {
+      const rule = rules[node.name];
+      if (!rule) {
+        // Unknown node — the coverage test prevents this for the base
+        // grammar; an extension grammar's node without a contributed rule
+        // lands here. Skip silently rather than throw: a missing rule
+        // must not break editing.
+        return;
+      }
+      // `node.node` materializes a SyntaxNode (lezer's documented-expensive
+      // path); most rules are constant combinators that never read it, so
+      // the context exposes it — and the parent walk — through lazy getters
+      // that only pay when a contextual rule actually asks.
+      const paint = rule({
+        name: node.name,
+        from: node.from,
+        to: node.to,
+        get parentName() {
+          return node.node.parent?.name;
+        },
+        get node() {
+          return node.node as unknown as NodeLike;
+        },
+        state: view.state,
+      });
+
+      switch (paint.paint) {
+        case "lineClass": {
+          if (paint.span === "first") {
+            const line = view.state.doc.lineAt(node.from);
+            lineDecs.push(lineDeco(paint.className).range(line.from));
+          } else {
+            // Only the lines in view: an unclosed fence runs to the end of
+            // the document, and the painter runs again when the view moves.
+            stampLineRange(lineDeco(paint.className), Math.max(node.from, from), Math.min(node.to, to));
+          }
           return;
         }
-        // `node.node` materializes a SyntaxNode (lezer's documented-expensive
-        // path); most rules are constant combinators that never read it, so
-        // the context exposes it — and the parent walk — through lazy getters
-        // that only pay when a contextual rule actually asks.
-        const paint = rule({
-          name: node.name,
-          from: node.from,
-          to: node.to,
-          get parentName() {
-            return node.node.parent?.name;
-          },
-          get node() {
-            return node.node as unknown as NodeLike;
-          },
-          state: view.state,
-        });
-
-        switch (paint.paint) {
-          case "lineClass": {
-            if (paint.span === "first") {
-              const line = view.state.doc.lineAt(node.from);
-              lineDecs.push(lineDeco(paint.className).range(line.from));
-            } else {
-              // Only the lines in view: an unclosed fence runs to the end of
-              // the document, and the painter runs again when the view moves.
-              stampLineRange(lineDeco(paint.className), Math.max(node.from, from), Math.min(node.to, to));
-            }
-            return;
-          }
-          case "mark": {
-            markDecs.push(markDeco(paint.className).range(node.from, node.to));
-            return;
-          }
-          case "hide": {
-            const range = paint.range ?? node;
-            const hideEnd =
-              paint.expandSpace === false ? range.to : expandTrailingSpace(view, range);
-            replace(HIDE_MARKER, range.from, hideEnd, paint.atomicTo);
-            return;
-          }
-          case "widget": {
-            // Drawn content is not a block marker: the space after it is text.
-            const hideEnd = isContentWidget(paint.deco) ? node.to : expandTrailingSpace(view, node);
-            return replace(paint.deco, node.from, hideEnd, paint.atomicTo);
-          }
-          case "none":
-            return;
+        case "mark": {
+          markDecs.push(markDeco(paint.className).range(node.from, node.to));
+          return;
         }
-      },
+        case "hide": {
+          const range = paint.range ?? node;
+          const hideEnd =
+            paint.expandSpace === false ? range.to : expandTrailingSpace(view, range);
+          replace(HIDE_MARKER, range.from, hideEnd, paint.atomicTo);
+          return;
+        }
+        case "widget": {
+          // Drawn content is not a block marker: the space after it is text.
+          const hideEnd = isContentWidget(paint.deco) ? node.to : expandTrailingSpace(view, node);
+          return replace(paint.deco, node.from, hideEnd, paint.atomicTo);
+        }
+        case "none":
+          return;
+      }
     });
   }
 

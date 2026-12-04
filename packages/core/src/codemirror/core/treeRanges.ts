@@ -10,6 +10,7 @@ import { type EditorState, type Range, RangeSet, type RangeValue, type Transacti
 import { holdsBlocks, type Span } from "./editedBlocks";
 import { parsedSoFar } from "./treeAt";
 import { type TreeEdits, treeEdits } from "./treeEdits";
+import { visitRange } from "./visitRange";
 
 type Tree = TreeEdits["tree"];
 
@@ -99,16 +100,12 @@ export function nodesNamed<T extends RangeValue>(name: string, rangesOf: (state:
   return (state, tree, span) => {
     const ranges: Range<T>[] = [];
     const widened = { ...span };
-    tree.iterate({
-      from: span.from,
-      to: span.to,
-      enter(node) {
-        if (node.name !== name) return holdsBlocks(node.type);
-        widened.from = Math.min(widened.from, node.from);
-        widened.to = Math.max(widened.to, node.to);
-        ranges.push(...rangesOf(state, node.node));
-        return false;
-      },
+    visitRange(tree, span.from, span.to, (node) => {
+      if (node.name !== name) return holdsBlocks(node.type);
+      widened.from = Math.min(widened.from, node.from);
+      widened.to = Math.max(widened.to, node.to);
+      ranges.push(...rangesOf(state, node.node));
+      return false;
     });
     return { ranges, span: widened };
   };
