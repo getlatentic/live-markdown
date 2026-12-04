@@ -69,14 +69,31 @@ export function computeDecorations(state: EditorState): Marks {
   return marks(ranges);
 }
 
-/** A line of `[from, to]` is a lone `$$`: it may open or close a block, and
- *  that pairs every `$$` below it again. */
-function holdsBlockMark(doc: Text, { from, to }: Span): boolean {
-  const last = doc.lineAt(Math.min(to, doc.length)).number;
-  for (let number = doc.lineAt(Math.min(from, doc.length)).number; number <= last; number++) {
-    if (doc.line(number).text.trim() === "$$") return true;
+/** The lines of `[from, to]` that hold a `$`: no other line can hold math.
+ *  An edit inside a paragraph reads the whole paragraph again, so the text
+ *  is searched for `$` instead of looked at line by line. */
+function linesWithDollar(doc: Text, from: number, to: number): Line[] {
+  const lines: Line[] = [];
+  let pos = from;
+  for (const cursor = doc.iterRange(from, to); !cursor.next().done; pos += cursor.value.length) {
+    if (cursor.lineBreak) continue;
+    for (let i = cursor.value.indexOf("$"); i >= 0; i = cursor.value.indexOf("$", i + 1)) {
+      if (lines.length === 0 || lines[lines.length - 1].to < pos + i) lines.push(doc.lineAt(pos + i));
+    }
   }
-  return false;
+  return lines;
+}
+
+/** The whole lines of `span`, as positions. */
+function linesOf(doc: Text, { from, to }: Span): Span {
+  return { from: doc.lineAt(Math.min(from, doc.length)).from, to: doc.lineAt(Math.min(to, doc.length)).to };
+}
+
+/** A line of `span` is a lone `$$`: it may open or close a block, and that
+ *  pairs every `$$` below it again. */
+function holdsBlockMark(doc: Text, span: Span): boolean {
+  const { from, to } = linesOf(doc, span);
+  return linesWithDollar(doc, from, to).some((line) => line.text.trim() === "$$");
 }
 
 /**
@@ -93,13 +110,12 @@ function mathAfter(value: Marks, tr: Transaction): Marks {
   const edited = editedBlocks(tr, docTree(tr.startState), tree);
   let kept = value.decorations.map(tr.changes);
   for (const { old, now } of edited) {
-    const from = doc.lineAt(now.from).from;
-    const to = doc.lineAt(Math.min(now.to, doc.length)).to;
+    const { from, to } = linesOf(doc, now);
     let inBlock = false;
     kept.between(from, to, (_from, _to, decoration) => void (inBlock ||= decoration.spec.block === true));
     if (inBlock || tree.length < to || holdsBlockMark(tr.startState.doc, old) || holdsBlockMark(doc, now)) return computeDecorations(tr.state);
     const read: Range<Decoration>[] = [];
-    for (let number = doc.lineAt(from).number; number <= doc.lineAt(to).number; number++) read.push(...lineMath(tree, doc.line(number)));
+    for (const line of linesWithDollar(doc, from, to)) read.push(...lineMath(tree, line));
     kept = kept.update({ filterFrom: from, filterTo: to, filter: (rangeFrom, rangeTo) => rangeTo < from || rangeFrom > to, add: read, sort: true });
   }
   return { decorations: kept, atomic: kept };
