@@ -105,9 +105,13 @@ export function rowsAt(state: EditorState, pos: number): TableRowGeometry[] | nu
 }
 
 /** Absolute positions of the pipes in `line`, a line of a table: the ones
- *  the parser counts as cell boundaries, so an escaped pipe is not one. */
+ *  the parser counts as cell boundaries, so an escaped pipe is not one. The
+ *  table is found from the row's first pipe: an indent, a `> ` or a list
+ *  marker may stand before the row on its line. */
 export function pipes(state: EditorState, line: { from: number; to: number }): number[] {
-  const row = rowsAt(state, line.from)?.find((r) => r.from >= line.from && r.to <= line.to);
+  const firstPipe = state.sliceDoc(line.from, line.to).indexOf("|");
+  if (firstPipe === -1) return [];
+  const row = rowsAt(state, line.from + firstPipe)?.find((r) => r.from >= line.from && r.to <= line.to);
   if (!row) return [];
   const bounds = row.cells.flatMap((cell, i) => [i === 0 && row.leading ? cell.from - 1 : null, i < row.cells.length - 1 || row.trailing ? cell.to : null]);
   return bounds.filter((p): p is number => p !== null);

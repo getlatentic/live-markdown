@@ -34,6 +34,15 @@ describe("table geometry from the parser", () => {
     expect(pipes(view.state, header).map((p) => p - header.from)).toEqual([0, 9, 15, 19]);
   });
 
+  it.each([
+    ["an indent", "  | a | b |\n  | - | - |\n  | 1 | 2 |"],
+    ["a quote", "> | a | b |\n> | - | - |\n> | 1 | 2 |"],
+    ["a list marker", "- | a | b |\n  | - | - |\n  | 1 | 2 |"],
+  ])("pipes finds a row that stands behind %s", (_name, doc) => {
+    const view = makeEditor(doc, 0);
+    expect(pipes(view.state, view.state.doc.line(1))).toEqual([2, 6, 10]);
+  });
+
   it("columnAt counts cells in a table without outer pipes", () => {
     const doc = "a | b | c\n--|--|--\n1 | 2 | 3";
     const view = makeEditor(doc, 0);
