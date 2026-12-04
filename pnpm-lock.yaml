@@ -724,8 +724,8 @@ packages:
   '@latentic/lezer-highlight@1.0.1':
     resolution: {integrity: sha512-3abyzNhiwiXoH7ZuQI21BDBZNbXSE6JyE+YFSEQSILHjem4m/AiBJufiI+i4Xvz/blSFNXf4mQ/w43zio8dcog==}
 
-  '@lezer/common@1.5.2':
-    resolution: {integrity: sha512-sxQE460fPZyU3sdc8lafxiPwJHBzZRy/udNFynGQky1SePYBdhkBl1kOagA9uT3pxR8K09bOrmTUqA9wb/PjSQ==}
+  '@lezer/common@1.5.7':
+    resolution: {integrity: sha512-3+3PN+M/3xSjrlQz8/wBPOl+JYGJ+G37ZszHfnhphFwj41qPUPxsz4WEic3ZyVpL23rX1qefaGqz0lA7jGUqwg==}
 
   '@lezer/cpp@1.1.6':
     resolution: {integrity: sha512-vh9gWWJOXFVY8HBHK3Twzq8MgwG2iN4GSyzBP9sCGTe37P15x2R14VaBQk0VA0ezTRN1KHYBBsHhvpGZ2Xy/pA==}
@@ -2131,21 +2131,21 @@ snapshots:
       '@codemirror/language': 6.12.4
       '@codemirror/state': 6.7.1
       '@codemirror/view': 6.43.9
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
 
   '@codemirror/commands@6.11.0':
     dependencies:
       '@codemirror/language': 6.12.4
       '@codemirror/state': 6.7.1
       '@codemirror/view': 6.43.9
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
 
   '@codemirror/lang-angular@0.1.4':
     dependencies:
       '@codemirror/lang-html': 6.4.12
       '@codemirror/lang-javascript': 6.2.5
       '@codemirror/language': 6.12.4
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/highlight': '@latentic/lezer-highlight@1.0.1'
       '@lezer/lr': 1.4.10
 
@@ -2159,7 +2159,7 @@ snapshots:
       '@codemirror/autocomplete': 6.20.3
       '@codemirror/language': 6.12.4
       '@codemirror/state': 6.7.1
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/css': 1.3.6
 
   '@codemirror/lang-go@6.0.1':
@@ -2167,7 +2167,7 @@ snapshots:
       '@codemirror/autocomplete': 6.20.3
       '@codemirror/language': 6.12.4
       '@codemirror/state': 6.7.1
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/go': 1.0.1
 
   '@codemirror/lang-html@6.4.12':
@@ -2178,7 +2178,7 @@ snapshots:
       '@codemirror/language': 6.12.4
       '@codemirror/state': 6.7.1
       '@codemirror/view': 6.43.9
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/css': 1.3.6
       '@lezer/html': 1.3.13
 
@@ -2194,7 +2194,7 @@ snapshots:
       '@codemirror/lint': 6.9.7
       '@codemirror/state': 6.7.1
       '@codemirror/view': 6.43.9
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/javascript': 1.5.4
 
   '@codemirror/lang-jinja@6.0.1':
@@ -2204,7 +2204,7 @@ snapshots:
       '@codemirror/language': 6.12.4
       '@codemirror/state': 6.7.1
       '@codemirror/view': 6.43.9
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/highlight': '@latentic/lezer-highlight@1.0.1'
       '@lezer/lr': 1.4.10
 
@@ -2217,7 +2217,7 @@ snapshots:
     dependencies:
       '@codemirror/lang-css': 6.3.1
       '@codemirror/language': 6.12.4
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/highlight': '@latentic/lezer-highlight@1.0.1'
       '@lezer/lr': 1.4.10
 
@@ -2228,7 +2228,7 @@ snapshots:
       '@codemirror/language': 6.12.4
       '@codemirror/state': 6.7.1
       '@codemirror/view': 6.43.9
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/highlight': '@latentic/lezer-highlight@1.0.1'
       '@lezer/lr': 1.4.10
 
@@ -2239,7 +2239,7 @@ snapshots:
       '@codemirror/language': 6.12.4
       '@codemirror/state': 6.7.1
       '@codemirror/view': 6.43.9
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/markdown': 1.7.2
 
   '@codemirror/lang-php@6.0.2':
@@ -2247,7 +2247,7 @@ snapshots:
       '@codemirror/lang-html': 6.4.12
       '@codemirror/language': 6.12.4
       '@codemirror/state': 6.7.1
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/php': 1.0.5
 
   '@codemirror/lang-python@6.2.1':
@@ -2255,7 +2255,7 @@ snapshots:
       '@codemirror/autocomplete': 6.20.3
       '@codemirror/language': 6.12.4
       '@codemirror/state': 6.7.1
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/python': 1.1.19
 
   '@codemirror/lang-rust@6.0.2':
@@ -2268,7 +2268,7 @@ snapshots:
       '@codemirror/lang-css': 6.3.1
       '@codemirror/language': 6.12.4
       '@codemirror/state': 6.7.1
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/sass': 1.1.0
 
   '@codemirror/lang-sql@6.10.0':
@@ -2276,7 +2276,7 @@ snapshots:
       '@codemirror/autocomplete': 6.20.3
       '@codemirror/language': 6.12.4
       '@codemirror/state': 6.7.1
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/highlight': '@latentic/lezer-highlight@1.0.1'
       '@lezer/lr': 1.4.10
 
@@ -2285,14 +2285,14 @@ snapshots:
       '@codemirror/lang-html': 6.4.12
       '@codemirror/lang-javascript': 6.2.5
       '@codemirror/language': 6.12.4
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/highlight': '@latentic/lezer-highlight@1.0.1'
       '@lezer/lr': 1.4.10
 
   '@codemirror/lang-wast@6.0.2':
     dependencies:
       '@codemirror/language': 6.12.4
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/highlight': '@latentic/lezer-highlight@1.0.1'
       '@lezer/lr': 1.4.10
 
@@ -2302,7 +2302,7 @@ snapshots:
       '@codemirror/language': 6.12.4
       '@codemirror/state': 6.7.1
       '@codemirror/view': 6.43.9
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/xml': 1.0.6
 
   '@codemirror/lang-yaml@6.1.3':
@@ -2310,7 +2310,7 @@ snapshots:
       '@codemirror/autocomplete': 6.20.3
       '@codemirror/language': 6.12.4
       '@codemirror/state': 6.7.1
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/highlight': '@latentic/lezer-highlight@1.0.1'
       '@lezer/lr': 1.4.10
       '@lezer/yaml': 1.0.4
@@ -2345,7 +2345,7 @@ snapshots:
     dependencies:
       '@codemirror/state': 6.7.1
       '@codemirror/view': 6.43.9
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/highlight': '@latentic/lezer-highlight@1.0.1'
       '@lezer/lr': 1.4.10
       style-mod: 4.1.3
@@ -2579,94 +2579,94 @@ snapshots:
 
   '@latentic/lezer-highlight@1.0.1':
     dependencies:
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
 
-  '@lezer/common@1.5.2': {}
+  '@lezer/common@1.5.7': {}
 
   '@lezer/cpp@1.1.6':
     dependencies:
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/highlight': '@latentic/lezer-highlight@1.0.1'
       '@lezer/lr': 1.4.10
 
   '@lezer/css@1.3.6':
     dependencies:
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/highlight': '@latentic/lezer-highlight@1.0.1'
       '@lezer/lr': 1.4.10
 
   '@lezer/go@1.0.1':
     dependencies:
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/highlight': '@latentic/lezer-highlight@1.0.1'
       '@lezer/lr': 1.4.10
 
   '@lezer/html@1.3.13':
     dependencies:
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/highlight': '@latentic/lezer-highlight@1.0.1'
       '@lezer/lr': 1.4.10
 
   '@lezer/java@1.1.3':
     dependencies:
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/highlight': '@latentic/lezer-highlight@1.0.1'
       '@lezer/lr': 1.4.10
 
   '@lezer/javascript@1.5.4':
     dependencies:
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/highlight': '@latentic/lezer-highlight@1.0.1'
       '@lezer/lr': 1.4.10
 
   '@lezer/json@1.0.3':
     dependencies:
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/highlight': '@latentic/lezer-highlight@1.0.1'
       '@lezer/lr': 1.4.10
 
   '@lezer/lr@1.4.10':
     dependencies:
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
 
   '@lezer/markdown@1.7.2':
     dependencies:
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/highlight': '@latentic/lezer-highlight@1.0.1'
 
   '@lezer/php@1.0.5':
     dependencies:
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/highlight': '@latentic/lezer-highlight@1.0.1'
       '@lezer/lr': 1.4.10
 
   '@lezer/python@1.1.19':
     dependencies:
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/highlight': '@latentic/lezer-highlight@1.0.1'
       '@lezer/lr': 1.4.10
 
   '@lezer/rust@1.0.2':
     dependencies:
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/highlight': '@latentic/lezer-highlight@1.0.1'
       '@lezer/lr': 1.4.10
 
   '@lezer/sass@1.1.0':
     dependencies:
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/highlight': '@latentic/lezer-highlight@1.0.1'
       '@lezer/lr': 1.4.10
 
   '@lezer/xml@1.0.6':
     dependencies:
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/highlight': '@latentic/lezer-highlight@1.0.1'
       '@lezer/lr': 1.4.10
 
   '@lezer/yaml@1.0.4':
     dependencies:
-      '@lezer/common': 1.5.2
+      '@lezer/common': 1.5.7
       '@lezer/highlight': '@latentic/lezer-highlight@1.0.1'
       '@lezer/lr': 1.4.10
 

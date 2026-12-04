@@ -46,7 +46,11 @@
   math wait for a tree that reaches past it, then read the few lines around
   it. They used to read from the parse's end to the end of the note. A
   table whose link definition changes while the parse is cut short is
-  redrawn once the parse reaches it; it used to stop being drawn.
+  redrawn once the parse reaches it; it used to stop being drawn. Two
+  quick edits on a busy machine no longer leave a structure a fresh read
+  would not give: `@lezer/common` 1.5.7 keeps the parse of the first edit
+  from passing as finished, where a `[label]: /url` line below a paragraph
+  stayed a definition.
 - **A note of many diagrams settles where it is scrolled to.** A diagram
   still rendering keeps the height the editor laid it out with, and the
   source lines of an open diagram or code block no longer change how tall
