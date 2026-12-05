@@ -11,7 +11,12 @@ import type { EditorView } from "@codemirror/view";
 import { readsSoFar, type Reads } from "../src/codemirror/core/workCounters";
 
 export interface WorkCount extends Reads {
-  /** DOM nodes added under the content element. */
+  /** DOM nodes the operation leaves under the content element, apart from
+   *  lines the viewport took in. A key that makes its line wrap moves the
+   *  viewport's edge by a line or so, as far as the fonts on the machine
+   *  decide, and CodeMirror's layout pass may draw a line and take it out
+   *  again before it settles; a pass that never settles fails the budget
+   *  on its own. */
   domNodesAdded: number;
   /** Widget roots added: CodeMirror marks a widget's DOM non-editable. */
   widgetsBuilt: number;
@@ -19,6 +24,28 @@ export interface WorkCount extends Reads {
 
 function isWidgetRoot(node: Node): boolean {
   return node instanceof HTMLElement && node.contentEditable === "false";
+}
+
+/** The first and last line numbers of the viewport, and how many lines the
+ *  document has. */
+interface Shown {
+  first: number;
+  last: number;
+  lines: number;
+}
+
+function shownLines(view: EditorView): Shown {
+  const { doc } = view.state;
+  return { first: doc.lineAt(view.viewport.from).number, last: doc.lineAt(view.viewport.to).number, lines: doc.lines };
+}
+
+/** Whether `node` is left out of the count: gone again, or in a line the
+ *  viewport did not show before, above its first line or below its last
+ *  once the lines the edit added are let in. */
+function leftOut(view: EditorView, node: Node, before: Shown): boolean {
+  if (!node.isConnected) return true;
+  const line = view.state.doc.lineAt(view.posAtDOM(node)).number;
+  return line < before.first || line > before.last + (view.state.doc.lines - before.lines);
 }
 
 /** Watches one view and attributes work to the operations it is handed. */
@@ -35,6 +62,7 @@ export class WorkMeter {
   /** Run `operation` and the layout read that follows it, and count both. */
   measure(operation: () => void): void {
     this.observer.takeRecords();
+    const shown = shownLines(this.view);
     const before = readsSoFar();
     operation();
     (this.view as unknown as { measure(): void }).measure();
@@ -42,6 +70,7 @@ export class WorkMeter {
     for (const counter of ["treeSteps", "linesRead", "charsRead", "collectionSteps"] as const) this.total[counter] += after[counter] - before[counter];
     for (const record of this.observer.takeRecords()) {
       for (const node of record.addedNodes) {
+        if (leftOut(this.view, node, shown)) continue;
         this.total.domNodesAdded += 1;
         if (isWidgetRoot(node)) this.total.widgetsBuilt += 1;
       }
