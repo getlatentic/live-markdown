@@ -202,14 +202,31 @@ describe("tables kept in runs by the labels they refer to", () => {
     expectReadsAsMuch(flipAfterPastes(2_000), flipAfterPastes(500));
   });
 
-  /** Keys in a cell of the middle table of `count`. */
+  /** A key in a definition's label after the whole note, the one table
+   *  that refers to it and `count` others, was replaced by the same text,
+   *  as when a note is loaded again or pasted over itself. */
+  const flipAfterReplacingAll = (count: number) => {
+    const text = "| L |\n| --- |\n| [lab] |\n\n" + Array.from({ length: count }, (_, i) => plain(i)).join("") + "[lab]: /u\n";
+    let state = parsedState(text, [linkDefinitions, tableField]);
+    state = parsed(state.update({ changes: { from: 0, to: state.doc.length, insert: text } }).state);
+    const at = state.doc.toString().lastIndexOf("[lab]:") + 1;
+    return measureReads(() => parsed(state.update({ changes: { from: at, insert: "x" } }).state).field(tableField));
+  };
+
+  it("looks through as many tables for a label whatever the number, after the whole note was replaced", () => {
+    expectReadsAsMuch(flipAfterReplacingAll(2_000), flipAfterReplacingAll(200));
+  });
+
+  /** A hundred keys in a cell of the middle table of `count`: more than a
+   *  run could take in before it is split, were each key counted as a table
+   *  taken in. */
   const keysInCell = (count: number) => {
     const doc = Array.from({ length: count }, (_, i) => plain(i)).join("");
     let state = parsedState(doc, [linkDefinitions, tableField]);
     const at = doc.indexOf(`c${String(count >> 1).padStart(5, "0")}`) + 1;
     return measureReads(() => {
-      for (const insert of ["x", "y", "z"]) {
-        state = parsed(state.update({ changes: { from: at, insert } }).state);
+      for (let key = 0; key < 100; key++) {
+        state = parsed(state.update({ changes: { from: at, insert: "x" } }).state);
         state.field(tableField);
       }
     });

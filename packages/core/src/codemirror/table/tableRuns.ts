@@ -11,11 +11,13 @@ const RUN = 64;
 
 /**
  * The tables that start from `from` up to the next run's start. `labels`
- * holds every label they refer to, and may still hold labels of tables
- * since dropped, until the run is read again.
+ * holds every label they refer to, and `size` is at least how many there
+ * are; either may still count tables since dropped, until the run is read
+ * again.
  */
 interface Run {
   from: number;
+  size: number;
   labels: LabelCounts;
 }
 
@@ -55,12 +57,14 @@ function runsIn(drawn: DecorationSet, from: number, to: number): Run[] {
     if (count++ % RUN === 0)
       runs.push({
         from: runs.length ? start : from,
+        size: 0,
         labels: LabelCounts.empty,
       });
     const last = runs[runs.length - 1];
+    last.size++;
     last.labels = including(last.labels, referencesOf(table));
   });
-  return runs.length ? runs : [{ from, labels: LabelCounts.empty }];
+  return runs.length ? runs : [{ from, size: 0, labels: LabelCounts.empty }];
 }
 
 /** Where the run at `index` ends: where the next one starts. */
@@ -105,22 +109,44 @@ function mapped(runs: readonly Run[], changes: ChangeDesc): Run[] {
   return moved;
 }
 
-/** Counts the labels of each table of `drawn` that starts in a span of
- *  `spans` in the run it starts in. */
-function countLabelsIn(
+/** Whether every span lies inside one run, past its start. An edit that
+ *  deleted the start of a run leaves it where the edit begins. */
+function withinOneRun(runs: readonly Run[], spans: readonly Span[]): boolean {
+  const index = lastStartingBy(runs, spans[0]?.from ?? 0);
+  return spans.every(
+    (span) =>
+      span.from > runs[index].from && lastStartingBy(runs, span.to) === index,
+  );
+}
+
+/** Counts each table of `drawn` that starts in a span of `spans` in the run
+ *  it starts in: its labels, and with `added`, one more table. */
+function countTablesIn(
   runs: Run[],
   drawn: DecorationSet,
   spans: readonly Span[],
+  added: boolean,
 ): void {
   for (const span of spans) {
     eachTable(drawn, span.from, span.to + 1, (from, _to, table) => {
       const index = lastStartingBy(runs, from);
+      const run = runs[index];
       runs[index] = {
-        from: runs[index].from,
-        labels: including(runs[index].labels, referencesOf(table)),
+        from: run.from,
+        size: run.size + (added ? 1 : 0),
+        labels: including(run.labels, referencesOf(table)),
       };
     });
   }
+}
+
+/** `runs` with each run that may hold more than two runs' worth of tables
+ *  read again from `drawn`, and so split. */
+function split(runs: Run[], drawn: DecorationSet): Run[] {
+  if (runs.every((run) => run.size <= 2 * RUN)) return runs;
+  return runs.flatMap((run, index) =>
+    run.size <= 2 * RUN ? [run] : runsIn(drawn, run.from, endOf(runs, index)),
+  );
 }
 
 /** `runs` with those that meet `span` read again from `drawn`, and so split
@@ -142,9 +168,12 @@ function reread(runs: readonly Run[], drawn: DecorationSet, span: Span): Run[] {
  *
  * An edit moves the runs' starts, a 64th as many as there are tables. One
  * that draws no more tables than it drops, such as a key in a cell, counts
- * the labels of the tables it drew in the runs they start in. One that
- * draws more reads again the runs it drew them in, which splits them, at a
- * cost in step with the tables it drew.
+ * the tables it drew in the runs they start in. Within one run that leaves
+ * as many tables as before; across runs, as when the whole note is replaced,
+ * a run may take in more than it lost, and once it may hold more than two
+ * runs' worth it is read again and split. An edit that draws more tables
+ * than it drops reads again the runs it drew them in. Either read costs in
+ * step with the tables the edit drew.
  */
 export class TableRuns {
   private constructor(private readonly runs: readonly Run[]) {}
@@ -170,7 +199,10 @@ export class TableRuns {
     if (changes.empty && !drawnIn.length) return this;
     let runs = changes.empty ? this.runs.slice() : mapped(this.runs, changes);
     if (grew) for (const span of drawnIn) runs = reread(runs, drawn, span);
-    else countLabelsIn(runs, drawn, drawnIn);
+    else {
+      countTablesIn(runs, drawn, drawnIn, !withinOneRun(runs, drawnIn));
+      runs = split(runs, drawn);
+    }
     return new TableRuns(runs);
   }
 
