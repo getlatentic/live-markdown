@@ -53,7 +53,9 @@
   quick edits on a busy machine no longer leave a structure a fresh read
   would not give: `@lezer/common` 1.5.7 keeps the parse of the first edit
   from passing as finished, where a `[label]: /url` line below a paragraph
-  stayed a definition.
+  stayed a definition. A key undone by the next one while the parse is cut
+  short, such as a letter and Backspace, no longer leaves a diagram, a
+  formula or a link definition as it was with the key.
 - **A note of many diagrams settles where it is scrolled to.** A diagram
   still rendering keeps the height the editor laid it out with, and the
   source lines of an open diagram or code block no longer change how tall

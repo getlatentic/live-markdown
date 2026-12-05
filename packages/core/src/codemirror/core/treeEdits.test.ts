@@ -4,10 +4,13 @@
  * few lines around it, whatever the document's length.
  */
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
+import { ensureSyntaxTree } from "@codemirror/language";
 import { EditorState, type Range, RangeValue, StateField, type RangeSet } from "@codemirror/state";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { computeDecorations, mathPlugin } from "../math/mathPlugin";
+import { mermaidField } from "../mermaid/mermaidPlugin";
+import { tableField } from "../table/tableField";
 import { definedLabels, linkDefinitions } from "./linkResolution";
 import { setParseBudget } from "./parseBudget";
 import { parsed, parsedState } from "./randomEdits";
@@ -132,5 +135,79 @@ describe("a parse that stops partway", () => {
     let top = tree.resolveInner(reach, 1);
     while (top.parent && !top.parent.type.isTop) top = top.parent;
     expect(top.to).toBe(end);
+  });
+});
+
+describe("an edit undone while the parse is cut short", () => {
+  const between = Array.from({ length: 2_000 }, (_, i) => `Paragraph ${i}.\n`).join("\n");
+
+  /** A key at `at`, then Backspace, each followed by a parse that moves on
+   *  past the key but stops short of the end; then the parse finishes. */
+  function keyThenBackspace(state: EditorState, at: number): EditorState {
+    busy();
+    for (const changes of [{ from: at, insert: "x" }, { from: at, to: at + 1 }]) {
+      state = state.update({ changes }).state;
+      ensureSyntaxTree(state, at + 200, 5_000);
+      state = state.update({}).state;
+    }
+    restore?.();
+    restore = null;
+    return parsed(state);
+  }
+
+  const rangesOf = (set: RangeSet<RangeValue>): string[] => {
+    const rows: string[] = [];
+    for (const cursor = set.iter(); cursor.value; cursor.next()) rows.push(`${cursor.from}-${cursor.to}`);
+    return rows;
+  };
+
+  it("reads the restored text, in a paragraph", () => {
+    const doc = `Intro\n\nOne paragraph.\n\n${between}`;
+    const state = keyThenBackspace(parsedState(doc, [paragraphField]), doc.indexOf("paragraph."));
+    expect(state.doc.toString()).toBe(doc);
+    expect(listed(state.field(paragraphField))).toEqual(listed(readAll(state, paragraphs)));
+  });
+
+  it("reads the restored text, in text the parser reached while an edit below it waited, both undone", () => {
+    const doc = `Intro\n\n${between}\nMiddle paragraph.\n\n${between}\nLast paragraph.\n`;
+    let state = cutShortState(doc, [paragraphField]);
+    const middle = doc.indexOf("Middle") + 6;
+    expect(state.field(treeEdits).reach).toBeLessThan(middle);
+    busy();
+    state = state.update({ changes: { from: doc.indexOf("Last") + 4, insert: "y" } }).state;
+    state = state.update({ changes: { from: middle, insert: "x" } }).state;
+    ensureSyntaxTree(state, middle + 200, 5_000);
+    state = state.update({}).state;
+    expect(state.field(treeEdits).reach).toBeGreaterThan(middle);
+    const last = state.doc.toString().indexOf("Lasty") + 4;
+    state = state.update({ changes: [{ from: middle, to: middle + 1 }, { from: last, to: last + 1 }] }).state;
+    restore?.();
+    restore = null;
+    state = parsed(state);
+    expect(listed(state.field(paragraphField))).toEqual(listed(readAll(state, paragraphs)));
+  });
+
+  it("reads the restored text, in a link definition a table refers to", () => {
+    const doc = `Intro\n\n[lab]: /x\n\n${between}\n| Ref |\n| --- |\n| [lab] |\n`;
+    const state = keyThenBackspace(parsedState(doc, [linkDefinitions, tableField]), doc.indexOf("[lab]:") + 4);
+    const fresh = parsedState(doc, [linkDefinitions, tableField]);
+    expect([...definedLabels(state)]).toEqual([...definedLabels(fresh)]);
+    const cells = (from: EditorState) => [...rangesOf(from.field(tableField) as never)].map((range) => {
+      const [start] = range.split("-");
+      return JSON.stringify((from.field(tableField).iter(Number(start)).value?.spec.widget as { data: unknown }).data);
+    });
+    expect(cells(state)).toEqual(cells(fresh));
+  });
+
+  it("reads the restored text, in a line of display math", () => {
+    const doc = `Intro\n\n$$a+b$$\n\n${between}\n$c$\n`;
+    const state = keyThenBackspace(parsedState(doc, [mathPlugin]), doc.indexOf("$$a"));
+    expect(marks(state.field(mathPlugin))).toEqual(marks(computeDecorations(state)));
+  });
+
+  it("reads the restored text, in the info of a diagram's fence", () => {
+    const doc = `Intro\n\n\`\`\`mermaid\ngraph TD\n  a --> b\n\`\`\`\n\n${between}\n`;
+    const state = keyThenBackspace(parsedState(doc, [mermaidField]), doc.indexOf("mermaid"));
+    expect(rangesOf(state.field(mermaidField).fences as never)).toEqual(rangesOf(parsedState(doc, [mermaidField]).field(mermaidField).fences as never));
   });
 });

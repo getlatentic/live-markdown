@@ -10,12 +10,13 @@
  * against the last tree that was right as far as the readers have read (the
  * settled tree), with every edit since; while no tree decides those edits
  * the readers only map what they hold, and once one does, they read the
- * spans it gives. A span already read is read again until a tree settles,
- * which costs a span, not the document.
+ * spans it gives. A span already read is read again whenever a tree decides,
+ * until one settles, which costs a span, not the document: an edit can undo
+ * one the readers already read, and the edits since then compose to none.
  *
  * Text no reader has read yet is read as soon as the parser reaches it.
  */
-import { type ChangeSet, StateField, type Transaction } from "@codemirror/state";
+import { type ChangeDesc, type ChangeSet, StateField, type Transaction } from "@codemirror/state";
 
 import { editedBlocks, type Span } from "./editedBlocks";
 import { parsedSoFar } from "./treeAt";
@@ -36,20 +37,51 @@ export interface TreeEdits {
   readonly settled: Tree;
   /** The edits since `settled`, or null when there are none. */
   readonly since: ChangeSet | null;
+  /** The spans the readers have read since `settled`, in order and apart. */
+  readonly readSince: readonly Span[];
 }
 
-const settledOn = (tree: Tree, reach: number, readTo: number, spans: readonly Span[] | null): TreeEdits => ({ tree, reach, spans, readTo, settled: tree, since: null });
+const settledOn = (tree: Tree, reach: number, readTo: number, spans: readonly Span[] | null): TreeEdits => ({
+  tree,
+  reach,
+  spans,
+  readTo,
+  settled: tree,
+  since: null,
+  readSince: [],
+});
 
-/** The spans `since` can have changed, or null when `tree` stops before
- *  the end of one of them. */
-function decidedSpans(value: TreeEdits, since: ChangeSet, tr: Transaction, tree: Tree, reach: number): Span[] | null {
-  const doc = tr.state.doc;
-  const spans: Span[] = [];
-  for (const { now } of editedBlocks(since, doc, value.settled, tree)) {
-    if (reach < doc.length && now.to >= reach) return null;
-    spans.push(now);
+/** `spans` in order, with those that touch joined. */
+function joined(spans: readonly Span[]): Span[] {
+  const sorted = [...spans].sort((a, b) => a.from - b.from);
+  const out: Span[] = [];
+  for (const span of sorted) {
+    const last = out[out.length - 1];
+    if (last && span.from <= last.to) out[out.length - 1] = { from: last.from, to: Math.max(last.to, span.to) };
+    else out.push(span);
   }
-  return spans;
+  return out;
+}
+
+const mappedSpans = (spans: readonly Span[], changes: ChangeDesc): Span[] =>
+  joined(spans.map(({ from, to }) => ({ from: changes.mapPos(from, -1), to: changes.mapPos(to, 1) })));
+
+/** The spans `since` can have changed, with those read since the settled
+ *  tree, or null when `tree` stops before the end of one of them. */
+function decidedSpans(value: TreeEdits, since: ChangeSet, readSince: readonly Span[], tr: Transaction, tree: Tree, reach: number): Span[] | null {
+  const doc = tr.state.doc;
+  const edited = editedBlocks(since, doc, value.settled, tree).map(({ now }) => now);
+  const spans = joined([...edited, ...readSince]);
+  return spans.some((span) => reach < doc.length && span.to >= reach) ? null : spans;
+}
+
+/** Where in `span` the edits of `changes` put text, or took it away. */
+function editsWithin(changes: ChangeSet, span: Span): Span[] {
+  const edits: Span[] = [];
+  changes.iterChangedRanges((_fromA, _toA, from, to) => {
+    if (to >= span.from && from <= span.to) edits.push({ from, to });
+  });
+  return edits;
 }
 
 function treeEditsAfter(value: TreeEdits, tr: Transaction): TreeEdits {
@@ -60,15 +92,18 @@ function treeEditsAfter(value: TreeEdits, tr: Transaction): TreeEdits {
   // language arriving, say, which may have changed any of it.
   if (!since && reach <= value.reach) return settledOn(tree, reach, reach, null);
   const readTo = tr.changes.mapPos(value.readTo, -1);
-  const decided = since ? decidedSpans(value, since, tr, tree, reach) : [];
+  const readSince = mappedSpans(value.readSince, tr.changes);
+  const decided = since ? decidedSpans(value, since, readSince, tr, tree, reach) : [];
   const spans = decided ?? [];
   // What the parser reached that no reader has read yet. A parse stops only
   // at the end of the top-level block it stops in, so readers saw the whole
   // of a block across `readTo` and need not read it again.
-  if (reach > readTo) spans.push({ from: readTo, to: reach });
+  const reached = reach > readTo ? { from: readTo, to: reach } : null;
+  if (reached) spans.push(reached);
   const read = Math.max(readTo, reach);
   if (decided && reach >= readTo) return settledOn(tree, reach, read, spans);
-  return { tree, reach, spans, readTo: read, settled: value.settled, since };
+  const editsRead = reached && since ? editsWithin(since, reached) : [];
+  return { tree, reach, spans, readTo: read, settled: value.settled, since, readSince: joined([...readSince, ...(decided ?? []), ...editsRead]) };
 }
 
 /** Readers of the tree that keep their state edit by edit read
