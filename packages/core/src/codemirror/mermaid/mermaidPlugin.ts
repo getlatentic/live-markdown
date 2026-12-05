@@ -9,7 +9,7 @@
  */
 
 import { isMermaidFenceInfo } from "./mermaidRender";
-import { type EditorState, type Range, type RangeSet, RangeValue, StateField, type Transaction } from "@codemirror/state";
+import { type EditorSelection, type EditorState, type Range, type RangeSet, RangeValue, StateField, type Transaction } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView } from "@codemirror/view";
 
 import { type Span } from "../core/editedBlocks";
@@ -123,14 +123,27 @@ function redrawIn(decorations: DecorationSet, state: EditorState, fences: RangeS
   return decorations.update({ filterFrom: from, filterTo: to, filter: (drawnFrom, drawnTo) => drawnTo < from || drawnFrom > to, add });
 }
 
+const between = (a: number, b: number): Span => ({ from: Math.min(a, b), to: Math.max(a, b) });
+
+/** Where a selection going from `before` to `after` can flip a fence between
+ *  source, diagram and covered diagram. Both turn on where the ends of a
+ *  range stand against the fence, so only the fences an end passed over or
+ *  stands in can flip: between where each end was and where it is. When the
+ *  ranges are not the same ones, the whole of each range. */
+function selectionMoved(before: EditorSelection, after: EditorSelection): Span[] {
+  if (before.ranges.length !== after.ranges.length) return [...before.ranges, ...after.ranges].map(({ from, to }) => ({ from, to }));
+  return before.ranges.flatMap((was, i) => {
+    const now = after.ranges[i];
+    return [between(was.anchor, now.anchor), between(was.head, now.head)];
+  });
+}
+
 /** Where `tr` can change what is drawn for fences it leaves in place: the
- *  text it replaced, and the selection before and after it. */
+ *  text it replaced, and where the selection moved. */
 function touchedBy(tr: Transaction): Span[] {
   const spans: Span[] = [];
   tr.changes.iterChangedRanges((_fromA, _toA, from, to) => spans.push({ from, to }));
-  if (tr.selection || tr.docChanged) {
-    for (const range of [...tr.startState.selection.map(tr.changes).ranges, ...tr.state.selection.ranges]) spans.push({ from: range.from, to: range.to });
-  }
+  if (tr.selection || tr.docChanged) spans.push(...selectionMoved(tr.startState.selection.map(tr.changes), tr.state.selection));
   return spans;
 }
 

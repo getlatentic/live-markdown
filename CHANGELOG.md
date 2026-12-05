@@ -42,8 +42,9 @@
   in a definition's label costs the same with 500 labels or 5,000, and with
   200 tables or 2,000, whether or not one of them refers to the label. A
   changed link definition redraws only the tables that refer to it. A key
-  or a caret move redraws only the diagrams beside it, and a task checkbox
-  is no longer rebuilt by each key typed above it.
+  or a caret move redraws only the diagrams beside it, growing a selection
+  redraws only the diagrams its end passes, and a task checkbox is no
+  longer rebuilt by each key typed above it.
 - **Typing on a busy machine no longer re-reads the note.** When the parse a
   key runs stops short of the edit, tables, diagrams, link definitions and
   math wait for a tree that reaches past it, then read the few lines around

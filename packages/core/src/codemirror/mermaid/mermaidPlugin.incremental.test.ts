@@ -4,7 +4,7 @@
  * and selections; and an edit or a caret move does as much work whatever the
  * number of diagrams.
  */
-import { EditorSelection, type EditorState } from "@codemirror/state";
+import { EditorSelection, EditorState } from "@codemirror/state";
 import { describe, expect, it } from "vitest";
 
 import { withParseBudget } from "../core/parseBudget";
@@ -58,9 +58,13 @@ function drawnForFences(state: EditorState): string[] {
 }
 
 /** A caret, or a range, anywhere in `state`'s document. */
+/** A caret, a range, or two ranges: a selection can gain or lose a range. */
 function randomSelection(state: EditorState, random: () => number): EditorSelection {
   const at = () => Math.floor(random() * (state.doc.length + 1));
-  return random() < 0.5 ? EditorSelection.single(at()) : EditorSelection.single(at(), at());
+  const pick = random();
+  if (pick < 0.4) return EditorSelection.single(at());
+  if (pick < 0.8) return EditorSelection.single(at(), at());
+  return EditorSelection.create([EditorSelection.range(at(), at()), EditorSelection.range(at(), at())]);
 }
 
 describe("the diagrams drawn, kept up to date edit by edit", () => {
@@ -83,7 +87,8 @@ describe("the diagrams drawn, kept up to date edit by edit", () => {
 
   it.each(cases)("match a fresh draw after every one of 400 random edits and selections (%s, %s, seed %i)", (budget, name, seed) => {
     const random = seeded(seed);
-    let state = parsedState(docs[name], [mermaidField]);
+    const extensions = [mermaidField, EditorState.allowMultipleSelections.of(true)];
+    let state = parsedState(docs[name], extensions);
     for (let step = 0; step < 400; step++) {
       // Edits and selections land on a tree that may stop short of them;
       // what is drawn is compared once the parse has caught up.
@@ -96,7 +101,7 @@ describe("the diagrams drawn, kept up to date edit by edit", () => {
       expect(drawn(state), where).toEqual(drawnForFences(state));
       if (random() < 0.5) continue;
       state = parsed(state).update({}).state;
-      const fresh = parsedState(state.doc.toString(), [mermaidField]).update({ selection: state.selection }).state;
+      const fresh = parsedState(state.doc.toString(), extensions).update({ selection: state.selection }).state;
       expect(drawn(state), where).toEqual(drawn(fresh));
     }
   });
@@ -107,12 +112,14 @@ describe("a key or a caret move among many diagrams", () => {
   const diagram = (i: number) => `\`\`\`mermaid\ngraph TD\n  a${pad(i)} --> b${pad(i)}\n\`\`\``;
   const doc = (count: number) => Array.from({ length: count }, (_, i) => `Paragraph ${pad(i)} before a diagram.\n\n${diagram(i)}`).join("\n\n") + "\n";
 
-  /** What `run` reads in a note of `count` diagrams, with the caret in the
-   *  middle paragraph. */
-  const readsWith = (count: number, run: (state: EditorState, at: number) => EditorState) => {
+  type Run = (state: EditorState, at: number) => EditorState;
+
+  /** What `run` reads in a note of `count` diagrams, with the selection
+   *  `selected` gives for the middle paragraph: by default, the caret. */
+  const readsWith = (count: number, run: Run, selected = (at: number) => EditorSelection.cursor(at)) => {
     const state = parsedState(doc(count), [mermaidField]);
     const at = state.doc.toString().indexOf(`Paragraph ${pad(count >> 1)} `) + 3;
-    const ready = parsed(state.update({ selection: EditorSelection.cursor(at) }).state);
+    const ready = parsed(state.update({ selection: selected(at) }).state);
     ready.field(mermaidField);
     return measureReads(() => run(ready, at).field(mermaidField));
   };
@@ -131,12 +138,25 @@ describe("a key or a caret move among many diagrams", () => {
     return next;
   };
 
+  /** From the top of the note to the middle paragraph. */
+  const fromTop = (at: number) => EditorSelection.range(0, at);
+
+  /** A selection from the top grown by a character, then by the diagram
+   *  below, as Shift and an arrow or a drag would. */
+  const extending = (state: EditorState, at: number) => {
+    const below = at + state.sliceDoc(at, at + 200).indexOf("```\n\n") + 4;
+    let next = state;
+    for (const to of [at + 1, below]) next = next.update({ selection: EditorSelection.range(0, to) }).state;
+    return next;
+  };
+
   it.each([
-    ["typing", typing],
-    ["moving the caret", caretMoves],
-  ] as const)("%s reads as much whatever the number of diagrams", (_name, run) => {
-    const small = readsWith(200, run);
-    const large = readsWith(2_000, run);
+    ["typing", typing, undefined],
+    ["moving the caret", caretMoves, undefined],
+    ["extending a selection that covers half of them", extending, fromTop],
+  ] as const)("%s reads as much whatever the number of diagrams", (_name, run, selected) => {
+    const small = readsWith(200, run, selected);
+    const large = readsWith(2_000, run, selected);
     expect(readsAsMuch(large, small), `${JSON.stringify(large)} against ${JSON.stringify(small)}`).toBe(true);
   });
 });
