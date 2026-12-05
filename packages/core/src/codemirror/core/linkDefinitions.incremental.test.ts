@@ -222,13 +222,14 @@ describe("a key in a definition's label", () => {
     expect(readsAsMuch(large, small), `${JSON.stringify(large)} against ${JSON.stringify(small)}`).toBe(true);
   });
   /** A definition above `count` tables: half refer to other labels, half to
-   *  none. Each key renames the definition's label, which no table uses;
-   *  with `referredOnce`, one table did, and was deleted before the keys. */
-  const readsAboveTables = (count: number, referredOnce = false) => {
+   *  none. Each key renames the definition's label. One more table above
+   *  them refers to it: none, one deleted before the keys, or one kept,
+   *  which each key draws again. */
+  const readsAboveTables = (count: number, referring: "none" | "deleted" | "kept") => {
     const tables = Array.from({ length: count }, (_, i) => `| Ref ${pad(i)} |\n| --- |\n| ${i % 2 ? "cell" : `[other ${pad(i)}]`} |\n`).join("\n");
     const once = "| Once |\n| --- |\n| [label] |\n\n";
-    let state = parsedState(`[label]: /u\n\n${referredOnce ? once : ""}${tables}`, [linkDefinitions, tableField]);
-    if (referredOnce) state = parsed(state.update({ changes: { from: state.doc.toString().indexOf(once), to: state.doc.toString().indexOf(once) + once.length } }).state);
+    let state = parsedState(`[label]: /u\n\n${referring === "none" ? "" : once}${tables}`, [linkDefinitions, tableField]);
+    if (referring === "deleted") state = parsed(state.update({ changes: { from: state.doc.toString().indexOf(once), to: state.doc.toString().indexOf(once) + once.length } }).state);
     return measureReads(() => {
       for (const insert of ["x", "y", ""]) {
         const changes = insert ? { from: 2, insert } : { from: 2, to: 4 };
@@ -239,11 +240,12 @@ describe("a key in a definition's label", () => {
   };
 
   it.each([
-    ["that do not refer to it", false],
-    ["once the only table that referred to it is deleted", true],
-  ] as const)("reads as much whatever the number of tables %s", (_name, referredOnce) => {
-    const small = readsAboveTables(200, referredOnce);
-    const large = readsAboveTables(2_000, referredOnce);
+    ["that do not refer to it", "none"],
+    ["once the only table that referred to it is deleted", "deleted"],
+    ["when one table refers to it", "kept"],
+  ] as const)("reads as much whatever the number of tables %s", (_name, referring) => {
+    const small = readsAboveTables(200, referring);
+    const large = readsAboveTables(2_000, referring);
     expect(readsAsMuch(large, small), `${JSON.stringify(large)} against ${JSON.stringify(small)}`).toBe(true);
   });
 });

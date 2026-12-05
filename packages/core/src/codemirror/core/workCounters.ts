@@ -20,7 +20,9 @@
  * old tree to reuse it, and is measured by time instead. Neither is work
  * done a chunk of up to 250 ranges at a time: CodeMirror's diff of the
  * decorations it draws (`RangeSet.compare`), and the chunks `RangeSet.map`
- * and `update` step through, which a field does on every key. Neither is a
+ * and `update` step through, which a field does on every key, nor the
+ * table field's runs of up to 64 tables, which it moves on every key and
+ * looks through when a label gains or loses its definition. Neither is a
  * walk over a document's or tree's `children` arrays, which are plain
  * fields no counter can see.
  */

@@ -25,6 +25,16 @@ function listed(set: DecorationSet): string[] {
   return rows;
 }
 
+/** Cuts a long stretch of lines, or pastes a copy of one elsewhere: many
+ *  tables go or come at once. */
+function cutOrCopy(state: EditorState, random: () => number): { changes: { from: number; to?: number; insert?: string } } {
+  const first = state.doc.line(1 + Math.floor(random() * state.doc.lines));
+  const last = state.doc.line(Math.min(state.doc.lines, first.number + Math.floor(random() * 600)));
+  if (random() < 0.5) return { changes: { from: first.from, to: last.to } };
+  const at = state.doc.line(1 + Math.floor(random() * state.doc.lines)).from;
+  return { changes: { from: at, insert: state.sliceDoc(first.from, last.to) + "\n" } };
+}
+
 describe("tables kept up to date by the blocks around each edit", () => {
   it.each(fuzzCases(16))("match a fresh read after every one of 400 random edits (%s, seed %i)", (sample, seed) => {
     const random = seeded(seed);
@@ -47,6 +57,30 @@ describe("tables kept up to date by the blocks around each edit", () => {
       state = state.update({}).state;
       expect(listed(state.field(tableField)), `seed ${seed}, step ${step}: ${JSON.stringify(spec.changes)}\n${state.doc.toString()}`).toEqual(listed(allTables(state)));
     }
+  });
+
+  /** Enough tables for several runs of 64, so edits split runs, empty them
+   *  and move their starts while labels gain and lose definitions. */
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])("match a fresh read while definitions come and go among many tables (seed %i)", (seed) => {
+    const random = seeded(seed);
+    let state = parsedState(Array.from({ length: 80 }, () => LINKED).join("\n"), [linkDefinitions, tableField]);
+    for (let step = 0; step < 150; step++) {
+      const spec = random() < 0.1 ? cutOrCopy(state, random) : randomDefinitionEdit(state, random);
+      state = parsed(state.update(spec).state);
+      state = state.update({}).state;
+      expect(listed(state.field(tableField)), `seed ${seed}, step ${step}: ${JSON.stringify(spec.changes)}`).toEqual(listed(allTables(state)));
+    }
+  });
+
+  it("finds a table that refers to a label after an edit above it moved it past where its run began", () => {
+    const plain = (i: number) => `| t${i} |\n| --- |\n| c |\n\n`;
+    const tables = Array.from({ length: 200 }, (_, i) => (i === 64 || i === 130 ? "| L |\n| --- |\n| [lab] |\n\n" : plain(i))).join("");
+    let state = parsedState(`Intro.\n\nOne.\n\nTwo.\n\nThree.\n\n${tables}[lab]: /u\n`, [linkDefinitions, tableField]);
+    // A long word typed in the paragraph above moves every table, and changes none.
+    state = parsed(state.update({ changes: { from: 2, insert: "word".repeat(2_000) } }).state);
+    const at = state.doc.toString().lastIndexOf("[lab]:") + 1;
+    state = parsed(state.update({ changes: { from: at, insert: "x" } }).state);
+    expect(listed(state.field(tableField))).toEqual(listed(allTables(state)));
   });
 
   it("reads again only the tables that refer to a label that came or went", () => {
