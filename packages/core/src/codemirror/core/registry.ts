@@ -108,7 +108,12 @@ export const NODE_RULES: NodeRules = {
   },
   LinkLabel: raw("visible inside Link; parent mark styles it"),
   LinkTitle: hideAlways(), // `[text](URL "title")` — title never visible
-  CodeText: raw("interior of FencedCode/InlineCode; parent decoration covers it"),
+  // CodeMirror estimates the height of unseen lines from the metrics of a
+  // short, unmarked line on screen. A code line has the code font, so as the
+  // sample it changes every estimate, and the viewport swings between a spot
+  // with code on screen and one without. The mark keeps code lines out of
+  // the sample.
+  CodeText: mark("cm-code-text"),
   CodeInfo: mark("cm-code-info"), // language tag on the opener row — visible so typing there is never invisible (§12.4)
   HardBreak: structural("trailing two-spaces or backslash, no visible glyph"),
   Comment: raw("Phase 2: dim inline HTML comments"),

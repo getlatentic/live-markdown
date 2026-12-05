@@ -41,3 +41,18 @@ describe("ImageWidget", () => {
     expect(base.eq(new ImageWidget("a", "s", { fileDir: "sub" }, 0, 5))).toBe(false);
   });
 });
+
+describe("an image whose alt text spans two lines", () => {
+  afterEach(destroyEditors);
+
+  it("opens, and stays source", () => {
+    const view = makeEditor("para\n\n![a\nb](u)\n\nend", 0);
+    expect(view.contentDOM.querySelector(".cm-image-widget")).toBeNull();
+    expect(view.contentDOM.textContent).toContain("b](u)");
+  });
+
+  it("on one line it is still drawn", () => {
+    const view = makeEditor("para\n\n![a b](u)\n\nend", 0);
+    expect(view.contentDOM.querySelector(".cm-image-widget")).not.toBeNull();
+  });
+});

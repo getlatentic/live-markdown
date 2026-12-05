@@ -12,23 +12,15 @@ import { Decoration, EditorView, WidgetType } from "@codemirror/view";
 import { type NodeRule, type Paint } from "../core/paint";
 
 export class TaskCheckboxWidget extends WidgetType {
-  constructor(
-    readonly checked: boolean,
-    /**
-     * Source position of the marker's first character (`[`). Used at
-     * click time to dispatch the toggling change. Included in `eq()`
-     * so CM6 doesn't reuse a widget whose `from` has drifted under
-     * us — if the document was edited above the task item, the
-     * dispatched range must be the *current* source position, not a
-     * stale one.
-     */
-    readonly from: number,
-  ) {
+  constructor(readonly checked: boolean) {
     super();
   }
 
+  /** The position is not part of the widget: an edit above the task would
+   *  otherwise rebuild the checkbox on every key. A click reads it from the
+   *  view instead. */
   override eq(other: TaskCheckboxWidget): boolean {
-    return other.checked === this.checked && other.from === this.from;
+    return other.checked === this.checked;
   }
 
   override toDOM(view: EditorView): HTMLElement {
@@ -41,9 +33,10 @@ export class TaskCheckboxWidget extends WidgetType {
     input.addEventListener("mousedown", (e) => e.stopPropagation());
     input.addEventListener("click", (e) => {
       e.stopPropagation();
-      const newMarker = this.checked ? "[ ]" : "[x]";
+      const from = view.posAtDOM(input);
+      if (!/^\[[ xX]\]$/.test(view.state.sliceDoc(from, from + 3))) return;
       view.dispatch({
-        changes: { from: this.from, to: this.from + 3, insert: newMarker },
+        changes: { from, to: from + 3, insert: this.checked ? "[ ]" : "[x]" },
         userEvent: "input.format.task",
       });
     });
@@ -65,7 +58,7 @@ export const taskMarkerRule: NodeRule = (ctx): Paint => {
   const spaceFollows = ctx.state.doc.sliceString(ctx.to, ctx.to + 1) === " ";
   return {
     paint: "widget",
-    deco: Decoration.replace({ widget: new TaskCheckboxWidget(checked, ctx.from) }),
+    deco: Decoration.replace({ widget: new TaskCheckboxWidget(checked) }),
     ...(spaceFollows ? { atomicTo: ctx.to + 1 } : {}),
   };
 };

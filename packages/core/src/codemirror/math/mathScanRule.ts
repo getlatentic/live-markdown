@@ -10,7 +10,7 @@
 
 import { escapeText } from "../core/htmlEscape";
 import { type InlineScanRule } from "../core/inlineScan";
-import { INLINE_MATH_RE } from "./mathPlugin";
+import { INLINE_MATH_RE } from "./mathLines";
 import { renderMathInto } from "./mathWidget";
 
 export const mathScanRule: InlineScanRule = {

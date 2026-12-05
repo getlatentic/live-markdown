@@ -20,6 +20,7 @@ import { Facet, type EditorState, type Extension } from "@codemirror/state";
 
 import { COMPOSE_CLIPBOARD_ATTR } from "./htmlToMarkdown";
 import { treeAt } from "../core/treeAt";
+import { visitRange } from "../core/visitRange";
 
 /** Host-supplied markdown → HTML renderer for clipboard writes. Null (the
  *  default) copies plain markdown only. Wired like the other host seams —
@@ -50,33 +51,29 @@ export function balancedSlice(state: EditorState, from: number, to: number): str
   const tree = treeAt(state, to);
   let prefix = "";
   let suffix = "";
-  tree.iterate({
-    from,
-    to,
-    enter: (node) => {
-      if (!MARKER_PAIRED.has(node.name)) return;
-      if (node.from >= from && node.to <= to) return false; // marks travel with the slice
-      const first = node.node.firstChild;
-      const last = node.node.lastChild;
-      if (!first || !last || !first.name.endsWith("Mark") || !last.name.endsWith("Mark")) {
-        return;
-      }
-      // An edge landing in the CONTENT region (between the marks) gets that
-      // side's marker synthesized. Each edge repairs independently: the
-      // screen shows the selected span formatted, so the copy carries the
-      // formatting even when both marks fall outside the selection. An edge
-      // inside a marker itself (raw-mode oddity) is left exactly as sliced.
-      const contentStart = first.to;
-      const contentEnd = last.from;
-      // Outer nodes visit first: opening repairs append (outer→inner order),
-      // closing repairs prepend (inner→outer), so nesting stays well-formed.
-      if (from >= contentStart && from < contentEnd) {
-        prefix = prefix + state.sliceDoc(first.from, first.to);
-      }
-      if (to > contentStart && to <= contentEnd) {
-        suffix = state.sliceDoc(last.from, last.to) + suffix;
-      }
-    },
+  visitRange(tree, from, to, (node) => {
+    if (!MARKER_PAIRED.has(node.name)) return;
+    if (node.from >= from && node.to <= to) return false; // marks travel with the slice
+    const first = node.node.firstChild;
+    const last = node.node.lastChild;
+    if (!first || !last || !first.name.endsWith("Mark") || !last.name.endsWith("Mark")) {
+      return;
+    }
+    // An edge landing in the CONTENT region (between the marks) gets that
+    // side's marker synthesized. Each edge repairs independently: the
+    // screen shows the selected span formatted, so the copy carries the
+    // formatting even when both marks fall outside the selection. An edge
+    // inside a marker itself (raw-mode oddity) is left exactly as sliced.
+    const contentStart = first.to;
+    const contentEnd = last.from;
+    // Outer nodes visit first: opening repairs append (outer→inner order),
+    // closing repairs prepend (inner→outer), so nesting stays well-formed.
+    if (from >= contentStart && from < contentEnd) {
+      prefix = prefix + state.sliceDoc(first.from, first.to);
+    }
+    if (to > contentStart && to <= contentEnd) {
+      suffix = state.sliceDoc(last.from, last.to) + suffix;
+    }
   });
   return prefix + state.sliceDoc(from, to) + suffix;
 }

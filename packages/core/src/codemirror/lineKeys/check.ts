@@ -9,6 +9,7 @@ import type { MarkdownExtension } from "../extensions/types";
 import { marked, mount, press, unmount } from "./drive";
 import { explore, KEYS, outcomeOf, rules, stateOf, type Host, type Rule } from "./explore";
 import { stuck, table, textOf, tlaRules, uncovered } from "./model";
+import { pauses } from "./pause";
 
 const shown = (rule: Rule, after = rule.after): string => `${rule.key} in ${stateOf(rule)}  ${JSON.stringify(rule.before)} -> ${JSON.stringify(after)}`;
 
@@ -26,50 +27,71 @@ function pressed(modules: readonly MarkdownExtension[], before: string, ...names
   }
 }
 
-type Check = (found: Rule[], modules: readonly MarkdownExtension[]) => string[];
+/** The rules among `rules` whose document, after `names(rule)` are pressed
+ *  from where the rule began, is not what `holds` wants, each shown with
+ *  that document. Mounts an editor per rule, so it pauses as it goes. */
+async function pressedAgain(
+  modules: readonly MarkdownExtension[],
+  rules: readonly Rule[],
+  names: (rule: Rule) => string[],
+  holds: (rule: Rule, after: string) => boolean,
+): Promise<string[]> {
+  const pause = pauses(50);
+  const broken: string[] = [];
+  for (const rule of rules) {
+    await pause();
+    const after = pressed(modules, rule.before, ...names(rule));
+    if (!holds(rule, after)) broken.push(shown(rule, after));
+  }
+  return broken;
+}
+
+type Check = (found: Rule[], modules: readonly MarkdownExtension[]) => Promise<string[]>;
 
 const of = (found: Rule[], ...keys: string[]): Rule[] => found.filter((rule) => keys.includes(rule.key));
 
 /** Each check by what it requires, giving the rules that break it. */
 export const CHECKS: Record<string, Check> = {
-  "every state has one outcome per key": (found) =>
+  "every state has one outcome per key": async (found) =>
     found
       .filter((rule) => rule.conflicts.length > 0)
       .flatMap((rule) => [rule, ...rule.conflicts].map((seen) => `${rule.key} in ${stateOf(rule)}: ${outcomeOf(seen)}  ${JSON.stringify(seen.before)} -> ${JSON.stringify(seen.after)}`)),
 
-  "every Backspace makes progress, so holding it ends at the start of the document": (found) => stuck(found).map((rule) => shown(rule)),
+  "every Backspace makes progress, so holding it ends at the start of the document": async (found) => stuck(found).map((rule) => shown(rule)),
 
-  "an arrow key moves the caret and edits nothing": (found) =>
+  "an arrow key moves the caret and edits nothing": async (found) =>
     of(found, "ArrowLeft", "ArrowRight")
       .filter((rule) => rule.outcome?.edited)
       .map((rule) => shown(rule)),
 
-  "an arrow key undone by the other and pressed again comes back to the same place": (found, modules) => {
+  "an arrow key undone by the other and pressed again comes back to the same place": async (found, modules) => {
     const back: Record<string, string> = { ArrowLeft: "ArrowRight", ArrowRight: "ArrowLeft" };
     // From a place the arrow keys themselves reach: the text of a line. A
     // rule line is drawn as one thing, and has no place inside it.
-    return of(found, "ArrowLeft", "ArrowRight")
-      .filter((rule) => rule.outcome && rule.line !== "rule" && ["start", "middle", "end", "blank"].includes(rule.at))
-      .map((rule) => [rule, pressed(modules, rule.before, rule.key, back[rule.key], rule.key)] as const)
-      .filter(([rule, again]) => again !== rule.after)
-      .map(([rule, again]) => shown(rule, again));
+    return pressedAgain(
+      modules,
+      of(found, "ArrowLeft", "ArrowRight").filter((rule) => rule.outcome && rule.line !== "rule" && ["start", "middle", "end", "blank"].includes(rule.at)),
+      (rule) => [rule.key, back[rule.key], rule.key],
+      (rule, again) => again === rule.after,
+    );
   },
 
-  "a word deletion takes text away, and adds none": (found) =>
+  "a word deletion takes text away, and adds none": async (found) =>
     of(found, "Word-Backspace", "Word-Delete")
       .filter((rule) => textOf(rule.after).length > textOf(rule.before).length)
       .map((rule) => shown(rule)),
 
   // Where the first press put markers in. Inside a span it takes that
   // span's markers out, and a second press starts a new one at the caret.
-  "bold, italic or code pressed a second time restores the text": (found, modules) =>
-    of(found, "Bold", "Italic", "Code")
-      .filter((rule) => textOf(rule.after).length > textOf(rule.before).length)
-      .map((rule) => [rule, pressed(modules, rule.before, rule.key, rule.key)] as const)
-      .filter(([rule, twice]) => textOf(twice) !== textOf(rule.before))
-      .map(([rule, twice]) => shown(rule, twice)),
+  "bold, italic or code pressed a second time restores the text": async (found, modules) =>
+    pressedAgain(
+      modules,
+      of(found, "Bold", "Italic", "Code").filter((rule) => textOf(rule.after).length > textOf(rule.before).length),
+      (rule) => [rule.key, rule.key],
+      (rule, twice) => textOf(twice) === textOf(rule.before),
+    ),
 
-  "a code block keeps its fences, whatever is pressed inside it": (found) => {
+  "a code block keeps its fences, whatever is pressed inside it": async (found) => {
     const fences = (doc: string): number => doc.split("\n").filter((line) => line.startsWith("```")).length;
     return found
       .filter((rule) => rule.span && (rule.line === "code" || rule.line === "fence"))
@@ -77,7 +99,7 @@ export const CHECKS: Record<string, Check> = {
       .map((rule) => shown(rule));
   },
 
-  "no empty pair of markers is left where styled text was deleted": (found) => {
+  "no empty pair of markers is left where styled text was deleted": async (found) => {
     const emptyPair = /\*{4}|(?<![*\w])\*\*(?![*\w])|(?<![`\w])``(?![`\w])|\[\]\(/;
     return of(found, "Backspace", "Delete", "Word-Backspace", "Word-Delete")
       .filter((rule) => rule.span && emptyPair.test(textOf(rule.after)))
@@ -107,7 +129,7 @@ export async function checkLineKeys(host?: Host): Promise<LineKeyReport> {
   const modules = host?.modules ?? [];
   const failures: Record<string, string[]> = {};
   for (const [name, check] of Object.entries(CHECKS)) {
-    const broken = check(found, modules);
+    const broken = await check(found, modules);
     if (broken.length > 0) failures[name] = broken;
   }
   return { rules: found, failures, uncovered: uncovered(found), table: table(found), tla: tlaRules(found) };
