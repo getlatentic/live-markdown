@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import { inlineScanRulesFacet } from "../core/inlineScan";
 import { linkDefinitions } from "../core/linkResolution";
 import { highlightScanRule } from "../highlight/highlightScanRule";
+import { measureReads, readsAsMuch } from "../core/workCounters";
 import { fuzzCases, LINKED, parsed, parsedState, randomDefinitionEdit, randomEdit, SAMPLE, SAMPLES, seeded } from "../core/randomEdits";
 import type { TableWidgetV2 } from "../tablev2/tableWidgetV2";
 import { allTables, tableField } from "./tableField";
@@ -98,6 +99,29 @@ describe("tables kept up to date by the blocks around each edit", () => {
     expect(state.update({ effects: other.reconfigure(EditorState.tabSize.of(8)) }).state.field(tableField)).toBe(drawn);
   });
 
+  /** Two hundred tables, runs of 64 from the first; `refers` are the ones
+   *  whose cell refers to [lab]. Each is 18 characters and a blank line. */
+  const runsDoc = (refers: number[]) => Array.from({ length: 200 }, (_, i) => (refers.includes(i) ? "| L |\n| --- |\n| [lab] |\n\n" : `| p |\n| --- |\n| c${String(i).padStart(4, "0")} |\n\n`)).join("") + "[lab]: /u\n";
+  const tableAt = (index: number) => index * 25;
+  /** `state` after a key in the label of [lab]'s definition, which takes the definition from [lab]. */
+  const flipLab = (state: EditorState) => parsed(state.update({ changes: { from: state.doc.toString().lastIndexOf("[lab]:") + 1, insert: "x" } }).state);
+
+  it("finds a table that refers to a label after one transaction moved it into another run", () => {
+    let state = parsedState(runsDoc([10]), [linkDefinitions, tableField]);
+    const moved = state.sliceDoc(tableAt(10), tableAt(11));
+    state = parsed(state.update({ changes: [{ from: tableAt(10), to: tableAt(11) }, { from: tableAt(150), insert: moved }] }).state);
+    state = flipLab(state);
+    expect(listed(state.field(tableField))).toEqual(listed(allTables(state)));
+  });
+
+  it("finds a table that refers to a label after an edit replaced the start of its run", () => {
+    let state = parsedState(runsDoc([63]), [linkDefinitions, tableField]);
+    const swapped = "| p |\n| --- |\n| c0063 |\n\n| L |\n| --- |\n| [lab] |\n\n";
+    state = parsed(state.update({ changes: { from: tableAt(63), to: tableAt(65), insert: swapped } }).state);
+    state = flipLab(state);
+    expect(listed(state.field(tableField))).toEqual(listed(allTables(state)));
+  });
+
   it("reads again only the tables that refer to a label that came or went", () => {
     let doc = "| Ref |\n| --- |\n| [new] |\n\n";
     for (let i = 0; i < 300; i++) doc += `| a${i} | b |\n| --- | --- |\n| c | [link](/x) |\n\n`;
@@ -156,3 +180,42 @@ function countEntered(run: () => void): number {
   }
   return entered;
 }
+
+describe("tables kept in runs by the labels they refer to", () => {
+  const plain = (i: number) => `| p |\n| --- |\n| c${String(i).padStart(5, "0")} |\n\n`;
+  const expectReadsAsMuch = (large: ReturnType<typeof measureReads>, small: ReturnType<typeof measureReads>) =>
+    expect(readsAsMuch(large, small), `${JSON.stringify(large)} against ${JSON.stringify(small)}`).toBe(true);
+
+  /** A key in a definition's label after `count` tables were pasted, fifty
+   *  at a time, below the one table that refers to it. */
+  const flipAfterPastes = (count: number) => {
+    const head = "| L |\n| --- |\n| [lab] |\n\n";
+    let state = parsedState(`${head}End.\n\n[lab]: /u\n`, [linkDefinitions, tableField]);
+    for (let pasted = 0; pasted < count; pasted += 50) {
+      state = parsed(state.update({ changes: { from: head.length, insert: Array.from({ length: 50 }, (_, i) => plain(pasted + i)).join("") } }).state);
+    }
+    const at = state.doc.toString().lastIndexOf("[lab]:") + 1;
+    return measureReads(() => parsed(state.update({ changes: { from: at, insert: "x" } }).state).field(tableField));
+  };
+
+  it("looks through as many tables for a label whatever the number pasted beside the table that refers to it", () => {
+    expectReadsAsMuch(flipAfterPastes(2_000), flipAfterPastes(500));
+  });
+
+  /** Keys in a cell of the middle table of `count`. */
+  const keysInCell = (count: number) => {
+    const doc = Array.from({ length: count }, (_, i) => plain(i)).join("");
+    let state = parsedState(doc, [linkDefinitions, tableField]);
+    const at = doc.indexOf(`c${String(count >> 1).padStart(5, "0")}`) + 1;
+    return measureReads(() => {
+      for (const insert of ["x", "y", "z"]) {
+        state = parsed(state.update({ changes: { from: at, insert } }).state);
+        state.field(tableField);
+      }
+    });
+  };
+
+  it("reads as much for a key in a cell whatever the number of tables", () => {
+    expectReadsAsMuch(keysInCell(300), keysInCell(30));
+  });
+});

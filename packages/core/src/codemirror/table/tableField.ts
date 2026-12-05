@@ -81,14 +81,11 @@ const tableRedraws: StateField<Redraws> = StateField.define<Redraws>({
   },
 });
 
-/** Where `tr` dropped or took in tables, in the document after it. */
-function tablesChanged(tr: Transaction, ...reads: (ReadChanges<Decoration> | null)[]): Span[] {
-  const spans: Span[] = [];
-  if (!reads.some((read) => read && (read.removed.length || read.added.length))) return spans;
-  tr.changes.iterChangedRanges((_fromA, _toA, from, to) => void spans.push({ from, to }));
-  for (const read of reads) if (read?.read) spans.push(...read.read);
-  return spans;
-}
+/** Where the reads drew tables, in the document after the transaction. */
+const drawnIn = (...reads: (ReadChanges<Decoration> | null)[]): Span[] => reads.flatMap((read) => (read?.read && read.added.length ? read.read : []));
+
+/** Whether the reads drew more tables than they dropped. */
+const grew = (...reads: (ReadChanges<Decoration> | null)[]): boolean => reads.reduce((net, read) => net + (read ? read.added.length - read.removed.length : 0), 0) > 0;
 
 function readTables(state: EditorState): Tables {
   const drawn = allTables(state);
@@ -105,7 +102,7 @@ const tableState: StateField<Tables> = StateField.define<Tables>({
     const again = now.length ? readAgain(read.ranges, tr.state, tables, now) : null;
     if (!again && read.ranges === value.drawn) return value;
     const drawn = again ? again.ranges : read.ranges;
-    const runs = read.read ? value.runs.after(drawn, tr.changes, tablesChanged(tr, read, again)) : TableRuns.of(drawn);
+    const runs = read.read ? value.runs.after(drawn, tr.changes, drawnIn(read, again), grew(read, again)) : TableRuns.of(drawn);
     return { drawn, runs };
   },
 });

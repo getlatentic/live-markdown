@@ -4,43 +4,68 @@ import type { Decoration, DecorationSet } from "@codemirror/view";
 import type { Span } from "../core/editedBlocks";
 import { LabelCounts } from "../core/labelCounts";
 
-/** Tables per run: few enough that reading a run again costs little, many
+/** Tables per run: few enough that looking through a run costs little, many
  *  enough that moving the runs with each edit costs a 64th of what moving
  *  the tables costs. */
 const RUN = 64;
 
-/** The tables that start from `from` up to the next run's start, by the
- *  labels they refer to. */
+/**
+ * The tables that start from `from` up to the next run's start. `labels`
+ * holds every label they refer to, and may still hold labels of tables
+ * since dropped, until the run is read again.
+ */
 interface Run {
   from: number;
   labels: LabelCounts;
 }
 
-const referencesOf = (table: Decoration): ReadonlySet<string> => table.spec.references;
+const referencesOf = (table: Decoration): ReadonlySet<string> =>
+  table.spec.references;
 
 /** Each table of `drawn` that starts in [from, to). */
-function eachTable(drawn: DecorationSet, from: number, to: number, f: (from: number, to: number, table: Decoration) => void): void {
-  for (const cursor = drawn.iter(from); cursor.value && cursor.from < to; cursor.next()) {
+function eachTable(
+  drawn: DecorationSet,
+  from: number,
+  to: number,
+  f: (from: number, to: number, table: Decoration) => void,
+): void {
+  for (
+    const cursor = drawn.iter(from);
+    cursor.value && cursor.from < to;
+    cursor.next()
+  ) {
     if (cursor.from >= from) f(cursor.from, cursor.to, cursor.value);
   }
 }
 
-/** The tables of `drawn` that start in [from, to), in runs, the first
- *  starting at `from`; none when no table starts there. */
+/** `labels` with every label in `more`. */
+function including(labels: LabelCounts, more: Iterable<string>): LabelCounts {
+  let next = labels;
+  for (const label of more)
+    if (next.count(label) === 0) next = next.with(label, 1);
+  return next;
+}
+
+/** The tables of `drawn` that start in [from, to), in runs of RUN, the
+ *  first starting at `from`; one empty run when no table starts there. */
 function runsIn(drawn: DecorationSet, from: number, to: number): Run[] {
   const runs: Run[] = [];
   let count = 0;
   eachTable(drawn, from, to, (start, _end, table) => {
-    if (count % RUN === 0) runs.push({ from: runs.length ? start : from, labels: LabelCounts.empty });
-    const run = runs[runs.length - 1];
-    for (const label of referencesOf(table)) run.labels = run.labels.with(label, run.labels.count(label) + 1);
-    count++;
+    if (count++ % RUN === 0)
+      runs.push({
+        from: runs.length ? start : from,
+        labels: LabelCounts.empty,
+      });
+    const last = runs[runs.length - 1];
+    last.labels = including(last.labels, referencesOf(table));
   });
-  return runs;
+  return runs.length ? runs : [{ from, labels: LabelCounts.empty }];
 }
 
 /** Where the run at `index` ends: where the next one starts. */
-const endOf = (runs: readonly Run[], index: number): number => runs[index + 1]?.from ?? Infinity;
+const endOf = (runs: readonly Run[], index: number): number =>
+  runs[index + 1]?.from ?? Infinity;
 
 /** The first run that ends at `pos` or after it. */
 function firstEndingFrom(runs: readonly Run[], pos: number): number {
@@ -66,37 +91,87 @@ function lastStartingBy(runs: readonly Run[], pos: number): number {
   return low;
 }
 
-/** `runs` with those that meet `span` read again from `drawn`. A region
- *  left with no table joins the run before it. */
+/** `runs` moved by `changes`. Two runs land on one start only when the edit
+ *  deleted all the text of the first, and its tables with it: the second
+ *  takes its place. */
+function mapped(runs: readonly Run[], changes: ChangeDesc): Run[] {
+  const moved: Run[] = [];
+  for (const run of runs) {
+    const from = moved.length ? changes.mapPos(run.from) : 0;
+    const next = from === run.from ? run : { ...run, from };
+    if (moved[moved.length - 1]?.from === from) moved[moved.length - 1] = next;
+    else moved.push(next);
+  }
+  return moved;
+}
+
+/** Counts the labels of each table of `drawn` that starts in a span of
+ *  `spans` in the run it starts in. */
+function countLabelsIn(
+  runs: Run[],
+  drawn: DecorationSet,
+  spans: readonly Span[],
+): void {
+  for (const span of spans) {
+    eachTable(drawn, span.from, span.to + 1, (from, _to, table) => {
+      const index = lastStartingBy(runs, from);
+      runs[index] = {
+        from: runs[index].from,
+        labels: including(runs[index].labels, referencesOf(table)),
+      };
+    });
+  }
+}
+
+/** `runs` with those that meet `span` read again from `drawn`, and so split
+ *  into runs of RUN. */
 function reread(runs: readonly Run[], drawn: DecorationSet, span: Span): Run[] {
   const first = firstEndingFrom(runs, span.from);
   const last = Math.max(first, lastStartingBy(runs, span.to));
-  const fresh = runsIn(drawn, runs[first].from, endOf(runs, last));
-  if (!fresh.length && first === 0) fresh.push({ from: 0, labels: LabelCounts.empty });
-  return [...runs.slice(0, first), ...fresh, ...runs.slice(last + 1)];
+  return [
+    ...runs.slice(0, first),
+    ...runsIn(drawn, runs[first].from, endOf(runs, last)),
+    ...runs.slice(last + 1),
+  ];
 }
 
 /**
  * The tables of a note in runs of up to 64 in document order, each run with
  * the labels its tables refer to. A label that gains or loses its definition
- * leads to the runs that name it, and only their tables are looked at. An
- * edit moves the runs' starts, a 64th as many as there are tables, and reads
- * again only the runs whose tables it changed.
+ * leads to the runs that name it, and only their tables are looked at.
+ *
+ * An edit moves the runs' starts, a 64th as many as there are tables. One
+ * that draws no more tables than it drops, such as a key in a cell, counts
+ * the labels of the tables it drew in the runs they start in. One that
+ * draws more reads again the runs it drew them in, which splits them, at a
+ * cost in step with the tables it drew.
  */
 export class TableRuns {
   private constructor(private readonly runs: readonly Run[]) {}
 
   static of(drawn: DecorationSet): TableRuns {
-    const runs = runsIn(drawn, 0, Infinity);
-    return new TableRuns(runs.length ? runs : [{ from: 0, labels: LabelCounts.empty }]);
+    return new TableRuns(runsIn(drawn, 0, Infinity));
   }
 
-  /** These runs after `changes`, with those that meet a span of `touched`,
-   *  where tables were dropped or taken in, read again from `drawn`. */
-  after(drawn: DecorationSet, changes: ChangeDesc, touched: readonly Span[]): TableRuns {
-    let runs = changes.empty ? this.runs : this.runs.map((run, i) => (i === 0 ? run : { ...run, from: changes.mapPos(run.from) }));
-    for (const span of touched) runs = reread(runs, drawn, span);
-    return runs === this.runs ? this : new TableRuns(runs);
+  /** How many runs there are. */
+  get count(): number {
+    return this.runs.length;
+  }
+
+  /** These runs after `changes`, with the tables that start in `drawnIn`,
+   *  where the edit drew tables, taken in; `grew` when it drew more tables
+   *  than it dropped. */
+  after(
+    drawn: DecorationSet,
+    changes: ChangeDesc,
+    drawnIn: readonly Span[],
+    grew: boolean,
+  ): TableRuns {
+    if (changes.empty && !drawnIn.length) return this;
+    let runs = changes.empty ? this.runs.slice() : mapped(this.runs, changes);
+    if (grew) for (const span of drawnIn) runs = reread(runs, drawn, span);
+    else countLabelsIn(runs, drawn, drawnIn);
+    return new TableRuns(runs);
   }
 
   /** Where the tables of `drawn` that refer to one of `labels` stand. */
@@ -107,7 +182,8 @@ export class TableRuns {
       if (!wanted.some((label) => run.labels.count(label) > 0)) return;
       eachTable(drawn, run.from, endOf(this.runs, index), (from, to, table) => {
         const references = referencesOf(table);
-        if (wanted.some((label) => references.has(label))) spans.push({ from, to });
+        if (wanted.some((label) => references.has(label)))
+          spans.push({ from, to });
       });
     });
     return spans;
