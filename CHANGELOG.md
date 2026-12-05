@@ -67,6 +67,9 @@
 
 ### Changed
 
+- **`CHECKS` in `@latentic/live-markdown-core/testing` give a promise.** A
+  check that presses keys again pauses for the event loop as it goes, so a
+  test worker running it is not taken for dead.
 - **A later line of dashes in a table is a body row**, as GFM and the export
   read it. The editor used to start a second table there.
 

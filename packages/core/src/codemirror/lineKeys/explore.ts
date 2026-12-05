@@ -13,6 +13,7 @@ import type { EditorState } from "@codemirror/state";
 import type { MarkdownExtension } from "../extensions/types";
 import { hostLine, namedKindOfLine, namedLineState } from "./hostRules";
 import type { CaretAt } from "./lineKind";
+import { pauses } from "./pause";
 
 /** A host's modules, with a line of each kind they name: the editor is
  *  explored with them mounted, and their lines among its own. */
@@ -425,18 +426,6 @@ const NAMED: Record<Named, () => Start[]> = {
 /** Every press the model covers, in a stable order: of the editor alone, or
  *  with a host's modules mounted and its lines among the editor's. Pauses
  *  between documents, so a long run does not hold the thread it shares. */
-/** A pause for whatever waits on the event loop, at most every `ms`: the
- *  exploration runs for minutes, and a test worker that sends nothing for
- *  that long is taken for dead. */
-function pauses(ms: number): () => Promise<void> {
-  let last = performance.now();
-  return async () => {
-    if (performance.now() - last < ms) return;
-    await new Promise((resume) => setTimeout(resume, 0));
-    last = performance.now();
-  };
-}
-
 export async function explore(host: Host = NO_HOST): Promise<Transition[]> {
   const fixtures = fixturesFor(host);
   const found: Transition[] = [];
