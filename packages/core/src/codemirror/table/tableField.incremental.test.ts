@@ -3,11 +3,13 @@
  * document gives, after any run of edits.
  */
 import { syntaxTree } from "@codemirror/language";
-import { EditorState } from "@codemirror/state";
+import { Compartment, EditorState } from "@codemirror/state";
 import type { DecorationSet } from "@codemirror/view";
 import { describe, expect, it } from "vitest";
 
+import { inlineScanRulesFacet } from "../core/inlineScan";
 import { linkDefinitions } from "../core/linkResolution";
+import { highlightScanRule } from "../highlight/highlightScanRule";
 import { fuzzCases, LINKED, parsed, parsedState, randomDefinitionEdit, randomEdit, SAMPLE, SAMPLES, seeded } from "../core/randomEdits";
 import type { TableWidgetV2 } from "../tablev2/tableWidgetV2";
 import { allTables, tableField } from "./tableField";
@@ -81,6 +83,19 @@ describe("tables kept up to date by the blocks around each edit", () => {
     const at = state.doc.toString().lastIndexOf("[lab]:") + 1;
     state = parsed(state.update({ changes: { from: at, insert: "x" } }).state);
     expect(listed(state.field(tableField))).toEqual(listed(allTables(state)));
+  });
+
+  it("draws its cells again when an extension that renders text in them comes or goes", () => {
+    const rules = new Compartment();
+    const other = new Compartment();
+    let state = parsedState("Intro.\n\n| a |\n| --- |\n| ==hi== |\n", [tableField, rules.of([]), other.of([])]);
+    for (const config of [inlineScanRulesFacet.of(highlightScanRule), []]) {
+      state = state.update({ effects: rules.reconfigure(config) }).state;
+      expect(listed(state.field(tableField))).toEqual(listed(allTables(state)));
+    }
+    // Any other change of configuration keeps the tables as drawn.
+    const drawn = state.field(tableField);
+    expect(state.update({ effects: other.reconfigure(EditorState.tabSize.of(8)) }).state.field(tableField)).toBe(drawn);
   });
 
   it("reads again only the tables that refer to a label that came or went", () => {

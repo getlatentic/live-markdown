@@ -3,6 +3,7 @@ import { type EditorState, StateField, type Range, type Transaction } from "@cod
 import { Decoration, type DecorationSet, EditorView } from "@codemirror/view";
 
 import { type Span } from "../core/editedBlocks";
+import { inlineScanRulesFacet } from "../core/inlineScan";
 import { linkDefinitions, referenceKey } from "../core/linkResolution";
 import { treeEdits } from "../core/treeEdits";
 import { nodesNamed, readAgain, readAll, readChanges, type ReadChanges } from "../core/treeRanges";
@@ -89,12 +90,16 @@ function tablesChanged(tr: Transaction, ...reads: (ReadChanges<Decoration> | nul
   return spans;
 }
 
+function readTables(state: EditorState): Tables {
+  const drawn = allTables(state);
+  return { drawn, runs: TableRuns.of(drawn) };
+}
+
 const tableState: StateField<Tables> = StateField.define<Tables>({
-  create: (state) => {
-    const drawn = allTables(state);
-    return { drawn, runs: TableRuns.of(drawn) };
-  },
+  create: readTables,
   update: (value, tr) => {
+    // Cells render the text extensions find with these rules, so tables drawn under others are stale.
+    if (tr.startState.facet(inlineScanRulesFacet) !== tr.state.facet(inlineScanRulesFacet)) return readTables(tr.state);
     const read = readChanges(value.drawn, tr, tables);
     const { now } = tr.state.field(tableRedraws);
     const again = now.length ? readAgain(read.ranges, tr.state, tables, now) : null;
