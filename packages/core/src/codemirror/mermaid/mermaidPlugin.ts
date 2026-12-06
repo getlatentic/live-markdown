@@ -138,7 +138,7 @@ function held(selection: EditorSelection): Span[] {
 /** Where exactly one of `a` and `b` holds the text, both being `held`
  *  spans: cut at every edge of either, each piece is in or out of each. */
 function heldByOne(a: Span[], b: Span[]): Span[] {
-  const cuts = [...new Set([...a, ...b].flatMap(({ from, to }) => [from, to]))].sort((x, y) => x - y);
+  const cuts = [...a, ...b].flatMap(({ from, to }) => [from, to]).sort((x, y) => x - y);
   const differ: Span[] = [];
   let i = 0;
   let j = 0;
@@ -153,15 +153,37 @@ function heldByOne(a: Span[], b: Span[]): Span[] {
   return differ;
 }
 
+/** The ends of a selection's ranges in document order: ranges are sorted
+ *  and do not overlap, so their `from`s and `to`s are too. */
+const endsOf = (selection: EditorSelection): number[] => selection.ranges.flatMap(({ from, to }) => [from, to]);
+
+/** The ends one selection has and the other does not, as points: walking
+ *  both in order, an end the other also has at the same place cancels. */
+function endsMoved(before: EditorSelection, after: EditorSelection): Span[] {
+  const a = endsOf(before);
+  const b = endsOf(after);
+  const moved: Span[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < a.length || j < b.length) {
+    if (j === b.length || a[i] < b[j]) moved.push({ from: a[i], to: a[i++] });
+    else if (i === a.length || b[j] < a[i]) moved.push({ from: b[j], to: b[j++] });
+    else {
+      i++;
+      j++;
+    }
+  }
+  return moved;
+}
+
 /** Where a selection going from `before` to `after` can flip a fence between
  *  source, diagram and covered diagram. Source shows where an end of a range
- *  stands, so at every end before and after. A covered fence lies inside one
+ *  stands, so where an end left or arrived. A covered fence lies inside one
  *  non-empty range, so a fence gains or loses its cover only where one
- *  selection holds text the other does not, or across an end of a range
- *  where two ranges touch. */
+ *  selection holds text the other does not, or across an end where two
+ *  ranges touch, which merging or parting them moves. */
 function selectionMoved(before: EditorSelection, after: EditorSelection): Span[] {
-  const ends = [...before.ranges, ...after.ranges].flatMap(({ anchor, head }) => [{ from: anchor, to: anchor }, { from: head, to: head }]);
-  return [...ends, ...heldByOne(held(before), held(after))];
+  return [...endsMoved(before, after), ...heldByOne(held(before), held(after))];
 }
 
 /** Where `tr` can change what is drawn for fences it leaves in place: the

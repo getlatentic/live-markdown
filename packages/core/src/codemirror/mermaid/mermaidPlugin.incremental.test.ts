@@ -178,6 +178,24 @@ describe("a key or a caret move among many diagrams", () => {
   const merging = (state: EditorState, at: number) =>
     state.update({ selection: EditorSelection.create([EditorSelection.range(0, at + 3), EditorSelection.range(at + 2, at + 3)], 0) }).state;
 
+  /** What selecting one more paragraph's first word reads among 2,000
+   *  diagrams, with as many selected already as `count`, as Cmd-D does. */
+  const addingARangeAfter = (count: number) => {
+    const state = parsedState(doc(2_000), [EditorState.allowMultipleSelections.of(true), mermaidField]);
+    const text = state.doc.toString();
+    const words = Array.from({ length: count + 1 }, (_, i) => text.indexOf(`Paragraph ${pad(i)} `));
+    const ranges = words.map((at) => EditorSelection.range(at, at + 9));
+    const ready = parsed(state.update({ selection: EditorSelection.create(ranges.slice(0, count), count - 1) }).state);
+    ready.field(mermaidField);
+    return measureReads(() => ready.update({ selection: EditorSelection.create(ranges, count) }).state.field(mermaidField));
+  };
+
+  it("selecting one more word reads as much whatever the number selected", () => {
+    const small = addingARangeAfter(20);
+    const large = addingARangeAfter(200);
+    expect(readsAsMuch(large, small), `${JSON.stringify(large)} against ${JSON.stringify(small)}`).toBe(true);
+  });
+
   it.each([
     ["typing", typing, undefined],
     ["adding and dropping a caret beside a selection over half of them", addingThenDroppingACaret, fromTop],
