@@ -37,8 +37,6 @@ type Marks = {
   /** Whether one of those edits could have moved code spans, or blocks,
    *  beyond the lines it touched. */
   reaching: boolean;
-  /** How far the math has been read. */
-  readTo: number;
 };
 
 const widgetOver = (tex: string, display: boolean, block = false): Decoration =>
@@ -157,15 +155,15 @@ function readSpan(marks: Marks, doc: Text, tree: Tree, span: Span): { marks: Mar
   return { marks: replaced(marks, from, to, read, unclosed), below: false };
 }
 
-function readAll(state: EditorState, tree: Tree, lines: MathLines, readTo = state.doc.length): Marks {
+function readAll(state: EditorState, tree: Tree, lines: MathLines): Marks {
   const read = readLines(state.doc, tree, lines, 0, state.doc.length);
   const decorations = Decoration.set(read.ranges, true);
   const blocks = Decoration.set(read.ranges.filter(isBlock), true);
-  return { decorations, atomic: decorations, blocks, unclosed: read.open?.from ?? null, lines, touched: [], reaching: false, readTo };
+  return { decorations, atomic: decorations, blocks, unclosed: read.open?.from ?? null, lines, touched: [], reaching: false };
 }
 
 /** The math of `state`, read from nothing. */
-export const computeDecorations = (state: EditorState): Marks => readAll(state, docTree(state), mathLinesOf(state.doc), parsedSoFar(state).reach);
+export const computeDecorations = (state: EditorState): Marks => readAll(state, docTree(state), mathLinesOf(state.doc));
 
 /** Text whose typing or deletion can pair backticks differently, or open or
  *  close an HTML tag or autolink that hides them, anywhere in a paragraph;
@@ -285,10 +283,8 @@ function mathAfter(value: Marks, tr: Transaction): Marks {
   const edits = tr.state.field(treeEdits);
   if (!tr.docChanged && edits.spans?.length === 0) return value;
   const lines = mathLinesAfter(value.lines, tr);
-  if (!edits.spans) return readAll(tr.state, edits.tree, lines, edits.readTo);
+  if (!edits.spans) return readAll(tr.state, edits.tree, lines);
   const mapped = tr.docChanged ? value.decorations.map(tr.changes) : value.decorations;
-  // Math read to the document's end has read text typed at its end too.
-  const readTo = tr.changes.mapPos(value.readTo, value.readTo === tr.startState.doc.length ? 1 : -1);
   let marks: Marks = {
     decorations: mapped,
     atomic: mapped,
@@ -297,7 +293,6 @@ function mathAfter(value: Marks, tr: Transaction): Marks {
     lines,
     touched: tr.docChanged ? touchedAfter(value.touched, tr) : value.touched,
     reaching: value.reaching || (tr.docChanged && reachesBeyondItsLines(tr)),
-    readTo,
   };
   // While no tree decides the edits, what they touched waits with them.
   if (!edits.spans.length) return marks;
@@ -307,7 +302,7 @@ function mathAfter(value: Marks, tr: Transaction): Marks {
     marks = next.marks;
     if (next.below) break;
   }
-  return { ...marks, touched: [], reaching: false, readTo: edits.readTo };
+  return { ...marks, touched: [], reaching: false };
 }
 
 export const mathPlugin = StateField.define<Marks>({
