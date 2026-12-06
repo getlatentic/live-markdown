@@ -1,4 +1,3 @@
-import { EditorView } from "@codemirror/view";
 
 import { armedTableField, tableArmedHighlight, tableField } from "../table";
 import { InlineCellSurface } from "../tablev2/inlineCellSurface";
@@ -21,11 +20,6 @@ export function tableExtension(): MarkdownExtension {
       "Renders GFM tables as a grid widget; cells edit natively in place (ADR 0001).",
     extensions: [
       tableField,
-      // Treat each table as one atomic block: the caret, clicks, and selection
-      // skip over it instead of landing on its hidden `| … |` source. Without
-      // this, arrows/clicks resolve to hidden offsets and Backspace edits a
-      // hidden pipe — corrupting the grid (and eating the blank-line separator).
-      EditorView.atomicRanges.of((view) => view.state.field(tableField)),
       // Two-step delete: the field records which table the next press deletes;
       // the plugin outlines it and draws the "armed" edge line.
       armedTableField,

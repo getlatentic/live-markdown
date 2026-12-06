@@ -107,3 +107,64 @@ describe("below the fold — positions the viewport-driven parse never reached",
     expect(text(view)).toBe(doc);
   });
 });
+
+describe("Tab reads items from the parser, not from the line's text", () => {
+  afterEach(destroyEditors);
+
+  it("nests an item below an item that holds a code block", () => {
+    const doc = "- a\n\n  ```\n  code\n  ```\n- b";
+    const view = makeEditor(doc, doc.length);
+    expect(indentListItem(view)).toBe(true);
+    expect(text(view)).toBe("- a\n\n  ```\n  code\n  ```\n  - b");
+  });
+
+  it("nests an item whose caret sits after inline code", () => {
+    const doc = "- x\n- y `c`";
+    const view = makeEditor(doc, doc.length);
+    expect(indentListItem(view)).toBe(true);
+    expect(text(view)).toBe("- x\n  - y `c`");
+  });
+
+  it("nests and outdents an item inside a quote, keeping the quote", () => {
+    const doc = "> - a\n> - b";
+    const view = makeEditor(doc, doc.length);
+    expect(indentListItem(view)).toBe(true);
+    expect(text(view)).toBe("> - a\n>   - b");
+    expect(outdentListItem(view)).toBe(true);
+    expect(text(view)).toBe("> - a\n> - b");
+  });
+
+  it("nests under a task item at its marker's width, not the checkbox's", () => {
+    const doc = "- [ ] a\n- [ ] b";
+    const view = makeEditor(doc, doc.length);
+    indentListItem(view);
+    expect(text(view)).toBe("- [ ] a\n  - [ ] b");
+  });
+
+  it("outdents a deeper item one level, to its parent's column", () => {
+    const doc = "- a\n  - b\n    - c";
+    const view = makeEditor(doc, doc.length);
+    outdentListItem(view);
+    expect(text(view)).toBe("- a\n  - b\n  - c");
+  });
+});
+
+describe("an indented first item, whose node starts before its marker", () => {
+  afterEach(destroyEditors);
+
+  it("outdents to the margin", () => {
+    const view = makeEditor("  - a", 5);
+    expect(outdentListItem(view)).toBe(true);
+    expect(text(view)).toBe("- a");
+  });
+});
+
+describe("the first item of a list right after another list", () => {
+  afterEach(destroyEditors);
+
+  it("nests under the last item of the list above", () => {
+    const view = makeEditor("- one\n1. word", 13);
+    expect(indentListItem(view)).toBe(true);
+    expect(text(view)).toBe("- one\n  1. word");
+  });
+});

@@ -82,7 +82,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:browser": "vitest run --config vitest.browser.config.ts",
-    "prepack": "cp ../../README.md ../../CHANGELOG.md ../../LICENSE ."
+    "prepack": "cp ../../README.md ../../CHANGELOG.md ../../LICENSE .",
+    "bench": "vitest run --config vitest.bench.config.ts"
   },
   "dependencies": {
     "@codemirror/commands": "^6.10.3",

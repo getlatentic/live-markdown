@@ -70,11 +70,33 @@ type Item = "bullet" | "ordered" | "task";
 const NESTED: Record<Item, LineKind> = { bullet: "nested", ordered: "nestedOrdered", task: "nestedTask" };
 const QUOTED: Record<Item, LineKind> = { bullet: "quotedItem", ordered: "quotedOrdered", task: "quotedTask" };
 
+type TreeNode = {
+  readonly name: string;
+  readonly from: number;
+  readonly to: number;
+  readonly parent: TreeNode | null;
+  readonly firstChild: TreeNode | null;
+  readonly nextSibling: TreeNode | null;
+};
+
+/** The line holds a fence of its code block — one of the block's own `CodeMark`
+ *  children, not a shorter run of backticks inside a longer fence. */
+function isFenceLine(state: EditorState, line: Line, pos: number): boolean {
+  for (let node: TreeNode | null = treeAt(state, pos).resolveInner(pos, 1) as unknown as TreeNode; node; node = node.parent) {
+    if (node.name !== "FencedCode") continue;
+    for (let child = node.firstChild; child; child = child.nextSibling) {
+      if (child.name === "CodeMark" && child.from >= line.from && child.from <= line.to) return true;
+    }
+    return false;
+  }
+  return false;
+}
+
 function markedKind(state: EditorState, line: Line): LineKind | null {
   const structure = lineStructure(state, line);
   const around = ancestors(state, structure.contentFrom);
   if (around.includes("Table")) return "table";
-  if (structure.inCode) return /^\s*(`{3,}|~{3,})/.test(line.text) && around.includes("FencedCode") ? "fence" : "code";
+  if (structure.inCode) return isFenceLine(state, line, structure.contentFrom) ? "fence" : "code";
   if (structure.list) {
     const item = structure.list.task ? "task" : structure.list.kind;
     if (structure.quote) return QUOTED[item];
@@ -131,13 +153,38 @@ function inFrontOfText(state: EditorState, line: Line, pos: number): CaretAt {
   return state.sliceDoc(line.from, pos).trim() === "" ? "indent" : "marker";
 }
 
-/** The outermost list around `pos` has an empty line in front of one of its items. */
+/** The outermost list around `pos` has an empty line in front of one of its
+ *  items. Items come from the parser, so list-like text in a code block inside
+ *  an item is not one. */
+/** The outermost list around `pos` has an empty line in front of one of its
+ *  items. Blank lines are few in a list, so the text finds them and the
+ *  parser says whether the line after one starts an item: a list of
+ *  thousands of items costs one scan, not a visit to every item. */
 function inLooseList(state: EditorState, pos: number): boolean {
+  const tree = treeAt(state, pos);
   let list: { from: number; to: number } | null = null;
-  for (let node: { name: string; from: number; to: number; parent: unknown } | null = treeAt(state, pos).resolveInner(pos, 1); node; node = node.parent as typeof node) {
+  for (let node: TreeNode | null = tree.resolveInner(pos, 1) as unknown as TreeNode; node; node = node.parent) {
     if (node.name === "BulletList" || node.name === "OrderedList") list = node;
   }
-  return list !== null && /\n[ \t]*\n[ \t]*(?:[-*+]|\d+[.)])\s/.test(state.sliceDoc(list.from, list.to));
+  if (!list) return false;
+  const blank = /\n[ \t]*\n/g;
+  const text = state.sliceDoc(list.from, list.to);
+  for (let match = blank.exec(text); match; match = blank.exec(text)) {
+    // The match's closing newline may open the next blank line.
+    blank.lastIndex = match.index + match[0].length - 1;
+    if (itemStartsOn(tree, state.doc.lineAt(list.from + match.index + match[0].length))) return true;
+  }
+  return false;
+}
+
+/** Whether a list item starts on `line`. An item's node may start inside the
+ *  indent before its marker, so the test is the line, not the marker. */
+function itemStartsOn(tree: ReturnType<typeof treeAt>, line: Line): boolean {
+  const text = line.from + line.text.length - line.text.trimStart().length;
+  for (let node: TreeNode | null = tree.resolveInner(text, 1) as unknown as TreeNode; node; node = node.parent) {
+    if (node.name === "ListItem") return node.from >= line.from;
+  }
+  return false;
 }
 
 export function lineState(state: EditorState): LineState {

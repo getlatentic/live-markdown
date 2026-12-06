@@ -1,5 +1,6 @@
 import { EditorView, WidgetType } from "@codemirror/view";
 
+import { widgetResized } from "../core/widgetResized";
 import { loadKatexStylesheet } from "./katexStylesheet";
 
 /**
@@ -53,11 +54,12 @@ function typeset(el: HTMLElement, tex: string, displayMode: boolean): void {
 }
 
 /** Typeset `tex` into `el`, falling back to the source on a KaTeX failure so a
- *  malformed expression shows what the author wrote rather than nothing. */
-export function renderMathInto(el: HTMLElement, tex: string, displayMode: boolean): void {
+ *  malformed expression shows what the author wrote rather than nothing.
+ *  Returns the typeset still to come while KaTeX loads, else null. */
+export function renderMathInto(el: HTMLElement, tex: string, displayMode: boolean): Promise<void> | null {
   if (katex) {
     typeset(el, tex, displayMode);
-    return;
+    return null;
   }
   // Until it arrives, the source stands in — which is also the failure mode, so
   // a document that never loads KaTeX still shows what the author wrote.
@@ -65,6 +67,7 @@ export function renderMathInto(el: HTMLElement, tex: string, displayMode: boolea
   const settled = loadKatex().then(() => typeset(el, tex, displayMode));
   pendingTypesets.add(settled);
   void settled.finally(() => pendingTypesets.delete(settled));
+  return settled;
 }
 
 export class MathWidget extends WidgetType {
@@ -79,10 +82,12 @@ export class MathWidget extends WidgetType {
     return other.tex === this.tex && other.displayMode === this.displayMode;
   }
 
-  override toDOM(_view: EditorView): HTMLElement {
+  override toDOM(view: EditorView): HTMLElement {
     const span = document.createElement(this.displayMode ? "div" : "span");
     span.className = this.displayMode ? "cm-math-block" : "cm-math-inline";
-    renderMathInto(span, this.tex, this.displayMode);
+    void renderMathInto(span, this.tex, this.displayMode)?.then(() => {
+      if (span.isConnected) widgetResized(view);
+    });
     return span;
   }
 

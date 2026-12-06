@@ -16,9 +16,10 @@
 
 import { Facet } from "@codemirror/state";
 import { type NodeRule, type Paint } from "../core/paint";
-import { Decoration, EditorView, WidgetType } from "@codemirror/view";
+import { EditorView, WidgetType } from "@codemirror/view";
 
 import { type ImageResolveContext } from "../../imageSrcResolver";
+import { contentWidget } from "../core/contentWidget";
 import { resolveImageSrcFacet } from "../core/hostFacets";
 import { showImageActionMenu } from "./imageActionMenu";
 
@@ -124,8 +125,6 @@ export const imageRule: NodeRule = (ctx): Paint => {
   const imageCtx = state.facet(imageContextFacet);
   return {
     paint: "widget",
-    deco: Decoration.replace({
-      widget: new ImageWidget(alt, rawSrc, imageCtx, ctx.from, ctx.to),
-    }),
+    deco: contentWidget(new ImageWidget(alt, rawSrc, imageCtx, ctx.from, ctx.to)),
   };
 };

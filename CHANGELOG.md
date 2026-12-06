@@ -2,6 +2,83 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **Undo after unbold no longer breaks the editor.** Bold, italic and code
+  toggles edit only their markers, so undo and redo bring back the text and
+  the selection, in the direction it was made. Unbold, undo, redo used to
+  leave an inverted selection, and the next key threw.
+- **Arrows and delete step over every hidden marker.** The caret no longer
+  stops inside `[[ ]]`, `==` or `$`, and Backspace no longer deletes them.
+  A formula or an image counts as one character: arrows pass it in one step,
+  and Backspace or Delete removes it whole.
+- **Column commands find the right cells.** Deleting or adding a column reads
+  the cells from the parser, so escaped pipes and tables without outer pipes
+  keep their columns, and an edge column gets the pipe it needs.
+- **The code-block toggle changes only the block the caret is in.** On prose
+  between two code blocks it fences that prose; it no longer merges the two
+  blocks.
+- **Backspace at a line start removes only a real marker.** `2. foo`
+  continuing a paragraph, and code in an indented block, are kept.
+- **Tab and Shift-Tab work beside code and in quotes.** An item after an item
+  holding a code block, an item ending in inline code, and a quoted item now
+  nest. An item right after another list nests under its last item.
+- **Typing no longer slows down with the number of `[…]` links.** The
+  document's link definitions are kept up to date by the blocks an edit
+  touches, where every key used to walk every block of the document again
+  while a `[label]` or `[[wikilink]]` was on screen. A definition the parser
+  reaches later turns its `[label]` into a link without an edit.
+- **A key in a long list or quote costs what its neighbourhood costs.** An
+  edit inside one list or quote that is the whole document re-reads the few
+  lines around it, not the block. Math looks only at the lines that can hold
+  math: a key reads the lines it changed, and the rest of their paragraph
+  only when it can turn text below into code. That is a backtick, tilde,
+  backslash, `<`, `>`, quote or line break typed or deleted, a key beside
+  a backslash or backtick, a key on a line a link, bare URL,
+  superscript, subscript, HTML tag or autolink holding a backtick crosses, or a key no paragraph held, such as one that breaks a list
+  marker or fills a blank line. A `$$` typed or pasted re-reads the blocks it touches, not the
+  note, unless it pairs every `$$` below it differently. A key in an
+  unclosed fence or a long paragraph styles only the lines in view. A key
+  in a definition's label costs the same with 500 labels or 5,000, and with
+  200 tables or 2,000, whether or not one of them refers to the label. A
+  changed link definition redraws only the tables that refer to it. A key
+  or a caret move redraws only the diagrams beside it, even when the caret
+  or a find match jumps across the note or a caret is added beside a long
+  selection, and selecting one more match costs the same however many are
+  selected. Growing a selection redraws only
+  the diagrams its end passes, and a task checkbox is no
+  longer rebuilt by each key typed above it.
+- **Typing on a busy machine no longer re-reads the note.** When the parse a
+  key runs stops short of the edit, tables, diagrams, link definitions and
+  math wait for a tree that reaches past it, then read the few lines around
+  it. They used to read from the parse's end to the end of the note. A
+  table whose link definition changes while the parse is cut short is
+  redrawn once the parse reaches it; it used to stop being drawn. Two
+  quick edits on a busy machine no longer leave a structure a fresh read
+  would not give: `@lezer/common` 1.5.7 keeps the parse of the first edit
+  from passing as finished, where a `[label]: /url` line below a paragraph
+  stayed a definition. A key undone by the next one while the parse is cut
+  short, such as a letter and Backspace, no longer leaves a diagram, a
+  formula or a link definition as it was with the key.
+- **A note of many diagrams settles where it is scrolled to.** A diagram
+  still rendering keeps the height the editor laid it out with, and the
+  source lines of an open diagram or code block no longer change how tall
+  the editor thinks unseen lines are. Either one could swing the view back
+  and forth between two spots in a long note.
+- **A click below display math or a diagram lands on the line clicked.** The
+  editor left the blocks' margins out of their height, and in a note shorter
+  than the window it did not measure a formula or diagram again once it
+  rendered. Each line below was drawn lower than the editor placed it, by
+  34 px under a formula and 42 px under a diagram.
+
+### Changed
+
+- **`CHECKS` in `@latentic/live-markdown-core/testing` give a promise.** A
+  check that presses keys again pauses for the event loop as it goes, so a
+  test worker running it is not taken for dead.
+- **A later line of dashes in a table is a body row**, as GFM and the export
+  read it. The editor used to start a second table there.
+
 ## [0.7.1] - 2026-11-29
 
 ### Fixed
