@@ -186,10 +186,12 @@ describe("tables kept in runs by the labels they refer to", () => {
   const expectReadsAsMuch = (large: ReturnType<typeof measureReads>, small: ReturnType<typeof measureReads>) =>
     expect(readsAsMuch(large, small), `${JSON.stringify(large)} against ${JSON.stringify(small)}`).toBe(true);
 
+  const referring = "| L |\n| --- |\n| [lab] |\n\n";
+
   /** A key in a definition's label after `count` tables were pasted, fifty
-   *  at a time, below the one table that refers to it. */
-  const flipAfterPastes = (count: number) => {
-    const head = "| L |\n| --- |\n| [lab] |\n\n";
+   *  at a time, after `head`, which ends with the one table that refers to
+   *  it. */
+  const flipAfterPastes = (count: number, head: string) => {
     let state = parsedState(`${head}End.\n\n[lab]: /u\n`, [linkDefinitions, tableField]);
     for (let pasted = 0; pasted < count; pasted += 50) {
       state = parsed(state.update({ changes: { from: head.length, insert: Array.from({ length: 50 }, (_, i) => plain(pasted + i)).join("") } }).state);
@@ -198,8 +200,13 @@ describe("tables kept in runs by the labels they refer to", () => {
     return measureReads(() => parsed(state.update({ changes: { from: at, insert: "x" } }).state).field(tableField));
   };
 
-  it("looks through as many tables for a label whatever the number pasted beside the table that refers to it", () => {
-    expectReadsAsMuch(flipAfterPastes(2_000), flipAfterPastes(500));
+  // Below a plain table, the pastes land inside the run the referring table
+  // begins, rather than at a run's start.
+  it.each([
+    ["the table that refers to it", referring],
+    ["the table that refers to it, below a plain one", plain(99_999) + "Between.\n\n" + referring],
+  ])("looks through as many tables for a label whatever the number pasted beside %s", (_where, head) => {
+    expectReadsAsMuch(flipAfterPastes(2_000, head), flipAfterPastes(500, head));
   });
 
   /** A key in a definition's label after the whole note, the one table
