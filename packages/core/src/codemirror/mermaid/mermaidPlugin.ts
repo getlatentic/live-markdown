@@ -9,7 +9,7 @@
  */
 
 import { isMermaidFenceInfo } from "./mermaidRender";
-import { type EditorSelection, type EditorState, type Range, type RangeSet, RangeValue, type SelectionRange, StateField, type Transaction } from "@codemirror/state";
+import { type EditorSelection, type EditorState, type Range, type RangeSet, RangeValue, StateField, type Transaction } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView } from "@codemirror/view";
 
 import { type Span } from "../core/editedBlocks";
@@ -123,29 +123,45 @@ function redrawIn(decorations: DecorationSet, state: EditorState, fences: RangeS
   return decorations.update({ filterFrom: from, filterTo: to, filter: (drawnFrom, drawnTo) => drawnTo < from || drawnFrom > to, add });
 }
 
-const between = (a: number, b: number): Span => ({ from: Math.min(a, b), to: Math.max(a, b) });
-const point = (at: number): Span => ({ from: at, to: at });
+/** The text a selection's ranges hold, as sorted spans that do not
+ *  overlap. A caret holds none: its span is empty. */
+function held(selection: EditorSelection): Span[] {
+  const spans: Span[] = [];
+  for (const { from, to } of selection.ranges) {
+    const last = spans[spans.length - 1];
+    if (last && from <= last.to) last.to = Math.max(last.to, to);
+    else spans.push({ from, to });
+  }
+  return spans;
+}
 
-/** Where a fence can gain or lose its cover going from range `was` to `now`:
- *  a covered fence lies inside a non-empty range, so only the text one range
- *  holds and the other does not. */
-function coverMoved(was: SelectionRange, now: SelectionRange): Span[] {
-  if (was.empty || now.empty) return [was, now].filter((range) => !range.empty).map(({ from, to }) => ({ from, to }));
-  if (was.to < now.from || now.to < was.from) return [was, now].map(({ from, to }) => ({ from, to }));
-  return [between(was.from, now.from), between(was.to, now.to)];
+/** Where exactly one of `a` and `b` holds the text, both being `held`
+ *  spans: cut at every edge of either, each piece is in or out of each. */
+function heldByOne(a: Span[], b: Span[]): Span[] {
+  const cuts = [...new Set([...a, ...b].flatMap(({ from, to }) => [from, to]))].sort((x, y) => x - y);
+  const differ: Span[] = [];
+  let i = 0;
+  let j = 0;
+  for (let k = 0; k + 1 < cuts.length; k++) {
+    const from = cuts[k];
+    while (i < a.length && a[i].to <= from) i++;
+    while (j < b.length && b[j].to <= from) j++;
+    const inA = i < a.length && a[i].from <= from;
+    const inB = j < b.length && b[j].from <= from;
+    if (inA !== inB) differ.push({ from, to: cuts[k + 1] });
+  }
+  return differ;
 }
 
 /** Where a selection going from `before` to `after` can flip a fence between
  *  source, diagram and covered diagram. Source shows where an end of a range
- *  stands, so the fences each end left or reached; cover follows the text
- *  the ranges hold. When the ranges are not the same ones, the whole of
- *  each range. */
+ *  stands, so at every end before and after. A covered fence lies inside one
+ *  non-empty range, so a fence gains or loses its cover only where one
+ *  selection holds text the other does not, or across an end of a range
+ *  where two ranges touch. */
 function selectionMoved(before: EditorSelection, after: EditorSelection): Span[] {
-  if (before.ranges.length !== after.ranges.length) return [...before.ranges, ...after.ranges].map(({ from, to }) => ({ from, to }));
-  return before.ranges.flatMap((was, i) => {
-    const now = after.ranges[i];
-    return [point(was.anchor), point(was.head), point(now.anchor), point(now.head), ...coverMoved(was, now)];
-  });
+  const ends = [...before.ranges, ...after.ranges].flatMap(({ anchor, head }) => [{ from: anchor, to: anchor }, { from: head, to: head }]);
+  return [...ends, ...heldByOne(held(before), held(after))];
 }
 
 /** Where `tr` can change what is drawn for fences it leaves in place: the

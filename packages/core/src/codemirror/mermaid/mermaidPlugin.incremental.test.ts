@@ -4,7 +4,7 @@
  * and selections; and an edit or a caret move does as much work whatever the
  * number of diagrams.
  */
-import { EditorSelection, EditorState } from "@codemirror/state";
+import { EditorSelection, EditorState, type SelectionRange } from "@codemirror/state";
 import { describe, expect, it } from "vitest";
 
 import { withParseBudget } from "../core/parseBudget";
@@ -116,8 +116,8 @@ describe("a key or a caret move among many diagrams", () => {
 
   /** What `run` reads in a note of `count` diagrams, with the selection
    *  `selected` gives for the middle paragraph: by default, the caret. */
-  const readsWith = (count: number, run: Run, selected = (at: number) => EditorSelection.cursor(at)) => {
-    const state = parsedState(doc(count), [mermaidField]);
+  const readsWith = (count: number, run: Run, selected: (at: number) => EditorSelection | SelectionRange = (at) => EditorSelection.cursor(at)) => {
+    const state = parsedState(doc(count), [EditorState.allowMultipleSelections.of(true), mermaidField]);
     const at = state.doc.toString().indexOf(`Paragraph ${pad(count >> 1)} `) + 3;
     const ready = parsed(state.update({ selection: selected(at) }).state);
     ready.field(mermaidField);
@@ -163,8 +163,25 @@ describe("a key or a caret move among many diagrams", () => {
   /** From a match at the top to one in the middle, as find-next would. */
   const matchJumps = (state: EditorState, at: number) => state.update({ selection: EditorSelection.range(at, at + 3) }).state;
 
+  /** A caret at the end of the note beside the selection, then dropped. */
+  const addingThenDroppingACaret = (state: EditorState) => {
+    const two = state.update({ selection: EditorSelection.create([state.selection.main, EditorSelection.cursor(state.doc.length)], 0) }).state;
+    two.field(mermaidField);
+    return two.update({ selection: EditorSelection.create([two.selection.main]) }).state;
+  };
+
+  /** From the top to the middle paragraph, and a caret two characters on. */
+  const withCaretBeyond = (at: number) => EditorSelection.create([EditorSelection.range(0, at), EditorSelection.cursor(at + 2)], 0);
+
+  /** Shift-Right on both ranges until the first reaches the second and they
+   *  merge. */
+  const merging = (state: EditorState, at: number) =>
+    state.update({ selection: EditorSelection.create([EditorSelection.range(0, at + 3), EditorSelection.range(at + 2, at + 3)], 0) }).state;
+
   it.each([
     ["typing", typing, undefined],
+    ["adding and dropping a caret beside a selection over half of them", addingThenDroppingACaret, fromTop],
+    ["two ranges merging, one over half of them", merging, withCaretBeyond],
     ["a caret jump over half of them", caretJumps, undefined],
     ["a jump from one match to another over half of them", matchJumps, atTop],
     ["moving the caret", caretMoves, undefined],

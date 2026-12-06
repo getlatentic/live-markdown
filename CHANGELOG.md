@@ -43,7 +43,8 @@
   200 tables or 2,000, whether or not one of them refers to the label. A
   changed link definition redraws only the tables that refer to it. A key
   or a caret move redraws only the diagrams beside it, even when the caret
-  or a find match jumps across the note. Growing a selection redraws only
+  or a find match jumps across the note or a caret is added beside a long
+  selection. Growing a selection redraws only
   the diagrams its end passes, and a task checkbox is no
   longer rebuilt by each key typed above it.
 - **Typing on a busy machine no longer re-reads the note.** When the parse a
