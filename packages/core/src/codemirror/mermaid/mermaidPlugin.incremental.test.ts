@@ -150,8 +150,23 @@ describe("a key or a caret move among many diagrams", () => {
     return next;
   };
 
+  /** To the top of the note and back, as a click or Cmd-Home would. */
+  const caretJumps = (state: EditorState, at: number) => {
+    let next = state;
+    for (const to of [0, at]) next = next.update({ selection: EditorSelection.cursor(to) }).state;
+    return next;
+  };
+
+  /** The first three characters of the note. */
+  const atTop = () => EditorSelection.range(0, 3);
+
+  /** From a match at the top to one in the middle, as find-next would. */
+  const matchJumps = (state: EditorState, at: number) => state.update({ selection: EditorSelection.range(at, at + 3) }).state;
+
   it.each([
     ["typing", typing, undefined],
+    ["a caret jump over half of them", caretJumps, undefined],
+    ["a jump from one match to another over half of them", matchJumps, atTop],
     ["moving the caret", caretMoves, undefined],
     ["extending a selection that covers half of them", extending, fromTop],
   ] as const)("%s reads as much whatever the number of diagrams", (_name, run, selected) => {

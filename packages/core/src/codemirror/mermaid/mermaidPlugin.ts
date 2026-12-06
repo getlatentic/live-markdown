@@ -9,7 +9,7 @@
  */
 
 import { isMermaidFenceInfo } from "./mermaidRender";
-import { type EditorSelection, type EditorState, type Range, type RangeSet, RangeValue, StateField, type Transaction } from "@codemirror/state";
+import { type EditorSelection, type EditorState, type Range, type RangeSet, RangeValue, type SelectionRange, StateField, type Transaction } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView } from "@codemirror/view";
 
 import { type Span } from "../core/editedBlocks";
@@ -124,17 +124,27 @@ function redrawIn(decorations: DecorationSet, state: EditorState, fences: RangeS
 }
 
 const between = (a: number, b: number): Span => ({ from: Math.min(a, b), to: Math.max(a, b) });
+const point = (at: number): Span => ({ from: at, to: at });
+
+/** Where a fence can gain or lose its cover going from range `was` to `now`:
+ *  a covered fence lies inside a non-empty range, so only the text one range
+ *  holds and the other does not. */
+function coverMoved(was: SelectionRange, now: SelectionRange): Span[] {
+  if (was.empty || now.empty) return [was, now].filter((range) => !range.empty).map(({ from, to }) => ({ from, to }));
+  if (was.to < now.from || now.to < was.from) return [was, now].map(({ from, to }) => ({ from, to }));
+  return [between(was.from, now.from), between(was.to, now.to)];
+}
 
 /** Where a selection going from `before` to `after` can flip a fence between
- *  source, diagram and covered diagram. Both turn on where the ends of a
- *  range stand against the fence, so only the fences an end passed over or
- *  stands in can flip: between where each end was and where it is. When the
- *  ranges are not the same ones, the whole of each range. */
+ *  source, diagram and covered diagram. Source shows where an end of a range
+ *  stands, so the fences each end left or reached; cover follows the text
+ *  the ranges hold. When the ranges are not the same ones, the whole of
+ *  each range. */
 function selectionMoved(before: EditorSelection, after: EditorSelection): Span[] {
   if (before.ranges.length !== after.ranges.length) return [...before.ranges, ...after.ranges].map(({ from, to }) => ({ from, to }));
   return before.ranges.flatMap((was, i) => {
     const now = after.ranges[i];
-    return [between(was.anchor, now.anchor), between(was.head, now.head)];
+    return [point(was.anchor), point(was.head), point(now.anchor), point(now.head), ...coverMoved(was, now)];
   });
 }
 
