@@ -4,6 +4,11 @@
 
 ### Fixed
 
+- **A selected title stays a title when it is typed over or deleted.** A
+  selection that starts in front of a line's hidden marker (Shift-⌘-← pressed
+  again at the first letter, or a triple click) no longer takes the `# `,
+  `- `, `- [ ] ` or `> ` with it: typing, pasting, cutting, Backspace and
+  Delete replace only the selected text, and the line keeps its kind.
 - **Undo after unbold no longer breaks the editor.** Bold, italic and code
   toggles edit only their markers, so undo and redo bring back the text and
   the selection, in the direction it was made. Unbold, undo, redo used to
