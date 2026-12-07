@@ -14,6 +14,7 @@ import { settledKeyEdit, withListNumbers } from "../structure/listNumbersAfter";
 
 import { blockPrefixEnd, lineStructure, type LineStructure, paragraphContainerAbove } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
+import { selectedTextFrom } from "../interaction/linePrefixGuard";
 import { applyDeletion, deleteAfter, deleteBefore, joinAfterBareMarker, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
 import { type ItemNode, itemBefore, itemMarkedAt } from "../list/itemNumbers";
 import { indentListItem, outdentListItem } from "../list/listIndent";
@@ -329,7 +330,8 @@ export const ACTIONS: Record<Action, Run> = {
   joinHeadingAbove,
   parkAtTable,
   parkAtFence: (view, { pos }) => fenceBackspaceGuard(view, pos),
-  deleteSelection: (view, { pos, to }) => selectionBreaksTable(view.state, pos, to) || applyDeletion(view, pos, to, true),
+  deleteSelection: (view, { pos, to }) =>
+    selectionBreaksTable(view.state, pos, to) || applyDeletion(view, selectedTextFrom(view.state, pos, to), to, true),
   deleteAfter: (view, { pos }) => deleteAfter(view, pos),
   replaceMarker,
   splitItem,

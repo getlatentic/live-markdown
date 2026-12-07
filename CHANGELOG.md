@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **A selected title stays a title when it is typed over or deleted.** A
+  selection that starts in front of a line's hidden marker (Shift-⌘-← pressed
+  again at the first letter, or a triple click) no longer takes the `# `,
+  `- `, `- [ ] ` or `> ` with it: typing, pasting, cutting, Backspace and
+  Delete replace only the selected text, and the line keeps its kind.
+
 ## [0.8.0] - 2026-12-22
 
 ### Changed
