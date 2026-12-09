@@ -151,3 +151,19 @@ describe("tightListContinuation — task split at content start (#95)", () => {
     expect(text(view)).toBe("- [ ] F\n- [ ] ile");
   });
 });
+
+describe("Enter in an ordered list moves the numbers below up", () => {
+  afterEach(destroyEditors);
+
+  it("in a quoted list", () => {
+    const view = makeEditor("> 1. a\n> 2. b", "> 1. a".length);
+    expect(lineKey(view, "Enter")).toBe(true);
+    expect(text(view)).toBe("> 1. a\n> 2. \n> 3. b");
+  });
+
+  it("where items are written further in than their list", () => {
+    const view = makeEditor(" 1. a\n 2. b", " 1. a".length);
+    expect(lineKey(view, "Enter")).toBe(true);
+    expect(text(view)).toBe(" 1. a\n 2. \n 3. b");
+  });
+});

@@ -16,6 +16,16 @@ function outdented(doc: string, key = "Shift-Tab"): string {
 }
 
 describe("an outdented ordered item", () => {
+  it("takes its number in a quoted list", () => {
+    expect(outdented("> 1. a\n>    1. ‸b\n> 2. c")).toBe("> 1. a\n> 2. ‸b\n> 3. c");
+  });
+
+  it("takes its number where items are written further in than their list", () => {
+    expect(outdented(" 1. a\n    1. ‸b")).toBe(" 1. a\n 2. ‸b");
+    expect(outdented(">  1. a\n>     1. ‸b")).toBe(">  1. a\n>  2. ‸b");
+    expect(outdented("* b\n  «1. c\n     9. c»")).toBe("* b\n«1. c\n  2. c»");
+  });
+
   it("takes the number after the item it lands under", () => {
     expect(outdented("1. one\n2. two\n   1. ‸three")).toBe("1. one\n2. two\n3. ‸three");
     expect(outdented("1) one\n   1) ‸two")).toBe("1) one\n2) ‸two");

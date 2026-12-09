@@ -27,6 +27,9 @@
   one before it. In a list numbered all `1.`, the item takes 1 and the rest
   stay. An item keeps its number where a new width would move the lines
   around it: its further lines, a line below it, or a tab after its marker.
+- **Enter in an ordered list moves the numbers below up in a quote, and
+  where items are written further in than their list.** It left a
+  duplicate number there.
 - **An item moved out from two or more levels deep lands one level out**
   when the item above it holds more text, a quote, a table or a fenced
   block. Shift-Tab and Enter on an empty sub-item sent it to the margin.

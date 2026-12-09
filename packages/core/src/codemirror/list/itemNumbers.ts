@@ -13,7 +13,7 @@ const NUMBER = /^\d+/;
 const MAX_NUMBER = 999_999_999;
 
 /** The slice of Lezer's SyntaxNode the numbering reads. */
-interface ItemNode {
+export interface ItemNode {
   readonly name: string;
   readonly from: number;
   readonly to: number;
@@ -21,18 +21,38 @@ interface ItemNode {
   readonly firstChild: ItemNode | null;
   readonly prevSibling: ItemNode | null;
   readonly nextSibling: ItemNode | null;
+  getChild(type: string): ItemNode | null;
+}
+
+/** Where an item's marker starts. The item can start before it, at an
+ *  indent its list does not share. */
+export const markOf = (item: ItemNode): number => item.getChild("ListMark")?.from ?? item.from;
+
+/** The item before `item` in its list. A quoted list holds the quote's
+ *  marks between its items. */
+function itemBefore(item: ItemNode): ItemNode | null {
+  let node = item.prevSibling;
+  while (node && node.name !== "ListItem") node = node.prevSibling;
+  return node;
+}
+
+/** The item after `item` in its list. */
+export function itemAfter(item: ItemNode): ItemNode | null {
+  let node = item.nextSibling;
+  while (node && node.name !== "ListItem") node = node.nextSibling;
+  return node;
 }
 
 /** The number an ordered item's marker carries, or null for a bullet. */
-export function itemNumber(state: EditorState, item: { readonly from: number; readonly to: number }): number | null {
-  const digits = NUMBER.exec(state.sliceDoc(item.from, item.to))?.[0];
+export function itemNumber(state: EditorState, item: ItemNode): number | null {
+  const digits = NUMBER.exec(state.sliceDoc(markOf(item), item.to))?.[0];
   return digits ? Number.parseInt(digits, 10) : null;
 }
 
 /** The ordered item whose marker starts at `pos`, if one does. */
 function orderedItemAt(tree: Tree, pos: number): ItemNode | null {
   for (let node: ItemNode | null = tree.resolveInner(pos, 1); node; node = node.parent) {
-    if (node.name === "ListItem") return node.from === pos && node.parent?.name === "OrderedList" ? node : null;
+    if (node.name === "ListItem") return markOf(node) === pos && node.parent?.name === "OrderedList" ? node : null;
   }
   return null;
 }
@@ -57,13 +77,15 @@ export function numberAfterPrevious(state: EditorState, tree: Tree, markers: rea
     if (!item?.parent) continue;
     const list = item.parent;
     if (!repeating.has(list.from)) repeating.set(list.from, numbersRepeat(state, list, moved));
-    const before = item.prevSibling ? current(item.prevSibling) : null;
-    const twoBack = item.prevSibling?.prevSibling ? current(item.prevSibling.prevSibling) : before;
-    const step = repeating.get(list.from) && twoBack === before ? 0 : 1;
+    const previous = itemBefore(item);
+    const twoBack = previous && itemBefore(previous);
+    const before = previous ? current(previous) : null;
+    const beforeThat = twoBack ? current(twoBack) : before;
+    const step = repeating.get(list.from) && beforeThat === before ? 0 : 1;
     let number = before === null ? current(item) : before + step;
     if (number === null || number > MAX_NUMBER || !canCarry(state, item, number)) continue;
     given.set(item.from, { item, number });
-    for (let next = item.nextSibling; step > 0 && next && number < MAX_NUMBER; next = next.nextSibling) {
+    for (let next = itemAfter(item); step > 0 && next && number < MAX_NUMBER; next = itemAfter(next)) {
       const own = current(next);
       const moves = repeating.get(list.from) ? own === number : own !== null && own <= number;
       if (!moves || !canCarry(state, next, number + 1)) break;
@@ -78,7 +100,7 @@ export function numberAfterPrevious(state: EditorState, tree: Tree, markers: rea
 function numbersRepeat(state: EditorState, list: ItemNode, moved: ReadonlySet<number>): boolean {
   const numbers: (number | null)[] = [];
   for (let item = list.firstChild; item && numbers.length < 2; item = item.nextSibling) {
-    if (item.name === "ListItem" && !moved.has(item.from)) numbers.push(itemNumber(state, item));
+    if (item.name === "ListItem" && !moved.has(markOf(item))) numbers.push(itemNumber(state, item));
   }
   return numbers.length === 2 && numbers[0] === numbers[1];
 }
@@ -98,13 +120,14 @@ function columns(text: string): number {
  * indented to a narrower number's text would join the item.
  */
 function canCarry(state: EditorState, item: ItemNode, number: number): boolean {
-  const line = state.doc.lineAt(item.from);
-  const digits = NUMBER.exec(state.sliceDoc(item.from, line.to))?.[0] ?? "";
+  const mark = markOf(item);
+  const line = state.doc.lineAt(mark);
+  const digits = NUMBER.exec(state.sliceDoc(mark, line.to))?.[0] ?? "";
   const width = String(number).length;
   if (width === digits.length) return true;
-  const afterMarker = state.sliceDoc(item.from + digits.length + 1, line.to);
+  const afterMarker = state.sliceDoc(mark + digits.length + 1, line.to);
   if (item.to > line.to || /^[ ]*\t/.test(afterMarker)) return false;
-  const text = columns(state.sliceDoc(line.from, item.from)) + width + 2;
+  const text = columns(state.sliceDoc(line.from, mark)) + width + 2;
   for (let n = line.number + 1; n <= state.doc.lines; n++) {
     const next = state.doc.line(n).text;
     if (next.trim() === "") continue;
@@ -117,8 +140,9 @@ function canCarry(state: EditorState, item: ItemNode, number: number): boolean {
 function renumbered(state: EditorState, items: Iterable<{ item: ItemNode; number: number }>): ChangeSpec[] {
   const changes: ChangeSpec[] = [];
   for (const { item, number } of items) {
-    const digits = NUMBER.exec(state.sliceDoc(item.from, state.doc.lineAt(item.from).to))?.[0] ?? "";
-    if (digits !== String(number)) changes.push({ from: item.from, to: item.from + digits.length, insert: String(number) });
+    const mark = markOf(item);
+    const digits = NUMBER.exec(state.sliceDoc(mark, state.doc.lineAt(mark).to))?.[0] ?? "";
+    if (digits !== String(number)) changes.push({ from: mark, to: mark + digits.length, insert: String(number) });
   }
   return changes;
 }

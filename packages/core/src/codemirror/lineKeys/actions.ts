@@ -11,7 +11,7 @@ import { fenceBackspaceGuard } from "../code/fenceDeleteGuards";
 import type { LineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { applyDeletion, deleteAfter, deleteBefore, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
-import { itemNumber } from "../list/itemNumbers";
+import { type ItemNode, itemAfter, itemNumber, markOf } from "../list/itemNumbers";
 import { indentListItem, outdentListItem } from "../list/listIndent";
 import type { Action } from "./table";
 
@@ -28,15 +28,6 @@ export interface Press {
 }
 
 type Run = (view: EditorView, press: Press) => boolean;
-
-/** The slice of Lezer's SyntaxNode the list rules touch. */
-interface SyntaxNode {
-  readonly name: string;
-  readonly from: number;
-  readonly to: number;
-  readonly parent: SyntaxNode | null;
-  readonly nextSibling: SyntaxNode | null;
-}
 
 const LIST_MARK = /^(?:[-*+]|\d+[.)]) ?/;
 const NUMBER = /^\d+/;
@@ -156,15 +147,16 @@ function nextMarker(mark: string): string {
 /** The numbers of the items after the one at `pos`, each raised by one, as
  *  far as they count up from it. */
 function renumberBelow(state: EditorState, pos: number): ChangeSpec[] {
-  let item = treeAt(state, pos).resolveInner(pos, -1) as SyntaxNode | null;
+  let item = treeAt(state, pos).resolveInner(pos, -1) as ItemNode | null;
   while (item && !(item.name === "ListItem" && item.parent?.name === "OrderedList")) item = item.parent;
   const changes: ChangeSpec[] = [];
   let expected = item ? itemNumber(state, item) : null;
-  for (let next = item?.nextSibling ?? null; next && expected !== null; next = next.nextSibling) {
+  for (let next = item && itemAfter(item); next && expected !== null; next = itemAfter(next)) {
     if (itemNumber(state, next) !== expected + 1) break;
     expected += 1;
-    const digits = NUMBER.exec(state.sliceDoc(next.from, next.to))?.[0] ?? "";
-    changes.push({ from: next.from, to: next.from + digits.length, insert: String(expected + 1) });
+    const mark = markOf(next);
+    const digits = NUMBER.exec(state.sliceDoc(mark, next.to))?.[0] ?? "";
+    changes.push({ from: mark, to: mark + digits.length, insert: String(expected + 1) });
   }
   return changes;
 }
