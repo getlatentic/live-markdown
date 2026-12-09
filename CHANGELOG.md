@@ -52,7 +52,8 @@
 - **Column commands find the right cells.** Deleting or adding a column reads
   the cells from the parser, so escaped pipes and tables without outer pipes
   keep their columns, and an edge column gets the pipe it needs. A row left
-  with no cell is written `| |`, which GFM still reads as a row.
+  with no cell is written `| |`, which GFM still reads as a row, and a row
+  written without pipes loses its cell like any other.
 - **The code-block toggle changes only the block the caret is in.** On prose
   between two code blocks it fences that prose; it no longer merges the two
   blocks.

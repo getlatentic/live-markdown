@@ -112,8 +112,14 @@ describe("table structural commands", () => {
     expect(run("| a | b |\n|---|---|\n| x\n| y | z |", "a", deleteColumn)).toBe("| b |\n|---|\n| |\n| z |");
   });
 
+  it("deleteColumn deletes the cell of a row written without pipes", () => {
+    // GFM reads `x` as a row of the table, with one cell, under `a`.
+    expect(run("| a | b |\n|---|---|\nx\n| y | z |", "a", deleteColumn)).toBe("| b |\n|---|\n| |\n| z |");
+  });
+
   it("deleteColumn leaves every row a row of the same table", () => {
     const docs = [
+      "| a | b |\n|---|---|\nx\n| y | z |",
       "a | b\n--|--\n1 | 2",
       "a | b | c\n--|--|--\n1 | 2 | 3",
       "| a | b |\n|---|---|\n| x\n| y | z |",
