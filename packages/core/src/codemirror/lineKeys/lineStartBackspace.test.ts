@@ -193,6 +193,7 @@ describe("Backspace at the start of a table's header", () => {
   it("closes an empty line above it", () => {
     expect(pressing("x\n\n‸| a | b |\n|---|---|\n| 1 | 2 |", "Backspace")).toBe("x\n‸| a | b |\n|---|---|\n| 1 | 2 |");
     expect(pressing("- x\n\n  ‸| a | b |\n  |---|---|\n  | 1 | 2 |", "Backspace")).toBe("- x\n  ‸| a | b |\n  |---|---|\n  | 1 | 2 |");
+    expect(pressing("> x\n>\n> ‸| a | b |\n> |---|---|\n> | 1 | 2 |", "Backspace")).toBe("> x\n> ‸| a | b |\n> |---|---|\n> | 1 | 2 |");
   });
 });
 

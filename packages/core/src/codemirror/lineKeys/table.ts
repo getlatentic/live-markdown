@@ -153,8 +153,9 @@ export const TABLE: Record<LineKeyName, KeyTable> = {
     quote: textBackspace,
     tableGap: { else: "parkAtTable" },
     // `start` is before the table's source and `end` is after it; a table
-    // is one block, so Backspace before it only closes an empty line above.
-    table: { start: { ...all(EMPTY, "closeGapAbove"), else: "nothing" }, end: "parkAtTable", else: "deleteBefore" },
+    // is one block, so Backspace before it only closes an empty line above,
+    // or an empty line of its quote.
+    table: { start: { ...all([...EMPTY, "emptyQuote"], "closeGapAbove"), else: "nothing" }, end: "parkAtTable", else: "deleteBefore" },
     else: { else: "deleteBefore" },
   })),
   Delete: onSelection("deleteSelection", { else: { else: "deleteAfter" } }),
