@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Markdown is parsed with `@latentic/lezer-markdown`**, a fork of
+  `@lezer/markdown` that reparses only the text around an edit and parses
+  links, emphasis and inline HTML in linear time. With the editor's grammar,
+  a key in a 1 MB paragraph with a link, emphasis and code on every line
+  takes about 1 ms, where `@lezer/markdown` 1.7.2 took 1.5 s.
+- **Lists start where CommonMark says.** An empty item, or an ordered item
+  numbered past 1, starts a list after a list of the other kind, a quote or
+  a table. It was text continuing the line above, or a table row.
+- **A sub-list of the other kind stays a list while you type it.** Tab on
+  an empty item gives `- one⏎  1. ` or `1. one⏎   - `, which were text
+  under the parent's line.
+- Other parses follow CommonMark where `@lezer/markdown` did not; the
+  fork's changelog lists them.
+
 ## [0.7.1] - 2026-11-29
 
 ### Fixed
