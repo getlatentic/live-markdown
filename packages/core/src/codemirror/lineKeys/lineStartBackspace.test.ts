@@ -201,3 +201,14 @@ describe("Backspace in a quote under a table outside it", () => {
     expect(pressing("| a | b |\n|---|---|\n| 1 | 2 |\n>\n> ‸w", "Backspace")).toBe("| a | b |\n|---|---|\n| 1 | 2 |\n>‸w");
   });
 });
+
+describe("Backspace at the start of a line in a nested quote", () => {
+  it("joins the line above, as in a quote one deep", () => {
+    expect(pressing("> > x\n> > ‸w", "Backspace")).toBe("> > x‸w");
+    expect(pressing("> > x\n> >\n> > ‸w", "Backspace")).toBe("> > x\n> >‸w");
+  });
+
+  it("parks at a table across an empty line of the quote", () => {
+    expect(pressing("> > | a | b |\n> > |---|---|\n> > | 1 | 2 |\n> >\n> > ‸w", "Backspace")).toBe("> > | a | b |\n> > |---|---|\n> > | 1 | 2 |‸\n> >\n> > w");
+  });
+});

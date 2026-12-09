@@ -37,7 +37,7 @@ import { armedTable, setArmedTable } from "../table/tableArmed";
 import { tableField } from "../table/tableField";
 import { hasText, joinsHeader, tableUnder } from "../table/tableJoinGuard";
 import { visibleCharAfter, visibleCharBefore } from "./visiblePosition";
-import { blockPrefixEnd } from "../core/lineStructure";
+import { afterQuoteMarks, blockPrefixEnd } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 
 export { blockPrefixEnd };
@@ -261,7 +261,10 @@ export function deleteBefore(view: EditorView, pos: number): boolean {
   // prefix (a quote's `> `), leaving inline content and its hidden leading
   // markers (`**B**`) intact.
   // A drawn block ending at the caret is the character itself, not a join.
-  if (ch.to <= line.from && line.from > 0) {
+  // The space after a nested quote's mark is drawn, but it is still part
+  // of the line's quote marks, so a caret at their end is at the start.
+  const atStart = ch.to <= line.from || pos <= afterQuoteMarks(line);
+  if (atStart && line.from > 0) {
     // Fence and `$$` lines are structure: crossing one walls, parks, or
     // collapses the block instead of merging text into it (§12.1–.2).
     if (fenceBackspaceGuard(view, pos) || mathBackspaceGuard(view, pos)) return true;
