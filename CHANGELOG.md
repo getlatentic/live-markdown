@@ -38,6 +38,12 @@
   refused, as if the fence ended the list.
 - **Shift-Tab over a fenced block leaves its code as it is.** Code lines
   that look like list items lost their indent.
+- **`$x$` in code far down a long note is code.** Math was read before the
+  parse reached that part of the note, as if all of it were prose, and was
+  not read again as the parse went on, so it showed as math until an edit
+  near it. Math is now read as the parse reaches each line, and
+  `mathExtension` drives the parse to the end of the note itself, as the
+  editor surface does.
 - **Enter in a long ordered list is quick.** Each renumbered item
   read the whole list again: Enter in a 4,000-item list took 4 s in a
   test editor, and now takes 50 ms.
