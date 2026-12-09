@@ -182,3 +182,16 @@ describe("no key joins text into a table, or a table into text", () => {
     expect(pressing("w‸\n| a | b |\n|---|---|\n| 1 | 2 |", "Delete", "Backspace")).toBe("w\n‸| a | b |\n|---|---|\n| 1 | 2 |");
   });
 });
+
+describe("Backspace at the start of a table's header", () => {
+  it("leaves the table where it is when the header is indented or quoted", () => {
+    expect(pressing("- x\n  ‸| a | b |\n  |---|---|\n  | 1 | 2 |", "Backspace")).toBe("- x\n  ‸| a | b |\n  |---|---|\n  | 1 | 2 |");
+    expect(pressing("1. x\n   ‸| a | b |\n   |---|---|\n   | 1 | 2 |", "Backspace")).toBe("1. x\n   ‸| a | b |\n   |---|---|\n   | 1 | 2 |");
+    expect(pressing("> - x\n>   ‸| a | b |\n>   |---|---|\n>   | 1 | 2 |", "Backspace")).toBe("> - x\n>   ‸| a | b |\n>   |---|---|\n>   | 1 | 2 |");
+  });
+
+  it("closes an empty line above it", () => {
+    expect(pressing("x\n\n‸| a | b |\n|---|---|\n| 1 | 2 |", "Backspace")).toBe("x\n‸| a | b |\n|---|---|\n| 1 | 2 |");
+    expect(pressing("- x\n\n  ‸| a | b |\n  |---|---|\n  | 1 | 2 |", "Backspace")).toBe("- x\n  ‸| a | b |\n  |---|---|\n  | 1 | 2 |");
+  });
+});

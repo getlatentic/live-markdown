@@ -38,6 +38,12 @@ export function tableUnder(state: EditorState, line: Line): Range | null {
 
 /** Joining `lower` onto `upper` would merge a table's header with text. */
 export function joinsHeader(state: EditorState, upper: Line, lower: Line): boolean {
-  const starts = drawnTable(state, lower, (from) => from >= lower.from && from <= blockPrefixEnd(state, lower));
+  const textFrom = lower.from + /^[ \t>]*/.exec(lower.text)![0].length;
+  const starts = drawnTable(state, lower, (from) => from === textFrom);
   return starts !== null && hasText(state, upper);
+}
+
+/** A drawn table's source starts at `pos`. */
+export function startsTable(state: EditorState, pos: number): boolean {
+  return drawnTable(state, state.doc.lineAt(pos), (from) => from === pos) !== null;
 }

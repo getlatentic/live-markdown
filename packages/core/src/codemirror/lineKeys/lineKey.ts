@@ -12,6 +12,7 @@ import { lineBreakSite } from "../interaction/flankingGuard";
 import { tableBefore } from "../interaction/visibleDelete";
 import { visibleCharBefore } from "../interaction/visiblePosition";
 import { openNumberRange } from "../list/numberEditing";
+import { startsTable } from "../table/tableJoinGuard";
 import { ACTIONS, type Press } from "./actions";
 import { hostCaretAt, hostLine, lineKeyRulesFacet, namedKindOfLine, runHostRules } from "./hostRules";
 import { caretAt, kindOfLine, type CaretAt, type LineKind } from "./lineKind";
@@ -24,8 +25,12 @@ import { actionsFor, type LineKeyName } from "./table";
  */
 function backspaceAt(view: EditorView, { pos, line, structure }: Press, kind: LineKind): CaretAt {
   if (openNumberRange(view.state)) return "number";
-  // A table is one drawn block: its end is the only place beside it.
-  if (kind === "table") return tableBefore(view, pos)?.to === pos ? "end" : "middle";
+  // A table is one drawn block: the caret is before it, after it, or among
+  // the source of a table it does not stand beside.
+  if (kind === "table") {
+    if (tableBefore(view, pos)?.to === pos) return "end";
+    return startsTable(view.state, pos) ? "start" : "middle";
+  }
   const textStart = (structure.list ?? structure.heading)?.markTo ?? structure.contentFrom;
   const before = visibleCharBefore(view, pos);
   if (before && before.to > textStart) return pos === line.to ? "end" : "middle";

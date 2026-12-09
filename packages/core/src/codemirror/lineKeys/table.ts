@@ -152,8 +152,9 @@ export const TABLE: Record<LineKeyName, KeyTable> = {
     indented: textBackspace,
     quote: textBackspace,
     tableGap: { else: "parkAtTable" },
-    // `end` is the end of the table; anywhere else is inside its source.
-    table: { end: "parkAtTable", else: "deleteBefore" },
+    // `start` is before the table's source and `end` is after it; a table
+    // is one block, so Backspace before it only closes an empty line above.
+    table: { start: { ...all(EMPTY, "closeGapAbove"), else: "nothing" }, end: "parkAtTable", else: "deleteBefore" },
     else: { else: "deleteBefore" },
   })),
   Delete: onSelection("deleteSelection", { else: { else: "deleteAfter" } }),
