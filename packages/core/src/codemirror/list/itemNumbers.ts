@@ -119,7 +119,7 @@ function columns(text: string): number {
  * a tab after the marker reaches a tab stop that moves with it, and a line
  * indented to a narrower number's text would join the item.
  */
-function canCarry(state: EditorState, item: ItemNode, number: number): boolean {
+export function canCarry(state: EditorState, item: ItemNode, number: number): boolean {
   const mark = markOf(item);
   const line = state.doc.lineAt(mark);
   const digits = NUMBER.exec(state.sliceDoc(mark, line.to))?.[0] ?? "";

@@ -194,3 +194,25 @@ describe("Enter in a bullet item inside an ordered item", () => {
     expect(entered("1. a\n   - b‸\n2. c")).toBe("1. a\n   - b\n   - ‸\n2. c");
   });
 });
+
+describe("Enter over a selection that ends at or in the next item's marker", () => {
+  it("keeps one marker", () => {
+    expect(entered("1. a«b\n»2. c\n3. d")).toBe("1. a\n2. ‸c\n3. d");
+    expect(entered("- a«b\n»- c\n- d")).toBe("- a\n- ‸c\n- d");
+    expect(entered("1. a«b\n2». c\n3. d")).toBe("1. a\n2. ‸c\n3. d");
+  });
+});
+
+describe("Enter keeps the numbers below where a wider one would move their lines", () => {
+  it("stops before a number that would change an item's width", () => {
+    expect(entered("8. a‸\n9. b\n\n   more\n10. c")).toBe("8. a\n9. ‸\n9. b\n\n   more\n10. c");
+  });
+});
+
+describe("Enter over a selection that removes items of other lists", () => {
+  it("numbers each list's items after the deletion on from the item before them", () => {
+    expect(entered("1. a\n   1. x«y\n2. c»d\n3. e")).toBe("1. a\n   1. x\n   2. ‸d\n2. e");
+    expect(entered("1. a\n   - b«x\n2. c»d\n3. e")).toBe("1. a\n   - b\n   - ‸d\n2. e");
+    expect(entered("1. a«b\n2. c\n\nPara\n\n3. x»y\n4. z")).toBe("1. a\n2. ‸y\n3. z");
+  });
+});

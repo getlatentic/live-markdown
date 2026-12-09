@@ -8,10 +8,10 @@ import { EditorSelection, type ChangeSpec, type EditorState, type Line } from "@
 import type { EditorView } from "@codemirror/view";
 
 import { fenceBackspaceGuard } from "../code/fenceDeleteGuards";
-import type { LineStructure } from "../core/lineStructure";
+import { lineStructure, type LineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { applyDeletion, deleteAfter, deleteBefore, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
-import { type ItemNode, itemAfter, itemNumber, markOf } from "../list/itemNumbers";
+import { canCarry, type ItemNode, itemAfter, itemNumber, markOf } from "../list/itemNumbers";
 import { indentListItem, outdentListItem } from "../list/listIndent";
 import type { Action } from "./table";
 
@@ -152,30 +152,50 @@ function itemOf(state: EditorState, list: ItemNode, pos: number): ItemNode | nul
   return null;
 }
 
+/** The marker's delimiter: `.` or `)`. Lists with different ones never join. */
+const delimiterOf = (state: EditorState, item: ItemNode): string => state.sliceDoc(markOf(item), item.to).replace(NUMBER, "")[0] ?? "";
+
 /**
- * The numbers of the items below an ordered item split at `from`, when the
- * split deletes up to `to`: the item `to` is in joins the new item, which
- * takes the next number, and the items after it count on from there as far
- * as they counted up before.
+ * The number the items after `last`, in its ordered list, count on from
+ * once an item is split at `from` and the text up to inside `last` goes:
+ * the new item's number in the split item's list, the number of the item
+ * `from` stays in in a list around it, or the new item's number where the
+ * list joins the split one. Undefined when the list loses no items.
+ */
+function numberBefore(state: EditorState, split: ItemNode, last: ItemNode, from: number): number | undefined {
+  const list = last.parent!;
+  const kept = itemOf(state, list, from);
+  const splitNumber = split.parent?.name === "OrderedList" ? itemNumber(state, split) : null;
+  if (kept && kept.from === split.from) return splitNumber === null ? undefined : splitNumber + 1;
+  if (kept) return kept.from === last.from ? undefined : (itemNumber(state, kept) ?? undefined);
+  const joins = splitNumber !== null && split.parent!.parent?.from === list.parent?.from && delimiterOf(state, split) === delimiterOf(state, last);
+  return joins ? splitNumber + 1 : undefined;
+}
+
+/**
+ * The numbers of the ordered items below an item split at `from`, when the
+ * split deletes up to `to`. In each ordered list around `to`, the items
+ * after the one `to` is in count on from the item now before them, as far
+ * as they counted up before, and while their width can change.
  */
 function renumberBelow(state: EditorState, from: number, to: number): ChangeSpec[] {
-  let item = treeAt(state, from).resolveInner(from, -1) as ItemNode | null;
-  while (item && item.name !== "ListItem") item = item.parent;
-  const list = item?.parent;
-  if (!item || list?.name !== "OrderedList") return [];
-  const last = itemOf(state, list, to);
-  const start = itemNumber(state, item);
-  let expected = last && itemNumber(state, last);
-  if (!last || start === null || expected === null) return [];
+  let split = treeAt(state, from).resolveInner(from, -1) as ItemNode | null;
+  while (split && split.name !== "ListItem") split = split.parent;
+  if (!split) return [];
   const changes: ChangeSpec[] = [];
-  let number = start + 1;
-  for (let next = itemAfter(last); next; next = itemAfter(next)) {
-    if (itemNumber(state, next) !== expected + 1) break;
-    expected += 1;
-    number += 1;
-    const mark = markOf(next);
-    const digits = NUMBER.exec(state.sliceDoc(mark, next.to))?.[0] ?? "";
-    if (digits !== String(number)) changes.push({ from: mark, to: mark + digits.length, insert: String(number) });
+  for (let last = treeAt(state, to).resolveInner(to, -1) as ItemNode | null; last; last = last.parent) {
+    if (last.name !== "ListItem" || last.parent?.name !== "OrderedList") continue;
+    let number = numberBefore(state, split, last, from);
+    let counted = itemNumber(state, last);
+    if (number === undefined || counted === null) continue;
+    for (let next = itemAfter(last); next && itemNumber(state, next) === counted + 1; next = itemAfter(next)) {
+      counted += 1;
+      number += 1;
+      if (!canCarry(state, next, number)) break;
+      const mark = markOf(next);
+      const digits = NUMBER.exec(state.sliceDoc(mark, next.to))?.[0] ?? "";
+      if (digits !== String(number)) changes.push({ from: mark, to: mark + digits.length, insert: String(number) });
+    }
   }
   return changes;
 }
@@ -199,6 +219,15 @@ function textEnd(state: EditorState, line: Line, pos: number): number {
   return line.from + state.sliceDoc(line.from, pos).trimEnd().length;
 }
 
+/** `to`, or past the list marker it stands at or in on a later line than
+ *  `line`: the new item has its own marker, and the joined one's goes. */
+function pastMarkerAt(state: EditorState, line: Line, to: number): number {
+  const at = state.doc.lineAt(to);
+  if (at.number === line.number) return to;
+  const marker = lineStructure(state, at).list;
+  return marker && to <= marker.markTo ? marker.markTo : to;
+}
+
 /** The next item directly below, never with a gap. An ordered item takes
  *  the next number, and the items after it count on. */
 const splitItem: Run = (view, press) => {
@@ -210,7 +239,7 @@ const splitItem: Run = (view, press) => {
   const carried = state.sliceDoc(line.from, list.markFrom) + nextMarker(state.sliceDoc(list.markFrom, list.markTo));
   // A task's box needs its space to stay a box.
   const from = list.task ? pos : textEnd(state, line, pos);
-  const to = Math.max(press.to, pos);
+  const to = pastMarkerAt(state, line, Math.max(press.to, pos));
   return split(view, { ...press, to }, from, "", carried, renumberBelow(state, pos, to));
 };
 
