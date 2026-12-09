@@ -144,19 +144,38 @@ function nextMarker(mark: string): string {
   return `${next.trimEnd()} `;
 }
 
-/** The numbers of the items after the one at `pos`, each raised by one, as
- *  far as they count up from it. */
-function renumberBelow(state: EditorState, pos: number): ChangeSpec[] {
-  let item = treeAt(state, pos).resolveInner(pos, -1) as ItemNode | null;
-  while (item && !(item.name === "ListItem" && item.parent?.name === "OrderedList")) item = item.parent;
+/** The item of `list` that `pos` is in, however deep inside it. */
+function itemOf(state: EditorState, list: ItemNode, pos: number): ItemNode | null {
+  for (let node = treeAt(state, pos).resolveInner(pos, -1) as ItemNode | null; node; node = node.parent) {
+    if (node.name === "ListItem" && node.parent?.from === list.from && node.parent.to === list.to) return node;
+  }
+  return null;
+}
+
+/**
+ * The numbers of the items below an ordered item split at `from`, when the
+ * split deletes up to `to`: the item `to` is in joins the new item, which
+ * takes the next number, and the items after it count on from there as far
+ * as they counted up before.
+ */
+function renumberBelow(state: EditorState, from: number, to: number): ChangeSpec[] {
+  let item = treeAt(state, from).resolveInner(from, -1) as ItemNode | null;
+  while (item && item.name !== "ListItem") item = item.parent;
+  const list = item?.parent;
+  if (!item || list?.name !== "OrderedList") return [];
+  const last = itemOf(state, list, to);
+  const start = itemNumber(state, item);
+  let expected = last && itemNumber(state, last);
+  if (!last || start === null || expected === null) return [];
   const changes: ChangeSpec[] = [];
-  let expected = item ? itemNumber(state, item) : null;
-  for (let next = item && itemAfter(item); next && expected !== null; next = itemAfter(next)) {
+  let number = start + 1;
+  for (let next = itemAfter(last); next; next = itemAfter(next)) {
     if (itemNumber(state, next) !== expected + 1) break;
     expected += 1;
+    number += 1;
     const mark = markOf(next);
     const digits = NUMBER.exec(state.sliceDoc(mark, next.to))?.[0] ?? "";
-    changes.push({ from: mark, to: mark + digits.length, insert: String(expected + 1) });
+    if (digits !== String(number)) changes.push({ from: mark, to: mark + digits.length, insert: String(number) });
   }
   return changes;
 }
@@ -191,7 +210,8 @@ const splitItem: Run = (view, press) => {
   const carried = state.sliceDoc(line.from, list.markFrom) + nextMarker(state.sliceDoc(list.markFrom, list.markTo));
   // A task's box needs its space to stay a box.
   const from = list.task ? pos : textEnd(state, line, pos);
-  return split(view, { ...press, to: Math.max(press.to, pos) }, from, "", carried, renumberBelow(state, pos));
+  const to = Math.max(press.to, pos);
+  return split(view, { ...press, to }, from, "", carried, renumberBelow(state, pos, to));
 };
 
 /** A line of a quote written without its mark gets one when it is split,

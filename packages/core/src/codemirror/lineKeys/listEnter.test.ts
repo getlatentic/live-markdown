@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
 
+import { marked, mount, press, unmount } from "./drive";
+
 import { destroyEditors, makeEditor, text } from "../core/editorTestHarness";
 import { lineStructure } from "../core/lineStructure";
 import { lineKey } from "./lineKey";
@@ -165,5 +167,30 @@ describe("Enter in an ordered list moves the numbers below up", () => {
     const view = makeEditor(" 1. a\n 2. b", " 1. a".length);
     expect(lineKey(view, "Enter")).toBe(true);
     expect(text(view)).toBe(" 1. a\n 2. \n 3. b");
+  });
+});
+
+function entered(doc: string): string {
+  const view = mount(doc);
+  try {
+    press(view, "Enter");
+    return marked(view);
+  } finally {
+    unmount(view);
+  }
+}
+
+describe("Enter over a selection across ordered items", () => {
+  it("numbers the items after the selection from the new item", () => {
+    expect(entered("1. a«b\n2. c»d\n3. e")).toBe("1. a\n2. ‸d\n3. e");
+    expect(entered("> 1. a«b\n> 2. c»d\n> 3. e")).toBe("> 1. a\n> 2. ‸d\n> 3. e");
+    expect(entered(" 1. a«b\n 2. c»d\n 3. e")).toBe(" 1. a\n 2. ‸d\n 3. e");
+    expect(entered("1. a«b\n2. c\n3. d»e\n4. f")).toBe("1. a\n2. ‸e\n3. f");
+  });
+});
+
+describe("Enter in a bullet item inside an ordered item", () => {
+  it("leaves the ordered list's numbers alone", () => {
+    expect(entered("1. a\n   - b‸\n2. c")).toBe("1. a\n   - b\n   - ‸\n2. c");
   });
 });

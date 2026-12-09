@@ -32,6 +32,10 @@
 - **Enter in an ordered list moves the numbers below up in a quote, and
   where items are written further in than their list.** It left a
   duplicate number there.
+- **Enter over a selection across ordered items numbers the items below
+  from the new item.** It wrote a stray digit into the text.
+- **Enter in a bullet sub-item leaves the ordered list around it alone.**
+  It raised the next item's number.
 - **An item moved out from two or more levels deep lands one level out**
   when the item above it holds more text, a quote, a table or a fenced
   block. Shift-Tab and Enter on an empty sub-item sent it to the margin.
