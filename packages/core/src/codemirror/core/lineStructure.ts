@@ -141,6 +141,6 @@ export function blockPrefixEnd(state: EditorState, line: Line): number {
 /** Past the line's quote marks, each `>` with at most one space after it: a
  *  further space is the text's own. The parser has said the line is quoted,
  *  so the marks are the line's leading `>`s. */
-function afterQuoteMarks(line: Line): number {
+export function afterQuoteMarks(line: Line): number {
   return line.from + (/^(?:[ \t]*> ?)+/.exec(line.text)?.[0].length ?? 0);
 }

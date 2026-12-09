@@ -27,6 +27,8 @@
   one before it. In a list numbered all `1.`, the item takes 1 and the rest
   stay. An item keeps its number where a new width would move the lines
   around it: its further lines, a line below it, or a tab after its marker.
+- **Enter on an empty sub-item in a quote moves it out a level**, as it does
+  outside a quote. It left the list.
 - **Enter in an ordered list moves the numbers below up in a quote, and
   where items are written further in than their list.** It left a
   duplicate number there.

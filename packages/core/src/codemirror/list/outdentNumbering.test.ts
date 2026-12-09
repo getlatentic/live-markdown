@@ -33,6 +33,8 @@ describe("an outdented ordered item", () => {
 
   it("takes it from Enter on an empty sub-item too", () => {
     expect(outdented("1. one\n   1. ‸", "Enter")).toBe("1. one\n2. ‸");
+    expect(outdented("> 1. one\n>    1. ‸", "Enter")).toBe("> 1. one\n> 2. ‸");
+    expect(outdented("> - one\n>   - ‸", "Enter")).toBe("> - one\n> - ‸");
   });
 
   it("moves the items below it up when they would repeat a number", () => {

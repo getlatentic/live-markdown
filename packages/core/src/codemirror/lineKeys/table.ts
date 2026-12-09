@@ -73,8 +73,8 @@ const isAnswer = <A>(cell: Cell<A>): cell is Answer<A> => typeof cell === "strin
 const all = <A extends string>(kinds: LineKind[], action: Answer<A>): Partial<Record<LineKind, Answer<A>>> =>
   Object.fromEntries(kinds.map((kind) => [kind, action])) as Partial<Record<LineKind, Answer<A>>>;
 
-const TASKS: LineKind[] = ["task", "nestedTask", "quotedTask"];
-const ITEMS: LineKind[] = ["bullet", "ordered", "nested", "nestedOrdered", "quotedItem", "quotedOrdered", ...TASKS];
+const TASKS: LineKind[] = ["task", "nestedTask", "quotedTask", "quotedNestedTask"];
+const ITEMS: LineKind[] = ["bullet", "ordered", "nested", "nestedOrdered", "quotedItem", "quotedOrdered", "quotedNested", "quotedNestedOrdered", ...TASKS];
 
 /** Lines an item's text can stay under once its marker is gone. */
 const IN_A_LIST: LineKind[] = [...ITEMS, "continuation", "lazy", "gap"];
@@ -159,11 +159,11 @@ export const TABLE: Record<LineKeyName, KeyTable> = {
   Enter: {
     ...rows(ITEMS, itemEnter),
     ...rows(TASKS, { ...itemEnter, start: "splitTask" }),
-    nested: { ...itemEnter, blank: "outdentItem" },
+    ...rows(["nested", "quotedNested"], { ...itemEnter, blank: "outdentItem" }),
     // An empty numbered item directly under the text of the item it is
     // nested in reads as that text, so it stands after an empty line.
-    nestedOrdered: { ...itemEnter, start: "openItemAbove", blank: "outdentItem" },
-    nestedTask: { ...itemEnter, start: "splitTask", blank: "outdentItem" },
+    ...rows(["nestedOrdered", "quotedNestedOrdered"], { ...itemEnter, start: "openItemAbove", blank: "outdentItem" }),
+    ...rows(["nestedTask", "quotedNestedTask"], { ...itemEnter, start: "splitTask", blank: "outdentItem" }),
     continuation: { start: "openLineAbove", else: "newline" },
     quote: quoted,
     emptyQuote: quoted,

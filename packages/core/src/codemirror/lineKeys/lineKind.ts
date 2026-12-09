@@ -7,7 +7,7 @@
 
 import type { EditorState, Line } from "@codemirror/state";
 
-import { lineStructure } from "../core/lineStructure";
+import { afterQuoteMarks, lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 
 export type LineKind =
@@ -29,6 +29,9 @@ export type LineKind =
   | "quotedItem" // a bullet item inside a quote
   | "quotedOrdered"
   | "quotedTask"
+  | "quotedNested" // a bullet item inside a quote, indented under another
+  | "quotedNestedOrdered"
+  | "quotedNestedTask"
   | "continuation" // a line of a list item other than its first, indented under it
   | "lazy" // the same, written at the margin
   | "quote"
@@ -69,6 +72,7 @@ function ancestors(state: EditorState, pos: number): string[] {
 type Item = "bullet" | "ordered" | "task";
 const NESTED: Record<Item, LineKind> = { bullet: "nested", ordered: "nestedOrdered", task: "nestedTask" };
 const QUOTED: Record<Item, LineKind> = { bullet: "quotedItem", ordered: "quotedOrdered", task: "quotedTask" };
+const QUOTED_NESTED: Record<Item, LineKind> = { bullet: "quotedNested", ordered: "quotedNestedOrdered", task: "quotedNestedTask" };
 
 type TreeNode = {
   readonly name: string;
@@ -99,8 +103,10 @@ function markedKind(state: EditorState, line: Line): LineKind | null {
   if (structure.inCode) return isFenceLine(state, line, structure.contentFrom) ? "fence" : "code";
   if (structure.list) {
     const item = structure.list.task ? "task" : structure.list.kind;
-    if (structure.quote) return QUOTED[item];
-    return structure.list.markFrom > line.from ? NESTED[item] : item;
+    // Indented past the line's start, or past its quote marks.
+    const nested = structure.list.markFrom > (structure.quote ? afterQuoteMarks(line) : line.from);
+    if (structure.quote) return (nested ? QUOTED_NESTED : QUOTED)[item];
+    return nested ? NESTED[item] : item;
   }
   if (structure.heading) return "heading";
   if (around.includes("HorizontalRule")) return "rule";
@@ -122,7 +128,7 @@ export function kindOfLine(state: EditorState, lineNumber: number): LineKind {
   return emptyKind(state, lineNumber);
 }
 
-const LIST_LINES = new Set<LineKind>([...Object.keys(NESTED), ...Object.values(NESTED), ...Object.values(QUOTED), "continuation", "lazy"] as LineKind[]);
+const LIST_LINES = new Set<LineKind>([...Object.keys(NESTED), ...Object.values(NESTED), ...Object.values(QUOTED), ...Object.values(QUOTED_NESTED), "continuation", "lazy"] as LineKind[]);
 const QUOTE_LINES = new Set<LineKind>(["quote", "emptyQuote", "lazyQuote", "indentedQuote"]);
 
 /** An empty line takes its kind from the nearest line with text above it. */
