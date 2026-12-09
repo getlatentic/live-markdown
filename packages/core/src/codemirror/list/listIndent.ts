@@ -88,25 +88,59 @@ function continuesItem(state: EditorState, lineNo: number): boolean {
   return false;
 }
 
-/** The nearest shallower list line; its indent is where an outdent lands. Null
- *  → outdent all the way to column 0. */
-function outdentTarget(state: EditorState, lineNo: number, indent: number): ListMarker | null {
-  for (let n = lineNo - 1; n >= 1; n--) {
-    if (state.doc.line(n).text.trim() === "") continue;
-    const info = listLine(state, n);
-    if (!info) {
-      if (continuesItem(state, n)) continue;
-      return null;
-    }
-    if (info.indent < indent) return info;
+/** What a line is to a scan for list structure: blank, a list line, a
+ *  further line of an item (`inside`), or anything else, which ends the list. */
+function lineKind(state: EditorState, lineNo: number): ListMarker | "blank" | "inside" | "outside" {
+  if (state.doc.line(lineNo).text.trim() === "") return "blank";
+  const info = listLine(state, lineNo);
+  if (info) return info;
+  return continuesItem(state, lineNo) ? "inside" : "outside";
+}
+
+/**
+ * For each list line from `first` to `last`, the nearest shallower list line
+ * above it: where an outdent lands, or null for column 0. Blank lines and
+ * the further lines of items are stepped over; any other line ends the
+ * list. One pass down from the nearest line that could be a target,
+ * keeping the open list lines in a stack of rising indents, so each line
+ * is read once.
+ */
+function outdentTargets(state: EditorState, first: number, last: number): Map<number, ListMarker | null> {
+  // Above a list line shallower than every selected line, no line can be
+  // nearer than it for any of them. A line at column 0 has no target.
+  let shallowest = Infinity;
+  for (let n = first; n <= last; n++) {
+    const indent = listLine(state, n)?.indent ?? 0;
+    if (indent > 0) shallowest = Math.min(shallowest, indent);
   }
-  return null;
+  const targets = new Map<number, ListMarker | null>();
+  if (shallowest === Infinity) return targets;
+  let start = first;
+  for (; start > 1; start--) {
+    const kind = lineKind(state, start - 1);
+    if (kind === "outside") break;
+    if (typeof kind !== "string" && kind.indent < shallowest) {
+      start -= 1;
+      break;
+    }
+  }
+  const open: ListMarker[] = [];
+  for (let n = start; n <= last; n++) {
+    const kind = lineKind(state, n);
+    if (kind === "outside") open.length = 0;
+    if (typeof kind === "string") continue;
+    while (open.length > 0 && open[open.length - 1].indent >= kind.indent) open.pop();
+    if (n >= first) targets.set(n, open[open.length - 1] ?? null);
+    open.push(kind);
+  }
+  return targets;
 }
 
 function changeForLine(
   state: EditorState,
   lineNo: number,
   dir: "indent" | "outdent",
+  targets: Map<number, ListMarker | null>,
 ): ChangeSpec | null {
   const line = state.doc.line(lineNo);
   const info = listLine(state, lineNo);
@@ -131,7 +165,7 @@ function changeForLine(
   }
 
   if (info.indent === 0) return null; // top level — nothing to outdent
-  const newIndent = outdentTarget(state, lineNo, info.indent)?.indent ?? 0;
+  const newIndent = targets.get(lineNo)?.indent ?? 0;
   return { from: line.from, to: line.from + (info.indent - newIndent), insert: "" };
 }
 
@@ -144,8 +178,9 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   const movedLines: number[] = [];
   const firstLine = state.doc.lineAt(range.from).number;
   const lastLine = state.doc.lineAt(range.to).number;
+  const targets = dir === "outdent" ? outdentTargets(state, firstLine, lastLine) : new Map<number, ListMarker | null>();
   for (let n = firstLine; n <= lastLine; n++) {
-    const change = changeForLine(state, n, dir);
+    const change = changeForLine(state, n, dir, targets);
     if (change) {
       changes.push(change);
       movedLines.push(n);

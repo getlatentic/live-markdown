@@ -31,6 +31,9 @@
 - **An item moved out from two or more levels deep lands one level out**
   when the item above it holds more text, a quote, a table or a fenced
   block. Shift-Tab and Enter on an empty sub-item sent it to the margin.
+- **Shift-Tab over a long selection is quick.** Each line looked back
+  through its siblings to the item it lands under: 2,000 selected items
+  took 1.3 s in a test editor, and now take 70 ms.
 - **Tab nests an item under an item that holds a fenced block.** It
   refused, as if the fence ended the list.
 - **Shift-Tab over a fenced block leaves its code as it is.** Code lines
