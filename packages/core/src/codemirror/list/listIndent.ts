@@ -19,7 +19,7 @@
  * behaviour rather than hijacking focus or inserting a stray indent.
  */
 
-import { type ChangeSpec, EditorSelection, type EditorState, type Line } from "@codemirror/state";
+import { type ChangeSpec, countColumn, EditorSelection, type EditorState, type Line } from "@codemirror/state";
 import type { Command, EditorView } from "@codemirror/view";
 
 import { lineStructure } from "../core/lineStructure";
@@ -67,9 +67,17 @@ function contentColumn(state: EditorState, item: NodeLike): number {
 }
 
 /** The column of an item's marker on its line. */
+/** Tab stops every four columns, as CommonMark reads them. */
+const TAB = 4;
+
+/** The column `pos` stands at on its line. */
+function columnAt(state: EditorState, pos: number): number {
+  const line = state.doc.lineAt(pos);
+  return countColumn(line.text, TAB, pos - line.from);
+}
+
 function markColumn(state: EditorState, item: NodeLike): number {
-  const from = item.getChild("ListMark")?.from ?? item.from;
-  return from - state.doc.lineAt(from).from;
+  return columnAt(state, item.getChild("ListMark")?.from ?? item.from);
 }
 
 const LISTS = new Set(["BulletList", "OrderedList"]);
@@ -107,15 +115,20 @@ function indentChange(state: EditorState, item: Item): ChangeSpec | null {
 
 function outdentChange(state: EditorState, item: Item): ChangeSpec | null {
   const parent = parentItem(item.node);
-  const column = item.markFrom - item.line.from;
   // Out of the parent item to its own marker's column; at the top level, back
   // to where the line's container (a quote, or the margin) starts.
   const quote = lineStructure(state, item.line).quote;
-  const target = parent ? markColumn(state, parent) : quote ? quote.markTo - item.line.from : 0;
+  const target = parent ? markColumn(state, parent) : quote ? columnAt(state, quote.markTo) : 0;
+  const column = columnAt(state, item.markFrom);
   if (target >= column) return null;
-  const spacesFrom = item.markFrom - (column - target);
-  const removable = state.sliceDoc(spacesFrom, item.markFrom);
-  return removable.trim() === "" ? { from: spacesFrom, to: item.markFrom } : null;
+  const before = state.sliceDoc(item.line.from, item.markFrom);
+  const spacesFrom = item.line.from + before.trimEnd().length;
+  const kept = columnAt(state, spacesFrom);
+  if (kept > target) return null;
+  // Spaces alone: take the ones nearest the marker, so a caret among the
+  // rest stays put. A tab spans columns, so the indent is written again.
+  if (!before.slice(spacesFrom - item.line.from).includes("\t")) return { from: item.markFrom - (column - target), to: item.markFrom };
+  return { from: spacesFrom, to: item.markFrom, insert: " ".repeat(target - kept) };
 }
 
 function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean {

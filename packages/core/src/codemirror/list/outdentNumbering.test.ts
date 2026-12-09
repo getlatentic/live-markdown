@@ -35,6 +35,9 @@ describe("an outdented ordered item", () => {
     expect(outdented("1. one\n   1. ‸", "Enter")).toBe("1. one\n2. ‸");
     expect(outdented("> 1. one\n>    1. ‸", "Enter")).toBe("> 1. one\n> 2. ‸");
     expect(outdented("> - one\n>   - ‸", "Enter")).toBe("> - one\n> - ‸");
+    expect(outdented("> - one\n>\t- ‸", "Enter")).toBe("> - one\n> - ‸");
+    expect(outdented("> - one\n>\t- [ ] ‸", "Enter")).toBe("> - one\n> - [ ] ‸");
+    expect(outdented("- one\n\t- ‸two")).toBe("- one\n- ‸two");
   });
 
   it("moves the items below it up when they would repeat a number", () => {

@@ -36,6 +36,8 @@
   from the new item.** It wrote a stray digit into the text.
 - **Enter in a bullet sub-item leaves the ordered list around it alone.**
   It raised the next item's number.
+- **Shift-Tab, and Enter on an empty sub-item, move out an item indented
+  with a tab.** They did nothing.
 - **An item moved out from two or more levels deep lands one level out**
   when the item above it holds more text, a quote, a table or a fenced
   block. Shift-Tab and Enter on an empty sub-item sent it to the margin.
