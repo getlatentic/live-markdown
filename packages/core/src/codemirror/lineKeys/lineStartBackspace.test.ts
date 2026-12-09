@@ -140,3 +140,17 @@ describe("Backspace with the caret at a table's end it was not parked at", () =>
     }
   });
 });
+
+describe("Backspace at the start edge of a table in a list item", () => {
+  it("leaves the table's source alone", () => {
+    const view = mount("- x‸\n\n  | a | b |\n  |---|---|\n  | 1 | 2 |");
+    try {
+      press(view, "Delete");
+      press(view, "Backspace");
+      expect(marked(view)).not.toContain("\n| a | b |");
+      expect(marked(view).replace("‸", "")).toContain("\n  | a | b |\n  |---|---|\n  | 1 | 2 |");
+    } finally {
+      unmount(view);
+    }
+  });
+});

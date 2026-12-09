@@ -74,6 +74,8 @@
   row with pipes stay text, so a line typed under a table stays editable.
 - **Backspace at the start of a line under a table parks at the table.** It
   joined the line to the last row.
+- **The header of a table in a quote or a list item is part of the table.**
+  It read as text, so Backspace from the line above edited its source.
 - **A table goes only on the press after the one that armed it.** A row
   typed under a table left the caret at its end, and one Backspace took the
   whole table.

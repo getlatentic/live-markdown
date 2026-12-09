@@ -102,7 +102,7 @@ function markedKind(state: EditorState, line: Line): LineKind | null {
   const around = ancestors(state, structure.contentFrom);
   // The parser counts a line under a table as a row; the editor draws it
   // as text after the table's last row with pipes (`readTable`).
-  if (around.includes("Table") && modelAt(state, line.from)) return "table";
+  if (around.includes("Table") && modelAt(state, structure.contentFrom)) return "table";
   if (structure.inCode) return isFenceLine(state, line, structure.contentFrom) ? "fence" : "code";
   if (structure.list) {
     const item = structure.list.task ? "task" : structure.list.kind;
