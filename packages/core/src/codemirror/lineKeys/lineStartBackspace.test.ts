@@ -212,3 +212,14 @@ describe("Backspace at the start of a line in a nested quote", () => {
     expect(pressing("> > | a | b |\n> > |---|---|\n> > | 1 | 2 |\n> >\n> > ‸w", "Backspace")).toBe("> > | a | b |\n> > |---|---|\n> > | 1 | 2 |‸\n> >\n> > w");
   });
 });
+
+describe("Backspace after a `>` that is code, not a quote mark", () => {
+  it("deletes one character", () => {
+    expect(pressing("```\nx\n> ‸foo\n```", "Backspace")).toBe("```\nx\n>‸foo\n```");
+    expect(pressing("```\nx\n> > ‸foo\n```", "Backspace")).toBe("```\nx\n> >‸foo\n```");
+    expect(pressing("para\n\n    x\n    > ‸foo", "Backspace")).toBe("para\n\n    x\n    >‸foo");
+    expect(pressing("<div>\nx\n> ‸y\n</div>", "Backspace")).toBe("<div>\nx\n>‸y\n</div>");
+    expect(pressing("> ```\n> x\n> > ‸y\n> ```", "Backspace")).toBe("> ```\n> x\n> >‸y\n> ```");
+    expect(pressing("> para\n>\n>     code\n>     > ‸y", "Backspace")).toBe("> para\n>\n>     code\n>     >‸y");
+  });
+});
