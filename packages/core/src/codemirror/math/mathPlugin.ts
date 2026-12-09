@@ -1,33 +1,54 @@
-import { syntaxTree } from "@codemirror/language";
-import { type EditorState, type Line, type Range, StateField, type Text, type Transaction } from "@codemirror/state";
+import { type EditorState, type Range, StateField, type Text, type Transaction } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView } from "@codemirror/view";
 
 import { docTree, inCode } from "../core/codeContext";
-import { blockStartAt, editedBlocks, type Span } from "../core/editedBlocks";
+import { type Span } from "../core/editedBlocks";
+import { contentWidget } from "../core/contentWidget";
+import { parsedSoFar } from "../core/treeAt";
+import { treeEdits } from "../core/treeEdits";
+import { visitRange } from "../core/visitRange";
+import { DISPLAY_LINE_RE, INLINE_MATH_RE, isLoneMark, type MathLines, mathLinesAfter, mathLinesOf } from "./mathLines";
 import { MathWidget } from "./mathWidget";
 
-export const INLINE_MATH_RE = /(?<![\\$])\$(?!\s)([^\n$]+?)(?<!\s)\$(?!\d)/g;
+export { INLINE_MATH_RE } from "./mathLines";
 
 type Tree = ReturnType<typeof docTree>;
-/**
- * The math drawn, read from the lines the tree covered when it reached
- * `parsedTo`: only the tree tells code from prose, so later lines are read
- * as the parse reaches them. `open` is a lone `$$` that no line read so far
- * closes; its lines are read as text until one does.
- */
-type Marks = { decorations: DecorationSet; atomic: DecorationSet; parsedTo: number; open: number | null };
 
-const widgetOver = (tex: string, display: boolean, block = false): Decoration => Decoration.replace({ widget: new MathWidget(tex, display), ...(block ? { block: true } : {}) });
+/** A line of the document: where it starts and ends, and its text. */
+interface TextLine {
+  from: number;
+  to: number;
+  text: string;
+}
+
+/**
+ * The math of a document. Lone `$$` lines pair in turn from the top, so at
+ * most the last one is left open: `unclosed` is where it starts. `blocks`
+ * holds the display blocks alone, which `decorations` holds too.
+ */
+type Marks = {
+  decorations: DecorationSet;
+  atomic: DecorationSet;
+  blocks: DecorationSet;
+  unclosed: number | null;
+  lines: MathLines;
+  /** The lines edits touched since the math was last read. */
+  touched: readonly Span[];
+  /** Whether one of those edits could have moved code spans, or blocks,
+   *  beyond the lines it touched. */
+  reaching: boolean;
+};
+
+const widgetOver = (tex: string, display: boolean, block = false): Decoration =>
+  block ? Decoration.replace({ widget: new MathWidget(tex, display), block: true }) : contentWidget(new MathWidget(tex, display));
 
 /** A lone `$$` line opens or closes a block only in prose: inside a code
  *  block it is literal text. */
-const isBlockMark = (tree: Tree, line: Line): boolean => line.text.trim() === "$$" && !inCode(tree, line.from + line.text.indexOf("$"));
-
-const SINGLE_LINE_BLOCK = /^\$\$(.+)\$\$\s*$/;
+const isBlockMark = (tree: Tree, line: TextLine): boolean => isLoneMark(line.text) && !inCode(tree, line.from + line.text.indexOf("$"));
 
 /** The math of one line: `$$ … $$` filling it, or `$ … $` in its text. */
-function lineMath(tree: Tree, line: Line): Range<Decoration>[] {
-  const single = line.text.match(SINGLE_LINE_BLOCK);
+function lineMath(tree: Tree, line: TextLine): Range<Decoration>[] {
+  const single = line.text.match(DISPLAY_LINE_RE);
   if (single && !inCode(tree, line.from)) return [widgetOver(single[1], true).range(line.from, line.to)];
   const found: Range<Decoration>[] = [];
   INLINE_MATH_RE.lastIndex = 0;
@@ -41,134 +62,254 @@ function lineMath(tree: Tree, line: Line): Range<Decoration>[] {
   return found;
 }
 
-/** The number of the lone `$$` line up to line `last` that closes the
- *  block line `open` opens, or null when none does. */
-function closingMark(doc: Text, tree: Tree, open: number, last: number): number | null {
-  for (let number = open + 1; number <= last; number++) {
-    if (isBlockMark(tree, doc.line(number))) return number;
-  }
-  return null;
+const blockOver = (doc: Text, open: TextLine, close: TextLine): Range<Decoration> =>
+  widgetOver(doc.sliceString(open.to, close.from).trim(), true, true).range(open.from, close.to);
+
+/** What reading a stretch of the document found. */
+interface Read {
+  ranges: Range<Decoration>[];
+  /** The lone `$$` line left open at its end, if any. */
+  open: TextLine | null;
+  /** Whether it held a lone `$$` line. */
+  hadMark: boolean;
 }
 
-/** The last line the tree covers whole. */
-const coveredLines = (doc: Text, tree: Tree): number => (tree.length >= doc.length ? doc.lines : doc.lineAt(tree.length).number - 1);
+/** The math of the lines `[from, to]`, with nothing open above them. A
+ *  lone `$$` left open at the end closes nothing: the lines after it are
+ *  read as prose, as no `$$` below them closes it either. */
+function readLines(doc: Text, tree: Tree, lines: MathLines, from: number, to: number): Read {
+  const ranges: Range<Decoration>[] = [];
+  let open: TextLine | null = null;
+  let inside: TextLine[] = [];
+  let hadMark = false;
+  lines.between(from, to, (lineFrom, lineTo) => {
+    if (lineFrom < from) return;
+    const line = { from: lineFrom, to: lineTo, text: doc.sliceString(lineFrom, lineTo) };
+    if (isBlockMark(tree, line)) {
+      hadMark = true;
+      if (open) ranges.push(blockOver(doc, open, line));
+      open = open ? null : line;
+      inside = [];
+    } else if (open) inside.push(line);
+    else ranges.push(...lineMath(tree, line));
+  });
+  for (const line of inside) ranges.push(...lineMath(tree, line));
+  return { ranges, open, hadMark };
+}
+
+const isBlock = (range: Range<Decoration>): boolean => range.value.spec.block === true;
+
+/** `marks` with what stood in `[from, to]` replaced by `read`. */
+function replaced(marks: Marks, from: number, to: number, read: Read, unclosed: number | null): Marks {
+  const outside = (rangeFrom: number, rangeTo: number) => rangeTo < from || rangeFrom > to;
+  const decorations = marks.decorations.update({ filterFrom: from, filterTo: to, filter: outside, add: read.ranges, sort: true });
+  const blocks = marks.blocks.update({ filterFrom: from, filterTo: to, filter: outside, add: read.ranges.filter(isBlock), sort: true });
+  return { ...marks, decorations, atomic: decorations, blocks, unclosed };
+}
+
+/** The whole lines of `span`, widened to the blocks across its edges, so
+ *  nothing is open at its start but what `unclosed` leaves open. */
+function regionOf(marks: Marks, doc: Text, span: Span): Span {
+  let from = doc.lineAt(Math.min(span.from, doc.length)).from;
+  let to = doc.lineAt(Math.min(span.to, doc.length)).to;
+  marks.blocks.between(from, from, (blockFrom) => void (from = Math.min(from, blockFrom)));
+  marks.blocks.between(to, to, (_blockFrom, blockTo) => void (to = Math.max(to, blockTo)));
+  return { from, to };
+}
+
+function hasBlockAfter(marks: Marks, pos: number, end: number): boolean {
+  let found = false;
+  marks.blocks.between(pos + 1, end, () => {
+    found = true;
+    return false;
+  });
+  return found;
+}
 
 /**
- * The math of lines `first` to `last`, where `first` is outside any block
- * of math, and the lone `$$` among them that none below closes, if any.
+ * `marks` with the math of `span` read again. Lone `$$` lines pair in turn
+ * from the top, so an edit can pair every one below it differently, and
+ * what stood between them changes kind. That happens only when the region
+ * read leaves a `$$` open where nothing was before and a `$$` below closes
+ * it; then everything below is read again, as an opened fence changes
+ * everything below it. Otherwise the pairs below stand: a block left open
+ * where one was open before is the last, and one closed where one was open
+ * leaves prose below it, as before.
  */
-function readRange(doc: Text, tree: Tree, first: number, last: number): { ranges: Range<Decoration>[]; open: number | null } {
-  const ranges: Range<Decoration>[] = [];
-  let open: number | null = null;
-  for (let number = first; number <= last; number++) {
-    const line = doc.line(number);
-    // A block crosses line breaks, so it must be a `block: true` replacement
-    // and is delivered via a StateField: CM6 forbids a plugin-supplied or a
-    // non-block replace from covering a line break.
-    const mark = isBlockMark(tree, line);
-    const close = mark ? closingMark(doc, tree, number, last) : null;
-    if (close !== null) {
-      const closeLine = doc.line(close);
-      ranges.push(widgetOver(doc.sliceString(line.to, closeLine.from).trim(), true, true).range(line.from, closeLine.to));
-      number = close;
-      continue;
-    }
-    if (mark && open === null) open = line.from;
-    ranges.push(...lineMath(tree, line));
+function readSpan(marks: Marks, doc: Text, tree: Tree, span: Span): { marks: Marks; below: boolean } {
+  let { from, to } = regionOf(marks, doc, span);
+  const openAbove = marks.unclosed !== null && marks.unclosed < from;
+  let read = readLines(doc, tree, marks.lines, from, to);
+  // The first lone `$$` here closes the one left open above.
+  if (openAbove && read.hadMark) {
+    from = marks.unclosed as number;
+    read = readLines(doc, tree, marks.lines, from, to);
   }
-  return { ranges, open };
+  const wasOpen = marks.unclosed !== null && marks.unclosed <= to;
+  const isOpen = read.open !== null || (openAbove && !read.hadMark);
+  if (!wasOpen && isOpen && (hasBlockAfter(marks, to, doc.length) || (marks.unclosed !== null && marks.unclosed > to))) {
+    const rest = readLines(doc, tree, marks.lines, from, doc.length);
+    return { marks: replaced(marks, from, doc.length, rest, rest.open?.from ?? null), below: true };
+  }
+  const unclosed = isOpen ? (read.open?.from ?? marks.unclosed) : wasOpen ? null : marks.unclosed;
+  return { marks: replaced(marks, from, to, read, unclosed), below: false };
 }
 
-const marks = (set: DecorationSet, parsedTo: number, open: number | null): Marks => ({ decorations: set, atomic: set, parsedTo, open });
-
-export function computeDecorations(state: EditorState): Marks {
-  const tree = docTree(state);
-  const { ranges, open } = readRange(state.doc, tree, 1, coveredLines(state.doc, tree));
-  return marks(Decoration.set(ranges, true), tree.length, open);
+function readAll(state: EditorState, tree: Tree, lines: MathLines): Marks {
+  const read = readLines(state.doc, tree, lines, 0, state.doc.length);
+  const decorations = Decoration.set(read.ranges, true);
+  const blocks = Decoration.set(read.ranges.filter(isBlock), true);
+  return { decorations, atomic: decorations, blocks, unclosed: read.open?.from ?? null, lines, touched: [], reaching: false };
 }
 
-/** A line of `[from, to]` is a lone `$$`: it may open or close a block, and
- *  that pairs every `$$` below it again. */
-function holdsBlockMark(doc: Text, { from, to }: Span): boolean {
-  const last = doc.lineAt(Math.min(to, doc.length)).number;
-  for (let number = doc.lineAt(Math.min(from, doc.length)).number; number <= last; number++) {
-    if (doc.line(number).text.trim() === "$$") return true;
+/** The math of `state`, read from nothing. */
+export const computeDecorations = (state: EditorState): Marks => readAll(state, docTree(state), mathLinesOf(state.doc));
+
+/** Text whose typing or deletion can pair backticks differently, or open or
+ *  close an HTML tag or autolink that hides them, anywhere in a paragraph;
+ *  or join or split lines. */
+const REACHING_TEXT = /[`~\\<>"'\n]/;
+
+/** Characters that change what their neighbour means: a backslash escapes
+ *  the character after it, and backticks and tildes count in runs. */
+const BINDS_NEIGHBOUR = /[`~\\]/;
+
+/** Inline nodes whose text is not code even where it holds a backtick: a
+ *  link's destination or label, a bare URL, a superscript or subscript, a
+ *  tag's attributes. A key that makes or breaks one pairs that backtick
+ *  differently, and a link or tag can span lines. */
+const HIDES_BACKTICKS = new Set(["HTMLTag", "Comment", "ProcessingInstruction", "Autolink", "Link", "Image", "URL", "Superscript", "Subscript"]);
+
+/** Whether `tree` has a node on `[from, to]` that hides a backtick of `doc`.
+ *  One with no backtick in it hides nothing, so a key there stays cheap. */
+function hidesBackticksOn(tree: Tree, doc: Text, from: number, to: number): boolean {
+  let found = false;
+  visitRange(tree, from, to, (node) => {
+    if (HIDES_BACKTICKS.has(node.name) && doc.sliceString(node.from, node.to).includes("`")) found = true;
+    return !found;
+  });
+  return found;
+}
+
+/**
+ * Whether `tr` can change the math of lines it does not touch. Within one
+ * paragraph a line's math depends on the line and on which of its `$` fall
+ * in code, and code spans move only when backticks pair differently: by a
+ * backtick, a backslash before one, a link, tag or autolink around one, text
+ * typed or deleted beside a backslash or backtick, or the paragraph's lines
+ * changing. An edit no paragraph held, such as one that breaks a list
+ * marker or fills a blank line, can join lines to a paragraph; so can one
+ * the tree before it does not reach, since no paragraph there holds it. The
+ * tree after the edit is asked about links, tags and new blocks once it
+ * reaches the edit (`partsToRead`).
+ */
+function reachesBeyondItsLines(tr: Transaction): boolean {
+  const before = parsedSoFar(tr.startState).tree;
+  let reaching = false;
+  tr.changes.iterChanges((fromA, toA, _fromB, _toB, inserted) => {
+    if (reaching) return;
+    const doc = tr.startState.doc;
+    const neighbours = doc.sliceString(Math.max(0, fromA - 1), fromA) + doc.sliceString(toA, Math.min(doc.length, toA + 1));
+    reaching =
+      REACHING_TEXT.test(doc.sliceString(fromA, toA)) ||
+      REACHING_TEXT.test(inserted.toString()) ||
+      BINDS_NEIGHBOUR.test(neighbours) ||
+      !inParagraph(before, fromA, toA) ||
+      hidesBackticksOn(before, doc, doc.lineAt(fromA).from, doc.lineAt(toA).to);
+  });
+  return reaching;
+}
+
+/** Whether one paragraph of `tree` holds all of `from`..`to`. */
+function inParagraph(tree: Tree, from: number, to: number): boolean {
+  for (const side of [1, -1] as const) {
+    for (let node: ReturnType<Tree["resolveInner"]> | null = tree.resolveInner(from, side); node; node = node.parent) {
+      if (node.name === "Paragraph" && node.from <= from && node.to >= to) return true;
+    }
   }
   return false;
 }
 
-/** `kept` with lines `first` to `last` read again, or null when a block
- *  of math lies there, which a change may pair otherwise. */
-function readLines(kept: DecorationSet, doc: Text, tree: Tree, first: number, last: number): DecorationSet | null {
-  const from = doc.line(first).from;
-  const to = doc.line(last).to;
-  let inBlock = false;
-  kept.between(from, to, (_from, _to, decoration) => void (inBlock ||= decoration.spec.block === true));
-  if (inBlock) return null;
-  const read: Range<Decoration>[] = [];
-  for (let number = first; number <= last; number++) read.push(...lineMath(tree, doc.line(number)));
-  return kept.update({ filterFrom: from, filterTo: to, filter: (rangeFrom, rangeTo) => rangeTo < from || rangeFrom > to, add: read, sort: true });
+/** The lines `tr` touched, in the document after it, with `touched` moved
+ *  through it. */
+function touchedAfter(touched: readonly Span[], tr: Transaction): Span[] {
+  const doc = tr.state.doc;
+  const spans = touched.map((span) => ({ from: tr.changes.mapPos(span.from, -1), to: tr.changes.mapPos(span.to, 1) }));
+  tr.changes.iterChangedRanges((_fromA, _toA, fromB, toB) => void spans.push({ from: doc.lineAt(fromB).from, to: doc.lineAt(toB).to }));
+  return spans;
+}
+
+/** Whether `span` holds one paragraph and no other block: it may run on
+ *  past the paragraph's end, over line breaks, to where the next block
+ *  starts or the document ends. */
+function inOneParagraph(tree: Tree, span: Span): boolean {
+  for (let node: ReturnType<Tree["resolveInner"]> | null = tree.resolveInner(span.from, 1); node; node = node.parent) {
+    if (node.name === "Paragraph") return node.from <= span.from && !blockStartsIn(tree, node.to, span.to);
+  }
+  return false;
+}
+
+/** Whether a block starts after `from` and before `to`. */
+function blockStartsIn(tree: Tree, from: number, to: number): boolean {
+  if (to <= from) return false;
+  let found = false;
+  visitRange(tree, from, to, (node) => {
+    if (node.from > from && node.from < to && node.type.is("Block")) found = true;
+    return !found;
+  });
+  return found;
 }
 
 /**
- * `value` with the lines the parse reached past `value.parsedTo` read, from
- * the start of the top-level block there, which the parse may have read
- * otherwise, or from a block of math across it. When those lines close the
- * `open` block, its lines are read again from it.
+ * What to read of `span`: the lines edits touched in it, when it is one
+ * paragraph, no edit reached beyond its lines and no link, tag or autolink
+ * on them hides a backtick now; otherwise all of it.
  */
-function readReached(value: Marks, doc: Text, tree: Tree): Marks {
-  const last = coveredLines(doc, tree);
-  let from = doc.lineAt(Math.min(blockStartAt(tree, value.parsedTo), doc.length)).from;
-  value.decorations.between(from, from, (start, _end, decoration) => void (decoration.spec.block === true && start < from && (from = start)));
-  let open = value.open !== null && value.open < from ? value.open : null;
-  if (open !== null && closingMark(doc, tree, doc.lineAt(from).number - 1, last) !== null) {
-    from = open;
-    open = null;
-  }
-  const read = readRange(doc, tree, doc.lineAt(from).number, last);
-  const set = value.decorations.update({ filterFrom: from, filterTo: doc.length, filter: (_start, end) => end < from, add: read.ranges, sort: true });
-  return marks(set, tree.length, open ?? read.open);
+function partsToRead(marks: Marks, doc: Text, tree: Tree, span: Span): Span[] {
+  if (marks.reaching || !inOneParagraph(tree, span)) return [span];
+  const parts = marks.touched.filter((part) => part.to >= span.from && part.from <= span.to);
+  if (!parts.length || parts.some((part) => hidesBackticksOn(tree, doc, part.from, part.to))) return [span];
+  return parts.map((part) => ({ from: Math.max(part.from, span.from), to: Math.min(part.to, span.to) }));
 }
 
 /**
  * Math after a transaction, from the math before it. Reading the whole
- * document again on every key costs time in step with its length, so only
- * the lines of the blocks around the edit are read again (`editedBlocks`),
- * and the lines the parse has reached since. Blocks of `$$` pair from the
- * top of the document, so an edit that touches one, or a lone `$$`, reads
- * everything again.
+ * document again on every key costs time in step with its length, so the
+ * lines that can hold math are kept (`mathLines.ts`), and of those only the
+ * ones in what `treeEdits` names are read again: in a paragraph, only the
+ * lines an edit touched, unless it could move code spans beyond them.
  */
 function mathAfter(value: Marks, tr: Transaction): Marks {
-  const doc = tr.state.doc;
-  if (!tr.docChanged) {
-    const tree = syntaxTree(tr.state);
-    return tree.length > value.parsedTo ? readReached(value, doc, tree) : value;
+  const edits = tr.state.field(treeEdits);
+  if (!tr.docChanged && edits.spans?.length === 0) return value;
+  const lines = mathLinesAfter(value.lines, tr);
+  if (!edits.spans) return readAll(tr.state, edits.tree, lines);
+  const mapped = tr.docChanged ? value.decorations.map(tr.changes) : value.decorations;
+  let marks: Marks = {
+    decorations: mapped,
+    atomic: mapped,
+    blocks: tr.docChanged ? value.blocks.map(tr.changes) : value.blocks,
+    unclosed: value.unclosed === null ? null : tr.changes.mapPos(value.unclosed, -1),
+    lines,
+    touched: tr.docChanged ? touchedAfter(value.touched, tr) : value.touched,
+    reaching: value.reaching || (tr.docChanged && reachesBeyondItsLines(tr)),
+  };
+  // While no tree decides the edits, what they touched waits with them.
+  if (!edits.spans.length) return marks;
+  const parts = edits.spans.flatMap((span) => partsToRead(marks, tr.state.doc, edits.tree, span));
+  for (const part of parts.sort((a, b) => a.from - b.from)) {
+    const next = readSpan(marks, tr.state.doc, edits.tree, part);
+    marks = next.marks;
+    if (next.below) break;
   }
-  const tree = docTree(tr.state);
-  const last = coveredLines(doc, tree);
-  let kept: DecorationSet | null = value.decorations.map(tr.changes);
-  let reachesEnd = false;
-  for (const { old, now } of editedBlocks(tr, syntaxTree(tr.startState), tree)) {
-    if (holdsBlockMark(tr.startState.doc, old) || holdsBlockMark(doc, now)) return computeDecorations(tr.state);
-    const first = doc.lineAt(Math.min(now.from, doc.length)).number;
-    const end = doc.lineAt(Math.min(now.to, doc.length)).number;
-    reachesEnd ||= end > last;
-    if (first > Math.min(end, last)) continue;
-    kept = readLines(kept, doc, tree, first, Math.min(end, last));
-    if (!kept) return computeDecorations(tr.state);
-  }
-  const parsedTo = tr.changes.mapPos(Math.min(value.parsedTo, tr.startState.doc.length), -1);
-  const open = value.open === null ? null : tr.changes.mapPos(value.open, 1);
-  const moved = marks(kept, parsedTo, open);
-  // What lies past the end of the parse was read with the tree before the
-  // edit, which an edit reaching that end may have changed.
-  return tree.length > parsedTo || reachesEnd ? readReached(moved, doc, tree) : moved;
+  return { ...marks, touched: [], reaching: false };
 }
 
 export const mathPlugin = StateField.define<Marks>({
   create: (state) => computeDecorations(state),
   update: mathAfter,
   provide: (field) => [
+    treeEdits,
     EditorView.decorations.from(field, (value) => value.decorations),
     EditorView.atomicRanges.of((view) => view.state.field(field, false)?.atomic ?? Decoration.none),
   ],

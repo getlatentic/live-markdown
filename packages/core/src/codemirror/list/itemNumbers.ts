@@ -43,9 +43,8 @@ function orderedItemAt(tree: Tree, pos: number): ItemNode | null {
  * one before it. In a list whose first numbers repeat, as one written all
  * `1.`, an item under a repeated number takes it, and only an exact repeat
  * below moves up. An item that
- * starts its list keeps its number, and so does one in a list `tree` has
- * not parsed to its end, or one whose new width would change the lines
- * around it (`canCarry`), which ends the walk. Later items see the numbers
+ * starts its list keeps its number, and so does one whose new width would
+ * change the lines around it (`canCarry`), which ends the walk. Later items see the numbers
  * earlier ones were given, so changes never overlap.
  */
 export function numberAfterPrevious(state: EditorState, tree: Tree, markers: readonly number[]): ChangeSpec[] {
@@ -55,7 +54,7 @@ export function numberAfterPrevious(state: EditorState, tree: Tree, markers: rea
   const moved = new Set(markers);
   for (const pos of markers) {
     const item = orderedItemAt(tree, pos);
-    if (!item?.parent || !listClosed(state, tree, pos)) continue;
+    if (!item?.parent) continue;
     const list = item.parent;
     if (!repeating.has(list.from)) repeating.set(list.from, numbersRepeat(state, list, moved));
     const before = item.prevSibling ? current(item.prevSibling) : null;
@@ -82,24 +81,6 @@ function numbersRepeat(state: EditorState, list: ItemNode, moved: ReadonlySet<nu
     if (item.name === "ListItem" && !moved.has(item.from)) numbers.push(itemNumber(state, item));
   }
   return numbers.length === 2 && numbers[0] === numbers[1];
-}
-
-/** The nearest list `node` is in, itself included. */
-function listOf(node: ItemNode | null): ItemNode | null {
-  for (; node; node = node.parent) if (node.name === "OrderedList" || node.name === "BulletList") return node;
-  return null;
-}
-
-/**
- * The parse has the whole of the list of the item at `pos`: the list or a
- * block it is in has a block after it, or the parse reached the end. A
- * stopped parse ends the blocks it is in where it stopped, so nothing less
- * shows a list's end.
- */
-export function listClosed(state: EditorState, tree: Tree, pos: number): boolean {
-  if (tree.length >= state.doc.length) return true;
-  for (let node = listOf(tree.resolveInner(pos, 1)); node && node.name !== "Document"; node = node.parent) if (node.nextSibling) return true;
-  return false;
 }
 
 /** The column `text` reaches, with tab stops every four columns. */

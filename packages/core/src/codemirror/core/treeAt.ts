@@ -1,32 +1,26 @@
-import { ensureSyntaxTree, syntaxTree } from "@codemirror/language";
-import type { EditorState } from "@codemirror/state";
+import { Language, ensureSyntaxTree, syntaxTree } from "@codemirror/language";
+import type { EditorState, StateField } from "@codemirror/state";
 
 /**
- * How long a structural lookup may spend parsing. It runs inside a keystroke,
- * so this is a budget rather than a guarantee: past it we answer from whatever
- * has been parsed, exactly as before.
- *
- * 50ms was too thin to be a budget. The worst realistic case below — resuming a
- * 341k-character document — was measured at 43ms on the development machine,
- * and CI on a slower runner duly blew through it: `ensureSyntaxTree` returned
- * null, the guard fell back to the short tree, and a backspace crossed a fence
- * boundary it should have walled. A budget that only holds on the fastest
- * machine available is not a budget.
- *
- * The cost of the larger number is bounded and rare. `parseToEnd` keeps the
- * document covered, so this call normally returns from an already-complete tree
- * in microseconds; the budget only bites in the window after a very large
- * document opens, and there one slow keystroke beats one wrong answer.
- */
-const PARSE_BUDGET_MS = 150;
-
-/**
- * A syntax tree that reaches `pos`.
+ * A syntax tree that answers for `pos`: the whole document, parsed.
  *
  * `syntaxTree` returns only what the **viewport** has driven the parser
  * through, so `resolveInner` past that point reports the position as bare
  * `Document`. Every command that asks "am I inside a list / a fence / a table?"
  * then gets "no" and takes the plain-text path: a wrong answer, not a slow one.
+ *
+ * Reaching `pos` is not enough either. What a position is can be decided by
+ * text below it: a table's header row is one only once its delimiter row is
+ * parsed, `**` opens bold only if a later line of the paragraph closes it, and
+ * a fence's closing line is a child of the block. A parse stopped just past
+ * `pos` gets those wrong. So the parse runs to the end, without a deadline: a
+ * budget that runs out answers from a shorter tree, and the same key then does
+ * different things on a busy machine and an idle one.
+ *
+ * The cost is rarely paid. `parseToEnd` keeps the installed tree whole, and an
+ * edit reparses incrementally, so this normally returns at once. It bites in
+ * the window after a very large note opens, where resuming a 341k-character
+ * document was measured at 43ms in WebKit: one slow keystroke, then none.
  *
  * Measured in WebKit, the engine we ship on, with real layout — two regimes.
  *
@@ -37,8 +31,7 @@ const PARSE_BUDGET_MS = 150;
  *
  * Further out it never heals. The idle parse stops 100,000 characters past the
  * viewport: the tree plateaus at 100,739 for a 167k-character document and a
- * 341k one alike, and stays there. `ensureSyntaxTree` resumes from that plateau
- * and finishes the 341k document in 43ms — inside the budget above.
+ * 341k one alike, and stays there.
  *
  * Only for questions about a *position*. Decoration plugins iterate
  * `view.visibleRanges` and should keep using `syntaxTree` directly: there,
@@ -49,21 +42,51 @@ const PARSE_BUDGET_MS = 150;
 /// for anyone consuming the built package.
 type Tree = ReturnType<typeof syntaxTree>;
 
-export function treeAt(state: EditorState, pos: number): Tree {
-  return ensureSyntaxTree(state, pos + 1, PARSE_BUDGET_MS) ?? syntaxTree(state);
+export function treeAt(state: EditorState, _pos: number): Tree {
+  // Null only without a language, where the empty tree is the answer.
+  return coveringTree(state, state.doc.length) ?? ensureSyntaxTree(state, state.doc.length, Infinity) ?? syntaxTree(state);
 }
 
 /**
- * A syntax tree for which `done` holds: the parse goes on from `pos` in
- * growing steps until it does, the parse reaches the end, or the budget
- * runs out.
+ * The parsed tree, when it is known to be right up to `upto`.
+ * `ensureSyntaxTree` returns early only from a parse that counts as finished,
+ * and a fenced block whose language is still loading keeps it unfinished:
+ * each call would parse the document again, for every lookup, until the
+ * language arrives. The markdown structure is complete either way; only the
+ * fence's nested language is missing.
+ *
+ * A tree's length is not how far it is right: a parse cut short by its time
+ * budget finishes the line it stood on and drops the block left open, so the
+ * tree reaches that line's end without it.
  */
-export function treeUntil(state: EditorState, pos: number, done: (tree: Tree) => boolean): Tree {
-  const deadline = performance.now() + PARSE_BUDGET_MS;
-  for (let upto = Math.min(state.doc.length, pos + 1); ; ) {
-    const left = deadline - performance.now();
-    const tree = (left > 0 ? ensureSyntaxTree(state, upto, left) : null) ?? syntaxTree(state);
-    if (tree.length >= state.doc.length || tree.length < upto || done(tree)) return tree;
-    upto = Math.min(state.doc.length, upto + Math.max(65536, upto - pos));
-  }
+export function coveringTree(state: EditorState, upto: number): Tree | null {
+  const context = parseContext(state);
+  return context && context.treeLen >= Math.min(upto, state.doc.length) ? context.tree : null;
+}
+
+/** The tree parsed so far and how far it is right: the parse context's,
+ *  which can be ahead of the installed `syntaxTree`, or the installed tree
+ *  when that context cannot be read. */
+export function parsedSoFar(state: EditorState): { tree: Tree; reach: number } {
+  const context = parseContext(state);
+  if (context) return { tree: context.tree, reach: Math.min(context.treeLen, state.doc.length) };
+  // Without a language nothing parses: the empty tree is the whole answer.
+  const tree = syntaxTree(state);
+  return { tree, reach: languageState(state) ? Math.min(tree.length, state.doc.length) : state.doc.length };
+}
+
+/** The editor's parse context: its tree and how far that tree is right.
+ *  CodeMirror marks both internal, as it does the field holding them; null
+ *  when their shape is not the one read here, so the lookup parses instead. */
+type LanguageState = { context?: { tree?: Partial<Tree>; treeLen?: unknown } };
+
+const languageState = (state: EditorState): LanguageState | undefined => {
+  const field = (Language as unknown as { state?: StateField<LanguageState> }).state;
+  return field ? state.field(field, false) : undefined;
+};
+
+function parseContext(state: EditorState): { tree: Tree; treeLen: number } | null {
+  const context = languageState(state)?.context;
+  if (typeof context?.tree?.resolveInner !== "function" || typeof context.treeLen !== "number") return null;
+  return { tree: context.tree as Tree, treeLen: context.treeLen };
 }

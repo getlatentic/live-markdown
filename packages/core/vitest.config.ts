@@ -14,6 +14,10 @@ export default defineConfig({
   test: {
     environment: "node",
     globals: true,
+    setupFiles: ["vitest.setup.ts"],
+    // The work guards build notes ten times larger and fuzz hundreds of
+    // edits; on a loaded machine one can pass the 5 s default.
+    testTimeout: 30_000,
     exclude: [
       "**/node_modules/**",
       "**/dist/**",

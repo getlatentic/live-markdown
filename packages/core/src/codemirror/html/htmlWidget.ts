@@ -1,7 +1,8 @@
 import DOMPurify from "dompurify";
 
+import { contentWidget } from "../core/contentWidget";
 import { type NodeRule, type Paint, none } from "../core/paint";
-import { Decoration, EditorView, WidgetType } from "@codemirror/view";
+import { type EditorView, WidgetType } from "@codemirror/view";
 
 const SANITIZE_CONFIG = {
   FORBID_TAGS: ["script", "style", "iframe", "object", "embed", "form", "input", "button"] as string[],
@@ -76,7 +77,7 @@ export class HtmlWidget extends WidgetType {
 export const htmlInlineRule: NodeRule = (ctx): Paint => {
   const html = ctx.state.sliceDoc(ctx.from, ctx.to);
   if (!htmlRendersVisibly(html)) return none;
-  return { paint: "widget", deco: Decoration.replace({ widget: new HtmlWidget(html, false) }) };
+  return { paint: "widget", deco: contentWidget(new HtmlWidget(html, false)) };
 };
 
 /** A single-line HTML block → rendered HTML. Multi-line blocks stay raw
@@ -87,5 +88,5 @@ export const htmlBlockRule: NodeRule = (ctx): Paint => {
   if (doc.lineAt(ctx.from).number !== doc.lineAt(ctx.to).number) return none;
   const html = ctx.state.sliceDoc(ctx.from, ctx.to);
   if (!htmlRendersVisibly(html)) return none;
-  return { paint: "widget", deco: Decoration.replace({ widget: new HtmlWidget(html, true) }) };
+  return { paint: "widget", deco: contentWidget(new HtmlWidget(html, true)) };
 };

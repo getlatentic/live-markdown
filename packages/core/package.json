@@ -78,11 +78,12 @@
     "./dist/katexStyles.js"
   ],
   "scripts": {
-    "build": "tsup && node scripts/specifier-extensions.mjs && cp src/styles.css dist/styles.css",
+    "build": "tsup && node scripts/specifier-extensions.mjs && cp src/styles.css dist/styles.css && node scripts/check-dist.mjs src dist",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:browser": "vitest run --config vitest.browser.config.ts",
-    "prepack": "cp ../../README.md ../../CHANGELOG.md ../../LICENSE ."
+    "prepack": "cp ../../README.md ../../CHANGELOG.md ../../LICENSE .",
+    "bench": "vitest run --config vitest.bench.config.ts"
   },
   "dependencies": {
     "@codemirror/commands": "^6.10.3",

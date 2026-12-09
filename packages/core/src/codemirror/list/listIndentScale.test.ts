@@ -6,13 +6,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { destroyEditors, makeEditor, text } from "../core/editorTestHarness";
 
-const lookups = vi.hoisted(() => ({ count: 0, parses: 0 }));
+const lookups = vi.hoisted(() => ({ count: 0 }));
 vi.mock("../core/treeAt", async (load) => {
   const real = await load<typeof import("../core/treeAt")>();
   return {
     ...real,
     treeAt: (...args: Parameters<typeof real.treeAt>) => (lookups.count++, real.treeAt(...args)),
-    treeUntil: (...args: Parameters<typeof real.treeUntil>) => (lookups.parses++, real.treeUntil(...args)),
   };
 });
 
@@ -52,11 +51,4 @@ describe("Shift-Tab over a long selection", () => {
     expect(lookups.count).toBeLessThan(50);
   });
 
-  it("parses no further to number when no ordered item moves", () => {
-    const view = makeEditor("- a\n  - b", "- a\n  - b".length);
-    lookups.parses = 0;
-    expect(outdentListItem(view)).toBe(true);
-    expect(text(view)).toBe("- a\n- b");
-    expect(lookups.parses).toBe(0);
-  });
 });

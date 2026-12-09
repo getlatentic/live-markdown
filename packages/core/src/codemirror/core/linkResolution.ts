@@ -13,21 +13,12 @@
  * nothing looked broken enough to report.
  */
 
-import { type EditorState } from "@codemirror/state";
+import { type EditorState, RangeSet, RangeValue, StateField } from "@codemirror/state";
 
-import { docTree } from "./codeContext";
+import { DefinedLabels, LabelCounts } from "./labelCounts";
+import { treeEdits } from "./treeEdits";
+import { nodesNamed, readAll, readChanges, type Reader } from "./treeRanges";
 import { type NodeLike } from "./paint";
-
-/** Block containers a `[label]: url` definition can sit inside. Inline nodes are
- *  not descended into — a definition is a block construct, so stopping at the
- *  paragraph level turns the scan below from O(nodes) into O(blocks). */
-const DEFINITION_CONTAINERS = new Set([
-  "Document",
-  "Blockquote",
-  "BulletList",
-  "OrderedList",
-  "ListItem",
-]);
 
 /** CommonMark label matching: case-folded, whitespace-collapsed, trimmed. */
 function normalizeLabel(label: string): string {
@@ -39,23 +30,90 @@ function labelInner(state: EditorState, label: NodeLike): string {
   return state.sliceDoc(label.from + 1, label.to - 1);
 }
 
-const definedLabels = new WeakMap<EditorState, ReadonlySet<string>>();
+/** One `[label]: url` definition, by its normalized label. */
+class Definition extends RangeValue {
+  constructor(readonly label: string) {
+    super();
+  }
+  override eq(other: Definition): boolean {
+    return other.label === this.label;
+  }
+}
 
-/** Every label the document defines. Cached per state — a rule runs once per
- *  painted node, and each state is scanned at most once. */
-function definitions(state: EditorState): ReadonlySet<string> {
-  const cached = definedLabels.get(state);
-  if (cached) return cached;
-  const labels = new Set<string>();
-  docTree(state).iterate({
-    enter: (node) => {
-      if (node.name !== "LinkReference") return DEFINITION_CONTAINERS.has(node.name);
-      const label = node.node.getChild("LinkLabel");
-      if (label) labels.add(normalizeLabel(labelInner(state, label)));
-      return false;
-    },
-  });
-  definedLabels.set(state, labels);
+/** The definitions in a span, each read whole. */
+const definitionsIn: Reader<Definition> = nodesNamed("LinkReference", (state, node) => {
+  const label = node.getChild("LinkLabel");
+  return label ? [new Definition(normalizeLabel(labelInner(state, label))).range(node.from, node.to)] : [];
+});
+
+interface Definitions {
+  ranges: RangeSet<Definition>;
+  /** How many definitions each label has. */
+  counts: LabelCounts;
+  /** Every label the document defines. The same object for as long as the
+   *  labels stay the same, so a reader can tell a change by identity. */
+  labels: ReadonlySet<string>;
+  /** The labels that gained their first definition or lost their last in
+   *  the transaction that made `labels`. */
+  flipped: ReadonlySet<string>;
+}
+
+const NONE: ReadonlySet<string> = new Set();
+
+function readDefinitions(state: EditorState): Definitions {
+  const ranges = readAll(state, definitionsIn);
+  const tally = new Map<string, number>();
+  for (const cursor = ranges.iter(); cursor.value; cursor.next()) tally.set(cursor.value.label, (tally.get(cursor.value.label) ?? 0) + 1);
+  let counts = LabelCounts.empty;
+  for (const [label, count] of tally) counts = counts.with(label, count);
+  return { ranges, counts, labels: new DefinedLabels(counts), flipped: NONE };
+}
+
+/** `value` with the definitions an edit removed and added counted: the
+ *  labels are replaced only when one gains its first definition or loses
+ *  its last. */
+function recount(value: Definitions, ranges: RangeSet<Definition>, removed: Definition[], added: Definition[]): Definitions {
+  const delta = new Map<string, number>();
+  for (const { label } of removed) delta.set(label, (delta.get(label) ?? 0) - 1);
+  for (const { label } of added) delta.set(label, (delta.get(label) ?? 0) + 1);
+  let counts = value.counts;
+  const flipped = new Set<string>();
+  for (const [label, change] of delta) {
+    const was = counts.count(label);
+    counts = counts.with(label, was + change);
+    if (was > 0 !== was + change > 0) flipped.add(label);
+  }
+  return flipped.size ? { ranges, counts, labels: new DefinedLabels(counts), flipped } : { ranges, counts, labels: value.labels, flipped: value.flipped };
+}
+
+/**
+ * The document's link definitions, kept up to date edit by edit: an edit
+ * reads again only the blocks it can have changed (`treeRanges`), and counts
+ * only the definitions those blocks held and hold, so a key costs the edited
+ * blocks, not every block or definition of the document. Lezer resolves no
+ * references itself, so the painter asks here.
+ */
+export const linkDefinitions = StateField.define<Definitions>({
+  create: readDefinitions,
+  update: (value, tr) => {
+    const { ranges, removed, added } = readChanges(value.ranges, tr, definitionsIn);
+    return ranges === value.ranges ? value : recount(value, ranges, removed, added);
+  },
+  provide: () => treeEdits,
+});
+
+const labelsWithoutField = new WeakMap<EditorState, ReadonlySet<string>>();
+
+/** Every label the document defines, as far as it is parsed. The painter
+ *  installs the field; a state without it (source mode) is read once. */
+export function definedLabels(state: EditorState): ReadonlySet<string> {
+  const field = state.field(linkDefinitions, false);
+  if (field) return field.labels;
+  let labels = labelsWithoutField.get(state);
+  if (!labels) {
+    labels = readDefinitions(state).labels;
+    labelsWithoutField.set(state, labels);
+  }
   return labels;
 }
 
@@ -82,11 +140,19 @@ function ownLabel(state: EditorState, link: NodeLike): string | null {
  */
 export function linkResolves(link: NodeLike, state: EditorState): boolean {
   if (link.getChild("URL")) return true;
+  const key = referenceKey(link, state);
+  return key !== null && definedLabels(state).has(key);
+}
+
+/** The normalized label a reference link resolves on, or null for a link
+ *  with its own URL or with nothing to resolve. Collapsed `[text][]` and
+ *  shortcut `[text]` resolve on their own label. */
+export function referenceKey(link: NodeLike, state: EditorState): string | null {
+  if (link.getChild("URL")) return null;
   const reference = link.getChild("LinkLabel");
   const explicit = reference ? labelInner(state, reference) : "";
-  // Collapsed `[text][]` and shortcut `[text]` both resolve on their own label.
   const key = explicit.trim() === "" ? (ownLabel(state, link) ?? "") : explicit;
-  return key.trim() !== "" && definitions(state).has(normalizeLabel(key));
+  return key.trim() === "" ? null : normalizeLabel(key);
 }
 
 /**

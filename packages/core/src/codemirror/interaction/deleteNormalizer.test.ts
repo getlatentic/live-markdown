@@ -3,7 +3,7 @@ import { EditorSelection } from "@codemirror/state";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { cursorVisibleCharLeft } from "./cursorModel";
-import { blockPrefixLength, visibleBackspace, visibleDeleteForward } from "./deleteNormalizer";
+import { blockPrefixEnd, visibleBackspace, visibleDeleteForward } from "./deleteNormalizer";
 import { destroyEditors, makeEditor, text } from "../core/editorTestHarness";
 import { armedTable, armedTableField } from "../table/tableArmed";
 import { tableField } from "../table/tableField";
@@ -64,22 +64,70 @@ describe("delete — caret beyond a hidden marker never breaks the construct", (
   });
 });
 
-describe("blockPrefixLength", () => {
+describe("blockPrefixEnd", () => {
+  afterEach(destroyEditors);
+
+  /** The prefix length of the last line of `doc`. */
+  function prefixOfLastLine(doc: string): number {
+    const view = makeEditor(doc, 0);
+    const line = view.state.doc.line(view.state.doc.lines);
+    return blockPrefixEnd(view.state, line) - line.from;
+  }
+
   it("measures list / heading / quote markers so a line-join keeps inline content", () => {
-    expect(blockPrefixLength("- **B**: xyz")).toBe(2); // "- "
-    expect(blockPrefixLength("* item")).toBe(2);
-    expect(blockPrefixLength("+ item")).toBe(2);
-    expect(blockPrefixLength("1. **B**")).toBe(3); // "1. "
-    expect(blockPrefixLength("1) item")).toBe(3);
-    expect(blockPrefixLength("## **H**")).toBe(3); // "## "
-    expect(blockPrefixLength("> quote")).toBe(2);
-    expect(blockPrefixLength("  - nested")).toBe(4); // indent + "- "
+    expect(prefixOfLastLine("- **B**: xyz")).toBe(2); // "- "
+    expect(prefixOfLastLine("* item")).toBe(2);
+    expect(prefixOfLastLine("+ item")).toBe(2);
+    expect(prefixOfLastLine("1. **B**")).toBe(3); // "1. "
+    expect(prefixOfLastLine("1) item")).toBe(3);
+    expect(prefixOfLastLine("## **H**")).toBe(3); // "## "
+    expect(prefixOfLastLine("> quote")).toBe(2);
+    expect(prefixOfLastLine("- a\n  - nested")).toBe(4); // indent + "- "
+    expect(prefixOfLastLine("- [ ] task")).toBe(6); // marker and checkbox
   });
 
   it("is zero when the line starts with inline content (no block prefix to skip)", () => {
-    expect(blockPrefixLength("**B**: xyz")).toBe(0);
-    expect(blockPrefixLength("plain text")).toBe(0);
-    expect(blockPrefixLength("")).toBe(0);
+    expect(prefixOfLastLine("**B**: xyz")).toBe(0);
+    expect(prefixOfLastLine("plain text")).toBe(0);
+    expect(prefixOfLastLine("")).toBe(0);
+  });
+
+  it("is zero for list-like text that continues a paragraph", () => {
+    expect(prefixOfLastLine("some text\n2. foo")).toBe(0);
+  });
+
+  it("is zero in indented code", () => {
+    expect(prefixOfLastLine("    a\n    - b")).toBe(0);
+  });
+
+  it("is zero for an indented line with no marker", () => {
+    expect(prefixOfLastLine("a\n\n  b")).toBe(0);
+  });
+});
+
+describe("line joins keep text the parser does not call a marker", () => {
+  afterEach(destroyEditors);
+
+  it("backspace before list-like paragraph text joins without eating it", () => {
+    const doc = "some text\n2. foo";
+    const view = makeEditor(doc, doc.indexOf("2."));
+    visibleBackspace(view);
+    expect(text(view)).toBe("some text2. foo");
+  });
+
+  it("backspace at the start of an indented code line joins the lines and keeps the code", () => {
+    const doc = "    a\n    - b";
+    const view = makeEditor(doc, doc.indexOf("\n") + 1);
+    visibleBackspace(view);
+    expect(text(view)).toBe("    a    - b");
+  });
+
+  it("backspace on a line continuing a quote joins without eating the number", () => {
+    // `2.` cannot break into a paragraph, so the line continues the quote's.
+    const doc = "> a\n> 2. b";
+    const view = makeEditor(doc, doc.indexOf("2."));
+    visibleBackspace(view);
+    expect(text(view)).toBe("> a2. b");
   });
 });
 
@@ -256,5 +304,16 @@ describe("backspace at the start of a heading", () => {
     const view = makeEditor(doc, doc.indexOf("item"));
     visibleBackspace(view);
     expect(text(view)).toBe("Intro\n\nitem");
+  });
+});
+
+describe("a quote's marker is the > and one space", () => {
+  afterEach(destroyEditors);
+
+  it("backspace after the marker joins and keeps the text's own leading space", () => {
+    const doc = "a\n>  text";
+    const view = makeEditor(doc, doc.indexOf("> ") + 2);
+    visibleBackspace(view);
+    expect(text(view)).toBe("a text");
   });
 });

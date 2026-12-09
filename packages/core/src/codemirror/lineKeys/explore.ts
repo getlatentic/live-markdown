@@ -6,12 +6,14 @@
  */
 
 import { deleteLineBackward, deleteLineForward } from "../interaction/groupDelete";
+import { parseWhole } from "../core/editorTestHarness";
 import { CARET, marked, mount, paste, press, SELECTED, type, unmount, type Chord, type Pasted } from "./drive";
 import type { EditorState } from "@codemirror/state";
 
 import type { MarkdownExtension } from "../extensions/types";
 import { hostLine, namedKindOfLine, namedLineState } from "./hostRules";
 import type { CaretAt } from "./lineKind";
+import { pauses } from "./pause";
 
 /** A host's modules, with a line of each kind they name: the editor is
  *  explored with them mounted, and their lines among its own. */
@@ -271,6 +273,7 @@ function transition(key: Key, { before, span }: Start, modules: readonly Markdow
   try {
     const start = view.state;
     const handled = key.run(view);
+    parseWhole(view);
     const after = marked(view);
     return {
       key: key.name,
@@ -426,9 +429,11 @@ const NAMED: Record<Named, () => Start[]> = {
 export async function explore(host: Host = NO_HOST): Promise<Transition[]> {
   const fixtures = fixturesFor(host);
   const found: Transition[] = [];
+  const pause = pauses(50);
   for (const key of KEYS.filter(({ name }) => !host.keys || host.keys.includes(name))) {
     for (const at of key.at) {
       for (const start of documents(at, key, fixtures)) {
+        await pause();
         const step = transition(key, start, host.modules);
         // Text right under a table is one more of its rows, and a table's
         // source is not a place the caret rests.
@@ -437,9 +442,13 @@ export async function explore(host: Host = NO_HOST): Promise<Transition[]> {
         const plain = start.hosts && !step.claimed;
         if (!plain && step.line !== "table" && (step.at === at || step.at === "blank")) found.push(step);
       }
-      await new Promise((resume) => setTimeout(resume, 0));
     }
-    for (const named of key.also ?? []) found.push(...NAMED[named]().map((start) => transition(key, start, host.modules)));
+    for (const named of key.also ?? []) {
+      for (const start of NAMED[named]()) {
+        await pause();
+        found.push(transition(key, start, host.modules));
+      }
+    }
   }
   return found;
 }

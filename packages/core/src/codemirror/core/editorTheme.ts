@@ -442,31 +442,38 @@ export const editorBaseTheme = EditorView.theme({
   ".cm-math-inline": {
     fontFamily: "KaTeX_Main, serif",
   },
+  // A block widget is measured by its border box, so it spaces itself with
+  // padding: a margin is left out of the editor's line heights, and every
+  // line below would be drawn lower than the editor thinks. `flow-root`
+  // keeps the KaTeX display's own margin inside the box.
   ".cm-math-block": {
-    display: "block",
-    margin: "0.5em 0",
+    display: "flow-root",
+    padding: "0.5em 0",
     textAlign: "center",
     fontFamily: "KaTeX_Main, serif",
   },
 
   // A diagram reads as CONTENT, not a control: no fill or pointer on hover —
   // just a hairline frame plus a corner "Edit" chip as the click-to-edit cue.
+  // The space above and below is a transparent border, for the same reason
+  // as the math block's padding; the frame and fill stop at the padding box,
+  // and the radius is taller by the border so the inner corners stay round.
   ".cm-mermaid-block": {
     position: "relative",
     display: "flex",
     justifyContent: "center",
-    margin: "0.5em 0",
+    borderBlock: "0.5em solid transparent",
+    backgroundClip: "padding-box",
     padding: "0.75em",
-    borderRadius: "0.25rem",
+    borderRadius: "0.25rem / calc(0.25rem + 0.5em)",
   },
   ".cm-mermaid-block:hover": {
-    outline: "0.0625rem solid var(--cds-border-subtle-01, #e0e0e0)",
+    boxShadow: "inset 0 0 0 0.0625rem var(--cds-border-subtle-01, #e0e0e0)",
   },
   // The click-to-select state — native selection paints nothing over a block
   // widget, so the widget carries its own "I'm selected, ⌘C copies me" look.
   ".cm-mermaid-block--selected, .cm-mermaid-block--selected:hover": {
-    outline: "0.125rem solid var(--cds-focus, #0f62fe)",
-    outlineOffset: "-0.125rem",
+    boxShadow: "inset 0 0 0 0.125rem var(--cds-focus, #0f62fe)",
     background: "rgba(15, 98, 254, 0.06)",
   },
   ".cm-mermaid-edit": {
@@ -495,6 +502,8 @@ export const editorBaseTheme = EditorView.theme({
     pointerEvents: "none",
   },
   ".cm-mermaid-block--pending": {
+    boxSizing: "border-box",
+    alignItems: "center",
     color: "var(--cds-text-secondary, #525252)",
     fontStyle: "italic",
   },
