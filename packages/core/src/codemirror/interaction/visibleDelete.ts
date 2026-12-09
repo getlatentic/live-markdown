@@ -33,7 +33,7 @@ import { EditorView } from "@codemirror/view";
 
 import { fenceBackspaceGuard, fenceDeleteGuard } from "../code/fenceDeleteGuards";
 import { mathBackspaceGuard, mathDeleteGuard } from "../math/mathDeleteGuards";
-import { setArmedTable } from "../table/tableArmed";
+import { armedTable, setArmedTable } from "../table/tableArmed";
 import { tableField } from "../table/tableField";
 import { visibleCharAfter, visibleCharBefore } from "./visiblePosition";
 import { blockPrefixEnd } from "../core/lineStructure";
@@ -215,9 +215,11 @@ function tableAfter(view: EditorView, pos: number): { from: number; to: number }
 /**
  * Two-press table delete (Zettlr-style). When the caret reaches a table from
  * the line below/above, the first press parks the caret at the table's `edge`
- * — a visible caret sitting just past the table, NOT a selection — and the
- * second press (caret now AT that edge) removes the whole table. Never edits
- * the hidden `| … |` source.
+ * — a visible caret sitting just past the table, NOT a selection — and arms
+ * it. The second press, the table still armed, removes the whole table. A
+ * caret that reached the edge some other way, by typing a row under the
+ * table or by moving there, arms it first. Never edits the hidden `| … |`
+ * source.
  */
 export function tableDeleteStep(
   view: EditorView,
@@ -225,7 +227,8 @@ export function tableDeleteStep(
   pos: number,
   edge: number,
 ): boolean {
-  if (pos === edge) {
+  const armed = armedTable(view.state);
+  if (pos === edge && armed?.from === table.from && armed.edge === (edge === table.to ? "end" : "start")) {
     return applyDeletion(view, table.from, table.to);
   }
   view.dispatch({

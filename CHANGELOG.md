@@ -71,6 +71,11 @@
 - **A row written without pipes between rows with pipes is drawn**, as GFM
   reads it. The table covered it and did not draw it. Lines after the last
   row with pipes stay text, so a line typed under a table stays editable.
+- **Backspace at the start of a line under a table parks at the table.** It
+  joined the line to the last row.
+- **A table goes only on the press after the one that armed it.** A row
+  typed under a table left the caret at its end, and one Backspace took the
+  whole table.
 - **The code-block toggle changes only the block the caret is in.** On prose
   between two code blocks it fences that prose; it no longer merges the two
   blocks.

@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { visibleBackspace } from "../interaction/deleteNormalizer";
 import { caret, destroyEditors, makeEditor, text } from "../core/editorTestHarness";
-import { armedTableField } from "../table/tableArmed";
+import { armedTable, armedTableField } from "../table/tableArmed";
+import { marked, mount, press, unmount } from "./drive";
 import { tableField } from "../table/tableField";
 
 /** Press Backspace once per expected document, checking each in turn. */
@@ -109,5 +110,33 @@ describe("a heading below text joins it in one press (§8.2c)", () => {
     visibleBackspace(view);
     expect(text(view)).toBe(doc);
     expect(caret(view)).toBe(table.length);
+  });
+});
+
+describe("Backspace at the start of a line directly under a table", () => {
+  it("parks at the table instead of joining the line to its last row", () => {
+    const view = mount("| a | b |\n|---|---|\n| 1 | 2 |\n‸w");
+    try {
+      press(view, "Backspace");
+      expect(marked(view)).toBe("| a | b |\n|---|---|\n| 1 | 2 |‸\nw");
+      expect(armedTable(view.state)).toEqual({ from: 0, edge: "end" });
+    } finally {
+      unmount(view);
+    }
+  });
+});
+
+describe("Backspace with the caret at a table's end it was not parked at", () => {
+  it("parks first, and takes the table only on the next press", () => {
+    const view = mount("| a | b |\n|---|---|\n| 1 | 2 |\n| 3 |‸");
+    try {
+      press(view, "Backspace");
+      expect(marked(view)).toBe("| a | b |\n|---|---|\n| 1 | 2 |\n| 3 |‸");
+      expect(armedTable(view.state)).toEqual({ from: 0, edge: "end" });
+      press(view, "Backspace");
+      expect(marked(view)).toBe("‸");
+    } finally {
+      unmount(view);
+    }
   });
 });
