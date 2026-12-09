@@ -62,6 +62,9 @@
   keep their columns, and an edge column gets the pipe it needs. A row left
   with no cell is written `| |`, which GFM still reads as a row, and a row
   written without pipes loses its cell like any other.
+- **A row written without pipes between rows with pipes is drawn**, as GFM
+  reads it. The table covered it and did not draw it. Lines after the last
+  row with pipes stay text, so a line typed under a table stays editable.
 - **The code-block toggle changes only the block the caret is in.** On prose
   between two code blocks it fences that prose; it no longer merges the two
   blocks.
