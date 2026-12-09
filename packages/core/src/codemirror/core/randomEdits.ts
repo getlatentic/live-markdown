@@ -60,16 +60,122 @@ after the table
 Last $a$ line.
 `;
 
-/** Pieces that start, end or break the constructs the editor draws. */
-const PIECES = ["x", " ", "\n", "\n\n", "|", "-", "`", "```\n", "```mermaid\n", "~~~\n", "$", "$$\n", "- ", "> ", "    ", "| a | b |\n| - | - |\n| 1 | 2 |\n", "$q$ "];
+/** Blocks inside blocks: lists in quotes, quotes and fences in items,
+ *  ordered and bullet lists side by side, lazy continuation lines. */
+export const NESTED = `- one
+- two with a long line
+  that continues lazily
+- three
 
-export function randomEdit(state: EditorState, random: () => number): TransactionSpec {
-  const length = state.doc.length;
-  const from = Math.floor(random() * (length + 1));
-  if (random() < 0.35 && length > 0) {
-    return { changes: { from, to: Math.min(length, from + 1 + Math.floor(random() * (random() < 0.2 ? 60 : 4))) } };
+  second paragraph of three
+  \`\`\`js
+  const inItem = 1;
+  \`\`\`
+- four
+  - nested a
+  - nested b
+    > quote in b
+    > - list in the quote
+    > - and its second item
+  - nested c
+
+  | In | Item |
+  | -- | ---- |
+  | 1  | 2    |
+- five
+
+1. first
+2. second
+   \`\`\`mermaid
+   flowchart TD
+     A --> B
+   \`\`\`
+3) third with another delimiter
+
+> quoted line
+> - quoted item
+>   \`\`\`
+>   fenced in a quoted item
+>   \`\`\`
+> - another quoted item
+lazy quote line
+
+* star one
+* star two
++ plus one
+
+- item with $m^2$ math
+  > [deep]: /deep
+  - [deeper]: /deeper
+> $$
+> \\sum x
+> $$
+`;
+
+export const SAMPLES = { SAMPLE, NESTED };
+
+/** Each sample with each seed from 1 to `seeds`, for \`it.each\`. */
+export function fuzzCases(seeds: number): [keyof typeof SAMPLES, number][] {
+  const cases: [keyof typeof SAMPLES, number][] = [];
+  for (const sample of Object.keys(SAMPLES) as (keyof typeof SAMPLES)[]) for (let seed = 1; seed <= seeds; seed++) cases.push([sample, seed]);
+  return cases;
+}
+
+/** Tables whose cells refer to labels, and the definitions of some. */
+export const LINKED = `| Ref | Other |
+| --- | ----- |
+| [one] | [two words] |
+| [x][three] | [four][] |
+
+[one]: /1
+> [Two   Words]: /two
+
+| Plain | Cells |
+| ----- | ----- |
+| a | b |
+
+- [four]: /four
+
+| Late |
+| ---- |
+| [five] |
+`;
+
+/** Pieces that make, break or rename a definition. */
+export const DEFINITION_PIECES = ["[x]: /x\n", "[", "]", ": ", "[One]: /o\n", "\n\n[y]: y\n", "\n[five]: /5\n", "[three]: /3\n"];
+
+/** A random edit that, one time in three, makes, breaks or replaces a
+ *  definition; a replacement starts at a line start, where a definition does. */
+export function randomDefinitionEdit(state: EditorState, random: () => number): TransactionSpec {
+  if (random() < 0.3) {
+    const insert = DEFINITION_PIECES[Math.floor(random() * DEFINITION_PIECES.length)];
+    if (random() < 0.5) {
+      const line = state.doc.line(1 + Math.floor(random() * state.doc.lines));
+      return { changes: { from: line.from, to: line.to, insert: insert.replace(/\n$/, "") } };
+    }
+    return { changes: { from: Math.floor(random() * (state.doc.length + 1)), insert } };
   }
-  return { changes: { from, insert: PIECES[Math.floor(random() * PIECES.length)] } };
+  return randomEdit(state, random);
+}
+
+/** Pieces that start, end or break the constructs the editor draws. */
+const PIECES = ["x", " ", "\n", "\n\n", "|", "-", "`", "```\n", "```mermaid\n", "~~~\n", "$", "$$\n", "- ", "> ", "    ", "| a | b |\n| - | - |\n| 1 | 2 |\n", "$q$ ", "  ", "* ", "1. ", "1) ", "\n- ", "\n  - ", "\n> "];
+
+/** One to three changes at once, each a deletion, an insertion or a
+ *  replacement, as multiple cursors, paste over a selection and undo make. */
+export function randomEdit(state: EditorState, random: () => number): TransactionSpec {
+  const count = random() < 0.8 ? 1 : 2 + Math.floor(random() * 2);
+  const starts = Array.from({ length: count }, () => Math.floor(random() * (state.doc.length + 1))).sort((a, b) => a - b);
+  const changes = starts.map((from, i) => {
+    const room = (i + 1 < count ? starts[i + 1] : state.doc.length) - from;
+    const kind = random();
+    const length = Math.min(room, 1 + Math.floor(random() * (random() < 0.2 ? 60 : 4)));
+    const insert = PIECES[Math.floor(random() * PIECES.length)];
+    if (kind < 0.3 && length > 0) return { from, to: from + length };
+    if (kind < 0.5 && length > 0) return { from, to: from + length, insert };
+    return { from, insert };
+  });
+  return { changes };
 }
 
 /** A state with the markdown grammar, parsed to its end. */

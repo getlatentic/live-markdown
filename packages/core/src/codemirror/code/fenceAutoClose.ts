@@ -54,6 +54,8 @@ function containerPrefix(text: string): string {
   return [...text].map((c) => (c === ">" ? ">" : " ")).join("");
 }
 
+const FENCE_RUN = /```|~~~/;
+
 /** §12.7 — typing on a CLOSED fence's own rows can never edit the fence.
  * On the closing line, trailing text stops it closing (CommonMark allows no
  * info string there) and the block re-opens, swallowing everything below.
@@ -70,6 +72,11 @@ function resiteFenceLineTyping(
   text: string,
 ): { changes: { from: number; insert: string }; selection: ReturnType<typeof EditorSelection.cursor>; userEvent: string } | null {
   const state = tr.startState;
+  // A fence's opener and closer rows each hold a run of three backticks or
+  // tildes. On any other line the answer is null, found without the tree: a
+  // lookup there parses to the end of the note, and a key in a long
+  // paragraph would reparse the whole paragraph a second time.
+  if (!FENCE_RUN.test(state.doc.lineAt(from).text)) return null;
   let node = fenceAt(state, from);
   if (!node) {
     // Column 0 of the opener row sits ON the fence node's from-boundary,

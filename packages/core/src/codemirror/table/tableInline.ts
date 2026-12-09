@@ -17,7 +17,6 @@
 
 import { type EditorState } from "@codemirror/state";
 
-import { docTree, inCode } from "../core/codeContext";
 import { escapeAttr, escapeText } from "../core/htmlEscape";
 import { inlineScanRulesFacet, scanInline } from "../core/inlineScan";
 import { type NodeLike } from "../core/paint";
@@ -161,13 +160,12 @@ function straddlesChild(cell: SyntaxNodeLike, from: number, to: number): boolean
  */
 export function renderInlineCell(state: EditorState, cell: SyntaxNodeLike): string {
   const rules = state.facet(inlineScanRulesFacet);
-  const tree = docTree(state);
   let html = "";
   let pos = cell.from;
   for (const span of scanInline(rules, state.sliceDoc(cell.from, cell.to), cell.from)) {
-    // Code is literal, exactly as in the body: `$x$` inside a code span is text.
     if (span.from < pos) continue;
-    if (inCode(tree, span.from) || inCode(tree, span.to - 1)) continue;
+    // A span inside a code span cuts the child holding it, so code stays
+    // literal, exactly as in the body: `$x$` inside a code span is text.
     if (straddlesChild(cell, span.from, span.to)) continue;
     html += renderRange(state, cell, pos, span.from) + span.html;
     pos = span.to;

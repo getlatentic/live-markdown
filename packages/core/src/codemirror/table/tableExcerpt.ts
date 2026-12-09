@@ -2,7 +2,7 @@ import { type EditorState } from "@codemirror/state";
 
 import { type SourceRange } from "../../types";
 import { byteRangeOf } from "../byteOffset";
-import { columnAt, modelAt, pipes } from "./tableGeometry";
+import { columnOf, modelAt, rowsAt, type TableRowGeometry } from "./tableGeometry";
 
 /**
  * Pull a table row or column out as a self-contained markdown table fragment,
@@ -15,13 +15,11 @@ export interface TableExcerpt {
   range: SourceRange;
 }
 
-/** Source text of column `col` on table line `lineNumber` (between its pipes),
- *  trimmed; empty string when the line has no such cell. */
-function cellText(state: EditorState, lineNumber: number, col: number): string {
-  const line = state.doc.line(lineNumber);
-  const ps = pipes(state, line);
-  if (col + 1 >= ps.length) return "";
-  return state.sliceDoc(ps[col] + 1, ps[col + 1]).trim();
+/** Source text of column `col` of `row`, trimmed; empty string when the row
+ *  has no such cell. */
+function cellText(state: EditorState, row: TableRowGeometry, col: number): string {
+  const cell = row.cells[col];
+  return cell ? state.sliceDoc(cell.from, cell.to).trim() : "";
 }
 
 /**
@@ -50,13 +48,11 @@ export function rowExcerptAt(state: EditorState, pos: number): TableExcerpt | nu
  */
 export function columnExcerptAt(state: EditorState, pos: number): TableExcerpt | null {
   const model = modelAt(state, pos);
-  if (!model) return null;
-  const col = columnAt(state, pos);
-  const headerLine = state.doc.lineAt(model.from).number;
-  const lastLine = state.doc.lineAt(model.to).number;
-  const lines = [`| ${cellText(state, headerLine, col)} |`, "| --- |"];
-  for (let n = headerLine + 2; n <= lastLine; n++) {
-    lines.push(`| ${cellText(state, n, col)} |`);
-  }
+  const rows = rowsAt(state, pos);
+  if (!model || !rows) return null;
+  const col = columnOf(rows, pos);
+  const [header, , ...body] = rows;
+  const lines = [`| ${cellText(state, header, col)} |`, "| --- |"];
+  for (const row of body) lines.push(`| ${cellText(state, row, col)} |`);
   return { text: lines.join("\n"), range: byteRangeOf(state, model.from, model.to) };
 }

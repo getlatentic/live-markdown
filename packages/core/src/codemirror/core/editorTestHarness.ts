@@ -11,7 +11,7 @@
  */
 
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
-import { ensureSyntaxTree } from "@codemirror/language";
+import { ensureSyntaxTree, syntaxTree } from "@codemirror/language";
 import { EditorSelection, EditorState, type Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 
@@ -68,14 +68,24 @@ export function makeEditor(doc: string, caret = 0, extra: Extension[] = []): Edi
   // tiny and `syntaxTree(view.state)` returns a tree that stops short of the
   // caret. A command asking "am I inside a fence?" then gets `null` and takes
   // the plain-text path, which is a wrong answer rather than a slow one.
-  if (ensureSyntaxTree(view.state, doc.length, 5000) === null) {
+  parseWhole(view);
+  live.push(view);
+  return view;
+}
+
+/** Parse `view`'s document to the end and hand the tree to its state, as the
+ *  editor's parse worker does. Fields read from the tree (tables, math) see a
+ *  tree only through a transaction: parsed without one, the state holds a
+ *  whole tree and fields built from the part the first budget covered. */
+export function parseWhole(view: EditorView): void {
+  const tree = ensureSyntaxTree(view.state, view.state.doc.length, 5000);
+  if (tree === null) {
     throw new Error(
-      `the markdown parse did not finish within 5s for a ${doc.length}-char document; ` +
+      `the markdown parse did not finish within 5s for a ${view.state.doc.length}-char document; ` +
         "any assertion after this would be testing an unparsed editor",
     );
   }
-  live.push(view);
-  return view;
+  if (syntaxTree(view.state) !== tree) view.dispatch({});
 }
 
 /** Like {@link makeEditor} but with every rendering extension the real editor
