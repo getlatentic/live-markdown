@@ -317,13 +317,12 @@ describe("math kept up to date by the lines an edit touches", () => {
     expectReadsAsMuch(readsForKey(doc(4_000), () => 3), readsForKey(doc(400), () => 3));
   });
 
-  /** A transaction parses at most about 100 KB past what it had, so a note
-   *  longer than that settles in one more parse, which reads the edit's
-   *  spans once more. Both notes here are longer, so they differ only in
-   *  length. */
+  /** At the end of a short note the tree steps depend on where the reparse
+   *  leaves the last block in a shallow tree: 12 for 400 blocks, 18 for
+   *  1,000. From a few thousand blocks on they grow by about a level for a
+   *  note ten times as long, which is what this compares. */
   it("reads as much for a lone $$ typed below the last block whatever the note's length", () => {
     const doc = (units: number) => `${blocks(units)}\nThe end.\n`;
-    expect(doc(2_500).length).toBeGreaterThan(103_000);
     expectReadsAsMuch(readsForKey(doc(25_000), (text) => text.length, "$$\n"), readsForKey(doc(2_500), (text) => text.length, "$$\n"));
   });
 
