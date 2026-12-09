@@ -198,14 +198,17 @@ export function tableBefore(view: EditorView, pos: number): { from: number; to: 
   return found;
 }
 
-/** The table whose source starts just after `pos`, with only whitespace,
- *  and the quote marks at the start of a line, between. */
+/** The table whose source starts just after `pos`: on its line past only
+ *  space, or at the start of the next line, past its indent and quote
+ *  marks. An empty line between is no table's. */
 function tableAfter(view: EditorView, pos: number): { from: number; to: number } | null {
   const { doc } = view.state;
-  let p = pos;
-  while (p < doc.length && /\s/.test(doc.sliceString(p, p + 1))) p++;
-  const line = doc.lineAt(p);
-  if (p > pos && doc.sliceString(line.from, p).trim() === "") p += /^(?:[ \t]*>[ \t]?)*/.exec(doc.sliceString(p, line.to))![0].length;
+  const line = doc.lineAt(pos);
+  let p = pos + /^[ \t]*/.exec(doc.sliceString(pos, line.to))![0].length;
+  if (p === line.to && line.to < doc.length) {
+    const next = doc.lineAt(line.to + 1);
+    p = next.from + /^[ \t>]*/.exec(next.text)![0].length;
+  }
   let found: { from: number; to: number } | null = null;
   view.state.field(tableField, false)?.between(p, p, (from, to) => {
     if (from === p) {
@@ -300,7 +303,10 @@ export function deleteAfter(view: EditorView, pos: number): boolean {
   if (ch.from >= line.to && line.to < docLen) {
     if (fenceDeleteGuard(view, pos) || mathDeleteGuard(view, pos)) return true;
     const next = view.state.doc.lineAt(line.to + 1);
-    if (hasText(view.state, next) && tableUnder(view.state, line)) return true;
+    // Text, or an empty line with text after it, joined under a table's
+    // last row reads as one more row.
+    const lifted = hasText(view.state, next) ? next : next.number < view.state.doc.lines ? view.state.doc.line(next.number + 1) : null;
+    if (lifted && hasText(view.state, lifted) && tableUnder(view.state, line)) return true;
     if (joinsHeader(view.state, line, next)) return true;
     return applyDeletion(view, line.to, blockPrefixEnd(view.state, next));
   }

@@ -224,3 +224,17 @@ describe("Backspace after a `>` that is code, not a quote mark", () => {
     expect(pressing("> para\n>\n>     code\n>     > ‸y", "Backspace")).toBe("> para\n>\n>     code\n>     >‸y");
   });
 });
+
+describe("Delete beside a table with an empty line between", () => {
+  const TABLE = "| a | b |\n|---|---|\n| 1 | 2 |";
+
+  it("closes the empty line above a table, and parks at a table right below", () => {
+    expect(pressing(`x‸\n\n${TABLE}`, "Delete")).toBe(`x‸\n${TABLE}`);
+    expect(pressing(`x‸\n${TABLE}`, "Delete")).toBe(`x\n‸${TABLE}`);
+  });
+
+  it("keeps the empty line that holds text off a table's last row", () => {
+    expect(pressing(`${TABLE}‸\n\nx`, "Delete")).toBe(`${TABLE}‸\n\nx`);
+    expect(pressing(`${TABLE}‸\n\n\nx`, "Delete")).toBe(`${TABLE}‸\n\nx`);
+  });
+});
