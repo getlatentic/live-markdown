@@ -124,3 +124,15 @@ describe("an outdented ordered item", () => {
     expect(outdented("1. a\n1. b\n5. c\n   1. ‸x\n1. d")).toBe("1. a\n1. b\n5. c\n6. ‸x\n1. d");
   });
 });
+
+describe("the items an outdented item leaves behind", () => {
+  // They follow it at its old column, so they begin a list under it, which
+  // starts where theirs did: a list past 1 under text is text on GitHub.
+  it("number from their list's start", () => {
+    expect(outdented("1. a\n   1. ‸b\n   2. c\n2. d")).toBe("1. a\n2. ‸b\n   1. c\n3. d");
+    expect(outdented("1. a\n   1. x\n   2. ‸b\n   3. c")).toBe("1. a\n   1. x\n2. ‸b\n   1. c");
+    expect(outdented("1. a\n   1. b\n      1. ‸c\n         more\n      2. d\n   2. e\n2. f")).toBe(
+      "1. a\n   1. b\n   2. ‸c\n      more\n      1. d\n   3. e\n2. f",
+    );
+  });
+});

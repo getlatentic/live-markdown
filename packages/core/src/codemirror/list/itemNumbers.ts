@@ -146,3 +146,33 @@ function renumbered(state: EditorState, items: Iterable<{ item: ItemNode; number
   }
   return changes;
 }
+
+/**
+ * The numbers of the items an outdent leaves behind. They follow a moved
+ * item at its old column, so they begin a list under it, numbered from the
+ * start of the list they were in, as far as they counted up and while
+ * their width can change. `moved` holds the moved items' markers.
+ */
+export function numbersLeftBehind(state: EditorState, items: readonly ItemNode[], moved: ReadonlySet<number>): ChangeSpec[] {
+  const given = new Map<number, { item: ItemNode; number: number }>();
+  for (const item of items) {
+    const list = item.parent;
+    let next = itemAfter(item);
+    if (list?.name !== "OrderedList" || !next || moved.has(markOf(next))) continue;
+    let first = list.firstChild;
+    while (first && first.name !== "ListItem") first = first.nextSibling;
+    const start = first && itemNumber(state, first);
+    let counted = itemNumber(state, next);
+    if (!first || start === null || counted === null) continue;
+    let number = start;
+    while (!moved.has(markOf(next)) && canCarry(state, next, number)) {
+      given.set(markOf(next), { item: next, number });
+      const after = itemAfter(next);
+      if (!after || itemNumber(state, after) !== counted + 1) break;
+      counted += 1;
+      number += 1;
+      next = after;
+    }
+  }
+  return renumbered(state, given.values());
+}

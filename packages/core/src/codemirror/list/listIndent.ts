@@ -24,18 +24,17 @@ import type { Command, EditorView } from "@codemirror/view";
 
 import { lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
-import { numberAfterPrevious } from "./itemNumbers";
+import { type ItemNode, markOf, numberAfterPrevious, numbersLeftBehind } from "./itemNumbers";
 import { shiftItemLines, TAB, textColumn, textShift } from "./itemLines";
 
-type NodeLike = {
-  readonly name: string;
-  readonly from: number;
-  readonly to: number;
+/** The parts of a syntax node the list commands read. */
+type NodeLike = ItemNode & {
   readonly parent: NodeLike | null;
   readonly prevSibling: NodeLike | null;
   readonly lastChild: NodeLike | null;
   getChild(type: string): NodeLike | null;
 };
+
 
 /** A list item starting on a line: its node, and where its marker stands. */
 interface Item {
@@ -51,7 +50,7 @@ function itemOn(state: EditorState, line: Line): Item | null {
   const structure = lineStructure(state, line);
   if (structure.inCode || !structure.list) return null;
   const markFrom = structure.list.markFrom;
-  for (let node: NodeLike | null = treeAt(state, markFrom).resolveInner(markFrom, 1) as unknown as NodeLike; node; node = node.parent) {
+  for (let node: NodeLike | null = treeAt(state, markFrom).resolveInner(markFrom, 1); node; node = node.parent) {
     // A top-level item's node can start at the line's indent, before its
     // marker: the item is the one whose marker this is.
     if (node.name === "ListItem" && node.getChild("ListMark")?.from === markFrom) {
@@ -139,6 +138,7 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
 
   const changes: ChangeSpec[] = [];
   const outdentedOrdered: number[] = [];
+  const outdented: NodeLike[] = [];
   const firstLine = state.doc.lineAt(range.from).number;
   const lastLine = state.doc.lineAt(range.to).number;
   // An item moves with everything in it, so an item inside one that moves
@@ -155,7 +155,9 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
     changes.push(change, ...shiftItemLines(state, moved, textShift(lineText, markEnd, change)));
     movedTo = item.node.to;
     if (dir === "outdent" && item.ordered) outdentedOrdered.push(item.markFrom);
+    if (dir === "outdent") outdented.push(item.node);
   }
+  changes.push(...numbersLeftBehind(state, outdented, new Set(outdented.map(markOf))));
   // Still consume Tab inside a list when nothing moves (first item, or top-level
   // outdent), so it never drops a literal tab into the list.
   if (changes.length === 0) return true;
