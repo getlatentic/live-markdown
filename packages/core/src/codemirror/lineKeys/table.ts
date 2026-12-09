@@ -150,6 +150,7 @@ export const TABLE: Record<LineKeyName, KeyTable> = {
     continuation: { start: "removeIndent", else: "deleteBefore" },
     paragraph: textBackspace,
     indented: textBackspace,
+    quote: textBackspace,
     tableGap: { else: "parkAtTable" },
     // `end` is the end of the table; anywhere else is inside its source.
     table: { end: "parkAtTable", else: "deleteBefore" },

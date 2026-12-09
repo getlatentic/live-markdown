@@ -154,3 +154,31 @@ describe("Backspace at the start edge of a table in a list item", () => {
     }
   });
 });
+
+function pressing(doc: string, ...keys: string[]): string {
+  const view = mount(doc);
+  try {
+    for (const key of keys) press(view, key);
+    return marked(view);
+  } finally {
+    unmount(view);
+  }
+}
+
+describe("no key joins text into a table, or a table into text", () => {
+  it("Backspace under a quoted table with an empty quote line between parks at the table", () => {
+    expect(pressing("> | a | b |\n> |---|---|\n> | 1 | 2 |\n>\n> ‸w", "Backspace")).toBe("> | a | b |\n> |---|---|\n> | 1 | 2 |‸\n>\n> w");
+  });
+
+  it("Delete above a quoted table parks at it", () => {
+    expect(pressing("> w‸\n> | a | b |\n> |---|---|\n> | 1 | 2 |", "Delete")).toBe("> w\n> ‸| a | b |\n> |---|---|\n> | 1 | 2 |");
+  });
+
+  it("Delete at a table's end leaves the line below a line", () => {
+    expect(pressing("| a | b |\n|---|---|\n| 1 | 2 |\n‸w", "Backspace", "Delete")).toBe("| a | b |\n|---|---|\n| 1 | 2 |‸\nw");
+  });
+
+  it("Backspace at a table's start leaves the line above a line", () => {
+    expect(pressing("w‸\n| a | b |\n|---|---|\n| 1 | 2 |", "Delete", "Backspace")).toBe("w\n‸| a | b |\n|---|---|\n| 1 | 2 |");
+  });
+});

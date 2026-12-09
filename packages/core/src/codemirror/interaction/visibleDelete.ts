@@ -35,6 +35,7 @@ import { fenceBackspaceGuard, fenceDeleteGuard } from "../code/fenceDeleteGuards
 import { mathBackspaceGuard, mathDeleteGuard } from "../math/mathDeleteGuards";
 import { armedTable, setArmedTable } from "../table/tableArmed";
 import { tableField } from "../table/tableField";
+import { hasText, joinsHeader, tableUnder } from "../table/tableJoinGuard";
 import { visibleCharAfter, visibleCharBefore } from "./visiblePosition";
 import { blockPrefixEnd } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
@@ -181,12 +182,19 @@ export function applyDeletion(view: EditorView, from: number, to: number): boole
   return deleteVisible(view, [{ from, to }], from < view.state.selection.main.head ? "backward" : "forward");
 }
 
-/** The table whose source ends just before `pos` (only whitespace between), or
- *  null — so Backspace can treat a table as one atomic block rather than edit
- *  its hidden `| … |` source. */
+/** The table whose source ends just before `pos`, with only whitespace and
+ *  lines' quote marks between, or null — so Backspace can treat a table as
+ *  one atomic block rather than edit its hidden `| … |` source. */
 export function tableBefore(view: EditorView, pos: number): { from: number; to: number } | null {
+  const { doc } = view.state;
   let p = pos;
-  while (p > 0 && /\s/.test(view.state.doc.sliceString(p - 1, p))) p--;
+  for (;;) {
+    while (p > 0 && /\s/.test(doc.sliceString(p - 1, p))) p--;
+    // A line's quote marks stand where its indent would.
+    const line = doc.lineAt(p);
+    if (p === line.from || line.from === 0 || !/^[ \t]*>[ \t>]*$/.test(doc.sliceString(line.from, p))) break;
+    p = line.from;
+  }
   let found: { from: number; to: number } | null = null;
   view.state.field(tableField, false)?.between(p, p, (from, to) => {
     if (to === p) {
@@ -197,11 +205,14 @@ export function tableBefore(view: EditorView, pos: number): { from: number; to: 
   return found;
 }
 
-/** The table whose source starts just after `pos` (only whitespace between). */
+/** The table whose source starts just after `pos`, with only whitespace,
+ *  and the quote marks at the start of a line, between. */
 function tableAfter(view: EditorView, pos: number): { from: number; to: number } | null {
-  const docLen = view.state.doc.length;
+  const { doc } = view.state;
   let p = pos;
-  while (p < docLen && /\s/.test(view.state.doc.sliceString(p, p + 1))) p++;
+  while (p < doc.length && /\s/.test(doc.sliceString(p, p + 1))) p++;
+  const line = doc.lineAt(p);
+  if (p > pos && doc.sliceString(line.from, p).trim() === "") p += /^(?:[ \t]*>[ \t]?)*/.exec(doc.sliceString(p, line.to))![0].length;
   let found: { from: number; to: number } | null = null;
   view.state.field(tableField, false)?.between(p, p, (from, to) => {
     if (from === p) {
@@ -261,6 +272,10 @@ export function deleteBefore(view: EditorView, pos: number): boolean {
     // Fence and `$$` lines are structure: crossing one walls, parks, or
     // collapses the block instead of merging text into it (§12.1–.2).
     if (fenceBackspaceGuard(view, pos) || mathBackspaceGuard(view, pos)) return true;
+    const above = view.state.doc.lineAt(line.from - 1);
+    const under = hasText(view.state, line) ? tableUnder(view.state, above) : null;
+    if (under) return tableDeleteStep(view, under, pos, under.to);
+    if (joinsHeader(view.state, above, line)) return true;
     return applyDeletion(view, line.from - 1, blockPrefixEnd(view.state, line));
   }
   return applyDeletion(view, ch.from, ch.to);
@@ -287,6 +302,8 @@ export function deleteAfter(view: EditorView, pos: number): boolean {
   if (ch.from >= line.to && line.to < docLen) {
     if (fenceDeleteGuard(view, pos) || mathDeleteGuard(view, pos)) return true;
     const next = view.state.doc.lineAt(line.to + 1);
+    if (hasText(view.state, next) && tableUnder(view.state, line)) return true;
+    if (joinsHeader(view.state, line, next)) return true;
     return applyDeletion(view, line.to, blockPrefixEnd(view.state, next));
   }
   return applyDeletion(view, ch.from, ch.to);

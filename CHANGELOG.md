@@ -78,6 +78,9 @@
   joined the line to the last row.
 - **The header of a table in a quote or a list item is part of the table.**
   It read as text, so Backspace from the line above edited its source.
+- **No key joins a line into a table, or a table into a line.** Backspace
+  and Delete stop at a table's first and last rows, at an empty quote line
+  under a quoted table, and above a quoted table.
 - **A table goes only on the press after the one that armed it.** A row
   typed under a table left the caret at its end, and one Backspace took the
   whole table.
