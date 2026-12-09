@@ -43,7 +43,8 @@
   number that would move an item's further lines is left as it was.
 - **Tab and Shift-Tab move an item with its further paragraphs, its code
   and the items under it.** Only its first line moved, so a paragraph could
-  turn into code.
+  turn into code. With a tab after the marker, the lines move as far as the
+  item's text does.
 - **An item moved out from two or more levels deep lands one level out**
   when the item above it holds more text, a quote, a table or a fenced
   block. Shift-Tab and Enter on an empty sub-item sent it to the margin.

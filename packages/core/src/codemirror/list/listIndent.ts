@@ -25,7 +25,7 @@ import type { Command, EditorView } from "@codemirror/view";
 import { lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { numberAfterPrevious } from "./itemNumbers";
-import { shiftItemLines, TAB } from "./itemLines";
+import { shiftItemLines, TAB, textColumn, textShift } from "./itemLines";
 
 type NodeLike = {
   readonly name: string;
@@ -97,28 +97,24 @@ function parentItem(node: NodeLike): NodeLike | null {
   return outer?.name === "ListItem" ? outer : null;
 }
 
-/** The change to an item's marker line, and how many columns its text moves. */
-interface Move {
-  change: ChangeSpec;
-  shift: number;
-}
+/** A change to the indent and number in front of an item's marker. */
+type MarkerChange = { from: number; to?: number; insert?: string };
 
-function indentChange(state: EditorState, item: Item): Move | null {
+function indentChange(state: EditorState, item: Item): MarkerChange | null {
   const sibling = previousItem(item.node);
   if (!sibling) return null; // first item at its level — can't nest
   const column = item.markFrom - item.line.from;
   const target = contentColumn(state, sibling);
   if (target <= column) return null;
   const spaces = " ".repeat(target - column);
-  if (!item.ordered) return { change: { from: item.markFrom, insert: spaces }, shift: spaces.length };
+  if (!item.ordered) return { from: item.markFrom, insert: spaces };
   // Rewrite the indent and the leading number together so the new sublist
   // starts at `1`; the plugin renumbers any siblings by position.
   const digits = /^\d+/.exec(state.sliceDoc(item.markFrom, item.line.to))?.[0] ?? "";
-  const change = { from: item.markFrom, to: item.markFrom + digits.length, insert: `${spaces}1` };
-  return { change, shift: spaces.length - (digits.length - 1) };
+  return { from: item.markFrom, to: item.markFrom + digits.length, insert: `${spaces}1` };
 }
 
-function outdentChange(state: EditorState, item: Item): Move | null {
+function outdentChange(state: EditorState, item: Item): MarkerChange | null {
   const parent = parentItem(item.node);
   // Out of the parent item to its own marker's column; at the top level, back
   // to where the line's container (a quote, or the margin) starts.
@@ -132,9 +128,8 @@ function outdentChange(state: EditorState, item: Item): Move | null {
   if (kept > target) return null;
   // Spaces alone: take the ones nearest the marker, so a caret among the
   // rest stays put. A tab spans columns, so the indent is written again.
-  const shift = target - column;
-  if (!before.slice(spacesFrom - item.line.from).includes("\t")) return { change: { from: item.markFrom + shift, to: item.markFrom }, shift };
-  return { change: { from: spacesFrom, to: item.markFrom, insert: " ".repeat(target - kept) }, shift };
+  if (!before.slice(spacesFrom - item.line.from).includes("\t")) return { from: item.markFrom - (column - target), to: item.markFrom };
+  return { from: spacesFrom, to: item.markFrom, insert: " ".repeat(target - kept) };
 }
 
 function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean {
@@ -152,10 +147,12 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   for (let n = firstLine; n <= lastLine; n++) {
     const item = itemOn(state, state.doc.line(n));
     if (!item || item.markFrom < movedTo) continue;
-    const move = dir === "indent" ? indentChange(state, item) : outdentChange(state, item);
-    if (!move) continue;
-    const textColumn = columnAt(state, item.node.getChild("ListMark")?.to ?? item.markFrom) + 1;
-    changes.push(move.change, ...shiftItemLines(state, { ...item, textColumn }, move.shift));
+    const change = dir === "indent" ? indentChange(state, item) : outdentChange(state, item);
+    if (!change) continue;
+    const markEnd = item.node.getChild("ListMark")?.to ?? item.markFrom;
+    const lineText = { from: item.line.from, text: item.line.text };
+    const moved = { ...item, textColumn: textColumn(item.line.text, markEnd - item.line.from) };
+    changes.push(change, ...shiftItemLines(state, moved, textShift(lineText, markEnd, change)));
     movedTo = item.node.to;
     if (dir === "outdent" && item.ordered) outdentedOrdered.push(item.markFrom);
   }

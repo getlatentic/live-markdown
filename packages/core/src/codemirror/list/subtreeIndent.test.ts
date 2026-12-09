@@ -54,3 +54,16 @@ describe("Tab moves an item with its lines", () => {
     expect(pressed(`${nine}\n10. ‸b\n\n    more`, false)).toBe(`${nine}\n   1. ‸b\n\n      more`);
   });
 });
+
+describe("an item with a tab after its marker", () => {
+  // The tab reaches the next tab stop, so the item's text moves by what
+  // its marker's move does to that stop, not by the marker's move.
+  it("moves its further lines with its text", () => {
+    // `-` at column 2 and `-` at 0 both reach the stop at 4: the text
+    // stays, and so do its lines.
+    expect(pressed("- a\n-\t‸b\n\n    more", false)).toBe("- a\n  -\t‸b\n\n    more");
+    expect(pressed("- a\n  -\t‸b\n\n      more", true)).toBe("- a\n-\t‸b\n\n      more");
+    expect(pressed("1. a\n2.\t‸b\n\n    more", false)).toBe("1. a\n   1.\t‸b\n\n        more");
+    expect(pressed("1. a\n   1.\t‸b\n\n        more", true)).toBe("1. a\n2.\t‸b\n\n    more");
+  });
+});

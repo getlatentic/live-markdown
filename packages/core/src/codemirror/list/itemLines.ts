@@ -9,6 +9,33 @@ import { type ChangeSpec, countColumn, type EditorState } from "@codemirror/stat
 /** Tab stops every four columns, as CommonMark reads them. */
 export const TAB = 4;
 
+/**
+ * The column an item's text starts at, on a line whose marker ends at
+ * `markEnd`: past the spaces after the marker, or one past the marker
+ * when they reach five columns or nothing follows them.
+ */
+export function textColumn(text: string, markEnd: number): number {
+  const mark = countColumn(text, TAB, markEnd);
+  const spaces = /^[ \t]*/.exec(text.slice(markEnd))![0];
+  if (spaces === "" || markEnd + spaces.length === text.length) return mark + 1;
+  const column = countColumn(text, TAB, markEnd + spaces.length);
+  return column - mark > 4 ? mark + 1 : column;
+}
+
+/**
+ * How many columns an item's text moves when `change`, a change in front
+ * of its marker, is made to its line: a tab after the marker reaches a
+ * different stop, so it is not always how far the marker moves.
+ */
+export function textShift(line: { readonly from: number; readonly text: string }, markEnd: number, change: { from: number; to?: number; insert?: string }): number {
+  const from = change.from - line.from;
+  const to = (change.to ?? change.from) - line.from;
+  const insert = change.insert ?? "";
+  const moved = line.text.slice(0, from) + insert + line.text.slice(to);
+  const end = markEnd - line.from;
+  return textColumn(moved, end + insert.length - (to - from)) - textColumn(line.text, end);
+}
+
 /** The slice of an item the move reads: its node's end, its first line,
  *  where its marker starts, and the column its text starts at. */
 export interface MovedItem {
