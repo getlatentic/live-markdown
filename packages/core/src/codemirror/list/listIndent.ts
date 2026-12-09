@@ -60,19 +60,13 @@ function itemOn(state: EditorState, line: Line): Item | null {
   return null;
 }
 
-/** The column where an item's content starts: its marker and one space. */
-function contentColumn(state: EditorState, item: NodeLike): number {
-  const to = item.getChild("ListMark")?.to ?? item.from;
-  return to + 1 - state.doc.lineAt(to).from;
-}
-
-/** The column of an item's marker on its line. */
 /** The column `pos` stands at on its line. */
 function columnAt(state: EditorState, pos: number): number {
   const line = state.doc.lineAt(pos);
   return countColumn(line.text, TAB, pos - line.from);
 }
 
+/** The column of an item's marker on its line. */
 function markColumn(state: EditorState, item: NodeLike): number {
   return columnAt(state, item.getChild("ListMark")?.from ?? item.from);
 }
@@ -99,13 +93,31 @@ function parentItem(node: NodeLike): NodeLike | null {
 /** A change to the indent and number in front of an item's marker. */
 type MarkerChange = { from: number; to?: number; insert?: string };
 
+/** The column a line's content starts at past its quote marks: a mark
+ *  takes the space after it as its own. */
+function quoteContentColumn(text: string): number {
+  return countColumn(text, TAB, /^(?:[ \t]*>[ \t]?)*/.exec(text)![0].length);
+}
+
+/** The column `item`'s text starts at, counted from its quote's content. */
+function textColumnInQuote(state: EditorState, item: NodeLike): number {
+  const markEnd = item.getChild("ListMark")?.to ?? item.from;
+  const line = state.doc.lineAt(markEnd);
+  return textColumn(line.text, markEnd - line.from) - quoteContentColumn(line.text);
+}
+
 function indentChange(state: EditorState, item: Item): MarkerChange | null {
   const sibling = previousItem(item.node);
   if (!sibling) return null; // first item at its level — can't nest
-  const column = item.markFrom - item.line.from;
-  const target = contentColumn(state, sibling);
-  if (target <= column) return null;
-  const spaces = " ".repeat(target - column);
+  const target = textColumnInQuote(state, sibling);
+  const before = item.line.text.slice(0, item.markFrom - item.line.from);
+  const after = item.line.text.slice(item.markFrom - item.line.from);
+  // Where the marker stands, from the quote's content, once `added` is in.
+  const standsAt = (added: string) => countColumn(before + added + after, TAB, before.length + added.length) - quoteContentColumn(before + added + after);
+  if (standsAt("") >= target) return null;
+  let spaces = " ".repeat(target - standsAt(""));
+  // After a mark written without its space, the first space is the mark's.
+  if (standsAt(spaces) < target) spaces += " ";
   if (!item.ordered) return { from: item.markFrom, insert: spaces };
   // Rewrite the indent and the leading number together so the new sublist
   // starts at `1`; the plugin renumbers any siblings by position.

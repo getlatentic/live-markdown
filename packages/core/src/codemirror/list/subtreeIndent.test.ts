@@ -76,3 +76,17 @@ describe("an item whose tab after its marker would reach five columns", () => {
     expect(pressed("- a\n  - \t‸b", true)).toBe("- a\n-     ‸b");
   });
 });
+
+describe("Tab nests an item under the text of the item above", () => {
+  // A child stands at its parent's text column, counted from where the
+  // quote's content starts on its own line.
+  it("past extra space after the item's marker", () => {
+    expect(pressed("-   a\n- ‸b", false)).toBe("-   a\n    - ‸b");
+    expect(pressed("1.  a\n2. ‸b", false)).toBe("1.  a\n    1. ‸b");
+  });
+
+  it("in a quote written without a space after its mark", () => {
+    expect(pressed(">- a\n>- ‸b", false)).toBe(">- a\n>   - ‸b");
+    expect(pressed("> - a\n>- ‸b", false)).toBe("> - a\n>   - ‸b");
+  });
+});
