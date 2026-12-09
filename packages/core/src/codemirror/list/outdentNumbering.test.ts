@@ -137,3 +137,18 @@ describe("the items an outdented item leaves behind", () => {
     );
   });
 });
+
+describe("the items an outdented item with a sub-list leaves behind", () => {
+  // They stand where its sub-list now does, so they join it when they are
+  // of its kind, and begin a list of their own when they are not.
+  it("count on from its sub-list", () => {
+    expect(outdented("1. a\n   1. ‸b\n      1. x\n   2. c")).toBe("1. a\n2. ‸b\n   1. x\n   2. c");
+    expect(outdented("1. a\n   1. ‸b\n      1. x\n      2. y\n   2. c\n   3. d")).toBe("1. a\n2. ‸b\n   1. x\n   2. y\n   3. c\n   4. d");
+    expect(outdented("> 1. a\n>    1. ‸b\n>       1. x\n>    2. c")).toBe("> 1. a\n> 2. ‸b\n>    1. x\n>    2. c");
+  });
+
+  it("number from their list's start beside a sub-list of another kind", () => {
+    expect(outdented("1. a\n   1. ‸b\n      - x\n   2. c")).toBe("1. a\n2. ‸b\n   - x\n   1. c");
+    expect(outdented("1. a\n   1. ‸b\n      1) x\n   2. c")).toBe("1. a\n2. ‸b\n   1) x\n   1. c");
+  });
+});

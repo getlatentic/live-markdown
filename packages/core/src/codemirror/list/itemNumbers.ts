@@ -19,6 +19,7 @@ export interface ItemNode {
   readonly to: number;
   readonly parent: ItemNode | null;
   readonly firstChild: ItemNode | null;
+  readonly lastChild: ItemNode | null;
   readonly prevSibling: ItemNode | null;
   readonly nextSibling: ItemNode | null;
   getChild(type: string): ItemNode | null;
@@ -41,6 +42,33 @@ export function itemAfter(item: ItemNode): ItemNode | null {
   let node = item.nextSibling;
   while (node && node.name !== "ListItem") node = node.nextSibling;
   return node;
+}
+
+/** The node a list or an item ends with, past a quote's marks. */
+function lastPart(node: ItemNode): ItemNode | null {
+  let part = node.lastChild;
+  while (part && part.name === "QuoteMark") part = part.prevSibling;
+  return part;
+}
+
+/** What follows an ordered item's number: `.` or `)`. */
+export const delimiterOf = (state: EditorState, item: ItemNode): string => state.sliceDoc(markOf(item), item.to).replace(NUMBER, "")[0] ?? "";
+
+/**
+ * The number the items after `item` count on from once `item` leaves their
+ * list and they stand where its contents do. They join its sub-list when
+ * that ends it and has their delimiter, and otherwise begin a list of
+ * their own, from the start of the one they were in.
+ */
+export function numberBeforeRest(state: EditorState, item: ItemNode): number | null {
+  const next = itemAfter(item);
+  const sub = lastPart(item);
+  const subLast = sub?.name === "OrderedList" ? lastPart(sub) : null;
+  if (next && subLast?.name === "ListItem" && delimiterOf(state, subLast) === delimiterOf(state, next)) return itemNumber(state, subLast);
+  let first = item.parent?.firstChild ?? null;
+  while (first && first.name !== "ListItem") first = first.nextSibling;
+  const start = first && itemNumber(state, first);
+  return start === null ? null : start - 1;
 }
 
 /** The number an ordered item's marker carries, or null for a bullet. */
@@ -149,9 +177,9 @@ function renumbered(state: EditorState, items: Iterable<{ item: ItemNode; number
 
 /**
  * The numbers of the items an outdent leaves behind. They follow a moved
- * item at its old column, so they begin a list under it, numbered from the
- * start of the list they were in, as far as they counted up and while
- * their width can change. `moved` holds the moved items' markers.
+ * item at its old column, so they count on as `numberBeforeRest` says, as
+ * far as they counted up and while their width can change. `moved` holds
+ * the moved items' markers.
  */
 export function numbersLeftBehind(state: EditorState, items: readonly ItemNode[], moved: ReadonlySet<number>): ChangeSpec[] {
   const given = new Map<number, { item: ItemNode; number: number }>();
@@ -159,12 +187,10 @@ export function numbersLeftBehind(state: EditorState, items: readonly ItemNode[]
     const list = item.parent;
     let next = itemAfter(item);
     if (list?.name !== "OrderedList" || !next || moved.has(markOf(next))) continue;
-    let first = list.firstChild;
-    while (first && first.name !== "ListItem") first = first.nextSibling;
-    const start = first && itemNumber(state, first);
+    const before = numberBeforeRest(state, item);
     let counted = itemNumber(state, next);
-    if (!first || start === null || counted === null) continue;
-    let number = start;
+    if (before === null || counted === null) continue;
+    let number = before + 1;
     while (!moved.has(markOf(next)) && canCarry(state, next, number)) {
       given.set(markOf(next), { item: next, number });
       const after = itemAfter(next);

@@ -11,7 +11,7 @@ import { fenceBackspaceGuard } from "../code/fenceDeleteGuards";
 import { lineStructure, type LineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { applyDeletion, deleteAfter, deleteBefore, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
-import { canCarry, type ItemNode, itemAfter, itemNumber, markOf } from "../list/itemNumbers";
+import { canCarry, delimiterOf, type ItemNode, itemAfter, itemNumber, markOf, numberBeforeRest } from "../list/itemNumbers";
 import { indentListItem, outdentListItem } from "../list/listIndent";
 import type { Action } from "./table";
 
@@ -153,7 +153,6 @@ function itemOf(state: EditorState, list: ItemNode, pos: number): ItemNode | nul
 }
 
 /** The marker's delimiter: `.` or `)`. Lists with different ones never join. */
-const delimiterOf = (state: EditorState, item: ItemNode): string => state.sliceDoc(markOf(item), item.to).replace(NUMBER, "")[0] ?? "";
 
 const sameNode = (a: ItemNode | null | undefined, b: ItemNode | null | undefined): boolean =>
   !!a && !!b && a.name === b.name && a.from === b.from && a.to === b.to;
@@ -163,8 +162,9 @@ const sameNode = (a: ItemNode | null | undefined, b: ItemNode | null | undefined
  * once an item is split at `from` and the text up to inside `last` goes:
  * the new item's number in the split item's list, the number of the item
  * `from` stays in in a list around it, the new item's number where the
- * list joins the split one, and otherwise the list's own start, as the
- * rest now begin it. Undefined when the list loses no items.
+ * list joins the split one, and otherwise what `numberBeforeRest` says,
+ * as the rest now stand where `last`'s contents do. Undefined when the
+ * list loses no items.
  */
 function numberBefore(state: EditorState, split: ItemNode, last: ItemNode, from: number): number | undefined {
   const list = last.parent!;
@@ -174,10 +174,7 @@ function numberBefore(state: EditorState, split: ItemNode, last: ItemNode, from:
   if (kept) return sameNode(kept, last) ? undefined : (itemNumber(state, kept) ?? undefined);
   const joins = splitNumber !== null && sameNode(split.parent!.parent, list.parent) && delimiterOf(state, split) === delimiterOf(state, last);
   if (joins) return splitNumber + 1;
-  let first = list.firstChild;
-  while (first && first.name !== "ListItem") first = first.nextSibling;
-  const start = first && itemNumber(state, first);
-  return start === null || start === undefined ? undefined : start - 1;
+  return numberBeforeRest(state, last) ?? undefined;
 }
 
 /**

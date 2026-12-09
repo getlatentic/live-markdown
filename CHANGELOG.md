@@ -27,7 +27,8 @@
   one before it. In a list numbered all `1.`, the item takes 1 and the rest
   stay. An item keeps its number where a new width would move the lines
   around it: its further lines, a line below it, or a tab after its marker.
-  The items it leaves behind number from the start of their list.
+  The items it leaves behind join its sub-list when they are of its kind,
+  and otherwise number from the start of their list.
 - **Enter on an empty sub-item in a quote moves it out a level**, as it does
   outside a quote. It left the list.
 - **Enter in an ordered list moves the numbers below up in a quote, and
@@ -35,7 +36,8 @@
   duplicate number there.
 - **Enter over a selection across ordered items numbers the items below
   from the new item.** It wrote a stray digit into the text. A sub-list
-  that loses its first items numbers the rest from its own start.
+  that loses its first items numbers the rest from its own start, or on
+  from the carried item's sub-list when they join it.
 - **Enter in a bullet sub-item leaves the ordered list around it alone.**
   It raised the next item's number.
 - **Shift-Tab, and Enter on an empty sub-item, move out an item indented

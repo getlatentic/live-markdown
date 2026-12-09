@@ -226,3 +226,12 @@ describe("Enter over a selection that takes the first items of a nested list", (
     expect(entered("1. a\n   1. x«x\n      1». p\n      2. q\n   2. y\n2. b")).toBe("1. a\n   1. x\n   2. ‸p\n      1. q\n   3. y\n2. b");
   });
 });
+
+describe("Enter over a selection that carries an item with a sub-list", () => {
+  // The rest of the list it came from now stands beside that sub-list.
+  it("counts the rest on from the sub-list", () => {
+    expect(entered("1. a«a\n   1. b»b\n      1. x\n   2. c\n2. d")).toBe("1. a\n2. ‸b\n      1. x\n   2. c\n3. d");
+    expect(entered("- a«a\n  1. b»b\n     1. x\n  2. c")).toBe("- a\n- ‸b\n     1. x\n  2. c");
+    expect(entered("1. a«a\n   1. b»b\n      - x\n   2. c\n2. d")).toBe("1. a\n2. ‸b\n      - x\n   1. c\n3. d");
+  });
+});
