@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
+import { editorDialect } from "../editorDialect";
 import { syntaxTree } from "@codemirror/language";
 import { EditorState, type Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
@@ -25,7 +26,7 @@ function openEditor(doc: string, extra: Extension[]): EditorView {
     parent,
     state: EditorState.create({
       doc,
-      extensions: [markdown({ base: markdownLanguage }), ...extra],
+      extensions: [markdown({ base: markdownLanguage, extensions: [...editorDialect] }), ...extra],
     }),
   });
   views.push(view);

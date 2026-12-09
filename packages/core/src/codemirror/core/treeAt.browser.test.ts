@@ -18,6 +18,7 @@
  */
 
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
+import { editorDialect } from "../editorDialect";
 import { syntaxTree } from "@codemirror/language";
 import { EditorSelection, EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
@@ -49,7 +50,7 @@ function openEditor(doc: string, caret: number): EditorView {
     state: EditorState.create({
       doc,
       selection: EditorSelection.cursor(caret),
-      extensions: [markdown({ base: markdownLanguage }), markdownDecorationsPlugin],
+      extensions: [markdown({ base: markdownLanguage, extensions: [...editorDialect] }), markdownDecorationsPlugin],
     }),
   });
   views.push(view);

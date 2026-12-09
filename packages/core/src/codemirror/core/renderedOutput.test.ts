@@ -75,8 +75,10 @@ describe("rendered output — what the user sees", () => {
       ["bare pasted URL", "day: https://x.dev/SENTINEL9 end", "https://x.dev/SENTINEL9"],
       ["angle autolink", "go <https://x.dev/SENTINEL9> now", "https://x.dev/SENTINEL9"],
       ["email autolink", "mail <sentinel9@x.dev> now", "sentinel9@x.dev"],
+      // Setext headings are off (editorDialect.ts): `===` under text stays
+      // text, and `---` under text is a rule, drawn as one.
       ["setext H1 underline", "Title\n===", "==="],
-      ["setext H2 underline", "Title\n---", "---"],
+      ["text above a rule", "Title\n---", "Title"],
       ["angle-bracket placeholder", "Dear <SENTINEL9>, hi", "<SENTINEL9>"],
       ["stray closing tag", "a </b> c", "</b>"],
       ["stripped script tag", "a <script>SENTINEL9</script> c", "SENTINEL9"],

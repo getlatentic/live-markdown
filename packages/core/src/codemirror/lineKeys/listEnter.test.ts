@@ -61,6 +61,13 @@ describe("listContinuation — Enter continues a tight list", () => {
     expect(text(view)).toBe("- one\n- ");
   });
 
+  it("moves an empty nested item after a sibling out one level", () => {
+    const doc = "- one\n  - two\n  - ";
+    const view = makeEditor(doc, doc.length);
+    expect(lineKey(view, "Enter")).toBe(true);
+    expect(text(view)).toBe("- one\n  - two\n- ");
+  });
+
   it("keeps a quote's marker when an empty item in it leaves the list", () => {
     const doc = "> - one\n> - ";
     const view = makeEditor(doc, doc.length);

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
+import { editorDialect } from "./editorDialect";
 import { EditorSelection, EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { afterEach, describe, expect, it } from "vitest";
@@ -15,7 +16,7 @@ function stateAt(doc: string, caret: number): EditorState {
   return EditorState.create({
     doc,
     selection: EditorSelection.cursor(caret),
-    extensions: [markdown({ base: markdownLanguage }), updateBus],
+    extensions: [markdown({ base: markdownLanguage, extensions: [...editorDialect] }), updateBus],
   });
 }
 
