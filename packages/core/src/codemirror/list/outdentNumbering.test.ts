@@ -23,8 +23,9 @@ describe("an outdented ordered item", () => {
   it("takes its number where items are written further in than their list", () => {
     expect(outdented(" 1. a\n    1. ‸b")).toBe(" 1. a\n 2. ‸b");
     expect(outdented(">  1. a\n>     1. ‸b")).toBe(">  1. a\n>  2. ‸b");
-    // `9. c` cannot start a list inside the paragraph of `1. c`: GitHub
-    // reads it as a further line, so it moves with the item.
+    // `9. c` is an item nested in `1. c` in the editor's dialect
+    // (`ItemsInLists`) and a further line of it on GitHub: either way it
+    // moves with the item.
     expect(outdented("* b\n  «1. c\n     9. c»")).toBe("* b\n«1. c\n   9. c»");
   });
 
