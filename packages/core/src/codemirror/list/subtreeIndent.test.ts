@@ -67,3 +67,12 @@ describe("an item with a tab after its marker", () => {
     expect(pressed("1. a\n   1.\t‸b\n\n        more", true)).toBe("1. a\n2.\t‸b\n\n    more");
   });
 });
+
+describe("an item whose tab after its marker would reach five columns", () => {
+  // Five columns after the marker make the text code, so the gap is
+  // written as the spaces it was and the text stays what it was.
+  it("keeps its text as text, or as code", () => {
+    expect(pressed("- a\n- \t‸b\n\n    more", false)).toBe("- a\n  -   ‸b\n\n      more");
+    expect(pressed("- a\n  - \t‸b", true)).toBe("- a\n-     ‸b");
+  });
+});

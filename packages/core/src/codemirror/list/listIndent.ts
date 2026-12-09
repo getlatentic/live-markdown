@@ -25,7 +25,7 @@ import type { Command, EditorView } from "@codemirror/view";
 import { lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { type ItemNode, markOf, numberAfterPrevious, numbersLeftBehind } from "./itemNumbers";
-import { shiftItemLines, TAB, textColumn, textShift } from "./itemLines";
+import { shiftItemLines, TAB, textColumn, textMove } from "./itemLines";
 
 /** The parts of a syntax node the list commands read. */
 type NodeLike = ItemNode & {
@@ -152,7 +152,8 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
     const markEnd = item.node.getChild("ListMark")?.to ?? item.markFrom;
     const lineText = { from: item.line.from, text: item.line.text };
     const moved = { ...item, textColumn: textColumn(item.line.text, markEnd - item.line.from) };
-    changes.push(change, ...shiftItemLines(state, moved, textShift(lineText, markEnd, change)));
+    const { shift, gap } = textMove(lineText, markEnd, change);
+    changes.push(change, ...(gap ? [gap] : []), ...shiftItemLines(state, moved, shift));
     movedTo = item.node.to;
     if (dir === "outdent" && item.ordered) outdentedOrdered.push(item.markFrom);
     if (dir === "outdent") outdented.push(item.node);

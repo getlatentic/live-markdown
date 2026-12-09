@@ -22,18 +22,41 @@ export function textColumn(text: string, markEnd: number): number {
   return column - mark > 4 ? mark + 1 : column;
 }
 
-/**
- * How many columns an item's text moves when `change`, a change in front
- * of its marker, is made to its line: a tab after the marker reaches a
- * different stop, so it is not always how far the marker moves.
- */
-export function textShift(line: { readonly from: number; readonly text: string }, markEnd: number, change: { from: number; to?: number; insert?: string }): number {
+type LineText = { readonly from: number; readonly text: string };
+type LineChange = { from: number; to?: number; insert?: string };
+
+/** The line's text, and where its marker ends in it, once `change` is
+ *  made in front of the marker. */
+function changedLine(line: LineText, markEnd: number, change: LineChange): { text: string; end: number } {
   const from = change.from - line.from;
   const to = (change.to ?? change.from) - line.from;
   const insert = change.insert ?? "";
-  const moved = line.text.slice(0, from) + insert + line.text.slice(to);
+  return { text: line.text.slice(0, from) + insert + line.text.slice(to), end: markEnd - line.from + insert.length - (to - from) };
+}
+
+/** The columns `length` characters of space from `end` span. */
+const spanAt = (text: string, end: number, length: number): number => countColumn(text, TAB, end + length) - countColumn(text, TAB, end);
+
+/**
+ * How an item's text moves when `change`, in front of its marker, is made
+ * to its line. A tab after the marker reaches the next stop, so the text
+ * moves by what the marker's move does to that stop. Where that would
+ * take the space after the marker to five columns or more, or back under
+ * five, and so turn the text into code or code into text, `gap` writes
+ * the space as the spaces it spanned and the text moves with the marker.
+ */
+export function textMove(line: LineText, markEnd: number, change: LineChange): { shift: number; gap: LineChange | null } {
   const end = markEnd - line.from;
-  return textColumn(moved, end + insert.length - (to - from)) - textColumn(line.text, end);
+  const moved = changedLine(line, markEnd, change);
+  const space = /^[ \t]*/.exec(line.text.slice(end))![0];
+  const before = spanAt(line.text, end, space.length);
+  const after = spanAt(moved.text, moved.end, space.length);
+  const onlySpace = end + space.length === line.text.length;
+  if (!space.includes("\t") || onlySpace || before > 4 === after > 4) {
+    return { shift: textColumn(moved.text, moved.end) - textColumn(line.text, end), gap: null };
+  }
+  const shift = countColumn(moved.text, TAB, moved.end) - countColumn(line.text, TAB, end);
+  return { shift, gap: { from: markEnd, to: markEnd + space.length, insert: " ".repeat(before) } };
 }
 
 /** The slice of an item the move reads: its node's end, its first line,
