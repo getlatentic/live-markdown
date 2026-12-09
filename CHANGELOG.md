@@ -35,6 +35,9 @@
   refused, as if the fence ended the list.
 - **Shift-Tab over a fenced block leaves its code as it is.** Code lines
   that look like list items lost their indent.
+- **Enter in a long ordered list is quick.** Each renumbered item
+  read the whole list again: Enter in a 4,000-item list took 4 s in a
+  test editor, and now takes 50 ms.
 
 ## [0.7.1] - 2026-11-29
 

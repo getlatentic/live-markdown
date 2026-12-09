@@ -59,16 +59,27 @@ export interface EditedBlocks {
   now: Span;
 }
 
-/** For each edit of `tr`, the part of the document it can have changed. */
+/** The parts of the document the edits of `tr` can have changed, one for
+ *  each run of edits whose parts touch, in document order. */
 export function editedBlocks(tr: Transaction, before: Tree, after: Tree): EditedBlocks[] {
   const back = tr.changes.invertedDesc;
-  const edited: EditedBlocks[] = [];
+  const spans: Span[] = [];
   tr.changes.iterChangedRanges((_fromA, _toA, fromB, toB) => {
     // Below the edit's last line: on that line the edit can have changed
     // the indent a block starts behind, and so what the block is.
     const below = tr.state.doc.lineAt(toB).to;
-    const now = { from: sharedStartAbove(before, after, back, fromB), to: sharedStartBelow(before, after, back, below) };
-    edited.push({ now, old: { from: back.mapPos(now.from, -1), to: back.mapPos(now.to, 1) } });
+    const last = spans[spans.length - 1];
+    // A place both trees start the same block stays one, whichever edit it
+    // follows, so an edit whose part meets the last part extends that part.
+    // Past what is parsed every part ends at the end of the tree.
+    if (last && (fromB <= last.to || last.to >= after.length)) {
+      if (below >= last.to && last.to < after.length) last.to = sharedStartBelow(before, after, back, below);
+      return;
+    }
+    const from = sharedStartAbove(before, after, back, fromB);
+    const to = sharedStartBelow(before, after, back, below);
+    if (last && from <= last.to) last.to = Math.max(last.to, to);
+    else spans.push({ from, to });
   });
-  return edited;
+  return spans.map((now) => ({ now, old: { from: back.mapPos(now.from, -1), to: back.mapPos(now.to, 1) } }));
 }
