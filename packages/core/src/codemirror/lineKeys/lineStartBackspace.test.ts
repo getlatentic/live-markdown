@@ -195,3 +195,9 @@ describe("Backspace at the start of a table's header", () => {
     expect(pressing("- x\n\n  ‸| a | b |\n  |---|---|\n  | 1 | 2 |", "Backspace")).toBe("- x\n  ‸| a | b |\n  |---|---|\n  | 1 | 2 |");
   });
 });
+
+describe("Backspace in a quote under a table outside it", () => {
+  it("joins the quote's lines, as the table is not in the quote", () => {
+    expect(pressing("| a | b |\n|---|---|\n| 1 | 2 |\n>\n> ‸w", "Backspace")).toBe("| a | b |\n|---|---|\n| 1 | 2 |\n>‸w");
+  });
+});

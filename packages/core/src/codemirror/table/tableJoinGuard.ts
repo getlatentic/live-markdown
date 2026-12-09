@@ -27,13 +27,18 @@ function drawnTable(state: EditorState, line: Line, test: (from: number, to: num
 /** The line holds text past its quote marks and indent. */
 export const hasText = (state: EditorState, line: Line): boolean => state.sliceDoc(blockPrefixEnd(state, line), line.to).trim() !== "";
 
+/** How many quote marks open the line. */
+const quoteDepth = (text: string): number => (/^[ \t>]*/.exec(text)![0].match(/>/g) ?? []).length;
+
 /** The table text joined onto `line` would stand directly under: one
- *  ending on it, or on the line above it when it holds only quote marks. */
+ *  ending on it, or on the line above it when it holds only the quote
+ *  marks of the table's own quote. */
 export function tableUnder(state: EditorState, line: Line): Range | null {
   const ends = (at: Line) => drawnTable(state, at, (_from, to) => to === at.to);
   const own = ends(line);
-  if (own || line.number === 1 || !/^[ \t>]*$/.test(line.text) || !line.text.includes(">")) return own;
-  return ends(state.doc.line(line.number - 1));
+  if (own || line.number === 1 || !/^[ \t>]*$/.test(line.text) || quoteDepth(line.text) === 0) return own;
+  const above = state.doc.line(line.number - 1);
+  return quoteDepth(above.text) === quoteDepth(line.text) ? ends(above) : null;
 }
 
 /** Joining `lower` onto `upper` would merge a table's header with text. */

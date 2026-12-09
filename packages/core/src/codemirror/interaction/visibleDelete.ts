@@ -182,19 +182,12 @@ export function applyDeletion(view: EditorView, from: number, to: number): boole
   return deleteVisible(view, [{ from, to }], from < view.state.selection.main.head ? "backward" : "forward");
 }
 
-/** The table whose source ends just before `pos`, with only whitespace and
- *  lines' quote marks between, or null — so Backspace can treat a table as
- *  one atomic block rather than edit its hidden `| … |` source. */
+/** The table whose source ends just before `pos` (only whitespace between), or
+ *  null — so Backspace can treat a table as one atomic block rather than edit
+ *  its hidden `| … |` source. */
 export function tableBefore(view: EditorView, pos: number): { from: number; to: number } | null {
-  const { doc } = view.state;
   let p = pos;
-  for (;;) {
-    while (p > 0 && /\s/.test(doc.sliceString(p - 1, p))) p--;
-    // A line's quote marks stand where its indent would.
-    const line = doc.lineAt(p);
-    if (p === line.from || line.from === 0 || !/^[ \t]*>[ \t>]*$/.test(doc.sliceString(line.from, p))) break;
-    p = line.from;
-  }
+  while (p > 0 && /\s/.test(view.state.doc.sliceString(p - 1, p))) p--;
   let found: { from: number; to: number } | null = null;
   view.state.field(tableField, false)?.between(p, p, (from, to) => {
     if (to === p) {

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { EditorView } from "@codemirror/view";
 
 import { mount, unmount } from "../lineKeys/drive";
-import { joinsHeader } from "./tableJoinGuard";
+import { joinsHeader, tableUnder } from "./tableJoinGuard";
 
 const views: EditorView[] = [];
 afterEach(() => views.splice(0).forEach(unmount));
@@ -28,5 +28,19 @@ describe("joinsHeader", () => {
   it("lets an empty line join a header", () => {
     const { state, line } = lines("- x\n\n  | a | b |\n  |---|---|");
     expect(joinsHeader(state, line(2), line(3))).toBe(false);
+  });
+});
+
+describe("tableUnder", () => {
+  it("reaches over an empty quote line to a table in the same quote", () => {
+    const { state, line } = lines("> | a | b |\n> |---|---|\n> | 1 | 2 |\n>\n> w");
+    expect(tableUnder(state, line(4))).not.toBeNull();
+  });
+
+  it("does not reach over a quote line to a table outside the quote", () => {
+    const { state, line } = lines("| a | b |\n|---|---|\n| 1 | 2 |\n>\n> w");
+    expect(tableUnder(state, line(4))).toBeNull();
+    const nested = lines("> | a | b |\n> |---|---|\n> | 1 | 2 |\n> >\n> > w");
+    expect(tableUnder(nested.state, nested.line(4))).toBeNull();
   });
 });
