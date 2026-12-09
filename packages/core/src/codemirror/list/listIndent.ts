@@ -24,7 +24,7 @@ import type { Command, EditorView } from "@codemirror/view";
 
 import { lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
-import { type ItemNode, markOf, numberAfterPrevious, numbersLeftBehind } from "./itemNumbers";
+import { type ItemNode, numberAfterPrevious, numbersLeftBehind } from "./itemNumbers";
 import { shiftItemLines, TAB, textColumn, textMove } from "./itemLines";
 
 /** The parts of a syntax node the list commands read. */
@@ -138,7 +138,7 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
 
   const changes: ChangeSpec[] = [];
   const outdentedOrdered: number[] = [];
-  const outdented: NodeLike[] = [];
+  const outdented: { node: NodeLike; textColumn: number }[] = [];
   const firstLine = state.doc.lineAt(range.from).number;
   const lastLine = state.doc.lineAt(range.to).number;
   // An item moves with everything in it, so an item inside one that moves
@@ -156,9 +156,9 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
     changes.push(change, ...(gap ? [gap] : []), ...shiftItemLines(state, moved, shift));
     movedTo = item.node.to;
     if (dir === "outdent" && item.ordered) outdentedOrdered.push(item.markFrom);
-    if (dir === "outdent") outdented.push(item.node);
+    if (dir === "outdent") outdented.push({ node: item.node, textColumn: moved.textColumn + shift });
   }
-  changes.push(...numbersLeftBehind(state, outdented, new Set(outdented.map(markOf))));
+  changes.push(...numbersLeftBehind(state, outdented));
   // Still consume Tab inside a list when nothing moves (first item, or top-level
   // outdent), so it never drops a literal tab into the list.
   if (changes.length === 0) return true;

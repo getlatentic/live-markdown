@@ -28,7 +28,8 @@
   stay. An item keeps its number where a new width would move the lines
   around it: its further lines, a line below it, or a tab after its marker.
   The items it leaves behind join its sub-list when they are of its kind,
-  and otherwise number from the start of their list.
+  and otherwise number from the start of their list. Items its wider
+  marker leaves left of its text are its siblings and count on from it.
 - **Enter on an empty sub-item in a quote moves it out a level**, as it does
   outside a quote. It left the list.
 - **Enter in an ordered list moves the numbers below up in a quote, and

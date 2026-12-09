@@ -235,3 +235,12 @@ describe("Enter over a selection that carries an item with a sub-list", () => {
     expect(entered("1. a«a\n   1. b»b\n      - x\n   2. c\n2. d")).toBe("1. a\n2. ‸b\n      - x\n   1. c\n3. d");
   });
 });
+
+describe("Enter over a selection whose new item stands right of the rest", () => {
+  // The rest stand left of the new item's text, so they are its siblings.
+  it("counts the rest on from the new item", () => {
+    expect(entered("1. a\n   1. b«b\n2. c\n   1. d»e\n   2. f\n3. h")).toBe("1. a\n   1. b\n   2. ‸e\n   3. f\n2. h");
+    expect(entered("1. a«b\n- c\n  1. d»e\n  2. f")).toBe("1. a\n2. ‸e\n  3. f");
+    expect(entered("10. a«a\n   1. b»b\n   2. c")).toBe("10. a\n11. ‸b\n   12. c");
+  });
+});

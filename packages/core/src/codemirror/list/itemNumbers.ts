@@ -3,7 +3,9 @@
  */
 
 import type { syntaxTree } from "@codemirror/language";
-import type { ChangeSpec, EditorState } from "@codemirror/state";
+import { type ChangeSpec, countColumn, type EditorState } from "@codemirror/state";
+
+import { TAB } from "./itemLines";
 
 type Tree = ReturnType<typeof syntaxTree>;
 
@@ -65,11 +67,30 @@ export function numberBeforeRest(state: EditorState, item: ItemNode): number | n
   const sub = lastPart(item);
   const subLast = sub?.name === "OrderedList" ? lastPart(sub) : null;
   if (next && subLast?.name === "ListItem" && delimiterOf(state, subLast) === delimiterOf(state, next)) return itemNumber(state, subLast);
-  let first = item.parent?.firstChild ?? null;
+  return item.parent ? numberBeforeList(state, item.parent) : null;
+}
+
+/** One before the number `list` starts at. */
+export function numberBeforeList(state: EditorState, list: ItemNode): number | null {
+  let first = list.firstChild;
   while (first && first.name !== "ListItem") first = first.nextSibling;
   const start = first && itemNumber(state, first);
   return start === null ? null : start - 1;
 }
+
+/** The column an item's marker stands at. */
+function markColumn(state: EditorState, item: ItemNode): number {
+  const mark = markOf(item);
+  const line = state.doc.lineAt(mark);
+  return countColumn(line.text, TAB, mark - line.from);
+}
+
+/** The items after `item` in its list stand inside an item whose text
+ *  starts at `textColumn`, rather than beside it. */
+export const restStandsIn = (state: EditorState, item: ItemNode, textColumn: number): boolean => {
+  const next = itemAfter(item);
+  return next !== null && markColumn(state, next) >= textColumn;
+};
 
 /** The number an ordered item's marker carries, or null for a bullet. */
 export function itemNumber(state: EditorState, item: ItemNode): number | null {
@@ -176,17 +197,20 @@ function renumbered(state: EditorState, items: Iterable<{ item: ItemNode; number
 }
 
 /**
- * The numbers of the items an outdent leaves behind. They follow a moved
- * item at its old column, so they count on as `numberBeforeRest` says, as
- * far as they counted up and while their width can change. `moved` holds
- * the moved items' markers.
+ * The numbers of the items an outdent leaves behind, each moved item given
+ * with the column its text then starts at. Inside a moved item they count
+ * on as `numberBeforeRest` says, as far as they counted up and while their
+ * width can change. Beside it they are its siblings, which the numbering
+ * after the move counts on.
  */
-export function numbersLeftBehind(state: EditorState, items: readonly ItemNode[], moved: ReadonlySet<number>): ChangeSpec[] {
+export function numbersLeftBehind(state: EditorState, items: readonly { node: ItemNode; textColumn: number }[]): ChangeSpec[] {
+  const moved = new Set(items.map(({ node }) => markOf(node)));
   const given = new Map<number, { item: ItemNode; number: number }>();
-  for (const item of items) {
+  for (const { node: item, textColumn } of items) {
     const list = item.parent;
     let next = itemAfter(item);
     if (list?.name !== "OrderedList" || !next || moved.has(markOf(next))) continue;
+    if (!restStandsIn(state, item, textColumn)) continue;
     const before = numberBeforeRest(state, item);
     let counted = itemNumber(state, next);
     if (before === null || counted === null) continue;

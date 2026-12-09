@@ -4,14 +4,15 @@
  * key to the next action the table names, then to the bindings below it.
  */
 
-import { EditorSelection, type ChangeSpec, type EditorState, type Line } from "@codemirror/state";
+import { countColumn, EditorSelection, type ChangeSpec, type EditorState, type Line } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 
 import { fenceBackspaceGuard } from "../code/fenceDeleteGuards";
 import { lineStructure, type LineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { applyDeletion, deleteAfter, deleteBefore, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
-import { canCarry, delimiterOf, type ItemNode, itemAfter, itemNumber, markOf, numberBeforeRest } from "../list/itemNumbers";
+import { TAB } from "../list/itemLines";
+import { canCarry, delimiterOf, type ItemNode, itemAfter, itemNumber, markOf, numberBeforeList, numberBeforeRest, restStandsIn } from "../list/itemNumbers";
 import { indentListItem, outdentListItem } from "../list/listIndent";
 import type { Action } from "./table";
 
@@ -160,37 +161,39 @@ const sameNode = (a: ItemNode | null | undefined, b: ItemNode | null | undefined
 /**
  * The number the items after `last`, in its ordered list, count on from
  * once an item is split at `from` and the text up to inside `last` goes:
- * the new item's number in the split item's list, the number of the item
- * `from` stays in in a list around it, the new item's number where the
- * list joins the split one, and otherwise what `numberBeforeRest` says,
- * as the rest now stand where `last`'s contents do. Undefined when the
- * list loses no items.
+ * the new item's number in the split item's list, or the number of the
+ * item `from` stays in in a list around it. Otherwise the rest stand where
+ * `last`'s contents do, after the new item, whose text starts at
+ * `textColumn`: inside it they count on as `numberBeforeRest` says, and
+ * beside it they count on from it when they share its delimiter, or begin
+ * a list of their own. Undefined when the list loses no items.
  */
-function numberBefore(state: EditorState, split: ItemNode, last: ItemNode, from: number): number | undefined {
+function numberBefore(state: EditorState, split: ItemNode, last: ItemNode, from: number, textColumn: number): number | undefined {
   const list = last.parent!;
   const kept = itemOf(state, list, from);
   const splitNumber = split.parent?.name === "OrderedList" ? itemNumber(state, split) : null;
   if (sameNode(kept, split)) return splitNumber === null ? undefined : splitNumber + 1;
   if (kept) return sameNode(kept, last) ? undefined : (itemNumber(state, kept) ?? undefined);
-  const joins = splitNumber !== null && sameNode(split.parent!.parent, list.parent) && delimiterOf(state, split) === delimiterOf(state, last);
-  if (joins) return splitNumber + 1;
-  return numberBeforeRest(state, last) ?? undefined;
+  if (restStandsIn(state, last, textColumn)) return numberBeforeRest(state, last) ?? undefined;
+  if (splitNumber !== null && delimiterOf(state, split) === delimiterOf(state, last)) return splitNumber + 1;
+  return numberBeforeList(state, list) ?? undefined;
 }
 
 /**
  * The numbers of the ordered items below an item split at `from`, when the
  * split deletes up to `to`. In each ordered list around `to`, the items
  * after the one `to` is in count on from the item now before them, as far
- * as they counted up before, and while their width can change.
+ * as they counted up before, and while their width can change. The new
+ * item's text starts at `textColumn`.
  */
-function renumberBelow(state: EditorState, from: number, to: number): ChangeSpec[] {
+function renumberBelow(state: EditorState, from: number, to: number, textColumn: number): ChangeSpec[] {
   let split = treeAt(state, from).resolveInner(from, -1) as ItemNode | null;
   while (split && split.name !== "ListItem") split = split.parent;
   if (!split) return [];
   const changes: ChangeSpec[] = [];
   for (let last = treeAt(state, to).resolveInner(to, -1) as ItemNode | null; last; last = last.parent) {
     if (last.name !== "ListItem" || last.parent?.name !== "OrderedList") continue;
-    let number = numberBefore(state, split, last, from);
+    let number = numberBefore(state, split, last, from, textColumn);
     let counted = itemNumber(state, last);
     if (number === undefined || counted === null) continue;
     for (let next = itemAfter(last); next && itemNumber(state, next) === counted + 1; next = itemAfter(next)) {
@@ -245,7 +248,7 @@ const splitItem: Run = (view, press) => {
   // A task's box needs its space to stay a box.
   const from = list.task ? pos : textEnd(state, line, pos);
   const to = pastMarkerAt(state, line, Math.max(press.to, pos));
-  return split(view, { ...press, to }, from, "", carried, renumberBelow(state, pos, to));
+  return split(view, { ...press, to }, from, "", carried, renumberBelow(state, pos, to, countColumn(carried, TAB, carried.length)));
 };
 
 /** A line of a quote written without its mark gets one when it is split,

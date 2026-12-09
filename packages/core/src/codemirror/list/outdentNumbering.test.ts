@@ -152,3 +152,11 @@ describe("the items an outdented item with a sub-list leaves behind", () => {
     expect(outdented("1. a\n   1. ‸b\n      1) x\n   2. c")).toBe("1. a\n2. ‸b\n   1) x\n   1. c");
   });
 });
+
+describe("the items an outdented item stands left of once it moves", () => {
+  // A wider marker takes the moved item's text past them, so they are its
+  // siblings, numbered on from it as the items below an outdent are.
+  it("count on from the moved item", () => {
+    expect(outdented("- a\n  1. ‸b\n     5. x\n  2. c\n  3. d")).toBe("- a\n1. ‸b\n   5. x\n  2. c\n  3. d");
+  });
+});
