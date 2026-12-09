@@ -20,7 +20,7 @@ const SHIFT_TAB = { key: "Tab", shift: true };
 describe("an empty sub-item", () => {
   for (const [parent, item, nested] of [
     ["- one", "- ", "  - "],
-    ["1. one", "1. ", "   1. "],
+    ["1. one", "2. ", "   1. "],
     ["- one", "1. ", "  1. "],
     ["1. one", "- ", "   - "],
   ]) {

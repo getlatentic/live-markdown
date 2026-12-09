@@ -18,6 +18,24 @@
 - Other parses follow CommonMark where `@lezer/markdown` did not; the
   fork's changelog lists them.
 
+### Fixed
+
+- **An outdented ordered item is numbered after the item it lands under.**
+  Shift-Tab, or Enter on an empty sub-item, kept the number the item had as
+  a sub-item, so the file read `1. one⏎1. two` where the editor drew 1 and
+  2. The items below move up while each has a number no higher than the
+  one before it. In a list numbered all `1.`, the item takes 1 and the rest
+  stay. An item keeps its number where a new width would move the lines
+  around it: its further lines, a line below it, or a tab after its marker.
+  Numbers also stay in a list too long to parse to its end in time.
+- **An item moved out from two or more levels deep lands one level out**
+  when the item above it holds more text, a quote, a table or a fenced
+  block. Shift-Tab and Enter on an empty sub-item sent it to the margin.
+- **Tab nests an item under an item that holds a fenced block.** It
+  refused, as if the fence ended the list.
+- **Shift-Tab over a fenced block leaves its code as it is.** Code lines
+  that look like list items lost their indent.
+
 ## [0.7.1] - 2026-11-29
 
 ### Fixed

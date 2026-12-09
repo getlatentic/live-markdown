@@ -52,3 +52,18 @@ type Tree = ReturnType<typeof syntaxTree>;
 export function treeAt(state: EditorState, pos: number): Tree {
   return ensureSyntaxTree(state, pos + 1, PARSE_BUDGET_MS) ?? syntaxTree(state);
 }
+
+/**
+ * A syntax tree for which `done` holds: the parse goes on from `pos` in
+ * growing steps until it does, the parse reaches the end, or the budget
+ * runs out.
+ */
+export function treeUntil(state: EditorState, pos: number, done: (tree: Tree) => boolean): Tree {
+  const deadline = performance.now() + PARSE_BUDGET_MS;
+  for (let upto = Math.min(state.doc.length, pos + 1); ; ) {
+    const left = deadline - performance.now();
+    const tree = (left > 0 ? ensureSyntaxTree(state, upto, left) : null) ?? syntaxTree(state);
+    if (tree.length >= state.doc.length || tree.length < upto || done(tree)) return tree;
+    upto = Math.min(state.doc.length, upto + Math.max(65536, upto - pos));
+  }
+}

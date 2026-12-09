@@ -11,6 +11,7 @@ import { fenceBackspaceGuard } from "../code/fenceDeleteGuards";
 import type { LineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { applyDeletion, deleteAfter, deleteBefore, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
+import { itemNumber } from "../list/itemNumbers";
 import { indentListItem, outdentListItem } from "../list/listIndent";
 import type { Action } from "./table";
 
@@ -158,19 +159,14 @@ function renumberBelow(state: EditorState, pos: number): ChangeSpec[] {
   let item = treeAt(state, pos).resolveInner(pos, -1) as SyntaxNode | null;
   while (item && !(item.name === "ListItem" && item.parent?.name === "OrderedList")) item = item.parent;
   const changes: ChangeSpec[] = [];
-  let expected = item ? numberOf(state, item) : null;
+  let expected = item ? itemNumber(state, item) : null;
   for (let next = item?.nextSibling ?? null; next && expected !== null; next = next.nextSibling) {
-    if (numberOf(state, next) !== expected + 1) break;
+    if (itemNumber(state, next) !== expected + 1) break;
     expected += 1;
     const digits = NUMBER.exec(state.sliceDoc(next.from, next.to))?.[0] ?? "";
     changes.push({ from: next.from, to: next.from + digits.length, insert: String(expected + 1) });
   }
   return changes;
-}
-
-function numberOf(state: EditorState, item: SyntaxNode): number | null {
-  const digits = NUMBER.exec(state.sliceDoc(item.from, item.to))?.[0];
-  return digits ? Number.parseInt(digits, 10) : null;
 }
 
 /**

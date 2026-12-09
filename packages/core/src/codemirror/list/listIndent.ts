@@ -7,16 +7,17 @@
  * CommonMark parse the result as a real sublist; a naive two-space indent
  * mis-nests ordered items. A freshly nested ordered item is renumbered to `1`
  * so its sublist renders from one (the decoration plugin renumbers the rest by
- * position).
+ * position); an outdented one is numbered after the item it lands under.
  *
  * Both commands are gated on the caret sitting in a list line, so anywhere else
  * — prose, a fenced code block — they return false and Tab keeps its normal
  * behaviour rather than hijacking focus or inserting a stray indent.
  */
 
-import type { ChangeSpec, EditorState } from "@codemirror/state";
+import { type ChangeSpec, EditorSelection, type EditorState } from "@codemirror/state";
 import type { Command, EditorView } from "@codemirror/view";
-import { treeAt } from "../core/treeAt";
+import { treeAt, treeUntil } from "../core/treeAt";
+import { listClosed, numberAfterPrevious } from "./itemNumbers";
 
 interface ListMarker {
   /** Leading-space count. */
@@ -44,14 +45,26 @@ function inListContext(state: EditorState, pos: number): boolean {
   return true;
 }
 
+/** The marker of line `lineNo`, unless the line is code that only looks
+ *  like a list line. */
+function listLine(state: EditorState, lineNo: number): ListMarker | null {
+  const line = state.doc.line(lineNo);
+  const info = listMarker(line.text);
+  if (!info) return null;
+  const pos = line.from + info.indent;
+  for (let node: { name: string; parent: unknown } | null = treeAt(state, pos).resolveInner(pos, 1); node; node = node.parent as typeof node) {
+    if (/Code/.test(node.name)) return null;
+  }
+  return info;
+}
+
 /** The preceding sibling to nest under, or null when this is the first item at
  *  its level (nothing above to nest under) or the list breaks above. Blank
  *  lines — a loose list — and the further lines of an item are stepped over. */
 function nestingParent(state: EditorState, lineNo: number, indent: number): ListMarker | null {
   for (let n = lineNo - 1; n >= 1; n--) {
-    const text = state.doc.line(n).text;
-    if (text.trim() === "") continue;
-    const info = listMarker(text);
+    if (state.doc.line(n).text.trim() === "") continue;
+    const info = listLine(state, n);
     if (!info) {
       // A further line of an item above is part of that item, not its end.
       if (continuesItem(state, n)) continue;
@@ -63,13 +76,13 @@ function nestingParent(state: EditorState, lineNo: number, indent: number): List
   return null;
 }
 
-/** Line `lineNo` is text inside a list item that started on an earlier line. */
+/** Line `lineNo` is text, code or another block inside a list item that
+ *  started on an earlier line. */
 function continuesItem(state: EditorState, lineNo: number): boolean {
   const line = state.doc.line(lineNo);
   const pos = line.from + (line.text.length - line.text.trimStart().length);
   const cursor = treeAt(state, pos).resolveInner(pos, 1).cursor();
   do {
-    if (/Code/.test(cursor.name)) return false;
     if (cursor.name === "ListItem") return true;
   } while (cursor.parent());
   return false;
@@ -79,10 +92,12 @@ function continuesItem(state: EditorState, lineNo: number): boolean {
  *  → outdent all the way to column 0. */
 function outdentTarget(state: EditorState, lineNo: number, indent: number): ListMarker | null {
   for (let n = lineNo - 1; n >= 1; n--) {
-    const text = state.doc.line(n).text;
-    if (text.trim() === "") continue;
-    const info = listMarker(text);
-    if (!info) return null;
+    if (state.doc.line(n).text.trim() === "") continue;
+    const info = listLine(state, n);
+    if (!info) {
+      if (continuesItem(state, n)) continue;
+      return null;
+    }
     if (info.indent < indent) return info;
   }
   return null;
@@ -94,7 +109,7 @@ function changeForLine(
   dir: "indent" | "outdent",
 ): ChangeSpec | null {
   const line = state.doc.line(lineNo);
-  const info = listMarker(line.text);
+  const info = listLine(state, lineNo);
   if (!info) return null;
 
   if (dir === "indent") {
@@ -126,22 +141,55 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   if (!inListContext(state, range.from)) return false;
 
   const changes: ChangeSpec[] = [];
+  const movedLines: number[] = [];
   const firstLine = state.doc.lineAt(range.from).number;
   const lastLine = state.doc.lineAt(range.to).number;
   for (let n = firstLine; n <= lastLine; n++) {
     const change = changeForLine(state, n, dir);
-    if (change) changes.push(change);
+    if (change) {
+      changes.push(change);
+      movedLines.push(n);
+    }
   }
   // Still consume Tab inside a list when nothing moves (first item, or top-level
   // outdent), so it never drops a literal tab into the list.
   if (changes.length === 0) return true;
 
-  view.dispatch({
-    changes,
-    scrollIntoView: true,
-    userEvent: dir === "indent" ? "input.indent" : "delete.dedent",
+  const userEvent = dir === "indent" ? "input.indent" : "delete.dedent";
+  if (dir === "indent") {
+    view.dispatch({ changes, scrollIntoView: true, userEvent });
+    return true;
+  }
+  const ordered = movedLines.filter((n) => listMarker(state.doc.line(n).text)?.ordered);
+  if (ordered.length === 0) {
+    view.dispatch({ changes, scrollIntoView: true, userEvent });
+    return true;
+  }
+  // Number the moved items in the document they were moved into.
+  const moved = state.update({ changes }).state;
+  const markers = ordered.map((n) => {
+    const line = moved.doc.line(n);
+    return line.from + (listMarker(line.text)?.indent ?? 0);
   });
+  const last = markers[markers.length - 1];
+  const numbers = numberAfterPrevious(moved, treeUntil(moved, last, (tree) => listClosed(moved, tree, last)), markers);
+  const numbered = moved.update({ changes: numbers, selection: caretAfterNumber(moved, numbers) });
+  view.dispatch({ changes, scrollIntoView: true, userEvent }, { changes: numbers, selection: numbered.selection, sequential: true });
   return true;
+}
+
+/** A caret inside a number that `numbers` rewrites stays at the number's
+ *  end; mapped through the change it would fall to the line's start. */
+function caretAfterNumber(state: EditorState, numbers: readonly ChangeSpec[]): EditorSelection | undefined {
+  const caret = state.selection.main;
+  if (!caret.empty || state.selection.ranges.length > 1) return undefined;
+  const set = state.changes(numbers);
+  for (const change of numbers as { from: number; to?: number; insert?: string }[]) {
+    if (change.to !== undefined && caret.head > change.from && caret.head < change.to && change.insert !== undefined) {
+      return EditorSelection.single(set.mapPos(change.from, -1) + change.insert.length);
+    }
+  }
+  return undefined;
 }
 
 export const indentListItem: Command = (view) => changeListIndent(view, "indent");
