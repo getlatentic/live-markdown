@@ -25,6 +25,7 @@ import type { Command, EditorView } from "@codemirror/view";
 import { lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { numberAfterPrevious } from "./itemNumbers";
+import { shiftItemLines, TAB } from "./itemLines";
 
 type NodeLike = {
   readonly name: string;
@@ -67,9 +68,6 @@ function contentColumn(state: EditorState, item: NodeLike): number {
 }
 
 /** The column of an item's marker on its line. */
-/** Tab stops every four columns, as CommonMark reads them. */
-const TAB = 4;
-
 /** The column `pos` stands at on its line. */
 function columnAt(state: EditorState, pos: number): number {
   const line = state.doc.lineAt(pos);
@@ -99,21 +97,28 @@ function parentItem(node: NodeLike): NodeLike | null {
   return outer?.name === "ListItem" ? outer : null;
 }
 
-function indentChange(state: EditorState, item: Item): ChangeSpec | null {
+/** The change to an item's marker line, and how many columns its text moves. */
+interface Move {
+  change: ChangeSpec;
+  shift: number;
+}
+
+function indentChange(state: EditorState, item: Item): Move | null {
   const sibling = previousItem(item.node);
   if (!sibling) return null; // first item at its level — can't nest
   const column = item.markFrom - item.line.from;
   const target = contentColumn(state, sibling);
   if (target <= column) return null;
   const spaces = " ".repeat(target - column);
-  if (!item.ordered) return { from: item.markFrom, insert: spaces };
+  if (!item.ordered) return { change: { from: item.markFrom, insert: spaces }, shift: spaces.length };
   // Rewrite the indent and the leading number together so the new sublist
   // starts at `1`; the plugin renumbers any siblings by position.
   const digits = /^\d+/.exec(state.sliceDoc(item.markFrom, item.line.to))?.[0] ?? "";
-  return { from: item.markFrom, to: item.markFrom + digits.length, insert: `${spaces}1` };
+  const change = { from: item.markFrom, to: item.markFrom + digits.length, insert: `${spaces}1` };
+  return { change, shift: spaces.length - (digits.length - 1) };
 }
 
-function outdentChange(state: EditorState, item: Item): ChangeSpec | null {
+function outdentChange(state: EditorState, item: Item): Move | null {
   const parent = parentItem(item.node);
   // Out of the parent item to its own marker's column; at the top level, back
   // to where the line's container (a quote, or the margin) starts.
@@ -127,8 +132,9 @@ function outdentChange(state: EditorState, item: Item): ChangeSpec | null {
   if (kept > target) return null;
   // Spaces alone: take the ones nearest the marker, so a caret among the
   // rest stays put. A tab spans columns, so the indent is written again.
-  if (!before.slice(spacesFrom - item.line.from).includes("\t")) return { from: item.markFrom - (column - target), to: item.markFrom };
-  return { from: spacesFrom, to: item.markFrom, insert: " ".repeat(target - kept) };
+  const shift = target - column;
+  if (!before.slice(spacesFrom - item.line.from).includes("\t")) return { change: { from: item.markFrom + shift, to: item.markFrom }, shift };
+  return { change: { from: spacesFrom, to: item.markFrom, insert: " ".repeat(target - kept) }, shift };
 }
 
 function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean {
@@ -140,11 +146,17 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   const outdentedOrdered: number[] = [];
   const firstLine = state.doc.lineAt(range.from).number;
   const lastLine = state.doc.lineAt(range.to).number;
+  // An item moves with everything in it, so an item inside one that moves
+  // is not moved again.
+  let movedTo = -1;
   for (let n = firstLine; n <= lastLine; n++) {
     const item = itemOn(state, state.doc.line(n));
-    const change = item && (dir === "indent" ? indentChange(state, item) : outdentChange(state, item));
-    if (!change) continue;
-    changes.push(change);
+    if (!item || item.markFrom < movedTo) continue;
+    const move = dir === "indent" ? indentChange(state, item) : outdentChange(state, item);
+    if (!move) continue;
+    const textColumn = columnAt(state, item.node.getChild("ListMark")?.to ?? item.markFrom) + 1;
+    changes.push(move.change, ...shiftItemLines(state, { ...item, textColumn }, move.shift));
+    movedTo = item.node.to;
     if (dir === "outdent" && item.ordered) outdentedOrdered.push(item.markFrom);
   }
   // Still consume Tab inside a list when nothing moves (first item, or top-level

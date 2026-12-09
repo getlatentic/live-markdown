@@ -23,7 +23,9 @@ describe("an outdented ordered item", () => {
   it("takes its number where items are written further in than their list", () => {
     expect(outdented(" 1. a\n    1. ‸b")).toBe(" 1. a\n 2. ‸b");
     expect(outdented(">  1. a\n>     1. ‸b")).toBe(">  1. a\n>  2. ‸b");
-    expect(outdented("* b\n  «1. c\n     9. c»")).toBe("* b\n«1. c\n  2. c»");
+    // `9. c` cannot start a list inside the paragraph of `1. c`: GitHub
+    // reads it as a further line, so it moves with the item.
+    expect(outdented("* b\n  «1. c\n     9. c»")).toBe("* b\n«1. c\n   9. c»");
   });
 
   it("takes the number after the item it lands under", () => {
@@ -93,8 +95,8 @@ describe("an outdented ordered item", () => {
     expect(outdented("- a\n  - b\n\n    ```\n    - x\n    ```\n    - ‸c")).toBe("- a\n  - b\n\n    ```\n    - x\n    ```\n  - ‸c");
   });
 
-  it("leaves a selected line of code that looks like an item", () => {
-    expect(outdented("- a\n  - «b\n\n    ```\n    - x\n    ```»")).toBe("- a\n- «b\n\n    ```\n    - x\n    ```»");
+  it("moves a selected line of code that looks like an item with its block", () => {
+    expect(outdented("- a\n  - «b\n\n    ```\n    - x\n    ```»")).toBe("- a\n- «b\n\n  ```\n  - x\n  ```»");
   });
 
   it("keeps a caret in the number at the number's end", () => {

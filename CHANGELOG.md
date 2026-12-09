@@ -41,6 +41,9 @@
 - **Enter over a selection that ends at the next item's marker keeps one
   marker**, and the numbers of every list it shortens count on. A wider
   number that would move an item's further lines is left as it was.
+- **Tab and Shift-Tab move an item with its further paragraphs, its code
+  and the items under it.** Only its first line moved, so a paragraph could
+  turn into code.
 - **An item moved out from two or more levels deep lands one level out**
   when the item above it holds more text, a quote, a table or a fenced
   block. Shift-Tab and Enter on an empty sub-item sent it to the margin.
