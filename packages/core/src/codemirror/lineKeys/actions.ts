@@ -155,21 +155,29 @@ function itemOf(state: EditorState, list: ItemNode, pos: number): ItemNode | nul
 /** The marker's delimiter: `.` or `)`. Lists with different ones never join. */
 const delimiterOf = (state: EditorState, item: ItemNode): string => state.sliceDoc(markOf(item), item.to).replace(NUMBER, "")[0] ?? "";
 
+const sameNode = (a: ItemNode | null | undefined, b: ItemNode | null | undefined): boolean =>
+  !!a && !!b && a.name === b.name && a.from === b.from && a.to === b.to;
+
 /**
  * The number the items after `last`, in its ordered list, count on from
  * once an item is split at `from` and the text up to inside `last` goes:
  * the new item's number in the split item's list, the number of the item
- * `from` stays in in a list around it, or the new item's number where the
- * list joins the split one. Undefined when the list loses no items.
+ * `from` stays in in a list around it, the new item's number where the
+ * list joins the split one, and otherwise the list's own start, as the
+ * rest now begin it. Undefined when the list loses no items.
  */
 function numberBefore(state: EditorState, split: ItemNode, last: ItemNode, from: number): number | undefined {
   const list = last.parent!;
   const kept = itemOf(state, list, from);
   const splitNumber = split.parent?.name === "OrderedList" ? itemNumber(state, split) : null;
-  if (kept && kept.from === split.from) return splitNumber === null ? undefined : splitNumber + 1;
-  if (kept) return kept.from === last.from ? undefined : (itemNumber(state, kept) ?? undefined);
-  const joins = splitNumber !== null && split.parent!.parent?.from === list.parent?.from && delimiterOf(state, split) === delimiterOf(state, last);
-  return joins ? splitNumber + 1 : undefined;
+  if (sameNode(kept, split)) return splitNumber === null ? undefined : splitNumber + 1;
+  if (kept) return sameNode(kept, last) ? undefined : (itemNumber(state, kept) ?? undefined);
+  const joins = splitNumber !== null && sameNode(split.parent!.parent, list.parent) && delimiterOf(state, split) === delimiterOf(state, last);
+  if (joins) return splitNumber + 1;
+  let first = list.firstChild;
+  while (first && first.name !== "ListItem") first = first.nextSibling;
+  const start = first && itemNumber(state, first);
+  return start === null || start === undefined ? undefined : start - 1;
 }
 
 /**

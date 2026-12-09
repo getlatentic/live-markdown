@@ -216,3 +216,13 @@ describe("Enter over a selection that removes items of other lists", () => {
     expect(entered("1. a«b\n2. c\n\nPara\n\n3. x»y\n4. z")).toBe("1. a\n2. ‸y\n3. z");
   });
 });
+
+describe("Enter over a selection that takes the first items of a nested list", () => {
+  // The rest start the list under the new item, so they number from its
+  // start: a list past 1 under text is text on GitHub.
+  it("numbers the rest from the list's start", () => {
+    expect(entered("x\n\n1. a«a\n   1. b»b\n   2. c\n2. d")).toBe("x\n\n1. a\n2. ‸b\n   1. c\n3. d");
+    expect(entered("1. a«a\n   1. b»b\n   2. c\n2. d")).toBe("1. a\n2. ‸b\n   1. c\n3. d");
+    expect(entered("1. a\n   1. x«x\n      1». p\n      2. q\n   2. y\n2. b")).toBe("1. a\n   1. x\n   2. ‸p\n      1. q\n   3. y\n2. b");
+  });
+});
