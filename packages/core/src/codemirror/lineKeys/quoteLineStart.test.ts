@@ -103,3 +103,11 @@ describe("a line whose item stands after its parent's marker", () => {
     expect(pressing("1. - [ ] ‸a", "Enter")).toBe("1. - [ ] \n   - [ ] ‸a");
   });
 });
+
+describe("Enter at the start of an ordered item under an item with no text", () => {
+  // `- ` is not text: the new item needs no empty line.
+  it("opens the item directly above", () => {
+    expect(pressing("- \n  1. ‸a", "Enter")).toBe("- \n  1.\n  2. ‸a");
+    expect(pressing("- x\n- \n  1. ‸a", "Enter")).toBe("- x\n- \n  1.\n  2. ‸a");
+  });
+});

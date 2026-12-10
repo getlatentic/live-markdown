@@ -26,7 +26,8 @@
   them count on from the item before them, all of them; they kept their
   numbers.
 - **Enter at the start of an item opens one above it where it is needed.**
-  An empty line goes above it only under text, and in a quote keeps its
+  An empty line goes above it only under text, not under an empty `- `,
+  and in a quote keeps its
   `>`; the quote split in two. In `- 1. a` the new item stands inside the
   outer one. The item moved down, and those counting up after it, count
   on; a list that repeats one number keeps it.

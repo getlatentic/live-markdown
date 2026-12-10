@@ -8,7 +8,7 @@ import { countColumn, EditorSelection, type ChangeSpec, type EditorState, type L
 import type { EditorView } from "@codemirror/view";
 
 import { fenceBackspaceGuard } from "../code/fenceDeleteGuards";
-import { lineStructure, type LineStructure } from "../core/lineStructure";
+import { blockPrefixEnd, lineStructure, type LineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { applyDeletion, deleteAfter, deleteBefore, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
 import { TAB } from "../list/itemLines";
@@ -390,6 +390,13 @@ const leaveInnerList: Run = (view, { line, structure }) => {
   return enter(view, { from: list.markFrom, to: line.to }, list.markFrom);
 };
 
+/** The line above `line` holds text, past its markers. */
+function textAbove(state: EditorState, line: Line): boolean {
+  if (line.number === 1) return false;
+  const above = state.doc.line(line.number - 1);
+  return state.sliceDoc(blockPrefixEnd(state, above), above.to).trim() !== "";
+}
+
 /** Insert `above` and a line break in front of the caret's line. */
 function openAbove(view: EditorView, { pos, line }: Press, above: string): boolean {
   const insert = above + view.state.lineBreak;
@@ -420,9 +427,9 @@ const openItemAbove: Run = (view, press) => {
 /** Text stands directly above `line`, and the empty item opened on it would
  *  read as that text: no item of its own list or outer marker is before it. */
 function needsGapAbove(state: EditorState, line: Line, item: ItemNode | null, inside: string): boolean {
-  if (line.number === 1 || (item && itemBefore(item))) return false;
+  if (item && itemBefore(item)) return false;
   if (inside !== state.sliceDoc(line.from, line.from + inside.length)) return false;
-  return !/^[\s>]*$/.test(state.doc.line(line.number - 1).text);
+  return textAbove(state, line);
 }
 
 /** An empty line, in the quote the line above shares. */
