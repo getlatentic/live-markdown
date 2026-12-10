@@ -113,6 +113,15 @@ describe("Backspace at the text of an item after its parent's marker", () => {
   });
 });
 
+describe("Enter on an empty item after its parent's marker, under text", () => {
+  // The parent left empty cannot begin a list directly under text.
+  it("leaves the inner list after an empty line", () => {
+    expect(pressing("x\n- - ‸", "Enter")).toBe("x\n\n- ‸");
+    expect(pressing("x\n1. - ‸\n2. b", "Enter")).toBe("x\n\n1. ‸\n2. b");
+    expect(pressing("> x\n> - - ‸", "Enter")).toBe("> x\n>\n> - ‸");
+  });
+});
+
 describe("Enter at the start of an ordered item under an item with no text", () => {
   // `- ` is not text: the new item needs no empty line.
   it("opens the item directly above", () => {

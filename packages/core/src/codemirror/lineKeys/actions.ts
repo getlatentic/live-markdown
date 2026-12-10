@@ -384,13 +384,19 @@ const newline: Run = (view, press) => {
 };
 
 /** An empty item written after its parent's marker, as in `- - `, leaves
- *  its list: its marker goes and the parent's stays. */
+ *  its list: its marker goes and the parent's stays. The parent, now
+ *  empty, stands after an empty line when it would begin a list under
+ *  text. */
 const leaveInnerList: Run = (view, { line, structure }) => {
   const { list } = structure;
   if (!list) return false;
   const { state } = view;
   if (!afterParentMarker(state, line, list.markFrom)) return false;
-  return enter(view, { from: list.markFrom, to: line.to }, list.markFrom);
+  const outer = itemMarkedAt(state, list.markFrom)?.parent?.parent ?? null;
+  const parent = outer?.name === "ListItem" ? outer : null;
+  const gap = parent && !itemBefore(parent) && textAbove(state, line) ? gapLine(state, line, containerPrefix(state, line.from, list.markFrom)) : "";
+  const changes = state.changes([{ from: line.from, insert: gap }, { from: list.markFrom, to: line.to }]);
+  return enter(view, changes, changes.mapPos(list.markFrom, -1));
 };
 
 /** A list marker stands before `markFrom` on `line`, as in `- - a`. */
