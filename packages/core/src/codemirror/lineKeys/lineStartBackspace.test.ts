@@ -431,6 +431,13 @@ describe("Backspace at a first sub-item's text with a sub-list of its own", () =
   });
 });
 
+describe("Backspace on an empty item whose sub-list joins a list that does not repeat", () => {
+  it("counts the sub-list on, though it repeated a number", () => {
+    expect(pressing("- a\n  1. x\n- ‸\n  1. y\n  1. z", "Backspace")).toBe("- a\n  1. x\n‸\n  2. y\n  3. z");
+    expect(pressing("- a\n  1. x\n  1. w\n- ‸\n  1. y\n  1. z", "Backspace")).toBe("- a\n  1. x\n  1. w\n‸\n  1. y\n  1. z");
+  });
+});
+
 describe("Backspace at a list's first item with a sub-list that becomes text", () => {
   // Four columns past the paragraph the sub-list is text: the items after
   // it begin a list of their own under the paragraph.

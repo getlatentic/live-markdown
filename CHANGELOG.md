@@ -50,7 +50,8 @@
   after it from 1.** `1. a⏎2. b` became `a⏎2. b`, one paragraph.
 - **Backspace on an empty item counts its ordered sub-list on from the
   list it joins.** The sub-list kept its numbers, which GitHub reads as
-  a continuation of the list above.
+  a continuation of the list above. It repeats a number only where that
+  list does.
 - **A sub-list counts as joined only while it stays a list.** Backspace
   at `10. a` over `    1. x` and `11. b` counted on from `x`, which the
   key turns into text, so `2. b` read as text too.

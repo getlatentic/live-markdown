@@ -311,13 +311,16 @@ export function numbersAfterJoin(state: EditorState, item: ItemNode, contentColu
 }
 
 /** The numbers of an ordered list starting at `first` once it has joined
- *  the list before it: they count on from that list's last item. */
+ *  the list before it: they count on from that list's last item, or keep
+ *  the one number that list repeats. */
 export function numbersAfterMerge(state: EditorState, first: ItemNode): ChangeSpec[] {
   const before = itemBefore(first);
   const kept = before && first.parent?.name === "OrderedList" ? itemNumber(state, before) : null;
   if (kept === null) return [];
+  const twoBack = itemBefore(before!);
+  const repeats = twoBack !== null && itemNumber(state, twoBack) === kept;
   const given = new Map<number, Numbered>();
-  countOn(state, first, kept, null, new Set(), given);
+  countOn(state, first, repeats ? kept - 1 : kept, repeats ? 0 : 1, new Set(), given);
   return renumbered(state, given.values());
 }
 
