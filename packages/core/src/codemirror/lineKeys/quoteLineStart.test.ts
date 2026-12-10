@@ -146,3 +146,14 @@ describe("Enter on an empty item after its parent's marker, beside text it canno
     expect(pressing("1. > x\n   > - - ‸", "Enter")).toBe("1. > x\n   >\n   > - ‸");
   });
 });
+
+describe("Enter above an item under a task's text or a link reference", () => {
+  // Both are paragraphs to GitHub: an empty item under one reads as it.
+  it("puts an empty line above the new item", () => {
+    expect(pressing("- [ ] text\n  1. ‸a", "Enter")).toBe("- [ ] text\n\n  1.\n  2. ‸a");
+    expect(pressing("- [ ] text\n  - - ‸", "Enter")).toBe("- [ ] text\n\n  - ‸");
+    expect(pressing("[x]: /u\n- - ‸", "Enter")).toBe("[x]: /u\n\n- ‸");
+    expect(pressing("[x]: /u\n1. ‸a", "Enter")).toBe("[x]: /u\n\n1.\n2. ‸a");
+    expect(pressing("> [x]: /u\n> - ‸a", "Enter")).toBe("> [x]: /u\n>\n> -\n> - ‸a");
+  });
+});

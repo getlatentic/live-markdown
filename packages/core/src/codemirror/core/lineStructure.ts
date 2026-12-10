@@ -221,12 +221,16 @@ export function afterQuoteMarks(line: Line): number {
   return line.from + (/^(?:[ \t]*> ?)+/.exec(line.text)?.[0].length ?? 0);
 }
 
+/** Text GitHub reads as a paragraph: a task's text and a link reference
+ *  definition are one too. */
+const PARAGRAPHS = new Set(["Paragraph", "Task", "LinkReference"]);
+
 /** The block a paragraph ending on the line above `line` stands in: the
  *  document, a quote or a list item. Null when no paragraph ends there. */
 export function paragraphContainerAbove(state: EditorState, line: Line): { name: string; from: number; to: number } | null {
   if (line.number === 1) return null;
   const above = state.doc.line(line.number - 1);
   let node: NodeLike | null = treeAt(state, above.to).resolveInner(above.to, -1) as unknown as NodeLike;
-  while (node && node.name !== "Paragraph") node = node.parent;
+  while (node && !PARAGRAPHS.has(node.name)) node = node.parent;
   return node?.parent ?? null;
 }

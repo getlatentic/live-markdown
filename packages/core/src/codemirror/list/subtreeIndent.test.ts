@@ -178,3 +178,10 @@ describe("Tab in a quote on the first item of a list after another", () => {
     expect(pressed("> 1. c\n> - ‸e", false)).toBe("> 1. c\n>    - ‸e");
   });
 });
+
+describe("Shift-Tab on a task that leaves its next sibling inside it", () => {
+  // A task's text is a paragraph too: the sub-list counts from 1.
+  it("numbers the sub-list from 1", () => {
+    expect(pressed("1. a\n   3. [ ] ‸b\n   4. c", true)).toBe("1. a\n2. [ ] ‸b\n   1. c");
+  });
+});
