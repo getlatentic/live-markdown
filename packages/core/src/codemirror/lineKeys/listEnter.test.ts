@@ -295,3 +295,13 @@ describe("Enter over a selection from a list item's quoted list", () => {
     expect(entered("1. > 1. a«a\n   > 2. b»b\n   > 3. c\n2. d")).toBe("1. > 1. a\n2. ‸b\n   > 3. c\n3. d");
   });
 });
+
+describe("Enter over a selection whose rest stands left of the split item's marker", () => {
+  // Left of the split item's marker, the items join the list of the outer
+  // item they stand beside, and count on from it.
+  it("counts on from that outer item", () => {
+    expect(entered("1. a\n   1. b\n      1. c«d\n2. e»f\n   1. g\n   2. h")).toBe("1. a\n   1. b\n      1. c\n      2. ‸f\n   2. g\n   3. h");
+    expect(entered("1. a\n   1. b\n      - c«d\n2. e\n   1. f\n      1. g»h\n   2. i\n3. j")).toBe("1. a\n   1. b\n      - c\n      - ‸h\n   2. i\n2. j");
+    expect(entered("- a\n  1. b\n     1. c«d\n- e\n  1. f\n  2. g»h\n  3. i")).toBe("- a\n  1. b\n     1. c\n     2. ‸h\n  2. i");
+  });
+});

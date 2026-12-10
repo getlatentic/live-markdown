@@ -45,7 +45,8 @@
   end of that sub-list, the rest number from their own list's start. The
   sub-list of the item the selection ends in counts on from the new item
   when it follows it and joins the split list. In `1. > 1. a`, the outer
-  list counts on from the new item.
+  list counts on from the new item. Items left of the split item's marker
+  join the list of the outer item they stand beside and count on from it.
 - **Enter in a bullet sub-item leaves the ordered list around it alone.**
   It raised the next item's number.
 - **Shift-Tab, and Enter on an empty sub-item, move out an item indented
