@@ -170,3 +170,11 @@ describe("Shift-Tab on an item that leaves its next sibling inside it", () => {
     expect(pressed("10. j\n    m\n   1. ‸g\n   1. g", true)).toBe("10. j\n    m\n1. ‸g\n   1. g");
   });
 });
+
+describe("Tab in a quote on the first item of a list after another", () => {
+  // The quote's marks stand between the lists, not another list.
+  it("nests it under the last item of the list above", () => {
+    expect(pressed("> - a\n> + ‸b", false)).toBe("> - a\n>   + ‸b");
+    expect(pressed("> 1. c\n> - ‸e", false)).toBe("> 1. c\n>    - ‸e");
+  });
+});

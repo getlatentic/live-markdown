@@ -38,6 +38,8 @@
   its marker.** Moved, the tab reached another stop and the child's text
   column with it; it is written as the spaces it spanned. A tab in code or
   text keeps its place.
+- **Tab in a quote nests an item under the list above it** when the
+  lists differ in kind, as it does outside a quote. It did nothing.
 - **Tab over several items moves them as one list.** An item after one
   that nested under the list above went to that item's old column, so
   `- e⏎- f` under `2. d` split into two lists.

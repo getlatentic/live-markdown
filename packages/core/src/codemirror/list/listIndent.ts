@@ -82,7 +82,8 @@ function previousItem(node: NodeLike): NodeLike | null {
   for (let sibling = node.prevSibling; sibling; sibling = sibling.prevSibling) {
     if (sibling.name === "ListItem") return sibling;
   }
-  const before = node.parent?.prevSibling ?? null;
+  let before = node.parent?.prevSibling ?? null;
+  while (before?.name === "QuoteMark") before = before.prevSibling;
   return before && LISTS.has(before.name) && before.lastChild?.name === "ListItem" ? before.lastChild : null;
 }
 
