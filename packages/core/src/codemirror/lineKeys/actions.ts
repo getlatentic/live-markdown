@@ -96,10 +96,18 @@ function takeMarker(view: EditorView, line: Line, markFrom: number, markTo: numb
   if (editChangesTable(state, [change])) return true;
   const item = itemMarkedAt(state, markFrom);
   const textColumn = countColumn(line.text, TAB, markFrom - line.from);
-  const numbers = item ? numbersLeftBehind(state, [{ node: item, textColumn }]) : [];
-  const changes = state.changes([change, ...numbers]);
+  const changes = state.changes([change, ...(item ? numbersAfterTaking(state, line, item, textColumn) : [])]);
   const sub = item && firstSubItem(item);
   return edit(view, sub ? withMergedSubList(state, changes, markOf(sub)) : changes, markFrom, "delete.backward");
+}
+
+/** The numbers of the items after `item` once its marker goes and its text
+ *  starts at `textColumn`. After an item in its list, they stay in that
+ *  list; after a parent's marker or at the list's start, they stand under
+ *  its text. */
+function numbersAfterTaking(state: EditorState, line: Line, item: ItemNode, textColumn: number): ChangeSpec[] {
+  if (itemBefore(item) && !afterParentMarker(state, line, markOf(item))) return numbersAfterJoin(state, item, textColumn);
+  return numbersLeftBehind(state, [{ node: item, textColumn }]);
 }
 
 /** `changes`, and if they join the sub-list whose first marker is at
@@ -177,7 +185,11 @@ const leaveList: Run = (view, { line, structure }) => {
   const above = line.number > 1 ? state.doc.line(line.number - 1).text : "";
   const underText = above.startsWith(prefix) && above.slice(prefix.length).trim() !== "";
   const gap = underText ? `${prefix.trimEnd()}${state.lineBreak}` : "";
-  return enter(view, { from: line.from, to: line.to, insert: `${gap}${prefix}` }, line.from + gap.length + prefix.length);
+  // Past the emptied line the items stay in the list and count on.
+  const item = itemMarkedAt(state, list.markFrom);
+  const numbers = item && itemBefore(item) ? numbersAfterJoin(state, item, markColumn(state, item)) : [];
+  const changes = state.changes([{ from: line.from, to: line.to, insert: `${gap}${prefix}` }, ...numbers]);
+  return enter(view, changes, line.from + gap.length + prefix.length);
 };
 
 /** The marker of the item after one marked `mark`: the next number, an empty box. */

@@ -54,6 +54,9 @@
 - **A sub-list counts as joined only while it stays a list.** Backspace
   at `10. a` over `    1. x` and `11. b` counted on from `x`, which the
   key turns into text, so `2. b` read as text too.
+- **Backspace or Enter on an empty ordered item counts the items after
+  it on** from the item before. They stay in the list past the emptied
+  line, and kept numbers GitHub does not show.
 - **Tab in a quote nests an item under the list above it** when the
   lists differ in kind, as it does outside a quote. It did nothing.
 - **Tab over several items moves them as one list.** An item after one

@@ -405,6 +405,24 @@ describe("Backspace on an empty ordered item with a sub-list", () => {
   });
 });
 
+describe("Backspace on an empty ordered item after another", () => {
+  // The items after it stay in the list and count on from the one before.
+  it("counts the items after it on", () => {
+    expect(pressing("1. a\n2. ‸\n3. c\n4. d", "Backspace")).toBe("1. a\n‸\n2. c\n3. d");
+    expect(pressing("> 1. a\n> 2. ‸\n> 3. c", "Backspace")).toBe("> 1. a\n> ‸\n> 2. c");
+    expect(pressing("5. a\n6. b\n7. ‸\n8. c", "Backspace")).toBe("5. a\n6. b\n‸\n7. c");
+    expect(pressing("1. a\n2. ‸\n   - y\n3. c", "Backspace")).toBe("1. a\n‸\n   - y\n2. c");
+  });
+});
+
+describe("Backspace joining an item to the one above, numbers that only look repeated", () => {
+  // One number written twice is a slip, not a list that repeats one number.
+  it("counts on past a single duplicate", () => {
+    expect(pressing("1. a\n2. ‸b\n2. c", "Backspace")).toBe("1. a\n   ‸b\n2. c");
+    expect(pressing("3. a\n4. ‸b\n4. c\n5. d", "Backspace")).toBe("3. a\n   ‸b\n4. c\n5. d");
+  });
+});
+
 describe("Backspace at a first sub-item's text with a sub-list of its own", () => {
   // The sub-list stays a list under the joined text, and the items below
   // join it.

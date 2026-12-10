@@ -300,9 +300,8 @@ export function numbersAfterJoin(state: EditorState, item: ItemNode, contentColu
   if (sameList && previous) {
     const kept = itemNumber(state, previous);
     if (kept === null) return [];
-    // In a list that repeats one number, the next item takes the one before.
-    const before = itemNumber(state, next) === itemNumber(state, item) ? kept - 1 : kept;
-    countOn(state, next, before, null, moved, given);
+    const repeats = kept === itemNumber(state, item) && kept === itemNumber(state, next);
+    countOn(state, next, repeats ? kept - 1 : kept, repeats ? 0 : 1, moved, given);
   } else {
     const { before, joined } = restStart(state, item, next, { contentColumn, shift: 0 }, (node) => itemNumber(state, node), 0);
     if (before === null) return [];

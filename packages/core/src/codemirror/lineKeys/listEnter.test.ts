@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
 
-import { marked, mount, press, unmount } from "./drive";
+import { marked, mount, press, pressing, unmount } from "./drive";
 
 import { destroyEditors, makeEditor, text } from "../core/editorTestHarness";
 import { lineStructure } from "../core/lineStructure";
@@ -336,5 +336,12 @@ describe("Enter at the start of an item in a list that repeats one number", () =
   it("keeps the number", () => {
     expect(entered("text\n1. ‸a\n1. b")).toBe("text\n\n1.\n1. ‸a\n1. b");
     expect(entered("1. a\n   1. b\n   1. ‸c\n   1. d")).toBe("1. a\n   1. b\n   1.\n   1. ‸c\n   1. d");
+  });
+});
+
+describe("Enter on an empty ordered item after another", () => {
+  // The line empties; the items after it stay in the list and count on.
+  it("counts the items after it on", () => {
+    expect(pressing("1) a\n2) \n3) ‸\n4) f", "Enter")).toBe("1) a\n2) \n\n‸\n3) f");
   });
 });
