@@ -143,8 +143,8 @@ function indentChange(state: EditorState, item: Item): MarkerChange | null {
   // After a mark written without its space, the first space is the mark's.
   if (standsAt(spaces) < target) spaces += " ";
   if (!item.ordered) return { from: item.markFrom, insert: spaces };
-  // Rewrite the indent and the leading number together so the new sublist
-  // starts at `1`; the plugin renumbers any siblings by position.
+  // Rewrite the indent and the leading number together so a new sublist
+  // starts at `1`; the moved items are then numbered where they landed.
   const digits = /^\d+/.exec(state.sliceDoc(item.markFrom, item.line.to))?.[0] ?? "";
   return { from: item.markFrom, to: item.markFrom + digits.length, insert: `${spaces}1` };
 }
@@ -173,7 +173,10 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   if (!itemOn(state, state.doc.lineAt(range.from))) return false;
 
   const changes: ChangeSpec[] = [];
-  const outdentedOrdered: number[] = [];
+  // The moved ordered items' markers, and those of indented items, whose
+  // digits Tab rewrites as `1`.
+  const movedOrdered: number[] = [];
+  const indentedOrdered: number[] = [];
   const outdented: { node: NodeLike; textColumn: number }[] = [];
   const firstLine = state.doc.lineAt(range.from).number;
   const lastLine = state.doc.lineAt(range.to).number;
@@ -192,7 +195,8 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
     changes.push(change, ...(gap ? [gap] : []), ...shiftItemLines(state, moved, shift));
     movedTo = item.node.to;
     const outdentedText = moved.textColumn + shift;
-    if (dir === "outdent" && item.ordered) outdentedOrdered.push(item.markFrom, ...restBeside(state, item.node, outdentedText));
+    if (dir === "indent" && item.ordered && change.to !== undefined) indentedOrdered.push(change.to);
+    if (dir === "outdent" && item.ordered) movedOrdered.push(item.markFrom, ...restBeside(state, item.node, outdentedText));
     if (dir === "outdent") outdented.push({ node: item.node, textColumn: outdentedText });
   }
   changes.push(...numbersLeftBehind(state, outdented));
@@ -201,14 +205,16 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   if (changes.length === 0) return true;
 
   const userEvent = dir === "indent" ? "input.indent" : "delete.dedent";
-  if (outdentedOrdered.length === 0) {
+  if (movedOrdered.length === 0 && indentedOrdered.length === 0) {
     view.dispatch({ changes, scrollIntoView: true, userEvent });
     return true;
   }
   // Number the moved items in the document they were moved into.
   const moved = state.update({ changes }).state;
   const set = state.changes(changes);
-  const markers = [...new Set(outdentedOrdered)].sort((a, b) => a - b).map((pos) => set.mapPos(pos, 1));
+  const outdentedMarkers = [...new Set(movedOrdered)].map((pos) => set.mapPos(pos, 1));
+  const indentedMarkers = indentedOrdered.map((digitsEnd) => set.mapPos(digitsEnd, -1) - 1);
+  const markers = [...outdentedMarkers, ...indentedMarkers].sort((a, b) => a - b);
   const numbers = numberAfterPrevious(moved, treeAt(moved, markers[markers.length - 1]), markers);
   const numbered = moved.update({ changes: numbers, selection: caretAfterNumber(moved, numbers) });
   view.dispatch({ changes, scrollIntoView: true, userEvent }, { changes: numbers, selection: numbered.selection, sequential: true });

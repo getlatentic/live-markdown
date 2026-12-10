@@ -105,3 +105,11 @@ describe("Tab under an item in a quote inside a list item", () => {
     expect(pressed("1. > - a\n   > - ‸b", false)).toBe("1. > - a\n   >   - ‸b");
   });
 });
+
+describe("Tab over several ordered items", () => {
+  // They become one sub-list, numbered from 1 on.
+  it("numbers them as one list", () => {
+    expect(pressed("1. a\n2. «b\n3. c»", false)).toBe("1. a\n   1. «b\n   2. c»");
+    expect(pressed("1. a\n   1. x\n2. «b\n3. c»", false)).toBe("1. a\n   1. x\n   2. «b\n   3. c»");
+  });
+});

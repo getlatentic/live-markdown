@@ -54,8 +54,8 @@ describe("list indent / outdent (Tab / Shift-Tab)", () => {
     const view = makeEditor("1. a\n2. b\n3. c", 0);
     view.dispatch({ selection: { anchor: "1. a\n".length, head: view.state.doc.length } });
     indentListItem(view);
-    // b and c become a sublist under a; the plugin renumbers them on display.
-    expect(text(view)).toBe("1. a\n   1. b\n   1. c");
+    // b and c become a sublist under a, numbered from 1.
+    expect(text(view)).toBe("1. a\n   1. b\n   2. c");
   });
 });
 
