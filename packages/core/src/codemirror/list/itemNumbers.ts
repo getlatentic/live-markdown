@@ -216,8 +216,9 @@ export function restBeside(state: EditorState, item: ItemNode, textColumn: numbe
  * The numbers of the items an outdent leaves behind, each moved item given
  * with the column its text then starts at. Inside a moved item they count
  * on as `numberBeforeRest` says, as far as they counted up and while their
- * width can change. Beside it they are its siblings, which the numbering
- * after the move counts on.
+ * width can change; a list that repeats one number keeps repeating it.
+ * Beside it they are its siblings, which the numbering after the move
+ * counts on.
  */
 export function numbersLeftBehind(state: EditorState, items: readonly { node: ItemNode; textColumn: number }[]): ChangeSpec[] {
   const moved = new Set(items.map(({ node }) => markOf(node)));
@@ -231,12 +232,13 @@ export function numbersLeftBehind(state: EditorState, items: readonly { node: It
     let counted = itemNumber(state, next);
     if (before === null || counted === null) continue;
     let number = before + 1;
+    const step = itemAfter(next) && itemNumber(state, itemAfter(next)!) === counted ? 0 : 1;
     while (!moved.has(markOf(next)) && canCarry(state, next, number)) {
       given.set(markOf(next), { item: next, number });
       const after = itemAfter(next);
-      if (!after || itemNumber(state, after) !== counted + 1) break;
-      counted += 1;
-      number += 1;
+      if (!after || itemNumber(state, after) !== counted + step) break;
+      counted += step;
+      number += step;
       next = after;
     }
   }

@@ -185,3 +185,11 @@ describe("Shift-Tab on a task that leaves its next sibling inside it", () => {
     expect(pressed("1. a\n   3. [ ] ‸b\n   4. c", true)).toBe("1. a\n2. [ ] ‸b\n   1. c");
   });
 });
+
+describe("Shift-Tab on an item of a list that repeats one number", () => {
+  // The items left under its text count from 1, and keep repeating it.
+  it("numbers them all 1", () => {
+    expect(pressed("1. x\n   5. ‸a\n   5. b\n   5. c", true)).toBe("1. x\n2. ‸a\n   1. b\n   1. c");
+    expect(pressed("1. x\n   3. «a\n   3. b»\n   3. c\n   3. d", true)).toBe("1. x\n2. «a\n3. b»\n   1. c\n   1. d");
+  });
+});
