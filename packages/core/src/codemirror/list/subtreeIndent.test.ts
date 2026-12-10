@@ -90,3 +90,10 @@ describe("Tab nests an item under the text of the item above", () => {
     expect(pressed("> - a\n>- ‸b", false)).toBe("> - a\n>   - ‸b");
   });
 });
+
+describe("Tab under an item written with a tab after the quote mark", () => {
+  // The mark takes one column of the tab; the rest is the item's indent.
+  it("nests at that item's text", () => {
+    expect(pressed(">\t- a\n> - ‸b", false)).toBe(">\t- a\n>     - ‸b");
+  });
+});

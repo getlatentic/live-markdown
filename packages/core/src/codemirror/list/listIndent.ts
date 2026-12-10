@@ -93,10 +93,13 @@ function parentItem(node: NodeLike): NodeLike | null {
 /** A change to the indent and number in front of an item's marker. */
 type MarkerChange = { from: number; to?: number; insert?: string };
 
-/** The column a line's content starts at past its quote marks: a mark
- *  takes the space after it as its own. */
+/** The column a line's content starts at past its quote marks. A mark
+ *  takes one column after it as its own, a column of a tab included, so
+ *  the marks are read with the tabs before the text spread into spaces. */
 function quoteContentColumn(text: string): number {
-  return countColumn(text, TAB, /^(?:[ \t]*>[ \t]?)*/.exec(text)![0].length);
+  let spread = "";
+  for (const char of /^[ \t>]*/.exec(text)![0]) spread += char === "\t" ? " ".repeat(TAB - (spread.length % TAB)) : char;
+  return /^(?: {0,3}> ?)*/.exec(spread)![0].length;
 }
 
 /** The column `item`'s text starts at, counted from its quote's content. */
