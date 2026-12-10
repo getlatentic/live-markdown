@@ -101,7 +101,8 @@
   and Delete stop at a table's first and last rows, at an empty quote line
   under a quoted table, and above a quoted table. Deleting a selection does
   nothing where it would join text onto a row, stand it under a table as a
-  row, or bring text up to a header.
+  row, cut into a table, or bring text, or a list marker or quote that
+  takes it in, up to a header.
 - **Backspace at the start of a line in a nested quote joins it to the
   line above**, as in a quote one deep, past hidden inline marks too. It
   deleted the space after the last `>`.

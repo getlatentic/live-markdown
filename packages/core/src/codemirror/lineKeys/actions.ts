@@ -14,7 +14,8 @@ import { applyDeletion, deleteAfter, deleteBefore, tableBefore, tableDeleteStep 
 import { TAB } from "../list/itemLines";
 import { canCarry, delimiterOf, type ItemNode, itemAfter, itemNumber, markColumn, markOf, numberBeforeList, numberBeforeRest, restStandsIn } from "../list/itemNumbers";
 import { indentListItem, outdentListItem } from "../list/listIndent";
-import { closingGapBreaksTable, selectionBreaksTable, tableStartingOn } from "../table/tableJoinGuard";
+import { closingGapBreaksTable, tableStartingOn } from "../table/tableJoinGuard";
+import { selectionBreaksTable } from "../table/selectionTableGuard";
 import type { Action } from "./table";
 
 /** The caret and its line, as an action receives them. With a selection,
