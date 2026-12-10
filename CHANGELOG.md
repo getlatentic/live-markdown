@@ -79,6 +79,9 @@
 - **Tab and Shift-Tab pad a narrower number as Backspace does.** Where a
   new width would move the lines under an item, spaces after the marker
   keep them in place. The number and those after it kept their values.
+- **A key in a long list takes time in proportion to its length.** Finding
+  the blocks an edit changed mapped each position through every change, so
+  a key that renumbers a long list took time in the square of its length.
 - **Tab in a quote nests an item under the list above it** when the
   lists differ in kind, as it does outside a quote. It did nothing.
 - **Tab over several items moves them as one list.** An item after one

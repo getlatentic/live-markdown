@@ -12,7 +12,9 @@
  * changed.
  */
 import { type syntaxTree } from "@codemirror/language";
-import { type ChangeDesc, type ChangeSet, type Text } from "@codemirror/state";
+import { type ChangeSet, type Text } from "@codemirror/state";
+
+import { ChangeMapper } from "./changeMapper";
 
 type Tree = ReturnType<typeof syntaxTree>;
 type SyntaxNode = Tree["topNode"];
@@ -60,7 +62,7 @@ interface Level {
 /** The last place at or above `pos` where both trees start the same kind of
  *  block inside `level`. `back` maps a place in the document after the edit
  *  to the one before it. */
-function sharedStartAbove(level: Level, back: ChangeDesc, pos: number): number {
+function sharedStartAbove(level: Level, back: ChangeMapper, pos: number): number {
   for (let block = blockAbove(level.after, pos); block; block = block.prevSibling) {
     if (blockStarting(level.before, back.mapPos(block.from, -1))?.name === block.name) return block.from;
   }
@@ -69,7 +71,7 @@ function sharedStartAbove(level: Level, back: ChangeDesc, pos: number): number {
 
 /** The first place below `pos` where both trees start the same kind of
  *  block inside `level`, or the level's end when they never meet again. */
-function sharedStartBelow(level: Level, back: ChangeDesc, pos: number): number {
+function sharedStartBelow(level: Level, back: ChangeMapper, pos: number): number {
   for (let block = level.after.childAfter(pos); block; block = block.nextSibling) {
     if (block.from > pos && blockStarting(level.before, back.mapPos(block.from, 1))?.name === block.name) return block.from;
   }
@@ -84,7 +86,7 @@ function sharedStartBelow(level: Level, back: ChangeDesc, pos: number): number {
  * is (a list's marker, an item's indent). Inside it the same argument as at
  * the top level holds, between its own children.
  */
-function levelInside(level: Level, span: Span, back: ChangeDesc, doc: Text, fromB: number, below: number): Level | null {
+function levelInside(level: Level, span: Span, back: ChangeMapper, doc: Text, fromB: number, below: number): Level | null {
   const block = blockStarting(level.after, span.from);
   if (!block || !holdsBlocks(block.type) || below > block.to) return null;
   const next = nextBlock(block);
@@ -104,7 +106,7 @@ export interface EditedBlocks {
 /** For each edit of `changes`, the part of `doc`, the document after them,
  *  it can have changed. `before` is the tree of the document before them. */
 export function editedBlocks(changes: ChangeSet, doc: Text, before: Tree, after: Tree): EditedBlocks[] {
-  const back = changes.invertedDesc;
+  const back = new ChangeMapper(changes.invertedDesc);
   const edited: EditedBlocks[] = [];
   changes.iterChangedRanges((_fromA, _toA, editFrom, toB) => {
     // From the line above the edit: the parser looks one line ahead, so a

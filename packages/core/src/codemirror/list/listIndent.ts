@@ -22,6 +22,7 @@
 import { type ChangeSpec, countColumn, EditorSelection, type EditorState, type Line } from "@codemirror/state";
 import type { Command, EditorView } from "@codemirror/view";
 
+import { ChangeMapper } from "../core/changeMapper";
 import { lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { type ItemNode, itemAfter, itemNumber, numberAfterPrevious, numbersLeftBehind, restBeside } from "./itemNumbers";
@@ -222,12 +223,13 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   // items the move made out of text.
   const set = state.changes(changes);
   const moved = state.update({ changes: set }).state;
-  const outdentedMarkers = [...new Set(movedOrdered)].map((pos) => set.mapPos(pos, 1));
-  const indentedMarkers = indentedOrdered.map((digitsEnd) => set.mapPos(digitsEnd, -1) - 1);
+  const mapper = new ChangeMapper(set);
+  const outdentedMarkers = [...new Set(movedOrdered)].map((pos) => mapper.mapPos(pos, 1));
+  const indentedMarkers = indentedOrdered.map((digitsEnd) => mapper.mapPos(digitsEnd, -1) - 1);
   const markers = [...outdentedMarkers, ...indentedMarkers].sort((a, b) => a - b);
   const numbers = markers.length > 0 ? numberAfterPrevious(moved, treeAt(moved, markers[markers.length - 1]), markers) : [];
   const numbered = moved.update({ changes: numbers, selection: caretAfterNumber(moved, numbers) });
-  const fresh = firstMoved ? newItemNumbers(state, set.compose(numbered.changes), firstMoved) : [];
+  const fresh = firstMoved ? newItemNumbers(state, set.compose(numbered.changes), numbered.state, firstMoved) : [];
   view.dispatch(
     { changes, scrollIntoView: true, userEvent },
     { changes: numbers, selection: numbered.selection, sequential: true },

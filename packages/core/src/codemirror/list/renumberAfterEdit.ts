@@ -6,6 +6,7 @@
  * are numbered as that document reads them.
  */
 import { type ChangeSet, type ChangeSpec, type EditorState, type Line, MapMode } from "@codemirror/state";
+import { ChangeMapper } from "../core/changeMapper";
 import { paragraphContainerAbove } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { canCarry, columns, type ItemNode, itemBefore, itemNumber, markOf, nextTextColumn, padFor } from "./itemNumbers";
@@ -37,35 +38,36 @@ type Scope = "all" | "new";
  * the edit would turn a former item into code.
  */
 export function renumberAfterEdit(state: EditorState, changes: ChangeSet, item: ItemNode): ChangeSet | null {
-  return walkAfter(state, changes, item, "all")?.result() ?? null;
+  return walkAfter(state, changes, state.update({ changes }).state, item, "all")?.result() ?? null;
 }
 
 /**
- * The numbers, as changes to the document `changes` make, of the ordered
- * items a move of `item` made out of text, and of the items counting on
- * after them in their lists; the move numbers the rest itself.
+ * The numbers, as changes to `moved`, the document `changes` make, of the
+ * ordered items a move of `item` made out of text, and of the items
+ * counting on after them in their lists; the move numbers the rest itself.
  */
-export function newItemNumbers(state: EditorState, changes: ChangeSet, item: ItemNode): ChangeSpec[] {
-  return walkAfter(state, changes, item, "new")!.numbers();
+export function newItemNumbers(state: EditorState, changes: ChangeSet, moved: EditorState, item: ItemNode): ChangeSpec[] {
+  return walkAfter(state, changes, moved, item, "new")!.numbers();
 }
 
 /** The walk over the items after `item` once `changes` apply; null when it
  *  finds a former item turned into code. */
-function walkAfter(state: EditorState, changes: ChangeSet, item: ItemNode, scope: Scope): Walk | null {
+function walkAfter(state: EditorState, changes: ChangeSet, edited: EditorState, item: ItemNode, scope: Scope): Walk | null {
   const { items, end } = itemsAround(item);
   const repeats = repeatingLists(state, items);
-  const walk = new Walk(state, changes);
+  const walk = new Walk(edited, changes);
+  const forward = new ChangeMapper(changes);
   const formers: Former[] = [];
   for (const node of items) {
     const ordered = node.parent!.name === "OrderedList";
     const repeat = repeats.has(node.parent!.from);
     // A moved item stays one; a taken marker leaves none.
     const after = markOf(node) > markOf(item) || (scope === "new" && node.from === item.from);
-    if (markOf(node) < markOf(item)) walk.repeats.set(changes.mapPos(markOf(node), -1), repeat);
+    if (markOf(node) < markOf(item)) walk.repeats.set(forward.mapPos(markOf(node), -1), repeat);
     else if (after) formers.push({ delimiter: delimiterAt(state, markOf(node)), ordered, repeat });
   }
-  const from = changes.mapPos(markOf(item), 1);
-  const lastLine = walk.edited.doc.lineAt(changes.mapPos(end, -1)).number;
+  const from = forward.mapPos(markOf(item), 1);
+  const lastLine = walk.edited.doc.lineAt(forward.mapPos(end, -1)).number;
   let next = 0;
   for (let n = walk.edited.doc.lineAt(from).number; n <= lastLine; n++) {
     const line = walk.edited.doc.line(n);
@@ -96,6 +98,7 @@ class Walk {
   edited: EditorState;
   /** From the original document to `edited`. */
   private applied: ChangeSet;
+  private appliedMapper: ChangeMapper;
   /** Number changes to `edited`, and the numbers they give, by marker. */
   private pending: ChangeSpec[] = [];
   private given = new Map<number, number>();
@@ -104,15 +107,16 @@ class Walk {
   /** The items this walk gave a number, or found new. */
   private touched = new Set<number>();
 
-  constructor(state: EditorState, changes: ChangeSet) {
-    this.edited = state.update({ changes }).state;
+  constructor(edited: EditorState, changes: ChangeSet) {
+    this.edited = edited;
     this.applied = changes;
+    this.appliedMapper = new ChangeMapper(changes);
   }
 
   /** Where the marker whose delimiter is at the original `delimiter` is in
    *  `edited`; null if deleted. */
   mapped(delimiter: number): number | null {
-    const at = this.applied.mapPos(delimiter, 1, MapMode.TrackDel);
+    const at = this.appliedMapper.mapPos(delimiter, 1, MapMode.TrackDel);
     return at === null ? null : at - /\d*$/.exec(this.edited.sliceDoc(Math.max(0, at - 10), at))![0].length;
   }
 
@@ -156,9 +160,11 @@ class Walk {
     const flush = this.edited.changes([...this.pending, ...change]);
     this.edited = this.edited.update({ changes: flush }).state;
     this.applied = this.applied.compose(flush);
-    this.repeats = remapped(this.repeats, flush);
-    this.touched = new Set([...this.touched].map((at) => flush.mapPos(at, -1)));
-    this.touched.add(flush.mapPos(pos, 1));
+    this.appliedMapper = new ChangeMapper(this.applied);
+    const moved = new ChangeMapper(flush);
+    this.repeats = new Map([...this.repeats].map(([at, repeat]) => [moved.mapPos(at, -1), repeat]));
+    this.touched = new Set([...this.touched].map((at) => moved.mapPos(at, -1)));
+    this.touched.add(moved.mapPos(pos, 1));
     this.pending = [];
     this.given.clear();
   }
@@ -173,11 +179,6 @@ class Walk {
   numbers(): ChangeSpec[] {
     return this.pending;
   }
-}
-
-/** `map`'s keys, positions, through `changes`. */
-function remapped<T>(map: ReadonlyMap<number, T>, changes: ChangeSet): Map<number, T> {
-  return new Map([...map].map(([at, value]) => [changes.mapPos(at, -1), value]));
 }
 
 /** The items of `item`'s outermost list and the ordered lists right after
