@@ -92,11 +92,14 @@ export function shiftItemLines(state: EditorState, item: MovedItem, shift: numbe
     const runTo = runFrom + indent.length;
     const from = countColumn(line.text, TAB, kept);
     const now = countColumn(line.text, TAB, kept + indent.length);
-    if (now < item.textColumn) continue;
-    const column = now + shift;
+    // Left of the text, a line is lazy text of the item. Moved in, it goes
+    // to the item's text, or the list it moves into would take it.
+    const lazy = now < item.textColumn;
+    if (lazy && shift < 0) continue;
+    const column = lazy ? item.textColumn + shift : now + shift;
     if (indent.includes("\t")) changes.push({ from: runFrom, to: runTo, insert: " ".repeat(column - from) });
-    else if (shift > 0) changes.push({ from: runTo, insert: " ".repeat(shift) });
-    else changes.push({ from: runTo + shift, to: runTo });
+    else if (column > now) changes.push({ from: runTo, insert: " ".repeat(column - now) });
+    else changes.push({ from: runTo + column - now, to: runTo });
     const gap = tabAfterMarker(state, line, runTo - line.from, shift);
     if (gap) changes.push(gap);
   }

@@ -221,3 +221,10 @@ describe("Shift-Tab where the move turns text into an item", () => {
     expect(pressed("  - ‸a\n   2. b\n     1. c", true)).toBe("- ‸a\n   1. b\n     2. c");
   });
 });
+
+describe("Tab on an item with lazy text after it", () => {
+  // The lazy line moves with the item, so the lines under it stay together.
+  it("moves the lazy line to the item's text", () => {
+    expect(pressed("2.  a\n   - ‸b\n    3.  c\n     11. d", false)).toBe("2.  a\n    - ‸b\n      1.  c\n      2. d");
+  });
+});

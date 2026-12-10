@@ -73,6 +73,9 @@
 - **Shift-Tab numbers an item the move makes out of text.** A line that
   read as text under the moved item and becomes an item after the move
   kept its old number.
+- **Tab moves an item's lazy text with it.** A continuation line left of
+  the item's text stayed where it was, so the lines after it split off
+  into a list of their own.
 - **Tab in a quote nests an item under the list above it** when the
   lists differ in kind, as it does outside a quote. It did nothing.
 - **Tab over several items moves them as one list.** An item after one
