@@ -84,7 +84,7 @@ const markerToIndent: Run = (view, { line, structure }) => {
 /** `change` with the items below `item` numbered once its text has joined
  *  the item above. */
 function withNumbersBelow(state: EditorState, change: ChangeSpec, item: ItemNode | null): ChangeSpec[] {
-  return [change, ...(item ? numbersAfterJoin(state, item) : [])];
+  return [change, ...(item ? numbersAfterJoin(state, item, markColumn(state, item)) : [])];
 }
 
 /** The marker goes and the text stays where it stands: after a parent's
@@ -222,7 +222,7 @@ function numberBefore(state: EditorState, split: ItemNode, last: ItemNode, at: S
   // new item and begin a list of their own there.
   if (kept && split.from < list.from && list.to <= split.to) return undefined;
   if (kept) return sameNode(kept, last) ? undefined : (itemNumber(state, kept) ?? undefined);
-  if (restStandsIn(state, last, at.textColumn)) return numberBeforeRest(state, last, numberOf, at.to) ?? undefined;
+  if (restStandsIn(state, last, at.textColumn)) return numberBeforeRest(state, last, at.textColumn, numberOf, at.to) ?? undefined;
   const beside = itemBeside(state, split, last);
   if (beside) return sameNode(beside, split) ? splitNumber! + 1 : (numberOf(beside) ?? undefined);
   return numberBeforeList(state, list) ?? undefined;

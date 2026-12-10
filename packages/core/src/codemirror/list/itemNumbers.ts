@@ -65,19 +65,27 @@ export const delimiterOf = (state: EditorState, item: ItemNode): string => state
  * item's number, as renumbered so far by the same edit, and an edit that
  * deletes up to `keptFrom` leaves no sub-list item that starts before it.
  */
-export function numberBeforeRest(state: EditorState, item: ItemNode, numberOf = (node: ItemNode) => itemNumber(state, node), keptFrom = 0): number | null {
-  return restStart(state, item, itemAfter(item), numberOf, keptFrom).before;
+export function numberBeforeRest(state: EditorState, item: ItemNode, contentColumn: number, numberOf = (node: ItemNode) => itemNumber(state, node), keptFrom = 0): number | null {
+  return restStart(state, item, itemAfter(item), { contentColumn, shift: 0 }, numberOf, keptFrom).before;
 }
 
+/** Where the rest stand once the item's text moves: the column the
+ *  contents they stand in start at, and how far the item's other lines
+ *  move. */
+type RestAt = { contentColumn: number; shift: number };
+
 /** `numberBeforeRest` for the rest starting at `next`, and whether it
- *  joins the item's sub-list. */
-function restStart(state: EditorState, item: ItemNode, next: ItemNode | null, numberOf: (node: ItemNode) => number | null, keptFrom: number): { before: number | null; joined: boolean } {
+ *  joins the item's sub-list. A sub-list stays a list while its markers
+ *  stand at most three columns past the contents; further, it is text. */
+function restStart(state: EditorState, item: ItemNode, next: ItemNode | null, at: RestAt, numberOf: (node: ItemNode) => number | null, keptFrom: number): { before: number | null; joined: boolean } {
   const sub = lastPart(item);
-  const subLast = sub?.name === "OrderedList" ? lastPart(sub) : null;
-  const joins = next && subLast?.name === "ListItem" && markOf(subLast) >= keptFrom && delimiterOf(state, subLast) === delimiterOf(state, next);
-  if (joins) return { before: numberOf(subLast), joined: true };
+  const last = sub?.name === "OrderedList" || sub?.name === "BulletList" ? lastPart(sub) : null;
+  const staysList = last?.name !== "ListItem" || markColumn(state, last) + at.shift - at.contentColumn <= 3;
+  const joins = next && staysList && sub?.name === "OrderedList" && markOf(last!) >= keptFrom && delimiterOf(state, last!) === delimiterOf(state, next);
+  if (joins) return { before: numberOf(last!), joined: true };
   // Right after the item's text, a list starting past 1 would read as text.
-  if (next && paragraphContainerAbove(state, state.doc.lineAt(markOf(next)))?.from === item.from) return { before: 0, joined: false };
+  const afterText = next && (!staysList || paragraphContainerAbove(state, state.doc.lineAt(markOf(next)))?.from === item.from);
+  if (afterText) return { before: 0, joined: false };
   const list = next?.parent ?? item.parent;
   return { before: list ? numberBeforeList(state, list) : null, joined: false };
 }
@@ -256,13 +264,13 @@ export function restBeside(state: EditorState, item: ItemNode, textColumn: numbe
  * repeating it unless it joins the item's sub-list. Beside it they are its
  * siblings, which the numbering after the move counts on.
  */
-export function numbersLeftBehind(state: EditorState, items: readonly { node: ItemNode; textColumn: number }[]): ChangeSpec[] {
+export function numbersLeftBehind(state: EditorState, items: readonly { node: ItemNode; textColumn: number; shift?: number }[]): ChangeSpec[] {
   const moved = new Set(items.map(({ node }) => markOf(node)));
   const given = new Map<number, Numbered>();
-  for (const { node: item, textColumn } of items) {
+  for (const { node: item, textColumn, shift = 0 } of items) {
     const next = itemAfter(item) ?? firstOfListAfter(item.parent);
     if (!next || moved.has(markOf(next)) || markColumn(state, next) < textColumn) continue;
-    const { before, joined } = restStart(state, item, next, (node) => itemNumber(state, node), 0);
+    const { before, joined } = restStart(state, item, next, { contentColumn: textColumn, shift }, (node) => itemNumber(state, node), 0);
     if (before === null) continue;
     countOn(state, next, before, joined ? 1 : null, moved, given);
   }
@@ -270,20 +278,30 @@ export function numbersLeftBehind(state: EditorState, items: readonly { node: It
 }
 
 /**
- * The numbers of the items below `item` once its text joins the item
- * before it: they count on from that item, or from 1 under the text it
- * joins when it starts its list. A list that repeats one number keeps it.
+ * The numbers of the items below `item` once its marker goes and its text
+ * joins what is above it. In the same list after an item they count on
+ * from that item, or keep a number the list repeats. Otherwise they stand
+ * where its contents did, at `contentColumn`, and count on as
+ * `numberBeforeRest` says.
  */
-export function numbersAfterJoin(state: EditorState, item: ItemNode): ChangeSpec[] {
+export function numbersAfterJoin(state: EditorState, item: ItemNode, contentColumn: number): ChangeSpec[] {
   const sameList = itemAfter(item);
   const next = sameList ?? firstOfListAfter(item.parent);
   const previous = itemBefore(item);
-  const kept = sameList && previous ? itemNumber(state, previous) : 0;
-  if (!next || kept === null) return [];
-  // In a list that repeats one number, the next item takes the one before.
-  const before = kept > 0 && itemNumber(state, next) === itemNumber(state, item) ? kept - 1 : kept;
+  if (!next) return [];
   const given = new Map<number, Numbered>();
-  countOn(state, next, before, null, new Set([markOf(item)]), given);
+  const moved = new Set([markOf(item)]);
+  if (sameList && previous) {
+    const kept = itemNumber(state, previous);
+    if (kept === null) return [];
+    // In a list that repeats one number, the next item takes the one before.
+    const before = itemNumber(state, next) === itemNumber(state, item) ? kept - 1 : kept;
+    countOn(state, next, before, null, moved, given);
+  } else {
+    const { before, joined } = restStart(state, item, next, { contentColumn, shift: 0 }, (node) => itemNumber(state, node), 0);
+    if (before === null) return [];
+    countOn(state, next, before, joined ? 1 : null, moved, given);
+  }
   return renumbered(state, given.values());
 }
 

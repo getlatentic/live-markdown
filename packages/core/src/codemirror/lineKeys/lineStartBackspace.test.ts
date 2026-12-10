@@ -404,3 +404,19 @@ describe("Backspace on an empty ordered item with a sub-list", () => {
     expect(pressing("- a\n- ‸\n  1. y0\n  2. y1", "Backspace")).toBe("- a\n‸\n  1. y0\n  2. y1");
   });
 });
+
+describe("Backspace at a first sub-item's text with a sub-list of its own", () => {
+  // The sub-list stays a list under the joined text, and the items below
+  // join it.
+  it("counts on from the sub-list the items below join", () => {
+    expect(pressing("- a\n  1. ‸b\n     1. x\n  2. c\n  3. d", "Backspace")).toBe("- a\n     ‸b\n     1. x\n  2. c\n  3. d");
+  });
+});
+
+describe("Backspace at a list's first item with a sub-list that becomes text", () => {
+  // Four columns past the paragraph the sub-list is text: the items after
+  // it begin a list of their own under the paragraph.
+  it("numbers the items after it from 1", () => {
+    expect(pressing("10. ‸a\n    1. x\n11. b", "Backspace")).toBe("‸a\n    1. x\n1. b");
+  });
+});

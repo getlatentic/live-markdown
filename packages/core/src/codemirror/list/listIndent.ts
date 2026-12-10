@@ -184,7 +184,7 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   const movedOrdered: number[] = [];
   const indentedOrdered: number[] = [];
   const indented: ItemNode[] = [];
-  const outdented: { node: NodeLike; textColumn: number }[] = [];
+  const outdented: { node: NodeLike; textColumn: number; shift: number }[] = [];
   const firstLine = state.doc.lineAt(range.from).number;
   const lastLine = state.doc.lineAt(range.to).number;
   // An item moves with everything in it, so an item inside one that moves
@@ -206,7 +206,7 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
     if (dir === "indent" && item.ordered && change.to !== undefined) indentedOrdered.push(change.to);
     if (dir === "indent") indented.push(item.node as unknown as ItemNode);
     if (dir === "outdent" && item.ordered) movedOrdered.push(item.markFrom, ...restBeside(state, item.node, outdentedText));
-    if (dir === "outdent") outdented.push({ node: item.node, textColumn: outdentedText });
+    if (dir === "outdent") outdented.push({ node: item.node, textColumn: outdentedText, shift });
   }
   changes.push(...numbersLeftBehind(state, outdented));
   movedOrdered.push(...itemsLeftAfter(state, indented));

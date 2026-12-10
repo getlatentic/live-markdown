@@ -194,3 +194,9 @@ describe("Backspace at an inner bullet's text with an ordered list after it", ()
     expect(pressing("- - ‸f\n  3. g\n  4. h", "Backspace")).toBe("- ‸f\n  1. g\n  2. h");
   });
 });
+
+describe("Backspace at an inner ordered item's text with a sub-list that becomes text", () => {
+  it("numbers the items after it from 1", () => {
+    expect(pressing("- 1. ‸a\n      1. x\n  2. b", "Backspace")).toBe("- ‸a\n      1. x\n  1. b");
+  });
+});
