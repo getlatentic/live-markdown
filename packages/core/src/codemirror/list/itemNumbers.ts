@@ -197,6 +197,16 @@ function renumbered(state: EditorState, items: Iterable<{ item: ItemNode; number
   return changes;
 }
 
+/** The markers of the items after `item` that stand beside it once its text
+ *  starts at `textColumn`. They join the list it moves into, to be numbered
+ *  after it there. */
+export function restBeside(state: EditorState, item: ItemNode, textColumn: number): number[] {
+  if (item.parent?.name !== "OrderedList" || restStandsIn(state, item, textColumn)) return [];
+  const marks: number[] = [];
+  for (let next = itemAfter(item); next; next = itemAfter(next)) marks.push(markOf(next));
+  return marks;
+}
+
 /**
  * The numbers of the items an outdent leaves behind, each moved item given
  * with the column its text then starts at. Inside a moved item they count

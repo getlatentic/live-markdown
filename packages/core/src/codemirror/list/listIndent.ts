@@ -24,7 +24,7 @@ import type { Command, EditorView } from "@codemirror/view";
 
 import { lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
-import { type ItemNode, numberAfterPrevious, numbersLeftBehind } from "./itemNumbers";
+import { type ItemNode, numberAfterPrevious, numbersLeftBehind, restBeside } from "./itemNumbers";
 import { shiftItemLines, TAB, textColumn, textMove } from "./itemLines";
 
 /** The parts of a syntax node the list commands read. */
@@ -191,8 +191,9 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
     const { shift, gap } = textMove(lineText, markEnd, change);
     changes.push(change, ...(gap ? [gap] : []), ...shiftItemLines(state, moved, shift));
     movedTo = item.node.to;
-    if (dir === "outdent" && item.ordered) outdentedOrdered.push(item.markFrom);
-    if (dir === "outdent") outdented.push({ node: item.node, textColumn: moved.textColumn + shift });
+    const outdentedText = moved.textColumn + shift;
+    if (dir === "outdent" && item.ordered) outdentedOrdered.push(item.markFrom, ...restBeside(state, item.node, outdentedText));
+    if (dir === "outdent") outdented.push({ node: item.node, textColumn: outdentedText });
   }
   changes.push(...numbersLeftBehind(state, outdented));
   // Still consume Tab inside a list when nothing moves (first item, or top-level
@@ -207,7 +208,7 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   // Number the moved items in the document they were moved into.
   const moved = state.update({ changes }).state;
   const set = state.changes(changes);
-  const markers = outdentedOrdered.map((pos) => set.mapPos(pos, 1));
+  const markers = [...new Set(outdentedOrdered)].sort((a, b) => a - b).map((pos) => set.mapPos(pos, 1));
   const numbers = numberAfterPrevious(moved, treeAt(moved, markers[markers.length - 1]), markers);
   const numbered = moved.update({ changes: numbers, selection: caretAfterNumber(moved, numbers) });
   view.dispatch({ changes, scrollIntoView: true, userEvent }, { changes: numbers, selection: numbered.selection, sequential: true });

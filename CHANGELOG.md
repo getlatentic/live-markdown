@@ -29,7 +29,8 @@
   around it: its further lines, a line below it, or a tab after its marker.
   The items it leaves behind join its sub-list when they are of its kind,
   and otherwise number from the start of their list. Items its wider
-  marker leaves left of its text are its siblings and count on from it.
+  marker leaves left of its text are its siblings and count on from it,
+  and the list after them counts on from them.
 - **Enter on an empty sub-item in a quote moves it out a level**, as it does
   outside a quote. It left the list.
 - **Enter in an ordered list moves the numbers below up in a quote, and
@@ -39,7 +40,8 @@
   from the new item.** It wrote a stray digit into the text. A sub-list
   that loses its first items numbers the rest from its own start, or on
   from the carried item's sub-list when they join it, as the same Enter
-  numbers it.
+  numbers it. Items that join the new item's list count on from it, and
+  the list after them counts on from them.
 - **Enter in a bullet sub-item leaves the ordered list around it alone.**
   It raised the next item's number.
 - **Shift-Tab, and Enter on an empty sub-item, move out an item indented

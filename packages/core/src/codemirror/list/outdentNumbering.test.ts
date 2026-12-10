@@ -160,3 +160,10 @@ describe("the items an outdented item stands left of once it moves", () => {
     expect(outdented("- a\n  1. ‸b\n     5. x\n  2. c\n  3. d")).toBe("- a\n1. ‸b\n   5. x\n  2. c\n  3. d");
   });
 });
+
+describe("the items an outdent leaves beside the moved item, with the list going on", () => {
+  it("count on, and the list after them too", () => {
+    expect(outdented("9. a\n   1. x\n   10. ‸b\n   11. c\n10. d")).toBe("9. a\n   1. x\n10. ‸b\n   11. c\n12. d");
+    expect(outdented("9. a\n   1. x\n   10. ‸b\n   1. c\n10. d")).toBe("9. a\n   1. x\n10. ‸b\n   11. c\n12. d");
+  });
+});

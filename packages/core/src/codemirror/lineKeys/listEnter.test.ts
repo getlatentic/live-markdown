@@ -251,3 +251,9 @@ describe("Enter over a selection that renumbers the sub-list the rest join", () 
     expect(entered("- a«a\n- b\n  1. x\n     1. p»q\n     2. r\n  2. y")).toBe("- a\n- ‸q\n     1. r\n  2. y");
   });
 });
+
+describe("Enter over a selection whose rest join the new item's list, with the list going on", () => {
+  it("counts the list after the rest on from them", () => {
+    expect(entered("9. a«a\n   1. b»b\n   2. c\n10. d")).toBe("9. a\n10. ‸b\n   11. c\n12. d");
+  });
+});
