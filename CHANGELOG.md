@@ -123,6 +123,10 @@
   mark, as it takes the marker in `> - a`, by Word-Backspace too and with
   no space after `>`. Delete from the line above takes both. Backspace
   deleted a hidden space or the list marker, and Delete left `>` as text.
+- **The innermost item that starts a line owns it.** In `- > - a` and
+  `- - a`, Backspace takes the inner marker and Enter continues the inner
+  list; they took the outer marker and opened an outer item. In
+  `1. > 1. a`, Enter over a selection splits the quoted item.
 - **The caret arrives at the text of a line with nested quote marks**, as
   in `> > a`, `- > a` and `1. > > a`, and ArrowLeft from there goes to
   the line above, on a line written `> >` without its last space too. It

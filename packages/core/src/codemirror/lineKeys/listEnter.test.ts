@@ -291,8 +291,9 @@ describe("Enter over a selection whose end item's sub-list stands after other bl
 });
 
 describe("Enter over a selection from a list item's quoted list", () => {
-  it("numbers the outer list on from the new item", () => {
-    expect(entered("1. > 1. a«a\n   > 2. b»b\n   > 3. c\n2. d")).toBe("1. > 1. a\n2. ‸b\n   > 3. c\n3. d");
+  // The quoted item is the line's innermost: it is the one split.
+  it("splits the quoted item", () => {
+    expect(entered("1. > 1. a«a\n   > 2. b»b\n   > 3. c\n2. d")).toBe("1. > 1. a\n   > 2. ‸b\n   > 3. c\n2. d");
   });
 });
 

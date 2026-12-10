@@ -51,3 +51,18 @@ describe("ArrowLeft from an empty nested quote line written without its last spa
     expect(pressing("a\n> >\n> > ‸b", "ArrowLeft", "ArrowLeft")).toBe("a‸\n> >\n> > b");
   });
 });
+
+describe("a line whose quote after a list marker holds an item", () => {
+  // The inner item's marker is the line's innermost mark, and its own.
+  it("Backspace takes the inner item's marker", () => {
+    expect(pressing("- > - ‸a", "Backspace")).toBe("- > ‸a");
+    expect(pressing("- > 1. ‸a", "Backspace")).toBe("- > ‸a");
+    expect(pressing("- > - ‸a", { key: "Backspace", word: true })).toBe("- > ‸a");
+    expect(pressing("- - ‸a", "Backspace")).toBe("- ‸a");
+  });
+
+  it("Enter continues the inner list", () => {
+    expect(pressing("- > - a‸", "Enter")).toBe("- > - a\n  > - ‸");
+    expect(pressing("- - a‸", "Enter")).toBe("- - a\n  - ‸");
+  });
+});

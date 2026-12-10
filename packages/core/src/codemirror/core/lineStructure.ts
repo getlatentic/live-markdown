@@ -97,7 +97,7 @@ export function lineStructure(state: EditorState, line: Line): LineStructure {
   }
 
   // Every structural fact about the resolve point is one of its ancestors.
-  for (let cur: NodeLike | null = node; cur; cur = cur.parent) {
+  for (let cur: NodeLike | null = pastMarks(state, tree, node, line); cur; cur = cur.parent) {
     const name = cur.name;
     if (name === "FencedCode" || name === "CodeBlock") {
       result.inCode = true;
@@ -132,6 +132,22 @@ export function lineStructure(state: EditorState, line: Line): LineStructure {
   }
   if (result.list) result.quoteAfterMarker = quoteMarksFrom(state, result.list.markTo, line);
   return result;
+}
+
+const LINE_MARKS = new Set(["ListMark", "TaskMarker", "QuoteMark"]);
+
+/** The last of the list, task and quote marks that start the line, one
+ *  after another, so the innermost item starting on the line is an
+ *  ancestor: in `- > - a`, the inner item's. What follows the marks, text,
+ *  code or a fence, is not entered. */
+function pastMarks(state: EditorState, tree: ReturnType<typeof treeAt>, node: NodeLike, line: Line): NodeLike {
+  let last = node;
+  while (LINE_MARKS.has(last.name)) {
+    const next = tree.resolveInner(firstNonWhitespace(state, last.to, line.to), 1) as unknown as NodeLike;
+    if (!LINE_MARKS.has(next.name) || next.from <= last.from || next.to > line.to) break;
+    last = next;
+  }
+  return last;
 }
 
 /** The quote marks starting at `from`, spaces between them allowed. */

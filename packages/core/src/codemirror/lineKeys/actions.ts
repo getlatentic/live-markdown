@@ -325,6 +325,24 @@ function pastMarkerAt(state: EditorState, line: Line, to: number): number {
   return marker && to <= marker.markTo ? marker.markTo : to;
 }
 
+/** The line's text from `from` to `to`, with the markers of the items
+ *  around the line's own written as spaces: the new line stands in those
+ *  items, not as another of them. */
+function containerPrefix(state: EditorState, from: number, to: number): string {
+  let prefix = state.sliceDoc(from, to);
+  treeAt(state, to).iterate({
+    from,
+    to,
+    enter: (node) => {
+      if (node.name !== "ListMark" && node.name !== "TaskMarker") return;
+      if (node.from < from || node.to > to) return;
+      const at = node.from - from;
+      prefix = prefix.slice(0, at) + " ".repeat(node.to - node.from) + prefix.slice(at + node.to - node.from);
+    },
+  });
+  return prefix;
+}
+
 /** The next item directly below, never with a gap. An ordered item takes
  *  the next number, and the items after it count on. */
 const splitItem: Run = (view, press) => {
@@ -333,7 +351,7 @@ const splitItem: Run = (view, press) => {
   if (!list) return false;
   const { state } = view;
   const pos = Math.max(press.pos, list.markTo);
-  const carried = state.sliceDoc(line.from, list.markFrom) + nextMarker(state.sliceDoc(list.markFrom, list.markTo));
+  const carried = containerPrefix(state, line.from, list.markFrom) + nextMarker(state.sliceDoc(list.markFrom, list.markTo));
   // A task's box needs its space to stay a box.
   const from = list.task ? pos : textEnd(state, line, pos);
   const to = pastMarkerAt(state, line, Math.max(press.to, pos));
