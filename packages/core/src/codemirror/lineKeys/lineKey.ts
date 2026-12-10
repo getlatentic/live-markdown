@@ -4,7 +4,7 @@
  * where in the line the caret is — and the table names the action for it.
  */
 
-import { Prec } from "@codemirror/state";
+import { type EditorState, type Line, Prec } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 
 import { lineStructure, type LineStructure } from "../core/lineStructure";
@@ -104,7 +104,7 @@ export const typedMarkers = EditorView.inputHandler.of((view, from, to, text) =>
   if (text !== " " || from !== to) return false;
   const { state } = view;
   const line = state.doc.lineAt(from);
-  const structure = lineStructure(state, line);
+  const structure = ownStructure(state, line, from);
   const own = structure.list ?? structure.heading;
   const kind = markedAs(structure);
   if (!own || !kind || from <= own.markTo) return false;
@@ -112,6 +112,18 @@ export const typedMarkers = EditorView.inputHandler.of((view, from, to, text) =>
   const key = TYPED.find(([marker]) => marker.test(typed))?.[1];
   return key ? run(view, key, { pos: from, to, line, structure, typed }, kind, "start") : false;
 });
+
+/** The structure of `line` before the marker typed up to `typedTo`. Half
+ *  typed after the line's own marker, `-` or `1.` reads as an empty item
+ *  inside it; the line's own is the item around it. */
+function ownStructure(state: EditorState, line: Line, typedTo: number): LineStructure {
+  const structure = lineStructure(state, line);
+  const list = structure.list;
+  if (!list || list.markTo < typedTo || list.markFrom === line.from) return structure;
+  const before = state.update({ changes: { from: list.markFrom, to: typedTo } }).state;
+  const outer = lineStructure(before, before.doc.lineAt(line.from));
+  return outer.list && outer.list.markTo <= list.markFrom ? outer : structure;
+}
 
 /** Enter, Tab and Shift-Tab by the table, ahead of every other binding.
  *  Backspace and Delete are bound in `deleteNormalizerKeymap`. */

@@ -199,3 +199,13 @@ describe("Backspace at the start of a line directly under a table", () => {
     expect(backspace(`${table}\n${line}`)).toBe(`${table}‸\n${line.replace("‸", "")}`);
   });
 });
+
+describe("a marker typed in an empty item of another kind", () => {
+  // Half typed, the marker reads as an empty item inside the line's own.
+  it("replaces the line's marker", () => {
+    expect(typed("1. ‸", "- ")).toBe("- ‸");
+    expect(typed("- ‸", "1. ")).toBe("1. ‸");
+    expect(typed("> - ‸", "1. ")).toBe("> 1. ‸");
+    expect(typed("x\n\n1. ‸", "* ")).toBe("x\n\n* ‸");
+  });
+});
