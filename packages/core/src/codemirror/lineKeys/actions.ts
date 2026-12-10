@@ -283,14 +283,15 @@ function numberJoiningSubList(state: EditorState, split: ItemNode, at: SplitAt, 
 }
 
 /** The first item of the ordered sub-list that follows the line `pos` is
- *  on, past empty lines alone, in the item `pos` is in. */
+ *  on, past empty lines alone, in the item `pos` is in. In a quote, the
+ *  lines keep their quote marks. */
 function subListAfter(state: EditorState, pos: number): ItemNode | null {
   let item = treeAt(state, pos).resolveInner(pos, -1) as ItemNode | null;
   while (item && item.name !== "ListItem") item = item.parent;
   const lineEnd = state.doc.lineAt(pos).to;
   for (let part = item?.firstChild ?? null; part; part = part.nextSibling) {
-    if (part.from < lineEnd) continue;
-    const follows = part.name === "OrderedList" && state.sliceDoc(lineEnd, part.from).trim() === "";
+    if (part.from < lineEnd || part.name === "QuoteMark") continue;
+    const follows = part.name === "OrderedList" && /^[\s>]*$/.test(state.sliceDoc(lineEnd, part.from));
     return follows ? part.getChild("ListItem") : null;
   }
   return null;

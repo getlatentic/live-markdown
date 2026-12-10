@@ -305,3 +305,9 @@ describe("Enter over a selection whose rest stands left of the split item's mark
     expect(entered("- a\n  1. b\n     1. c«d\n- e\n  1. f\n  2. g»h\n  3. i")).toBe("- a\n  1. b\n     1. c\n     2. ‸h\n  2. i");
   });
 });
+
+describe("Enter over a selection in a quote whose end item's sub-list joins the split list", () => {
+  it("counts on from the new item", () => {
+    expect(entered("> 1. a\n>    1. b\n>       1. c«d\n>       2. d\n>    2. e»f\n>       1. g\n>       2. h")).toBe("> 1. a\n>    1. b\n>       1. c\n>       2. ‸f\n>       3. g\n>       4. h");
+  });
+});
