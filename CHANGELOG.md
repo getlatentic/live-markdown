@@ -46,6 +46,8 @@
 - **An ordered list after a bullet that Backspace or Shift-Tab moves
   counts from 1 under the bullet's text.** It kept its start, so
   `- - f⏎  3. g` left `3. g` as text.
+- **Backspace at the first item of an ordered list numbers the items
+  after it from 1.** `1. a⏎2. b` became `a⏎2. b`, one paragraph.
 - **Tab in a quote nests an item under the list above it** when the
   lists differ in kind, as it does outside a quote. It did nothing.
 - **Tab over several items moves them as one list.** An item after one

@@ -58,8 +58,8 @@ function inListItem(state: EditorState, pos: number): boolean {
 
 const removeMarker: Run = (view, { line, structure }) => {
   const { list } = structure;
-  if (list && afterParentMarker(view.state, line, list.markFrom)) return takeInnerMarker(view, line, list.markFrom, list.markTo);
-  const mark = list ?? structure.heading;
+  if (list) return takeMarker(view, line, list.markFrom, list.markTo);
+  const mark = structure.heading;
   return mark ? erase(view, { from: mark.markFrom, to: mark.markTo }, mark.markFrom) : false;
 };
 
@@ -67,7 +67,7 @@ const markerToIndent: Run = (view, { line, structure }) => {
   const { list } = structure;
   if (!list) return false;
   const { state } = view;
-  if (afterParentMarker(state, line, list.markFrom)) return takeInnerMarker(view, line, list.markFrom, list.markTo);
+  if (afterParentMarker(state, line, list.markFrom)) return takeMarker(view, line, list.markFrom, list.markTo);
   const mark = state.sliceDoc(list.markFrom, list.markTo);
   // A task's text lines up under its checkbox: the item's content starts
   // right after the bullet, and deeper indentation would read as code.
@@ -87,10 +87,10 @@ function withNumbersBelow(state: EditorState, change: ChangeSpec, item: ItemNode
   return [change, ...(item ? numbersAfterJoin(state, item) : [])];
 }
 
-/** After its parent's marker the text stays the parent's: spaces in the
- *  marker's place would move the parent's text, and the lines under it.
- *  The items after it stand under that text and count from there. */
-function takeInnerMarker(view: EditorView, line: Line, markFrom: number, markTo: number): boolean {
+/** The marker goes and the text stays where it stands: after a parent's
+ *  marker the parent's text, otherwise a paragraph. The items after it
+ *  stand under that text and count from there. */
+function takeMarker(view: EditorView, line: Line, markFrom: number, markTo: number): boolean {
   const { state } = view;
   const change = { from: markFrom, to: markTo };
   if (editChangesTable(state, [change])) return true;
