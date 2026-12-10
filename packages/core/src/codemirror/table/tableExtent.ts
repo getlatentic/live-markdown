@@ -37,11 +37,13 @@ function lineNear(state: EditorState, pos: number, step: 1 | -1) {
 }
 
 /**
- * Deleting `ranges` leaves a table it does not delete whole with other
- * rows than it had, or no longer a table. A table can end on the line
- * above a deletion and gain a row, or start on the line below and lose
- * its header, so those lines are read too. The deletion is tried only
- * when a table meets them.
+ * Deleting `ranges` leaves a table on its lines, or on the line either
+ * side, with other rows than it had, or no longer a table. A table can end
+ * on the line above a deletion and gain a row, or start on the line below
+ * and lose its header. Tables further away are not read: a deletion that
+ * changes them, by taking a closing fence or a list marker, changes every
+ * line it reaches, as typing would. The deletion is tried only when a
+ * table meets those lines.
  */
 export function deletionChangesTable(state: EditorState, ranges: readonly Range[]): boolean {
   const first = state.doc.lineAt(ranges[0].from);
