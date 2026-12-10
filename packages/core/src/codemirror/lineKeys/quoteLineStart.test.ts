@@ -200,3 +200,10 @@ describe("Backspace at an inner ordered item's text with a sub-list that becomes
     expect(pressing("- 1. ‸a\n      1. x\n  2. b", "Backspace")).toBe("- ‸a\n      1. x\n  1. b");
   });
 });
+
+describe("Backspace at an inner ordered item's text, an item after it narrowing", () => {
+  // A tab after a narrower marker still reaches the text's column.
+  it("narrows a number a tab follows", () => {
+    expect(pressing("- 1. ‸a\n  10.\tb\n      x", "Backspace")).toBe("- ‸a\n  1.\tb\n      x");
+  });
+});

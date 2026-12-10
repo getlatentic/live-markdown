@@ -205,33 +205,39 @@ export function canCarry(state: EditorState, item: ItemNode, number: number): bo
   return true;
 }
 
-/** The changes that give each item its number. A padded item keeps its
- *  text where it stands: the spaces after its marker take up the digits a
- *  narrower number drops. */
-function renumbered(state: EditorState, items: Iterable<{ item: ItemNode; number: number; pad?: boolean }>): ChangeSpec[] {
+/** The changes that give each item its number, with `pad` spaces after
+ *  its marker. */
+function renumbered(state: EditorState, items: Iterable<{ item: ItemNode; number: number; pad?: number }>): ChangeSpec[] {
   const changes: ChangeSpec[] = [];
-  for (const { item, number, pad } of items) {
+  for (const { item, number, pad = 0 } of items) {
     const mark = markOf(item);
     const digits = NUMBER.exec(state.sliceDoc(mark, state.doc.lineAt(mark).to))?.[0] ?? "";
     if (digits === String(number)) continue;
-    const spaces = " ".repeat(pad ? digits.length - String(number).length : 0);
     changes.push({ from: mark, to: mark + digits.length, insert: String(number) });
-    if (spaces) changes.push({ from: mark + digits.length + 1, insert: spaces });
+    if (pad > 0) changes.push({ from: mark + digits.length + 1, insert: " ".repeat(pad) });
   }
   return changes;
 }
 
-/** `item` can take a narrower `number` with spaces after its marker in
- *  place of the dropped digits: a space follows the marker, and the
- *  spaces stay few enough to be the marker's, not code. */
-function canPad(state: EditorState, item: ItemNode, number: number): boolean {
+/** The spaces to add after `item`'s marker so that, with a narrower
+ *  `number`, its text keeps its column; null when none do, or the gap
+ *  would be too wide to be the marker's and read as code. */
+function padFor(state: EditorState, item: ItemNode, number: number): number | null {
   const mark = markOf(item);
   const line = state.doc.lineAt(mark);
   const digits = NUMBER.exec(state.sliceDoc(mark, line.to))?.[0] ?? "";
-  const dropped = digits.length - String(number).length;
-  const spaces = /^ */.exec(state.sliceDoc(mark + digits.length + 1, line.to))![0].length;
-  const rest = state.sliceDoc(mark + digits.length + 1 + spaces, line.to);
-  return dropped > 0 && spaces > 0 && rest !== "" && !rest.startsWith("\t") && spaces + dropped <= 4;
+  if (String(number).length >= digits.length) return null;
+  const head = state.sliceDoc(line.from, mark);
+  const delimiter = state.sliceDoc(mark + digits.length, mark + digits.length + 1);
+  const gap = /^[ \t]*/.exec(state.sliceDoc(mark + digits.length + 1, line.to))![0];
+  if (gap === "" || mark + digits.length + 1 + gap.length === line.to) return null;
+  const textColumn = countColumn(head + digits + delimiter + gap, TAB);
+  const marker = head + String(number) + delimiter;
+  for (let pad = 0; pad <= digits.length; pad++) {
+    const column = countColumn(marker + " ".repeat(pad) + gap, TAB);
+    if (column === textColumn) return column - countColumn(marker, TAB) <= 4 ? pad : null;
+  }
+  return null;
 }
 
 /** The first item of the ordered list right after `list`, past its
@@ -325,7 +331,7 @@ export function firstSubItem(item: ItemNode): ItemNode | null {
   return first;
 }
 
-type Numbered = { item: ItemNode; number: number; pad: boolean };
+type Numbered = { item: ItemNode; number: number; pad: number };
 
 /**
  * Number `first` and the ordered items after it on from `before`, as far as
@@ -347,8 +353,8 @@ function countOn(state: EditorState, first: ItemNode, before: number, step: numb
       counted += was;
       number += by;
     }
-    const pad = !canCarry(state, next, number);
-    if (pad && !canPad(state, next, number)) return;
+    const pad = canCarry(state, next, number) ? 0 : padFor(state, next, number);
+    if (pad === null) return;
     given.set(markOf(next), { item: next, number, pad });
   }
 }
