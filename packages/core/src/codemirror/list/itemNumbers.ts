@@ -82,7 +82,7 @@ export function numberBeforeList(state: EditorState, list: ItemNode): number | n
 }
 
 /** The column an item's marker stands at. */
-function markColumn(state: EditorState, item: ItemNode): number {
+export function markColumn(state: EditorState, item: ItemNode): number {
   const mark = markOf(item);
   const line = state.doc.lineAt(mark);
   return countColumn(line.text, TAB, mark - line.from);

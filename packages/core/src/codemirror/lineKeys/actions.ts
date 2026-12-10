@@ -12,7 +12,7 @@ import { lineStructure, type LineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { applyDeletion, deleteAfter, deleteBefore, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
 import { TAB } from "../list/itemLines";
-import { canCarry, delimiterOf, type ItemNode, itemAfter, itemNumber, markOf, numberBeforeList, numberBeforeRest, restStandsIn } from "../list/itemNumbers";
+import { canCarry, delimiterOf, type ItemNode, itemAfter, itemNumber, markColumn, markOf, numberBeforeList, numberBeforeRest, restStandsIn } from "../list/itemNumbers";
 import { indentListItem, outdentListItem } from "../list/listIndent";
 import { closingGapBreaksTable, selectionBreaksTable, tableStartingOn } from "../table/tableJoinGuard";
 import type { Action } from "./table";
@@ -212,26 +212,59 @@ function renumberBelow(state: EditorState, from: number, to: number, textColumn:
   // Inner lists are numbered first, and an outer list can count on from one.
   const given = new Map<number, number>();
   const numberOf = (item: ItemNode) => given.get(markOf(item)) ?? itemNumber(state, item);
-  const at = { from, to, textColumn };
-  let joinedTo: number | undefined;
-  for (let last = treeAt(state, to).resolveInner(to, -1) as ItemNode | null; last; last = last.parent) {
-    if (last.name !== "ListItem" || last.parent?.name !== "OrderedList") continue;
-    let number = numberBefore(state, split, last, at, numberOf, joinedTo);
-    let counted = itemNumber(state, last);
-    if (number === undefined || counted === null) continue;
-    const joins = joinsSplitList(state, split, last, at);
-    for (let next = itemAfter(last); next && itemNumber(state, next) === counted + 1; next = itemAfter(next)) {
+  /** Number `first` and the items after it as far as they counted up, on
+   *  from `number`; the last number given. */
+  const countOn = (first: ItemNode | null, number: number, counted: number): number | undefined => {
+    let last: number | undefined;
+    for (let next = first; next && itemNumber(state, next) === counted + 1; next = itemAfter(next)) {
       counted += 1;
       number += 1;
       if (!canCarry(state, next, number)) break;
       const mark = markOf(next);
       const digits = NUMBER.exec(state.sliceDoc(mark, next.to))?.[0] ?? "";
       given.set(mark, number);
-      if (joins) joinedTo = number;
+      last = number;
       if (digits !== String(number)) changes.push({ from: mark, to: mark + digits.length, insert: String(number) });
     }
+    return last;
+  };
+  const at = { from, to, textColumn };
+  let joinedTo = numberJoiningSubList(state, split, at, countOn);
+  for (let last = treeAt(state, to).resolveInner(to, -1) as ItemNode | null; last; last = last.parent) {
+    if (last.name !== "ListItem" || last.parent?.name !== "OrderedList") continue;
+    const number = numberBefore(state, split, last, at, numberOf, joinedTo);
+    const counted = itemNumber(state, last);
+    if (number === undefined || counted === null) continue;
+    const lastGiven = countOn(itemAfter(last), number, counted);
+    if (lastGiven !== undefined && joinsSplitList(state, split, last, at)) joinedTo = lastGiven;
   }
   return changes;
+}
+
+/**
+ * The sub-list of the item the selection ends in follows the new item.
+ * Standing left of the new item's text, with the split item's delimiter,
+ * it joins the split item's list after the new item and counts on from
+ * it. The last number given, when it joins.
+ */
+function numberJoiningSubList(state: EditorState, split: ItemNode, at: SplitAt, countOn: (first: ItemNode | null, number: number, counted: number) => number | undefined): number | undefined {
+  const first = subListAfter(state, at.to);
+  const splitNumber = split.parent?.name === "OrderedList" ? itemNumber(state, split) : null;
+  const firstNumber = first && itemNumber(state, first);
+  if (!first || splitNumber === null || firstNumber === null) return undefined;
+  if (markColumn(state, first) >= at.textColumn || delimiterOf(state, first) !== delimiterOf(state, split)) return undefined;
+  return countOn(first, splitNumber + 1, firstNumber - 1);
+}
+
+/** The first item of the ordered sub-list that starts after `pos` in the
+ *  item `pos` is in. */
+function subListAfter(state: EditorState, pos: number): ItemNode | null {
+  let item = treeAt(state, pos).resolveInner(pos, -1) as ItemNode | null;
+  while (item && item.name !== "ListItem") item = item.parent;
+  for (let part = item?.firstChild ?? null; part; part = part.nextSibling) {
+    if (part.name === "OrderedList" && part.from >= pos) return part.getChild("ListItem");
+  }
+  return null;
 }
 
 /**

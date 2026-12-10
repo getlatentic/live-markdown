@@ -267,3 +267,10 @@ describe("Enter over a selection that deletes the end of the sub-list the rest w
     expect(entered("- a«a\n  1. b\n     1. x»y\n  2. c")).toBe("- a\n- ‸y\n  1. c");
   });
 });
+
+describe("Enter over a selection whose end item's sub-list joins the split list", () => {
+  it("counts that sub-list on from the new item", () => {
+    expect(entered("1. x\n   1. a«\n2. b»\n   1. y\n   2. w\n3. c")).toBe("1. x\n   1. a\n   2. ‸\n   3. y\n   4. w\n2. c");
+    expect(entered("- x\n  1. a«\n- b»\n  1. y\n- c")).toBe("- x\n  1. a\n  2. ‸\n  3. y\n- c");
+  });
+});
