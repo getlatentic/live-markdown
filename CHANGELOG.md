@@ -64,6 +64,12 @@
 - **A quoted item numbers as an unquoted one.** The check that a new
   width keeps the lines around an item read the next line's indent before
   its quote marks, and the quote's marks as more of the item.
+- **The items after a marker a key takes are numbered as the edited note
+  reads them.** Backspace or Enter that takes an item's marker or empties
+  it applies the edit, then counts each item on from the one before it,
+  starts a list under paragraph text at 1, and gives `1.` to a former item
+  that would otherwise read as text. A key that would turn an item after it
+  into code does not take the marker.
 - **Tab in a quote nests an item under the list above it** when the
   lists differ in kind, as it does outside a quote. It did nothing.
 - **Tab over several items moves them as one list.** An item after one

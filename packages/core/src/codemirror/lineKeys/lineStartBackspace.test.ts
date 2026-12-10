@@ -445,3 +445,49 @@ describe("Backspace at a list's first item with a sub-list that becomes text", (
     expect(pressing("10. ‸a\n    1. x\n11. b", "Backspace")).toBe("‸a\n    1. x\n1. b");
   });
 });
+
+describe("Backspace at a list's first item over a sub-list that cannot follow a paragraph", () => {
+  // Only `1.` starts a list under paragraph text; the rest read as text.
+  it("numbers the items after it as the paragraph leaves them", () => {
+    expect(pressing("1. ‸a\n   3. x\n2. b", "Backspace")).toBe("‸a\n   1. x\n2. b");
+    expect(pressing("1. ‸a\n   1.\n   2. y\n2. b", "Backspace")).toBe("‸a\n   1.\n   1. y\n2. b");
+    expect(pressing("3. ‸b0\n   9. a0\n   10. a1\n   11. a2\n\n4. d1\n\n5. e", "Backspace")).toBe("‸b0\n   1. a0\n   2. a1\n   3. a2\n\n4. d1\n\n5. e");
+  });
+});
+
+describe("Backspace at an item's text after an empty item or an empty line", () => {
+  // The text becomes a paragraph, which ends the list: the items after it
+  // begin a list of their own from 1.
+  it("numbers the items after the paragraph from 1", () => {
+    expect(pressing("1.\n\n2. ‸b\n3. c\n4. d", "Backspace")).toBe("1.\n\n‸b\n1. c\n2. d");
+    expect(pressing("1. a\n2.\n\n   3. ‸b\n   4. c", "Backspace")).toBe("1. a\n2.\n\n   ‸b\n   1. c");
+    expect(pressing("> 3. a\n>\n> 4. ‸b\n>    1. x\n> 5. c", "Backspace")).toBe("> 3. a\n>\n> ‸b\n>    1. x\n> 2. c");
+  });
+
+  // Its text joins the paragraph above as indentation, and the item after
+  // joins the sub-list under it.
+  it("counts on from the sub-list the items after it join", () => {
+    expect(pressing("1. 2.\n\n   3. ‸b\n      1. x\n\n   3. c", "Backspace")).toBe("1. 2.\n\n      ‸b\n      1. x\n\n   2. c");
+  });
+});
+
+describe("Backspace at an item's text whose sub-list joins the sub-list above", () => {
+  it("counts the joined sub-list on", () => {
+    expect(pressing("1. a\n   1. x\n2. ‸b\n   1. y", "Backspace")).toBe("1. a\n   1. x\n   ‸b\n   2. y");
+    expect(pressing("- a\n  1. x\n* ‸b\n  3. y", "Backspace")).toBe("- a\n  1. x\n  ‸b\n  2. y");
+  });
+});
+
+describe("Backspace at an item's start where the item under it would become code", () => {
+  // Without the marker, the item after the empty line stands four columns
+  // past the text: the key leaves the marker.
+  it("does nothing", () => {
+    expect(pressing("1. ‸a\n\n    1. c", "Backspace")).toBe("1. ‸a\n\n    1. c");
+    expect(pressing("- ‸a\n\n    - c", "Backspace")).toBe("- ‸a\n\n    - c");
+    expect(pressing("- 1. 1. ‸\n\n      2. b", "Backspace")).toBe("- 1. 1. ‸\n\n      2. b");
+  });
+
+  it("still takes a marker whose items stay items", () => {
+    expect(pressing("1. ‸a\n\n   1. c", "Backspace")).toBe("‸a\n\n   1. c");
+  });
+});

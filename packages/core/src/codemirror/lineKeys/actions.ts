@@ -12,7 +12,8 @@ import { lineStructure, type LineStructure, paragraphContainerAbove } from "../c
 import { treeAt } from "../core/treeAt";
 import { applyDeletion, deleteAfter, deleteBefore, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
 import { TAB } from "../list/itemLines";
-import { canCarry, delimiterOf, firstSubItem, type ItemNode, itemAfter, itemBefore, itemNumber, markColumn, markOf, numberBeforeList, numberBeforeRest, numbersAfterJoin, numbersAfterMerge, numbersLeftBehind, restStandsIn } from "../list/itemNumbers";
+import { canCarry, delimiterOf, type ItemNode, itemAfter, itemBefore, itemNumber, markColumn, markOf, numberBeforeList, numberBeforeRest, restStandsIn } from "../list/itemNumbers";
+import { renumberAfterEdit } from "../list/renumberAfterEdit";
 import { indentListItem, outdentListItem } from "../list/listIndent";
 import { closingGapBreaksTable, tableStartingOn } from "../table/tableJoinGuard";
 import { selectionBreaksTable } from "../table/selectionTableGuard";
@@ -56,9 +57,9 @@ function inListItem(state: EditorState, pos: number): boolean {
   return inItem;
 }
 
-const removeMarker: Run = (view, { line, structure }) => {
+const removeMarker: Run = (view, { structure }) => {
   const { list } = structure;
-  if (list) return takeMarker(view, line, list.markFrom, list.markTo);
+  if (list) return takeMarker(view, list.markFrom, list.markTo);
   const mark = structure.heading;
   return mark ? erase(view, { from: mark.markFrom, to: mark.markTo }, mark.markFrom) : false;
 };
@@ -67,7 +68,7 @@ const markerToIndent: Run = (view, { line, structure }) => {
   const { list } = structure;
   if (!list) return false;
   const { state } = view;
-  if (afterParentMarker(state, line, list.markFrom)) return takeMarker(view, line, list.markFrom, list.markTo);
+  if (afterParentMarker(state, line, list.markFrom)) return takeMarker(view, list.markFrom, list.markTo);
   const mark = state.sliceDoc(list.markFrom, list.markTo);
   // A task's text lines up under its checkbox: the item's content starts
   // right after the bullet, and deeper indentation would read as code.
@@ -78,44 +79,28 @@ const markerToIndent: Run = (view, { line, structure }) => {
   // the line above (the item's own indentation, a gap), so ask the parser.
   if (!inListItem(state.update({ changes: toIndent }).state, textStart)) return false;
   if (editChangesTable(state, [toIndent])) return true;
-  return edit(view, withNumbersBelow(state, toIndent, itemMarkedAt(state, list.markFrom)), textStart, "delete.backward");
+  const changes = numbered(state, toIndent, list.markFrom);
+  return changes ? edit(view, changes, textStart, "delete.backward") : false;
 };
 
-/** `change` with the items below `item` numbered once its text has joined
- *  the item above. */
-function withNumbersBelow(state: EditorState, change: ChangeSpec, item: ItemNode | null): ChangeSpec[] {
-  return [change, ...(item ? numbersAfterJoin(state, item, markColumn(state, item)) : [])];
-}
-
 /** The marker goes and the text stays where it stands: after a parent's
- *  marker the parent's text, otherwise a paragraph. The items after it
- *  stand under that text and count from there. */
-function takeMarker(view: EditorView, line: Line, markFrom: number, markTo: number): boolean {
+ *  marker the parent's text, otherwise a paragraph. */
+function takeMarker(view: EditorView, markFrom: number, markTo: number): boolean {
   const { state } = view;
   const change = { from: markFrom, to: markTo };
   if (editChangesTable(state, [change])) return true;
+  // Taking it would turn an item after it into code: the key does nothing.
+  const changes = numbered(state, change, markFrom);
+  return changes ? edit(view, changes, markFrom, "delete.backward") : true;
+}
+
+/** `change`, which takes or empties the item marked at `markFrom`, with the
+ *  ordered items after it numbered as the edited document reads them; null
+ *  where it would turn one of them into code. */
+function numbered(state: EditorState, change: ChangeSpec, markFrom: number): ChangeSet | null {
+  const changes = state.changes(change);
   const item = itemMarkedAt(state, markFrom);
-  const textColumn = countColumn(line.text, TAB, markFrom - line.from);
-  const changes = state.changes([change, ...(item ? numbersAfterTaking(state, line, item, textColumn) : [])]);
-  const sub = item && firstSubItem(item);
-  return edit(view, sub ? withMergedSubList(state, changes, markOf(sub)) : changes, markFrom, "delete.backward");
-}
-
-/** The numbers of the items after `item` once its marker goes and its text
- *  starts at `textColumn`. After an item in its list, they stay in that
- *  list; after a parent's marker or at the list's start, they stand under
- *  its text. */
-function numbersAfterTaking(state: EditorState, line: Line, item: ItemNode, textColumn: number): ChangeSpec[] {
-  if (itemBefore(item) && !afterParentMarker(state, line, markOf(item))) return numbersAfterJoin(state, item, textColumn);
-  return numbersLeftBehind(state, [{ node: item, textColumn }]);
-}
-
-/** `changes`, and if they join the sub-list whose first marker is at
- *  `marker` to the list before it, its items counting on from that list. */
-function withMergedSubList(state: EditorState, changes: ChangeSet, marker: number): ChangeSet {
-  const after = state.update({ changes }).state;
-  const first = itemMarkedAt(after, changes.mapPos(marker, 1));
-  return first ? changes.compose(after.changes(numbersAfterMerge(after, first))) : changes;
+  return item ? renumberAfterEdit(state, changes, item) : changes;
 }
 
 const removeIndent: Run = (view, { line, structure }) => erase(view, { from: line.from, to: structure.contentFrom }, line.from);
@@ -185,11 +170,8 @@ const leaveList: Run = (view, { line, structure }) => {
   const above = line.number > 1 ? state.doc.line(line.number - 1).text : "";
   const underText = above.startsWith(prefix) && above.slice(prefix.length).trim() !== "";
   const gap = underText ? `${prefix.trimEnd()}${state.lineBreak}` : "";
-  // Past the emptied line the items stay in the list and count on.
-  const item = itemMarkedAt(state, list.markFrom);
-  const numbers = item && itemBefore(item) ? numbersAfterJoin(state, item, markColumn(state, item)) : [];
-  const changes = state.changes([{ from: line.from, to: line.to, insert: `${gap}${prefix}` }, ...numbers]);
-  return enter(view, changes, line.from + gap.length + prefix.length);
+  const changes = numbered(state, { from: line.from, to: line.to, insert: `${gap}${prefix}` }, list.markFrom);
+  return changes ? enter(view, changes, line.from + gap.length + prefix.length) : false;
 };
 
 /** The marker of the item after one marked `mark`: the next number, an empty box. */
@@ -439,11 +421,8 @@ const leaveInnerList: Run = (view, { line, structure }) => {
   const outer = itemMarkedAt(state, list.markFrom)?.parent?.parent ?? null;
   const parent = outer?.name === "ListItem" ? outer : null;
   const gap = continuesParagraph(state, line, parent) ? gapLine(state, containerPrefix(state, line.from, list.markFrom)) : "";
-  const item = itemMarkedAt(state, list.markFrom);
-  const textColumn = countColumn(line.text, TAB, list.markFrom - line.from);
-  const numbers = item ? numbersLeftBehind(state, [{ node: item, textColumn }]) : [];
-  const changes = state.changes([{ from: line.from, insert: gap }, { from: list.markFrom, to: line.to }, ...numbers]);
-  return enter(view, changes, changes.mapPos(list.markFrom, -1));
+  const changes = numbered(state, [{ from: line.from, insert: gap }, { from: list.markFrom, to: line.to }], list.markFrom);
+  return changes ? enter(view, changes, changes.mapPos(list.markFrom, -1)) : false;
 };
 
 /** A list marker stands before `markFrom` on `line`, as in `- - a`. */

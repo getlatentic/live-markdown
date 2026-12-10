@@ -233,11 +233,10 @@ function renumbered(state: EditorState, items: Iterable<{ item: ItemNode; number
   return changes;
 }
 
-/** The spaces to add after `item`'s marker so that, with a narrower
+/** The spaces to add after the marker at `mark` so that, with a narrower
  *  `number`, its text keeps its column; null when none do, or the gap
  *  would be too wide to be the marker's and read as code. */
-function padFor(state: EditorState, item: ItemNode, number: number): number | null {
-  const mark = markOf(item);
+export function padFor(state: EditorState, mark: number, number: number): number | null {
   const line = state.doc.lineAt(mark);
   const digits = NUMBER.exec(state.sliceDoc(mark, line.to))?.[0] ?? "";
   if (String(number).length >= digits.length) return null;
@@ -297,56 +296,6 @@ export function numbersLeftBehind(state: EditorState, items: readonly { node: It
   return renumbered(state, given.values());
 }
 
-/**
- * The numbers of the items below `item` once its marker goes and its text
- * joins what is above it. In the same list after an item they count on
- * from that item, or keep a number the list repeats. Otherwise they stand
- * where its contents did, at `contentColumn`, and count on as
- * `numberBeforeRest` says.
- */
-export function numbersAfterJoin(state: EditorState, item: ItemNode, contentColumn: number): ChangeSpec[] {
-  const sameList = itemAfter(item);
-  const next = sameList ?? firstOfListAfter(item.parent);
-  const previous = itemBefore(item);
-  if (!next) return [];
-  const given = new Map<number, Numbered>();
-  const moved = new Set([markOf(item)]);
-  if (sameList && previous) {
-    const kept = itemNumber(state, previous);
-    if (kept === null) return [];
-    const repeats = kept === itemNumber(state, item) && kept === itemNumber(state, next);
-    countOn(state, next, repeats ? kept - 1 : kept, repeats ? 0 : 1, moved, given);
-  } else {
-    const { before, joined } = restStart(state, item, next, { contentColumn, shift: 0 }, (node) => itemNumber(state, node), 0);
-    if (before === null) return [];
-    countOn(state, next, before, joined ? 1 : null, moved, given);
-  }
-  return renumbered(state, given.values());
-}
-
-/** The numbers of an ordered list starting at `first` once it has joined
- *  the list before it: they count on from that list's last item, or keep
- *  the one number that list repeats. */
-export function numbersAfterMerge(state: EditorState, first: ItemNode): ChangeSpec[] {
-  const before = itemBefore(first);
-  const kept = before && first.parent?.name === "OrderedList" ? itemNumber(state, before) : null;
-  if (kept === null) return [];
-  const twoBack = itemBefore(before!);
-  const repeats = twoBack !== null && itemNumber(state, twoBack) === kept;
-  const given = new Map<number, Numbered>();
-  countOn(state, first, repeats ? kept - 1 : kept, repeats ? 0 : 1, new Set(), given);
-  return renumbered(state, given.values());
-}
-
-/** The first item of `item`'s ordered sub-list. */
-export function firstSubItem(item: ItemNode): ItemNode | null {
-  let sub = item.firstChild;
-  while (sub && sub.name !== "OrderedList") sub = sub.nextSibling;
-  let first = sub?.firstChild ?? null;
-  while (first && first.name !== "ListItem") first = first.nextSibling;
-  return first;
-}
-
 type Numbered = { item: ItemNode; number: number; pad: number };
 
 /**
@@ -369,7 +318,7 @@ function countOn(state: EditorState, first: ItemNode, before: number, step: numb
       counted += was;
       number += by;
     }
-    const pad = canCarry(state, next, number) ? 0 : padFor(state, next, number);
+    const pad = canCarry(state, next, number) ? 0 : padFor(state, markOf(next), number);
     if (pad === null) return;
     given.set(markOf(next), { item: next, number, pad });
   }

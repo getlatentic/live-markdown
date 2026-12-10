@@ -354,6 +354,12 @@ describe("Enter on an empty ordered item after another", () => {
   });
 });
 
+describe("Enter on an empty item whose sub-list joins the sub-list above", () => {
+  it("counts the joined sub-list on", () => {
+    expect(pressing("1. a\n   1. p\n2. ‸\n   1. x\n3. c", "Enter")).toBe("1. a\n   1. p\n\n‸\n   2. x\n2. c");
+  });
+});
+
 describe("Enter in a quoted item whose number widens", () => {
   // In a quote, as outside one, the next line's text column is read past
   // the quote marks.

@@ -207,3 +207,24 @@ describe("Backspace at an inner ordered item's text, an item after it narrowing"
     expect(pressing("- 1. ‸a\n  10.\tb\n      x", "Backspace")).toBe("- ‸a\n  1.\tb\n      x");
   });
 });
+
+describe("Backspace at an inner item's text over a sub-list that cannot follow a paragraph", () => {
+  it("numbers the items after it as the paragraph leaves them", () => {
+    expect(pressing("- 1. ‸a\n     3. x\n  2. b", "Backspace")).toBe("- ‸a\n     1. x\n  2. b");
+  });
+});
+
+describe("Enter or Backspace on an empty item after its parent's marker, items after it past an empty line", () => {
+  // The parent, now empty, ends at the empty line: the items after it are
+  // its siblings and count on from it.
+  it("counts them on in the parent's list", () => {
+    expect(pressing("1. a\n2. 3.‸\n\n   4. b\n\n   5. c\n3. d", "Backspace")).toBe("1. a\n2. ‸\n\n   3. b\n\n   4. c\n5. d");
+    expect(pressing("1. a\n2. 3.‸\n\n   4. b\n\n   5. c\n3. d", "Enter")).toBe("1. a\n2. ‸\n\n   3. b\n\n   4. c\n5. d");
+  });
+
+  // Past the reach of every list there, they would be code: Enter does
+  // nothing.
+  it("does nothing where they would become code", () => {
+    expect(pressing("- 1. 1. ‸\n\n      2. b", "Enter")).toBe("- 1. 1. ‸\n\n      2. b");
+  });
+});

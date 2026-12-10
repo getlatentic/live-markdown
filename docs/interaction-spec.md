@@ -117,10 +117,16 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
   block or a table the caret parks beside the block (§12.2, §8.4).
 - **8.2d** A list item below another keeps its place in the list: the marker
   becomes indentation as wide as the item's content column, so the line
-  continues the item above (LibreOffice convention), and the items below
-  count on from that item. The next press removes that indentation, the one
-  after joins the lines. Where the indented line would not parse as part of
-  an item, 8.2a applies.
+  continues the item above (LibreOffice convention). The next press removes
+  that indentation, the one after joins the lines. Where the indented line
+  would not parse as part of an item, 8.2a applies.
+- **8.2e** When a key takes an item's marker or empties the item (8.2a,
+  8.2d, Enter on an empty item), the ordered items after it are numbered as
+  the edited document reads them (`list/renumberAfterEdit.ts`): after an
+  item they count on from it, a list right under paragraph text starts at
+  1, and a former item that would read as text takes 1 where that keeps it
+  an item. Where the edit would turn an item after it into code, the key
+  does not take the marker.
 - **8.6** Backspace, Delete, Enter, Tab, Shift-Tab and typed markers, with
   a caret or a selection, are decided in one place: `lineKeys/table.ts`
   names the action for each kind of line, line beside it and caret place.
