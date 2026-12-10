@@ -133,14 +133,15 @@ export function lineStructure(state: EditorState, line: Line): LineStructure {
  *
  * The prefix is what the parser says starts the line, not what looks like a
  * marker: `2. foo` continuing a paragraph is paragraph text, and `- b` in an
- * indented code block is code. A line with no marker keeps its spaces.
+ * indented code block is code, past the quote marks of a quote it is in. A
+ * line with no marker keeps its spaces.
  */
 export function blockPrefixEnd(state: EditorState, line: Line): number {
   const structure = lineStructure(state, line);
-  if (structure.inCode) return line.from;
+  if (structure.inCode) return structure.quoteTo ?? line.from;
   const marker = structure.list?.markTo ?? structure.heading?.markTo;
   if (marker !== undefined) return marker;
-  return structure.quote ? afterQuoteMarks(line) : line.from;
+  return structure.quoteTo ?? line.from;
 }
 
 /** Past the line's quote marks, each `>` with at most one space after it: a

@@ -96,6 +96,8 @@
 - **Backspace at the start of a line in a nested quote joins it to the
   line above**, as in a quote one deep. It deleted the space after the
   last `>`.
+- **Backspace and Delete join the lines of quoted code** as outside a
+  quote. The lower line's quote marks went into the code.
 - **Delete above an empty line and a table closes the empty line** when
   the text above is a paragraph or heading beside the table. It parked at
   the table, and the next Delete took the table. Text in another quote or

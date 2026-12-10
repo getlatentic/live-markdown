@@ -299,3 +299,11 @@ describe("closing the empty line under a table above a block that is no row", ()
     expect(pressing(`${TABLE}\n‸\n- x`, "Delete")).toBe(`${TABLE}\n‸\n- x`);
   });
 });
+
+describe("Backspace at the start of a line of quoted code", () => {
+  it("joins the code lines, as outside a quote", () => {
+    expect(pressing("> ```\n> code\n> ‸more\n> ```", "Backspace")).toBe("> ```\n> code‸more\n> ```");
+    expect(pressing("> ```\n> code‸\n> more\n> ```", "Delete")).toBe("> ```\n> code‸more\n> ```");
+    expect(pressing("```\ncode\n‸  more\n```", "Backspace")).toBe("```\ncode‸  more\n```");
+  });
+});

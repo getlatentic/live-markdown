@@ -11,9 +11,10 @@
  * report whether they handled the press.
  */
 
-import { EditorSelection, type EditorState } from "@codemirror/state";
+import { EditorSelection, type EditorState, type Line } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 
+import { blockPrefixEnd } from "../core/lineStructure";
 import { fenceAt } from "./fenceAutoClose";
 
 interface BlockInfo {
@@ -64,9 +65,12 @@ function deleteWholeBlock(view: EditorView, node: FenceNode, userEvent: string):
   return true;
 }
 
-function joinNewline(view: EditorView, at: number, userEvent: string): true {
+/** Join `lower` onto the line above it: the line break goes, and so do
+ *  the quote marks `lower` starts with. */
+function joinNewline(view: EditorView, lower: Line, userEvent: string): true {
+  const at = lower.from - 1;
   view.dispatch({
-    changes: { from: at, to: at + 1, insert: "" },
+    changes: { from: at, to: blockPrefixEnd(view.state, lower), insert: "" },
     selection: EditorSelection.cursor(at),
     scrollIntoView: true,
     userEvent,
@@ -102,7 +106,7 @@ export function fenceBackspaceGuard(view: EditorView, pos: number): boolean {
     }
     // Interior code lines join plainly — never through blockPrefixLength,
     // which would eat code that merely looks like a list marker.
-    return joinNewline(view, line.from - 1, "delete.backward");
+    return joinNewline(view, line, "delete.backward");
   }
 
   const prevFence = fenceAt(state, prevLine.to);
@@ -141,7 +145,7 @@ export function fenceDeleteGuard(view: EditorView, pos: number): boolean {
       if (info.contentEmpty) return deleteWholeBlock(view, inside, "delete.forward");
       return true;
     }
-    return joinNewline(view, line.to, "delete.forward");
+    return joinNewline(view, nextLine, "delete.forward");
   }
 
   const nextFence = fenceAt(state, Math.min(nextLine.to, state.doc.length));
