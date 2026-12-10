@@ -166,15 +166,16 @@ const sameNode = (a: ItemNode | null | undefined, b: ItemNode | null | undefined
  * `last`'s contents do, after the new item, whose text starts at
  * `textColumn`: inside it they count on as `numberBeforeRest` says, and
  * beside it they count on from it when they share its delimiter, or begin
- * a list of their own. Undefined when the list loses no items.
+ * a list of their own. `numberOf` reads an item's number as this edit has
+ * given it so far. Undefined when the list loses no items.
  */
-function numberBefore(state: EditorState, split: ItemNode, last: ItemNode, from: number, textColumn: number): number | undefined {
+function numberBefore(state: EditorState, split: ItemNode, last: ItemNode, from: number, textColumn: number, numberOf: (item: ItemNode) => number | null): number | undefined {
   const list = last.parent!;
   const kept = itemOf(state, list, from);
   const splitNumber = split.parent?.name === "OrderedList" ? itemNumber(state, split) : null;
   if (sameNode(kept, split)) return splitNumber === null ? undefined : splitNumber + 1;
   if (kept) return sameNode(kept, last) ? undefined : (itemNumber(state, kept) ?? undefined);
-  if (restStandsIn(state, last, textColumn)) return numberBeforeRest(state, last) ?? undefined;
+  if (restStandsIn(state, last, textColumn)) return numberBeforeRest(state, last, numberOf) ?? undefined;
   if (splitNumber !== null && delimiterOf(state, split) === delimiterOf(state, last)) return splitNumber + 1;
   return numberBeforeList(state, list) ?? undefined;
 }
@@ -191,9 +192,12 @@ function renumberBelow(state: EditorState, from: number, to: number, textColumn:
   while (split && split.name !== "ListItem") split = split.parent;
   if (!split) return [];
   const changes: ChangeSpec[] = [];
+  // Inner lists are numbered first, and an outer list can count on from one.
+  const given = new Map<number, number>();
+  const numberOf = (item: ItemNode) => given.get(markOf(item)) ?? itemNumber(state, item);
   for (let last = treeAt(state, to).resolveInner(to, -1) as ItemNode | null; last; last = last.parent) {
     if (last.name !== "ListItem" || last.parent?.name !== "OrderedList") continue;
-    let number = numberBefore(state, split, last, from, textColumn);
+    let number = numberBefore(state, split, last, from, textColumn, numberOf);
     let counted = itemNumber(state, last);
     if (number === undefined || counted === null) continue;
     for (let next = itemAfter(last); next && itemNumber(state, next) === counted + 1; next = itemAfter(next)) {
@@ -202,6 +206,7 @@ function renumberBelow(state: EditorState, from: number, to: number, textColumn:
       if (!canCarry(state, next, number)) break;
       const mark = markOf(next);
       const digits = NUMBER.exec(state.sliceDoc(mark, next.to))?.[0] ?? "";
+      given.set(mark, number);
       if (digits !== String(number)) changes.push({ from: mark, to: mark + digits.length, insert: String(number) });
     }
   }

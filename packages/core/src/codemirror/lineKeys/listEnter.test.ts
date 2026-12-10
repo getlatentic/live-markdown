@@ -244,3 +244,10 @@ describe("Enter over a selection whose new item stands right of the rest", () =>
     expect(entered("10. a«a\n   1. b»b\n   2. c")).toBe("10. a\n11. ‸b\n   12. c");
   });
 });
+
+describe("Enter over a selection that renumbers the sub-list the rest join", () => {
+  it("counts the rest on from the sub-list's new numbers", () => {
+    expect(entered("1. a«a\n2. b\n   1. x\n      1. p»q\n      2. r\n   2. y\n3. c")).toBe("1. a\n2. ‸q\n      1. r\n   2. y\n3. c");
+    expect(entered("- a«a\n- b\n  1. x\n     1. p»q\n     2. r\n  2. y")).toBe("- a\n- ‸q\n     1. r\n  2. y");
+  });
+});

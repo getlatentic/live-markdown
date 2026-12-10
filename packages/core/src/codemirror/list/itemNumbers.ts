@@ -60,13 +60,14 @@ export const delimiterOf = (state: EditorState, item: ItemNode): string => state
  * The number the items after `item` count on from once `item` leaves their
  * list and they stand where its contents do. They join its sub-list when
  * that ends it and has their delimiter, and otherwise begin a list of
- * their own, from the start of the one they were in.
+ * their own, from the start of the one they were in. `numberOf` reads an
+ * item's number, as renumbered so far by the same edit.
  */
-export function numberBeforeRest(state: EditorState, item: ItemNode): number | null {
+export function numberBeforeRest(state: EditorState, item: ItemNode, numberOf = (node: ItemNode) => itemNumber(state, node)): number | null {
   const next = itemAfter(item);
   const sub = lastPart(item);
   const subLast = sub?.name === "OrderedList" ? lastPart(sub) : null;
-  if (next && subLast?.name === "ListItem" && delimiterOf(state, subLast) === delimiterOf(state, next)) return itemNumber(state, subLast);
+  if (next && subLast?.name === "ListItem" && delimiterOf(state, subLast) === delimiterOf(state, next)) return numberOf(subLast);
   return item.parent ? numberBeforeList(state, item.parent) : null;
 }
 

@@ -38,7 +38,8 @@
 - **Enter over a selection across ordered items numbers the items below
   from the new item.** It wrote a stray digit into the text. A sub-list
   that loses its first items numbers the rest from its own start, or on
-  from the carried item's sub-list when they join it.
+  from the carried item's sub-list when they join it, as the same Enter
+  numbers it.
 - **Enter in a bullet sub-item leaves the ordered list around it alone.**
   It raised the next item's number.
 - **Shift-Tab, and Enter on an empty sub-item, move out an item indented
