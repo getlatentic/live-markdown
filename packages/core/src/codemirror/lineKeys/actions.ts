@@ -380,6 +380,16 @@ const newline: Run = (view, press) => {
   return split(view, press, start === pos ? line.from : pos, "", view.state.sliceDoc(line.from, start));
 };
 
+/** An empty item written after its parent's marker, as in `- - `, leaves
+ *  its list: its marker goes and the parent's stays. */
+const leaveInnerList: Run = (view, { line, structure }) => {
+  const { list } = structure;
+  if (!list) return false;
+  const { state } = view;
+  if (containerPrefix(state, line.from, list.markFrom) === state.sliceDoc(line.from, list.markFrom)) return false;
+  return enter(view, { from: list.markFrom, to: line.to }, list.markFrom);
+};
+
 /** Insert `above` and a line break in front of the caret's line. */
 function openAbove(view: EditorView, { pos, line }: Press, above: string): boolean {
   const insert = above + view.state.lineBreak;
@@ -456,6 +466,7 @@ export const ACTIONS: Record<Action, Run> = {
   newline,
   openItemAbove,
   openLineAbove: (view, press) => openAbove(view, press, ""),
+  leaveInnerList,
   moveHeadingDown,
   indentItem: (view) => indentListItem(view),
   outdentItem: (view) => outdentListItem(view),

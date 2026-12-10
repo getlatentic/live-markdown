@@ -54,6 +54,7 @@ export type Action =
   // Tab, Shift-Tab
   | "indentItem"
   | "outdentItem"
+  | "leaveInnerList" // an empty item after its parent's marker loses its marker
   | "nothing" // the key is taken and changes nothing
   // Not a line key here.
   | "typeText" // the typed character is text
@@ -165,11 +166,11 @@ export const TABLE: Record<LineKeyName, KeyTable> = {
   Enter: {
     ...rows(ITEMS, itemEnter),
     ...rows(TASKS, { ...itemEnter, start: "splitTask" }),
-    ...rows(["nested", "quotedNested"], { ...itemEnter, blank: "outdentItem" }),
+    ...rows(["nested", "quotedNested"], { ...itemEnter, blank: ["leaveInnerList", "outdentItem"] }),
     // An empty numbered item directly under the text of the item it is
     // nested in reads as that text, so it stands after an empty line.
-    ...rows(["nestedOrdered", "quotedNestedOrdered"], { ...itemEnter, start: "openItemAbove", blank: "outdentItem" }),
-    ...rows(["nestedTask", "quotedNestedTask"], { ...itemEnter, start: "splitTask", blank: "outdentItem" }),
+    ...rows(["nestedOrdered", "quotedNestedOrdered"], { ...itemEnter, start: "openItemAbove", blank: ["leaveInnerList", "outdentItem"] }),
+    ...rows(["nestedTask", "quotedNestedTask"], { ...itemEnter, start: "splitTask", blank: ["leaveInnerList", "outdentItem"] }),
     continuation: { start: "openLineAbove", else: "newline" },
     quote: quoted,
     emptyQuote: quoted,

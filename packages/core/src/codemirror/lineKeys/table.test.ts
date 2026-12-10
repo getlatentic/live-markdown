@@ -42,7 +42,7 @@ describe("the line-key table", () => {
     ["Backspace", "paragraph", "paragraph", "start", "deleteBefore"],
     ["Backspace", "bullet", "bullet", "middle", "deleteBefore"],
     ["Enter", "bullet", "bullet", "blank", "leaveList"],
-    ["Enter", "nested", "bullet", "blank", "outdentItem"],
+    ["Enter", "nested", "bullet", "blank", "leaveInnerList, outdentItem"],
     ["Enter", "bullet", "bullet", "end", "splitItem"],
     ["Enter", "quotedItem", "quote", "middle", "splitItem"],
     ["Enter", "bullet", "paragraph", "selection", "splitItem"],

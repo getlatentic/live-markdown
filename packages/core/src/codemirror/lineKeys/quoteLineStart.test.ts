@@ -80,6 +80,12 @@ describe("Backspace at a quoted heading after an empty quote line", () => {
 
 describe("a line whose item stands after its parent's marker", () => {
   // The inner item is the line's own; the line moves with the outer one.
+  it("Enter on the empty inner item leaves the inner list", () => {
+    expect(pressing("- - ‸", "Enter")).toBe("- ‸");
+    expect(pressing("- a\n- - ‸", "Enter")).toBe("- a\n- ‸");
+    expect(pressing("- > - ‸", "Enter")).toBe("- > ‸");
+  });
+
   it("Tab and Shift-Tab move the line with its outer item", () => {
     expect(pressing("- x\n- - ‸a", "Tab")).toBe("- x\n  - - ‸a");
     expect(pressing("1. x\n2. 1. ‸a", "Tab")).toBe("1. x\n   1. 1. ‸a");
