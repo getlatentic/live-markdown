@@ -58,6 +58,9 @@
 - **Backspace or Enter on an empty ordered item counts the items after
   it on** from the item before. They stay in the list past the emptied
   line, and kept numbers GitHub does not show.
+- **Enter in an item whose number widens leaves a sub-list that is now
+  text alone.** Four columns past the outer marker it is the new item's
+  text, and Enter rewrote its numbers.
 - **Tab in a quote nests an item under the list above it** when the
   lists differ in kind, as it does outside a quote. It did nothing.
 - **Tab over several items moves them as one list.** An item after one

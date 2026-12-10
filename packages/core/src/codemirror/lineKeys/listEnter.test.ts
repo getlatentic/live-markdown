@@ -339,6 +339,14 @@ describe("Enter at the start of an item in a list that repeats one number", () =
   });
 });
 
+describe("Enter in an item whose number widens, its sub-list past the outer list's reach", () => {
+  // Four columns past the outer marker, the sub-list is the new item's text.
+  it("leaves that text as it is", () => {
+    expect(pressing("99. ‸h\n    1. g\n    2. f\n100. i", "Enter")).toBe("99.\n100. ‸h\n    1. g\n    2. f\n101. i");
+    expect(pressing("99. h‸\n    1. g\n    2. f\n100. i", "Enter")).toBe("99. h\n100. ‸\n    1. g\n    2. f\n101. i");
+  });
+});
+
 describe("Enter on an empty ordered item after another", () => {
   // The line empties; the items after it stay in the list and count on.
   it("counts the items after it on", () => {

@@ -324,7 +324,9 @@ function numberJoiningSubList(state: EditorState, split: ItemNode, at: SplitAt, 
   if (!first || firstNumber === null || markColumn(state, first) >= at.textColumn) return undefined;
   const beside = itemBeside(state, split, first);
   const besideNumber = beside && itemNumber(state, beside);
-  if (!beside || besideNumber === null) return undefined;
+  // Further than three columns past the item it would stand beside, it is
+  // no longer a list: text under that item's text, or code.
+  if (!beside || besideNumber === null || markColumn(state, first) - markColumn(state, beside) > 3) return undefined;
   const joinsSplit = sameNode(beside, split);
   const last = countOn(first, joinsSplit ? besideNumber + 1 : besideNumber, firstNumber - 1);
   return joinsSplit ? last : undefined;
