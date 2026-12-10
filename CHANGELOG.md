@@ -104,8 +104,9 @@
   the table, and the next Delete took the table. Text in another quote or
   list item keeps the empty line, as it would take the header in.
 - **Backspace and Delete keep text that would read as a row off a table.**
-  Across the empty line under a table, or from it, paragraph text stops at
-  the table; a rule, heading, list or quote is its own block and joins.
+  Across the empty line under a table, or from it, paragraph text and a
+  link reference stop at the table, as GitHub reads them as rows; a rule,
+  heading, list, quote, HTML block or comment is its own block and joins.
   A header written after a list marker is a header to the guard too.
 - **A table goes only on the press after the one that armed it.** A row
   typed under a table left the caret at its end, and one Backspace took the

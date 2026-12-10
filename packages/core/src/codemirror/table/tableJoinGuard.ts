@@ -77,11 +77,15 @@ type TreeNode = { readonly name: string; readonly from: number; readonly to: num
 const CONTAINERS = new Set(["Document", "Blockquote", "ListItem"]);
 /** Blocks a table header may stand right under and stay a table. */
 const BEFORE_A_TABLE = /^(Paragraph|ATXHeading\d|SetextHeading\d)$/;
+/** Blocks that stand as one more row when brought under a table. */
+const ROW_TEXT = /^(Paragraph|LinkReference)$/;
 
-/** The block at `pos`, and the quote, list item or document it is in. */
+/** The Markdown block at `pos`, and the quote, list item or document it
+ *  is in. `resolve` keeps out of the HTML parsed inside inline tags, whose
+ *  tree has a `Document` of its own. */
 function blockAt(state: EditorState, pos: number): { block: TreeNode | null; container: TreeNode | null } {
   let block: TreeNode | null = null;
-  for (let node: TreeNode | null = treeAt(state, pos).resolveInner(pos, 1); node; node = node.parent) {
+  for (let node: TreeNode | null = treeAt(state, pos).resolve(pos, 1); node; node = node.parent) {
     if (CONTAINERS.has(node.name)) return { block, container: node };
     block = node;
   }
@@ -104,10 +108,11 @@ export function closingGapBreaksTable(state: EditorState, upper: Line, table: Ra
 }
 
 /** `line`, brought to stand right under `table`, reads as one more row:
- *  paragraph text in the table's container. A rule, a heading, a list or
- *  a quote there is a block of its own, unless the join takes its marker,
- *  `losesPrefix`, and leaves its text a paragraph. */
+ *  text in the table's container that cannot interrupt a paragraph, which
+ *  is paragraph text or a link reference definition. A rule, a heading, a
+ *  list, a quote or an HTML block there is a block of its own, unless the
+ *  join takes its marker, `losesPrefix`, and leaves its text a paragraph. */
 export function readsAsRow(state: EditorState, line: Line, table: Range, losesPrefix: boolean): boolean {
   if (losesPrefix && blockPrefixEnd(state, line) > line.from) return true;
-  return blockBesideTable(state, line, table)?.name === "Paragraph";
+  return ROW_TEXT.test(blockBesideTable(state, line, table)?.name ?? "");
 }

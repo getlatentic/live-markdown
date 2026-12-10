@@ -307,6 +307,23 @@ describe("Backspace before an indented table's indent", () => {
   });
 });
 
+describe("lines that GitHub reads as rows under a table", () => {
+  const TABLE = "| a | b |\n|---|---|\n| 1 | 2 |";
+
+  it("stay off it: inline HTML, a link reference", () => {
+    for (const line of ["<span>x</span>", "[x]: /u"]) {
+      expect(pressing(`${TABLE}‸\n\n${line}`, "Delete"), line).toBe(`${TABLE}‸\n\n${line}`);
+      expect(pressing(`${TABLE}\n‸\n${line}`, "Delete"), line).toBe(`${TABLE}\n‸\n${line}`);
+    }
+  });
+
+  it("join as blocks of their own: an HTML block or comment ends a table", () => {
+    for (const line of ["<div>x</div>", "<pre>x</pre>", "<!-- c -->", "<x-custom>"]) {
+      expect(pressing(`${TABLE}‸\n\n${line}`, "Delete"), line).toBe(`${TABLE}‸\n${line}`);
+    }
+  });
+});
+
 describe("Backspace at the start of a line of quoted code", () => {
   it("joins the code lines, as outside a quote", () => {
     expect(pressing("> ```\n> code\n> ‸more\n> ```", "Backspace")).toBe("> ```\n> code‸more\n> ```");
