@@ -28,7 +28,7 @@
  * `firstChild.to .. lastChild.from`.
  */
 
-import { EditorSelection, type ChangeSpec } from "@codemirror/state";
+import { countColumn, EditorSelection, type ChangeSpec, type Line } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 
 import { fenceBackspaceGuard, fenceDeleteGuard } from "../code/fenceDeleteGuards";
@@ -37,7 +37,7 @@ import { armedTable, setArmedTable } from "../table/tableArmed";
 import { tableField } from "../table/tableField";
 import { closingGapBreaksTable, hasText, joinsHeader, readsAsRow, tableEndingOn, tableStartingOn, tableUnder } from "../table/tableJoinGuard";
 import { visibleCharAfter, visibleCharBefore } from "./visiblePosition";
-import { blockPrefixEnd, lineStructure } from "../core/lineStructure";
+import { blockPrefixEnd, codeContainerColumn, lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 
 export { blockPrefixEnd };
@@ -275,6 +275,10 @@ export function deleteBefore(view: EditorView, pos: number): boolean {
   // spaces past its marks.
   const startsAt = inFence ? blockPrefixEnd(view.state, line) : quoteTo;
   const atStart = ch.to <= line.from || (startsAt !== null && pos <= startsAt);
+  if (inFence && !atStart) {
+    const split = splitTab(view, line, ch);
+    if (split) return split;
+  }
   if (atStart && line.from > 0) {
     // Fence and `$$` lines are structure: crossing one walls, parks, or
     // collapses the block instead of merging text into it (§12.1–.2).
@@ -288,6 +292,27 @@ export function deleteBefore(view: EditorView, pos: number): boolean {
     return applyDeletion(view, line.from - 1, blockPrefixEnd(view.state, line));
   }
   return applyDeletion(view, ch.from, ch.to);
+}
+
+const TAB_SIZE = 4;
+
+/** Backspace over a tab in fenced code that spans the container's indent
+ *  and the code: the tab is written as the spaces it spanned, less one
+ *  column of code, so the line stays in its container. */
+function splitTab(view: EditorView, line: Line, ch: { from: number; to: number }): boolean {
+  if (view.state.sliceDoc(ch.from, ch.to) !== "\t") return false;
+  const start = countColumn(line.text, TAB_SIZE, ch.from - line.from);
+  const end = start + TAB_SIZE - (start % TAB_SIZE);
+  const container = codeContainerColumn(view.state, line);
+  if (start >= container || end <= container) return false;
+  const spaces = " ".repeat(end - start - 1);
+  view.dispatch({
+    changes: { from: ch.from, to: ch.to, insert: spaces },
+    selection: EditorSelection.cursor(ch.from + spaces.length),
+    scrollIntoView: true,
+    userEvent: "delete.backward",
+  });
+  return true;
 }
 
 /**

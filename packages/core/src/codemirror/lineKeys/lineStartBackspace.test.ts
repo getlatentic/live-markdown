@@ -353,6 +353,12 @@ describe("joining lines of code inside a quote or a list item", () => {
     expect(pressing("> - ```\n>   x\n>   ‸y\n>   ```", "Backspace")).toBe("> - ```\n>   x‸y\n>   ```");
     expect(pressing("```\nx\n  ‸y\n```", "Backspace")).toBe("```\nx\n ‸y\n```");
   });
+
+  // A tab that spans the item's indent and the code is the indent's in part.
+  it("takes one column of code from a tab that spans the indent", () => {
+    expect(pressing("- ```\n  a\n\t‸b\n  ```\n\nafter", "Backspace")).toBe("- ```\n  a\n   ‸b\n  ```\n\nafter");
+    expect(pressing("- ```\n  a\n\t\t‸b\n  ```", "Backspace")).toBe("- ```\n  a\n\t‸b\n  ```");
+  });
 });
 
 describe("a quote after a list marker", () => {

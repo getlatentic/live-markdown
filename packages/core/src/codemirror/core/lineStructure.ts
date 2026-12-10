@@ -169,17 +169,24 @@ export function blockPrefixEnd(state: EditorState, line: Line): number {
   return structure.quoteTo ?? line.from;
 }
 
+/** The column a code line's container content starts at: for a fenced
+ *  block the fence's column, for an indented one four columns before its
+ *  code. Zero on a line in no code block. */
+export function codeContainerColumn(state: EditorState, line: Line): number {
+  let code: NodeLike | null = treeAt(state, line.from).resolve(line.from, 1) as unknown as NodeLike;
+  while (code && code.name !== "FencedCode" && code.name !== "CodeBlock") code = code.parent;
+  if (!code) return 0;
+  const open = state.doc.lineAt(code.from);
+  return countColumn(open.text, TAB, code.from - open.from) - (code.name === "CodeBlock" ? INDENTED_CODE : 0);
+}
+
 /** Where a code line's container prefix ends: its quote marks and the
  *  indent up to the column its container's content starts at. In a fenced
  *  block that is the fence's column. An indented block's own four columns
  *  are its code, as they are outside a container. */
 function codePrefixEnd(state: EditorState, line: Line): number {
   const tree = treeAt(state, line.from);
-  let code: NodeLike | null = tree.resolve(line.from, 1) as unknown as NodeLike;
-  while (code && code.name !== "FencedCode" && code.name !== "CodeBlock") code = code.parent;
-  if (!code) return line.from;
-  const open = state.doc.lineAt(code.from);
-  const codeColumn = countColumn(open.text, TAB, code.from - open.from) - (code.name === "CodeBlock" ? INDENTED_CODE : 0);
+  const codeColumn = codeContainerColumn(state, line);
   let pos = line.from;
   for (let column = 0; pos < line.to && column < codeColumn; pos += 1) {
     const char = line.text[pos - line.from];
