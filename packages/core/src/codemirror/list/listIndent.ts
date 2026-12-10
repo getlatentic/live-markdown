@@ -44,20 +44,22 @@ interface Item {
   ordered: boolean;
 }
 
-/** The list item `line` starts, or null when the line starts none (prose, a
- *  further line of an item, code). */
+/** The outermost list item `line` starts, or null when the line starts
+ *  none (prose, a further line of an item, code). In `- - a` the line
+ *  moves with the outer item, which holds the inner one. */
 function itemOn(state: EditorState, line: Line): Item | null {
   const structure = lineStructure(state, line);
   if (structure.inCode || !structure.list) return null;
-  const markFrom = structure.list.markFrom;
-  for (let node: NodeLike | null = treeAt(state, markFrom).resolveInner(markFrom, 1); node; node = node.parent) {
+  let found: NodeLike | null = null;
+  for (let node: NodeLike | null = treeAt(state, structure.list.markFrom).resolveInner(structure.list.markFrom, 1); node; node = node.parent) {
     // A top-level item's node can start at the line's indent, before its
-    // marker: the item is the one whose marker this is.
-    if (node.name === "ListItem" && node.getChild("ListMark")?.from === markFrom) {
-      return { node, line, markFrom, ordered: structure.list.kind === "ordered" };
-    }
+    // marker: an item is the line's when its marker is on the line.
+    const mark = node.name === "ListItem" ? node.getChild("ListMark") : null;
+    if (mark && mark.from >= line.from && mark.from <= structure.list.markFrom) found = node;
   }
-  return null;
+  if (!found) return null;
+  const markFrom = found.getChild("ListMark")!.from;
+  return { node: found, line, markFrom, ordered: found.parent?.name === "OrderedList" };
 }
 
 /** The column `pos` stands at on its line. */

@@ -77,3 +77,13 @@ describe("Backspace at a quoted heading after an empty quote line", () => {
     expect(pressing("> a\n>\n> # ‸x", "Backspace")).toBe("> a\n> # ‸x");
   });
 });
+
+describe("a line whose item stands after its parent's marker", () => {
+  // The inner item is the line's own; the line moves with the outer one.
+  it("Tab and Shift-Tab move the line with its outer item", () => {
+    expect(pressing("- x\n- - ‸a", "Tab")).toBe("- x\n  - - ‸a");
+    expect(pressing("1. x\n2. 1. ‸a", "Tab")).toBe("1. x\n   1. 1. ‸a");
+    expect(pressing("- x\n- > - ‸a", "Tab")).toBe("- x\n  - > - ‸a");
+    expect(pressing("- x\n  - - ‸a", { key: "Tab", shift: true })).toBe("- x\n- - ‸a");
+  });
+});
