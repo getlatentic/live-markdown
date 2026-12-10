@@ -118,6 +118,9 @@
   the text above is a paragraph or heading beside the table. It parked at
   the table, and the next Delete took the table. Text in another quote or
   list item keeps the empty line, as it would take the header in.
+- **Text joined onto the empty line under a table in a quote or a list
+  item stays off the table.** The empty line keeps its `>` or indent, so
+  the text landed in the table's container as a row.
 - **Backspace and Delete keep text that would read as a row off a table.**
   Across the empty line under a table, or from it, paragraph text and a
   link reference stop at the table, as GitHub reads them as rows; a rule,

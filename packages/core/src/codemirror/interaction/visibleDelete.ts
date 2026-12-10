@@ -35,7 +35,7 @@ import { fenceBackspaceGuard, fenceDeleteGuard } from "../code/fenceDeleteGuards
 import { mathBackspaceGuard, mathDeleteGuard } from "../math/mathDeleteGuards";
 import { armedTable, setArmedTable } from "../table/tableArmed";
 import { tableField } from "../table/tableField";
-import { closingGapBreaksTable, hasText, joinsHeader, readsAsRow, tableEndingOn, tableStartingOn, tableUnder } from "../table/tableJoinGuard";
+import { closingGapBreaksTable, hasText, joinedReadsAsRow, joinsHeader, readsAsRow, tableEndingOn, tableStartingOn, tableUnder } from "../table/tableJoinGuard";
 import { visibleCharAfter, visibleCharBefore } from "./visiblePosition";
 import { blockPrefixEnd, codeContainerColumn, lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
@@ -289,7 +289,7 @@ export function deleteBefore(view: EditorView, pos: number): boolean {
     // Text joined onto a table's last row is more of the row; across an
     // empty line it stands under the table, where only a paragraph is a row.
     const under = hasText(view.state, line) ? tableUnder(view.state, above) : null;
-    if (under && (tableEndingOn(view.state, above) || readsAsRow(view.state, line, under, true))) return tableDeleteStep(view, under, pos, under.to);
+    if (under && (tableEndingOn(view.state, above) || joinedReadsAsRow(view.state, line, true))) return tableDeleteStep(view, under, pos, under.to);
     if (joinsHeader(view.state, above, line)) return true;
     return applyDeletion(view, line.from - 1, blockPrefixEnd(view.state, line));
   }
@@ -340,17 +340,16 @@ export function deleteAfter(view: EditorView, pos: number): boolean {
     const { state } = view;
     const next = state.doc.lineAt(line.to + 1);
     const afterNext = next.number < state.doc.lines ? state.doc.line(next.number + 1) : null;
-    // Text joined onto a table's last row is more of the row. Text brought
-    // up to stand under the table, past or onto an empty line under it, is
-    // a row when it is a paragraph.
+    // Text joined onto a table's last row is more of the row. From the
+    // table's end the empty line goes and the next line moves up whole;
+    // from the empty line the next line's text joins it, without its marker.
     const under = tableUnder(state, line);
     if (under) {
       const endsTable = tableEndingOn(state, line) !== null;
       if (endsTable && hasText(state, next)) return true;
-      // From the table's end the empty line goes and the next keeps its
-      // marker; from the empty line the next line's marker goes too.
       const lifted = endsTable ? afterNext : next;
-      if (lifted && hasText(state, lifted) && readsAsRow(state, lifted, under, !endsTable)) return true;
+      const row = lifted && hasText(state, lifted) && (endsTable ? readsAsRow(state, lifted, under) : joinedReadsAsRow(state, lifted, true));
+      if (row) return true;
     }
     const tableBelowGap = afterNext && !hasText(state, next) ? tableStartingOn(state, afterNext) : null;
     if (tableBelowGap && closingGapBreaksTable(state, line, tableBelowGap)) return true;

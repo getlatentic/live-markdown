@@ -107,14 +107,21 @@ export function closingGapBreaksTable(state: EditorState, upper: Line, table: Ra
   return hasText(state, upper) && !BEFORE_A_TABLE.test(blockBesideTable(state, upper, table)?.name ?? "");
 }
 
-/** `line`, brought to stand right under `table`, reads as one more row:
- *  text in the table's container that cannot interrupt a paragraph, which
- *  is paragraph text or a link reference definition. A rule, a heading, a
- *  list, a quote or an HTML block there is a block of its own, unless the
- *  join takes its marker, `losesPrefix`, and leaves its text a paragraph. */
-export function readsAsRow(state: EditorState, line: Line, table: Range, losesPrefix: boolean): boolean {
-  if (losesPrefix && blockPrefixEnd(state, line) > line.from) return true;
+/** `line`, moved whole to stand right under `table`, reads as one more
+ *  row: text in the table's container that cannot interrupt a paragraph,
+ *  which is paragraph text or a link reference definition. A rule, a
+ *  heading, a list, a quote or an HTML block there is a block of its own. */
+export function readsAsRow(state: EditorState, line: Line, table: Range): boolean {
   return ROW_TEXT.test(blockBesideTable(state, line, table)?.name ?? "");
+}
+
+/** `line`'s text, joined onto the empty line under a table, reads as one
+ *  more row. The empty line keeps its quote marks or indent, so the text
+ *  lands in the table's container. Without its marker, `prefixGoes`, it is
+ *  paragraph text; a line with no marker keeps its own kind of block. */
+export function joinedReadsAsRow(state: EditorState, line: Line, prefixGoes: boolean): boolean {
+  if (blockPrefixEnd(state, line) > line.from) return prefixGoes;
+  return ROW_TEXT.test(blockAt(state, textFrom(state, line)).block?.name ?? "");
 }
 
 /** Text before `from` on its line, past the line's block prefix. */
@@ -135,7 +142,7 @@ export function selectionBreaksTable(state: EditorState, from: number, to: numbe
   const under = tableUnder(state, upper);
   if (under && bringsText) {
     if (tableEndingOn(state, upper)) return from >= under.to;
-    if (readsAsRow(state, lower, under, to > lower.from)) return true;
+    if (joinedReadsAsRow(state, lower, to > lower.from)) return true;
   }
   const header = tableStartingOn(state, lower);
   if (header && to <= header.from) {
