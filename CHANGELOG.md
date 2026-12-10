@@ -41,7 +41,8 @@
   text keeps its place.
 - **Backspace at an ordered item's text, under the item above, counts the
   items below on from that item.** They kept their numbers, so
-  `1. a⏎2. b⏎3. c` read `3. c` where GitHub shows 2.
+  `1. a⏎2. b⏎3. c` read `3. c` where GitHub shows 2. A list that repeats
+  one number keeps it, and a narrower number keeps the text in place.
 - **Tab in a quote nests an item under the list above it** when the
   lists differ in kind, as it does outside a quote. It did nothing.
 - **Tab over several items moves them as one list.** An item after one

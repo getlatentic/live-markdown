@@ -371,3 +371,20 @@ describe("Delete in front of an opening fence", () => {
     expect(pressing("> ```‸\n> x\n> ```", "Delete")).toBe("> ```\n> ‸x\n> ```");
   });
 });
+
+describe("Backspace at an ordered item's text under the item above, with items below", () => {
+  // Every item below counts on; a list that repeats one number keeps it;
+  // a narrower number keeps the text where it stands.
+  it("numbers them all", () => {
+    expect(pressing("1. a\n2. ‸b\n3. c\n4. d\n5. e", "Backspace")).toBe("1. a\n   ‸b\n2. c\n3. d\n4. e");
+    expect(pressing("> 1. a\n> 2. ‸b\n> 3. c\n> 4. d", "Backspace")).toBe("> 1. a\n>    ‸b\n> 2. c\n> 3. d");
+    expect(pressing("1. a\n1. ‸b\n1. c", "Backspace")).toBe("1. a\n   ‸b\n1. c");
+    expect(pressing("8. a\n9. ‸b\n10. c\n    x", "Backspace")).toBe("8. a\n   ‸b\n9.  c\n    x");
+  });
+
+  // A first sub-item's text joins its parent's: the items after it stand
+  // under that text and count from 1.
+  it("numbers the items under the joined text from 1", () => {
+    expect(pressing("- a\n  1. ‸b\n  2. c", "Backspace")).toBe("- a\n     ‸b\n  1. c");
+  });
+});

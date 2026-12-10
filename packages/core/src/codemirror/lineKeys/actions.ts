@@ -4,7 +4,7 @@
  * key to the next action the table names, then to the bindings below it.
  */
 
-import { type ChangeSet, countColumn, EditorSelection, type ChangeSpec, type EditorState, type Line } from "@codemirror/state";
+import { countColumn, EditorSelection, type ChangeSpec, type EditorState, type Line } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 
 import { fenceBackspaceGuard } from "../code/fenceDeleteGuards";
@@ -12,7 +12,7 @@ import { lineStructure, type LineStructure, paragraphContainerAbove } from "../c
 import { treeAt } from "../core/treeAt";
 import { applyDeletion, deleteAfter, deleteBefore, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
 import { TAB } from "../list/itemLines";
-import { canCarry, delimiterOf, type ItemNode, itemAfter, itemBefore, itemNumber, markColumn, markOf, numberAfterPrevious, numberBeforeList, numberBeforeRest, numbersLeftBehind, restStandsIn } from "../list/itemNumbers";
+import { canCarry, delimiterOf, type ItemNode, itemAfter, itemBefore, itemNumber, markColumn, markOf, numberBeforeList, numberBeforeRest, numbersAfterJoin, numbersLeftBehind, restStandsIn } from "../list/itemNumbers";
 import { indentListItem, outdentListItem } from "../list/listIndent";
 import { closingGapBreaksTable, tableStartingOn } from "../table/tableJoinGuard";
 import { selectionBreaksTable } from "../table/selectionTableGuard";
@@ -81,15 +81,10 @@ const markerToIndent: Run = (view, { line, structure }) => {
   return edit(view, withNumbersBelow(state, toIndent, itemMarkedAt(state, list.markFrom)), textStart, "delete.backward");
 };
 
-/** `change` with the items after `item`, once its text has joined the item
- *  above, counting on from that item. */
-function withNumbersBelow(state: EditorState, change: ChangeSpec, item: ItemNode | null): ChangeSet {
-  const set = state.changes(change);
-  const next = item && item.parent?.name === "OrderedList" ? itemAfter(item) : null;
-  if (!next) return set;
-  const after = state.update({ changes: set }).state;
-  const marker = set.mapPos(markOf(next), 1);
-  return set.compose(after.changes(numberAfterPrevious(after, treeAt(after, marker), [marker])));
+/** `change` with the items below `item` numbered once its text has joined
+ *  the item above. */
+function withNumbersBelow(state: EditorState, change: ChangeSpec, item: ItemNode | null): ChangeSpec[] {
+  return [change, ...(item ? numbersAfterJoin(state, item) : [])];
 }
 
 /** After its parent's marker the text stays the parent's: spaces in the
