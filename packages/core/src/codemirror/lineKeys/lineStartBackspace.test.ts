@@ -238,3 +238,14 @@ describe("Delete beside a table with an empty line between", () => {
     expect(pressing(`${TABLE}‸\n\n\nx`, "Delete")).toBe(`${TABLE}‸\n\nx`);
   });
 });
+
+describe("Backspace among a quoted line's own spaces", () => {
+  // Only a caret at the end of the quote marks is at the line's start;
+  // spaces after them are the line's own, as on a line with no quote.
+  it("deletes one space", () => {
+    expect(pressing("> para\n>\n>     a\n>     ‸b", "Backspace")).toBe("> para\n>\n>     a\n>    ‸b");
+    expect(pressing("> ```\n> x\n>   ‸y\n> ```", "Backspace")).toBe("> ```\n> x\n>  ‸y\n> ```");
+    expect(pressing("> > ```\n> > x\n> >   ‸y\n> > ```", "Backspace")).toBe("> > ```\n> > x\n> >  ‸y\n> > ```");
+    expect(pressing("> a\n>   ‸b", "Backspace")).toBe("> a\n>  ‸b");
+  });
+});

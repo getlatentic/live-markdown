@@ -267,8 +267,8 @@ export function deleteBefore(view: EditorView, pos: number): boolean {
   // The space after a nested quote's mark is drawn, but it is still part
   // of the line's quote marks, so a caret at their end is at the start.
   // A `>` the parser reads as code or text is no quote mark.
-  const { quote, contentFrom } = lineStructure(view.state, line);
-  const atStart = ch.to <= line.from || (quote !== null && pos <= contentFrom);
+  const { quoteTo } = lineStructure(view.state, line);
+  const atStart = ch.to <= line.from || (quoteTo !== null && pos <= quoteTo);
   if (atStart && line.from > 0) {
     // Fence and `$$` lines are structure: crossing one walls, parks, or
     // collapses the block instead of merging text into it (§12.1–.2).

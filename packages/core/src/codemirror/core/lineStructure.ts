@@ -32,6 +32,9 @@ export interface LineStructure {
   list: LineListInfo | null;
   /** Outermost blockquote marker starting this line (`> `), when present. */
   quote: { markFrom: number; markTo: number } | null;
+  /** Where this line's quote markers end, the space after the innermost
+   * one included; null on a line with none. */
+  quoteTo: number | null;
   /** Where this line's own content starts — after indentation and any
    * blockquote markers. A fresh line-type marker belongs here, so indented
    * and quoted lines keep their prefix. */
@@ -65,6 +68,7 @@ export function lineStructure(state: EditorState, line: Line): LineStructure {
     heading: null,
     list: null,
     quote: null,
+    quoteTo: null,
     contentFrom: firstNonWhitespace(state, line.from, line.to),
   };
 
@@ -78,6 +82,7 @@ export function lineStructure(state: EditorState, line: Line): LineStructure {
       markFrom: node.from,
       markTo: withMarkerSpace(state, node.to, line.to),
     };
+    result.quoteTo = withMarkerSpace(state, node.to, line.to);
     result.contentFrom = firstNonWhitespace(state, node.to, line.to);
     node = tree.resolveInner(result.contentFrom, 1) as unknown as NodeLike;
   }
