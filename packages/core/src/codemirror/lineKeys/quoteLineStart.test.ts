@@ -104,6 +104,15 @@ describe("a line whose item stands after its parent's marker", () => {
   });
 });
 
+describe("Backspace at the text of an item after its parent's marker", () => {
+  // The inner marker goes; the lines under the parent stay in it.
+  it("keeps the lines below where they were", () => {
+    expect(pressing("- x\n- - ‸a\n  - c", "Backspace")).toBe("- x\n- ‸a\n  - c");
+    expect(pressing("- x\n- 1. ‸a\n  2. c", "Backspace")).toBe("- x\n- ‸a\n  2. c");
+    expect(pressing("> - x\n> - - ‸a\n>   - c", "Backspace")).toBe("> - x\n> - ‸a\n>   - c");
+  });
+});
+
 describe("Enter at the start of an ordered item under an item with no text", () => {
   // `- ` is not text: the new item needs no empty line.
   it("opens the item directly above", () => {

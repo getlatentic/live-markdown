@@ -61,10 +61,13 @@ const removeMarker: Run = (view, { structure }) => {
   return mark ? erase(view, { from: mark.markFrom, to: mark.markTo }, mark.markFrom) : false;
 };
 
-const markerToIndent: Run = (view, { structure }) => {
+const markerToIndent: Run = (view, { line, structure }) => {
   const { list } = structure;
   if (!list) return false;
   const { state } = view;
+  // After its parent's marker the text stays the parent's: spaces in the
+  // marker's place would move the parent's text, and the lines under it.
+  if (afterParentMarker(state, line, list.markFrom)) return erase(view, { from: list.markFrom, to: list.markTo }, list.markFrom);
   const mark = state.sliceDoc(list.markFrom, list.markTo);
   // A task's text lines up under its checkbox: the item's content starts
   // right after the bullet, and deeper indentation would read as code.
@@ -386,9 +389,14 @@ const leaveInnerList: Run = (view, { line, structure }) => {
   const { list } = structure;
   if (!list) return false;
   const { state } = view;
-  if (containerPrefix(state, line.from, list.markFrom) === state.sliceDoc(line.from, list.markFrom)) return false;
+  if (!afterParentMarker(state, line, list.markFrom)) return false;
   return enter(view, { from: list.markFrom, to: line.to }, list.markFrom);
 };
+
+/** A list marker stands before `markFrom` on `line`, as in `- - a`. */
+function afterParentMarker(state: EditorState, line: Line, markFrom: number): boolean {
+  return containerPrefix(state, line.from, markFrom) !== state.sliceDoc(line.from, markFrom);
+}
 
 /** The line above `line` holds text, past its markers. */
 function textAbove(state: EditorState, line: Line): boolean {
