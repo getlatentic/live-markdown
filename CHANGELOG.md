@@ -103,16 +103,17 @@
   nothing where it would join text onto a row, stand it under a table as a
   row, or bring text up to a header.
 - **Backspace at the start of a line in a nested quote joins it to the
-  line above**, as in a quote one deep. It deleted the space after the
-  last `>`.
+  line above**, as in a quote one deep, past hidden inline marks too. It
+  deleted the space after the last `>`.
 - **Backspace and Delete join the lines of code in a quote or a list
   item** as outside one. The lower line's quote marks and indent went into
   the code, and Backspace at the start of a list item's fenced code line
   deleted a space and broke the fence. Backspace over a tab that spans the
   item's indent and the code takes one column of code.
 - **Backspace at the start of `- > a` takes the quote**, the innermost
-  mark, as it takes the marker in `> - a`. Delete from the line above takes
-  both. Backspace deleted a hidden space, and Delete left `>` as text.
+  mark, as it takes the marker in `> - a`, by Word-Backspace too and with
+  no space after `>`. Delete from the line above takes both. Backspace
+  deleted a hidden space or the list marker, and Delete left `>` as text.
 - **Delete above an empty line and a table closes the empty line** when
   the text above is a paragraph or heading beside the table. It parked at
   the table, and the next Delete took the table. Text in another quote or

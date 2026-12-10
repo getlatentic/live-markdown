@@ -257,8 +257,13 @@ export function deleteBefore(view: EditorView, pos: number): boolean {
   // hidden marker, and never marker + char folded together (the caret can rest
   // on either side of a hidden closing `**`; both must delete just the char).
   const ch = visibleCharBefore(view, pos);
-  if (!ch) return true; // nothing visible before the caret (doc/line 1 start)
   const line = view.state.doc.lineAt(pos);
+  const { quoteTo, inFence, quoteAfterMarker } = lineStructure(view.state, line);
+  // A quote after a list marker is the innermost mark: it goes on its own.
+  if (quoteAfterMarker && pos > quoteAfterMarker.innermost && (!ch || ch.to <= quoteAfterMarker.to)) {
+    return applyDeletion(view, quoteAfterMarker.innermost, quoteAfterMarker.to);
+  }
+  if (!ch) return true; // nothing visible before the caret (doc/line 1 start)
   // The previous visible char is on an earlier line. This is a line-join, not
   // an inline delete: delete only the preceding newline + this line's block
   // prefix (a quote's `> `), leaving inline content and its hidden leading
@@ -267,14 +272,11 @@ export function deleteBefore(view: EditorView, pos: number): boolean {
   // The space after a nested quote's mark is drawn, but it is still part
   // of the line's quote marks, so a caret at their end is at the start.
   // A `>` the parser reads as code or text is no quote mark.
-  const { quoteTo, inFence, quoteAfterMarker } = lineStructure(view.state, line);
-  // A quote after a list marker is the innermost mark: it goes on its own.
-  if (quoteAfterMarker && pos > quoteAfterMarker.innermost && pos <= quoteAfterMarker.to) return applyDeletion(view, quoteAfterMarker.innermost, quoteAfterMarker.to);
   // A fenced code line starts where its code does, past its container's
   // indent. An indented block's indent is its own, as are a quoted line's
   // spaces past its marks.
   const startsAt = inFence ? blockPrefixEnd(view.state, line) : quoteTo;
-  const atStart = ch.to <= line.from || (startsAt !== null && pos <= startsAt);
+  const atStart = ch.to <= line.from || (startsAt !== null && ch.to <= startsAt);
   if (inFence && !atStart) {
     const split = splitTab(view, line, ch);
     if (split) return split;

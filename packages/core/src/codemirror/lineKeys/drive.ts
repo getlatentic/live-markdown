@@ -95,6 +95,17 @@ export function press(view: EditorView, key: string | Chord): boolean {
   return handled;
 }
 
+/** `marked` after pressing `keys` in an editor holding `doc`. */
+export function pressing(doc: string, ...keys: (string | Chord)[]): string {
+  const view = mount(doc);
+  try {
+    for (const key of keys) press(view, key);
+    return marked(view);
+  } finally {
+    unmount(view);
+  }
+}
+
 /** What a paste carries: plain text, and HTML when it comes from a page or
  *  a word processor. */
 export interface Pasted {

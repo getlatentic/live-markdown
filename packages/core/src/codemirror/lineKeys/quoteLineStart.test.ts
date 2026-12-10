@@ -1,0 +1,37 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from "vitest";
+
+import { pressing } from "./drive";
+
+const WORD = { key: "Backspace", word: true };
+
+describe("a quote after a list marker", () => {
+  it("is the innermost mark Backspace takes at the start of the text", () => {
+    expect(pressing("x\n- > ‸a", "Backspace")).toBe("x\n- ‸a");
+    expect(pressing("x\n1. > > ‸a", "Backspace")).toBe("x\n1. > ‸a");
+    expect(pressing("x\n> - ‸a", "Backspace")).toBe("x\n> ‸a");
+  });
+
+  it("goes at a caret past hidden inline marks, or with no space after it", () => {
+    expect(pressing("x\n- > **‸a**", "Backspace")).toBe("x\n- ‸**a**");
+    expect(pressing("- >‸a", "Backspace")).toBe("- ‸a");
+    expect(pressing("- a\n- >‸b", "Backspace")).toBe("- a\n- ‸b");
+  });
+
+  it("goes by Word-Backspace too, as by Backspace", () => {
+    expect(pressing("- > ‸a", WORD)).toBe("- ‸a");
+    expect(pressing("- a\n- > ‸b", WORD)).toBe("- a\n- ‸b");
+  });
+
+  it("goes with the marker when the line is joined above", () => {
+    expect(pressing("x‸\n- > a", "Delete")).toBe("x‸a");
+    expect(pressing("x‸\n- > > a", "Delete")).toBe("x‸a");
+  });
+});
+
+describe("Backspace at the start of a quoted line after hidden inline marks", () => {
+  it("joins the line, as with the caret before the marks", () => {
+    expect(pressing("> > a\n> > **‸b**", "Backspace")).toBe("> > a‸**b**");
+    expect(pressing("> a\n> **‸b**", "Backspace")).toBe("> a‸**b**");
+  });
+});

@@ -33,6 +33,10 @@ function backspaceAt(view: EditorView, { pos, line, structure }: Press, kind: Li
   }
   const textStart = (structure.list ?? structure.heading)?.markTo ?? structure.contentFrom;
   const before = visibleCharBefore(view, pos);
+  // A quote after the list marker is the line's innermost mark, taken by
+  // the rule for the caret in the line, not the list's.
+  const quote = structure.quoteAfterMarker;
+  if (quote && pos > quote.innermost && (!before || before.to <= quote.to)) return "middle";
   if (before && before.to > textStart) return pos === line.to ? "end" : "middle";
   return view.state.sliceDoc(textStart, line.to).trim() === "" ? "blank" : "start";
 }

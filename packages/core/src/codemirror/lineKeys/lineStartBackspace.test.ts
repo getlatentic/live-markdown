@@ -361,19 +361,6 @@ describe("joining lines of code inside a quote or a list item", () => {
   });
 });
 
-describe("a quote after a list marker", () => {
-  it("is the innermost mark Backspace takes at the start of the text", () => {
-    expect(pressing("x\n- > ‸a", "Backspace")).toBe("x\n- ‸a");
-    expect(pressing("x\n1. > > ‸a", "Backspace")).toBe("x\n1. > ‸a");
-    expect(pressing("x\n> - ‸a", "Backspace")).toBe("x\n> ‸a");
-  });
-
-  it("goes with the marker when the line is joined above", () => {
-    expect(pressing("x‸\n- > a", "Delete")).toBe("x‸a");
-    expect(pressing("x‸\n- > > a", "Delete")).toBe("x‸a");
-  });
-});
-
 describe("deleting a selection beside a table", () => {
   const TABLE = "| a | b |\n|---|---|\n| 1 | 2 |";
 
