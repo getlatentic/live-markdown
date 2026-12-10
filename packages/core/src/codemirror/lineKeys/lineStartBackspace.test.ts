@@ -300,6 +300,13 @@ describe("closing the empty line under a table above a block that is no row", ()
   });
 });
 
+describe("Backspace before an indented table's indent", () => {
+  it("leaves the table where it is, as at the table itself", () => {
+    expect(pressing("- x\n\n  - y\n\n‸  | a | b |\n  |---|---|\n  | 1 | 2 |", "Backspace")).toBe("- x\n\n  - y\n\n‸  | a | b |\n  |---|---|\n  | 1 | 2 |");
+    expect(pressing("> - y\n>\n‸> | a | b |\n> |---|---|", "Backspace")).toBe("> - y\n>\n‸> | a | b |\n> |---|---|");
+  });
+});
+
 describe("Backspace at the start of a line of quoted code", () => {
   it("joins the code lines, as outside a quote", () => {
     expect(pressing("> ```\n> code\n> ‸more\n> ```", "Backspace")).toBe("> ```\n> code‸more\n> ```");

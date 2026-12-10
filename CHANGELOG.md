@@ -89,7 +89,8 @@
 - **Backspace at the start of a table only closes an empty line above it**,
   or an empty line of its quote.
   It joined an indented header to the text above, or took the indent from
-  a quoted one, and either way the table was gone.
+  a quoted one, and either way the table was gone. A caret in front of an
+  indented table's indent is at its start too.
 - **No key joins a line into a table, or a table into a line.** Backspace
   and Delete stop at a table's first and last rows, at an empty quote line
   under a quoted table, and above a quoted table.

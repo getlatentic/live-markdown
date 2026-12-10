@@ -65,9 +65,11 @@ export function tableUnder(state: EditorState, line: Line): Range | null {
 export const joinsHeader = (state: EditorState, upper: Line, lower: Line): boolean =>
   tableStartingOn(state, lower) !== null && hasText(state, upper);
 
-/** A drawn table's source starts at `pos`. */
+/** The caret at `pos` stands in front of a drawn table: at its source's
+ *  start, or among the indent and marks of the line it starts on. */
 export function startsTable(state: EditorState, pos: number): boolean {
-  return drawnTable(state, state.doc.lineAt(pos), (from) => from === pos) !== null;
+  const table = tableStartingOn(state, state.doc.lineAt(pos));
+  return table !== null && pos <= table.from;
 }
 
 type TreeNode = { readonly name: string; readonly from: number; readonly to: number; readonly parent: TreeNode | null };
