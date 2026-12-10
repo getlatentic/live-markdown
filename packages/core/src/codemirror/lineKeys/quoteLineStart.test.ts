@@ -182,3 +182,9 @@ describe("Backspace at an inner ordered item's text, the items after it under th
     expect(pressing("- 9. ‸f\n  10. g\n      x", "Backspace")).toBe("- ‸f\n  1.  g\n      x");
   });
 });
+
+describe("Enter on an empty inner ordered item with items after it", () => {
+  it("numbers them as Backspace does", () => {
+    expect(pressing("- 5. ‸\n     1. s\n  6. b\n  7. c", "Enter")).toBe("- ‸\n     1. s\n  2. b\n  3. c");
+  });
+});

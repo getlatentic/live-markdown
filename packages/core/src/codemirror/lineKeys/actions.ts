@@ -408,7 +408,10 @@ const leaveInnerList: Run = (view, { line, structure }) => {
   const outer = itemMarkedAt(state, list.markFrom)?.parent?.parent ?? null;
   const parent = outer?.name === "ListItem" ? outer : null;
   const gap = continuesParagraph(state, line, parent) ? gapLine(state, containerPrefix(state, line.from, list.markFrom)) : "";
-  const changes = state.changes([{ from: line.from, insert: gap }, { from: list.markFrom, to: line.to }]);
+  const item = itemMarkedAt(state, list.markFrom);
+  const textColumn = countColumn(line.text, TAB, list.markFrom - line.from);
+  const numbers = item ? numbersLeftBehind(state, [{ node: item, textColumn }]) : [];
+  const changes = state.changes([{ from: line.from, insert: gap }, { from: list.markFrom, to: line.to }, ...numbers]);
   return enter(view, changes, changes.mapPos(list.markFrom, -1));
 };
 
