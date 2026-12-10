@@ -127,6 +127,12 @@
   link reference stop at the table, as GitHub reads them as rows; a rule,
   heading, list, quote, HTML block or comment is its own block and joins.
   A header written after a list marker is a header to the guard too.
+- **No deletion changes a table it does not take whole.** Each one is
+  tried, and the tables beside it read again: one that would gain a row,
+  lose its header or be cut apart does nothing. Closing the gap under a
+  quoted or list-item table, a selection ending on that gap, and Backspace
+  in `- > | a |` turned text into rows or broke the table. Backspace on an
+  empty quote line under a table parks at the table.
 - **A table goes only on the press after the one that armed it.** A row
   typed under a table left the caret at its end, and one Backspace took the
   whole table.

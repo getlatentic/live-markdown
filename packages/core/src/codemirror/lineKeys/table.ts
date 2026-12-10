@@ -152,6 +152,9 @@ export const TABLE: Record<LineKeyName, KeyTable> = {
     indented: textBackspace,
     quote: textBackspace,
     tableGap: { else: "parkAtTable" },
+    // Joined up, an empty quote line would bring the lines after it under
+    // the table.
+    emptyQuote: { else: { table: "parkAtTable", else: "deleteBefore" } },
     // `start` is before the table's source and `end` is after it; a table
     // is one block, so Backspace before it only closes an empty line above,
     // or an empty line of its quote.

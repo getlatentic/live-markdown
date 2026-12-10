@@ -54,3 +54,50 @@ describe("text brought onto the empty line under a table in a quote or list item
     expect(pressing(`${QUOTED}\n>‸\n---`, "Delete")).toBe(`${QUOTED}\n>‸---`);
   });
 });
+
+describe("any deletion that would change a table's extent", () => {
+  // Whatever the key, a deletion that leaves a table with other rows, or
+  // none, does nothing.
+  it("does nothing: a selection closing the gap under a table", () => {
+    for (const doc of [`${TABLE}«\n»\ny`, `${TABLE}«\n»\n[r]: /u`, `${QUOTED}«\n>»\n> y`, `${QUOTED}\n«>\n»> y`, `- x\n\n  | a | b |\n  |---|---|\n  | 1 | 2 |«\n»\n  y`, `> > | a | b |\n> > |---|---|\n> > | 1 | 2 |\n>«\n»> t`, `${TABLE}«\n| 3 | 4 |\n»\npara`, `${TABLE}\n«\n\t»y`]) {
+      expect(pressing(doc, "Backspace"), doc).toBe(doc);
+    }
+  });
+
+  it("does nothing: a key joining across a quoted table's gap", () => {
+    expect(pressing(`${QUOTED}‸\n\n> y`, "Delete")).toBe(`${QUOTED}‸\n\n> y`);
+    expect(pressing(`${QUOTED}\n>‸\n> y`, "Backspace")).toBe(`${QUOTED}‸\n>\n> y`);
+    expect(pressing(`${QUOTED}\n‸>\n> y`, "Backspace")).toBe(`${QUOTED}‸\n>\n> y`);
+    expect(pressing(`‸${QUOTED}\n\ny`, "Delete")).toBe(`‸${QUOTED}\n\ny`);
+  });
+
+  it("does nothing: Backspace at a table written after a list marker and a quote", () => {
+    const table = "- > ‸| a | b |\n  > |---|---|\n  > | 1 | 2 |";
+    expect(pressing(table, "Backspace")).toBe(table);
+    expect(pressing(table, { key: "Backspace", word: true })).toBe(table);
+  });
+
+  it("goes ahead where every table keeps its rows", () => {
+    expect(pressing(`${TABLE}«\n| 3 | 4 |»\n\ny`, "Backspace")).toBe(`${TABLE}‸\n\ny`);
+    expect(pressing(`x«\n\n${TABLE}\n»\ny`, "Backspace")).toBe("x‸\ny");
+  });
+});
+
+describe("Backspace on an empty quote line under a table", () => {
+  // As on an empty line: the caret parks at the table, whatever follows.
+  it("parks at the table", () => {
+    expect(pressing(`${TABLE}\n> ‸`, "Backspace")).toBe(`${TABLE}‸\n> `);
+    expect(pressing(`${TABLE}\n> ‸\nafter`, "Backspace")).toBe(`${TABLE}‸\n> \nafter`);
+  });
+});
+
+describe("deletions on a line under a table", () => {
+  it("edit it, as typing does", () => {
+    expect(pressing(`${TABLE}\n--‸-`, "Backspace")).toBe(`${TABLE}\n-‸-`);
+    expect(pressing(`${TABLE}\n«word text»`, "Backspace")).toBe(`${TABLE}\n‸`);
+  });
+
+  it("empty a row of text under a table, whatever follows", () => {
+    expect(pressing(`${TABLE}\nw‸\nafter`, "Backspace")).toBe(`${TABLE}\n‸\nafter`);
+  });
+});

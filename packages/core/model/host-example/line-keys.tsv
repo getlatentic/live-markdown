@@ -3903,7 +3903,7 @@ Backspace	table/definition@selection middle..end	table + definition, caret 1@end
 Backspace	table/definition@selection start..end	table + definition, caret 1@blank	"| A | B |\n| --- | --- |\n| 1 | 2 |\n: «word text»"	"| A | B |\n| --- | --- |\n| 1 | 2 |\n: ‸"
 Backspace	table/definition@selection start..middle	table + definition, caret 1@start	"| A | B |\n| --- | --- |\n| 1 | 2 |\n: «word» text"	"| A | B |\n| --- | --- |\n| 1 | 2 |\n: ‸ text"
 Backspace	table/definition@start	table + text, caret 1@start	"| A | B |\n| --- | --- |\n| 1 | 2 |\n: ‸word text"	"| A | B |\n| --- | --- |\n| 1 | 2 |\n‸word text"
-Backspace	table/emptyQuote@blank	table, caret 0@end	"| A | B |\n| --- | --- |\n| 1 | 2 |\n> ‸"	"| A | B |\n| --- | --- |\n| 1 | 2 |‸"
+Backspace	table/emptyQuote@blank	caret to 0@end	"| A | B |\n| --- | --- |\n| 1 | 2 |\n> ‸"	"| A | B |\n| --- | --- |\n| 1 | 2 |‸\n> "
 Backspace	table/heading@blank	caret to 0@end	"| A | B |\n| --- | --- |\n| 1 | 2 |\n## ‸"	"| A | B |\n| --- | --- |\n| 1 | 2 |‸\n## "
 Backspace	table/heading@end	table + heading, caret 1@end	"| A | B |\n| --- | --- |\n| 1 | 2 |\n## word text‸"	"| A | B |\n| --- | --- |\n| 1 | 2 |\n## word tex‸"
 Backspace	table/heading@middle	table + heading, caret 1@middle	"| A | B |\n| --- | --- |\n| 1 | 2 |\n## word‸ text"	"| A | B |\n| --- | --- |\n| 1 | 2 |\n## wor‸ text"
