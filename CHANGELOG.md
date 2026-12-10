@@ -151,7 +151,9 @@
   lose its header or be cut apart does nothing. Closing the gap under a
   quoted or list-item table, a selection ending on that gap, and Backspace
   in `- > | a |` turned text into rows or broke the table. Backspace on an
-  empty quote line under a table parks at the table.
+  empty quote line under a table parks at the table. Removing a marker,
+  closing a gap and joining a heading are checked too: a heading joined
+  onto a rule under a table became a row.
 - **A table goes only on the press after the one that armed it.** A row
   typed under a table left the caret at its end, and one Backspace took the
   whole table.

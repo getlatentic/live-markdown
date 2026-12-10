@@ -16,6 +16,7 @@ import { canCarry, delimiterOf, type ItemNode, itemAfter, itemNumber, markColumn
 import { indentListItem, outdentListItem } from "../list/listIndent";
 import { closingGapBreaksTable, tableStartingOn } from "../table/tableJoinGuard";
 import { selectionBreaksTable } from "../table/selectionTableGuard";
+import { editChangesTable } from "../table/tableExtent";
 import type { Action } from "./table";
 
 /** The caret and its line, as an action receives them. With a selection,
@@ -40,7 +41,9 @@ function edit(view: EditorView, changes: ChangeSpec, caret: number, userEvent: s
   return true;
 }
 
-const erase = (view: EditorView, changes: ChangeSpec, caret: number): boolean => edit(view, changes, caret, "delete.backward");
+/** Nothing goes that would change a table it does not take whole. */
+const erase = (view: EditorView, change: { from: number; to: number; insert?: string }, caret: number): boolean =>
+  editChangesTable(view.state, [change]) || edit(view, change, caret, "delete.backward");
 const enter = (view: EditorView, changes: ChangeSpec, caret: number): boolean => edit(view, changes, caret, "input");
 
 /** `pos` is prose inside a list item, not code. */

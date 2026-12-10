@@ -34,7 +34,7 @@ import { EditorView } from "@codemirror/view";
 import { fenceBackspaceGuard, fenceDeleteGuard } from "../code/fenceDeleteGuards";
 import { mathBackspaceGuard, mathDeleteGuard } from "../math/mathDeleteGuards";
 import { armedTable, setArmedTable } from "../table/tableArmed";
-import { deletionChangesTable } from "../table/tableExtent";
+import { editChangesTable } from "../table/tableExtent";
 import { tableField } from "../table/tableField";
 import { closingGapBreaksTable, hasText, joinedReadsAsRow, joinsHeader, readsAsRow, tableEndingOn, tableStartingOn, tableUnder } from "../table/tableJoinGuard";
 import { visibleCharAfter, visibleCharBefore } from "./visiblePosition";
@@ -169,7 +169,7 @@ export function deleteVisible(view: EditorView, ranges: readonly TextRange[], di
   const deletions = withEmptiedSpans(view, ranges.filter((range) => range.from < range.to));
   if (deletions.length === 0) return true;
   // Nothing goes that would change a table it does not take whole.
-  if (deletionChangesTable(view.state, deletions)) return true;
+  if (editChangesTable(view.state, deletions)) return true;
   const changes = view.state.changes(deletions.map((range): ChangeSpec => ({ ...range, insert: "" })));
   const nearest = direction === "backward" ? deletions[deletions.length - 1] : deletions[0];
   view.dispatch({

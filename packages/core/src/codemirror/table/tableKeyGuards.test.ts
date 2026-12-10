@@ -101,3 +101,16 @@ describe("deletions on a line under a table", () => {
     expect(pressing(`${TABLE}\nw‸\nafter`, "Backspace")).toBe(`${TABLE}\n‸\nafter`);
   });
 });
+
+describe("Backspace at a heading under a rule under a table", () => {
+  // Joined onto the rule, the heading's text would read as a row.
+  it("does nothing", () => {
+    for (const doc of [`${TABLE}\n***\n# ‸head`, `${TABLE}\n---\n# ‸head`, `${QUOTED}\n> ***\n> # ‸head`]) {
+      expect(pressing(doc, "Backspace"), doc).toBe(doc);
+    }
+  });
+
+  it("joins where no table is beside it", () => {
+    expect(pressing("a\n\n***\n# ‸head", "Backspace")).toBe("a\n\n***‸head");
+  });
+});
