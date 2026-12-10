@@ -92,4 +92,10 @@ describe("a line whose item stands after its parent's marker", () => {
     expect(pressing("- x\n- > - ‸a", "Tab")).toBe("- x\n  - > - ‸a");
     expect(pressing("- x\n  - - ‸a", { key: "Tab", shift: true })).toBe("- x\n- - ‸a");
   });
+
+  it("Enter at the inner item's start opens an item inside the outer one", () => {
+    expect(pressing("x\n- 1. ‸a", "Enter")).toBe("x\n- 1.\n  2. ‸a");
+    expect(pressing("1. a\n2. 1. ‸b", "Enter")).toBe("1. a\n2. 1.\n   2. ‸b");
+    expect(pressing("> x\n> 1. - ‸a", "Enter")).toBe("> x\n> 1. -\n>    - ‸a");
+  });
 });

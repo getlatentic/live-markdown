@@ -322,3 +322,12 @@ describe("Enter at the start of a nested ordered item after a sibling", () => {
     expect(entered("> - a\n>    1. ‸c")).toBe("> - a\n>\n>    1.\n>    2. ‸c");
   });
 });
+
+describe("Enter at the start of a list's first item with no text above", () => {
+  // An empty item needs an empty line above it only under text.
+  it("opens the item directly above", () => {
+    expect(entered("  2. ‸b")).toBe("  2.\n  3. ‸b");
+    expect(entered("- a\n\n   1. ‸b")).toBe("- a\n\n   1.\n   2. ‸b");
+    expect(entered("> 1. a\n>\n>    1. ‸b")).toBe("> 1. a\n>\n>    1.\n>    2. ‸b");
+  });
+});

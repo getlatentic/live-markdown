@@ -396,25 +396,40 @@ function openAbove(view: EditorView, { pos, line }: Press, above: string): boole
   return enter(view, { from: line.from, insert }, pos + insert.length);
 }
 
-/** An empty item cannot begin a list directly under text, so the one
- *  opened above the first item of a list stands after an empty line, in
- *  the quote the line above shares. Under an item of its own list it
- *  needs none. The item moved down, and those counting up after it, count
- *  on from the new one. */
+/** The new empty item takes the line's start, outer markers included, and
+ *  the item moves down inside them. An empty item cannot begin a list
+ *  directly under text, so one opened above a list's first item with text
+ *  above stands after an empty line, in the quote the line above shares.
+ *  The item moved down, and those counting up after it, count on. */
 const openItemAbove: Run = (view, press) => {
   const { list } = press.structure;
   if (!list) return false;
   const { state } = view;
+  const { line } = press;
   const item = itemMarkedAt(state, list.markFrom);
-  const marker = state.sliceDoc(press.line.from, list.markTo).trimEnd();
-  const above = press.line.number > 1 ? state.doc.line(press.line.number - 1) : null;
-  const inQuoteAbove = above !== null && /^[ \t]*>/.test(above.text);
-  const quote = inQuoteAbove ? containerPrefix(state, press.line.from, list.markFrom).trimEnd() : "";
-  const gap = item && itemBefore(item) ? "" : quote + state.lineBreak;
-  const insert = gap + marker + state.lineBreak;
-  const changes = state.changes([{ from: press.line.from, insert }, ...(item ? numbersCountingOn(state, item) : [])]);
+  const marker = state.sliceDoc(line.from, list.markTo).trimEnd();
+  const inside = containerPrefix(state, line.from, list.markFrom);
+  const insert = needsGapAbove(state, line, item, inside) ? gapLine(state, line, inside) : "";
+  const changes = state.changes([
+    { from: line.from, to: list.markFrom, insert: insert + marker + state.lineBreak + inside },
+    ...(item ? numbersCountingOn(state, item) : []),
+  ]);
   return edit(view, changes, changes.mapPos(press.pos, 1), "input");
 };
+
+/** Text stands directly above `line`, and the empty item opened on it would
+ *  read as that text: no item of its own list or outer marker is before it. */
+function needsGapAbove(state: EditorState, line: Line, item: ItemNode | null, inside: string): boolean {
+  if (line.number === 1 || (item && itemBefore(item))) return false;
+  if (inside !== state.sliceDoc(line.from, line.from + inside.length)) return false;
+  return !/^[\s>]*$/.test(state.doc.line(line.number - 1).text);
+}
+
+/** An empty line, in the quote the line above shares. */
+function gapLine(state: EditorState, line: Line, inside: string): string {
+  const inQuoteAbove = /^[ \t]*>/.test(state.doc.line(line.number - 1).text);
+  return (inQuoteAbove ? inside.trimEnd() : "") + state.lineBreak;
+}
 
 /** The list item whose marker starts at `markFrom`. */
 function itemMarkedAt(state: EditorState, markFrom: number): ItemNode | null {
