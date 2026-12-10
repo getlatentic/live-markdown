@@ -131,3 +131,10 @@ describe("Tab and Shift-Tab over an item whose child has a tab after its marker"
     expect(pressed("- a\n  - b‸\n    -\tc\n        - d", true)).toBe("- a\n- b‸\n  -   c\n      - d");
   });
 });
+
+describe("Tab on an ordered item with several items after it", () => {
+  it("numbers them all on", () => {
+    expect(pressed("1. a\n2. ‸b\n3. c\n4. d", false)).toBe("1. a\n   1. ‸b\n2. c\n3. d");
+    expect(pressed("8. a\n9. ‸b\n10. c\n11. d", false)).toBe("8. a\n   1. ‸b\n9. c\n10. d");
+  });
+});

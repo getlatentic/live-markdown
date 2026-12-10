@@ -233,10 +233,14 @@ function itemsLeftAfter(state: EditorState, indented: readonly ItemNode[]): numb
   const moved = new Set(indented.map((item) => item.from));
   const markers: number[] = [];
   for (const item of indented) {
-    const next = itemAfter(item);
-    const mark = next?.getChild("ListMark");
-    const counts = next !== null && itemNumber(state, next) !== itemNumber(state, item);
-    if (next && mark && counts && !moved.has(next.from) && next.parent?.name === "OrderedList") markers.push(mark.from);
+    if (item.parent?.name !== "OrderedList") continue;
+    let before = item;
+    for (let next = itemAfter(item); next && !moved.has(next.from); next = itemAfter(next)) {
+      const mark = next.getChild("ListMark");
+      if (!mark || itemNumber(state, next) === itemNumber(state, before)) break;
+      markers.push(mark.from);
+      before = next;
+    }
   }
   return markers;
 }
