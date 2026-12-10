@@ -215,3 +215,9 @@ describe("Shift-Tab in a quote on an item whose number would change width", () =
     expect(pressed("> 1. a\n>    1. b\n>       10. c\n>       11. ‸d\n>       12. e\n>    2. f", true)).toBe("> 1. a\n>    1. b\n>       10. c\n>    11. ‸d\n>       12. e\n>    13. f");
   });
 });
+
+describe("Shift-Tab where the move turns text into an item", () => {
+  it("numbers it after the moved item", () => {
+    expect(pressed("  - ‸a\n   2. b\n     1. c", true)).toBe("- ‸a\n   1. b\n     2. c");
+  });
+});

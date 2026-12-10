@@ -25,6 +25,7 @@ import type { Command, EditorView } from "@codemirror/view";
 import { lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { type ItemNode, itemAfter, itemNumber, numberAfterPrevious, numbersLeftBehind, restBeside } from "./itemNumbers";
+import { newItemNumbers } from "./renumberAfterEdit";
 import { shiftItemLines, TAB, textColumn, textMove } from "./itemLines";
 
 /** The parts of a syntax node the list commands read. */
@@ -190,12 +191,14 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   // An item moves with everything in it, so an item inside one that moves
   // is not moved again.
   let movedTo = -1;
+  let firstMoved: ItemNode | null = null;
   const placed = new Map<number, number>();
   for (let n = firstLine; n <= lastLine; n++) {
     const item = itemOn(state, state.doc.line(n));
     if (!item || item.markFrom < movedTo) continue;
     const change = dir === "indent" ? indentChange(state, item, placed) : outdentChange(state, item);
     if (!change) continue;
+    firstMoved ??= item.node as unknown as ItemNode;
     const markEnd = item.node.getChild("ListMark")?.to ?? item.markFrom;
     const lineText = { from: item.line.from, text: item.line.text };
     const moved = { ...item, textColumn: textColumn(item.line.text, markEnd - item.line.from) };
@@ -215,19 +218,21 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   if (changes.length === 0) return true;
 
   const userEvent = dir === "indent" ? "input.indent" : "delete.dedent";
-  if (movedOrdered.length === 0 && indentedOrdered.length === 0) {
-    view.dispatch({ changes, scrollIntoView: true, userEvent });
-    return true;
-  }
-  // Number the moved items in the document they were moved into.
-  const moved = state.update({ changes }).state;
+  // Number the moved items in the document they were moved into, then the
+  // items the move made out of text.
   const set = state.changes(changes);
+  const moved = state.update({ changes: set }).state;
   const outdentedMarkers = [...new Set(movedOrdered)].map((pos) => set.mapPos(pos, 1));
   const indentedMarkers = indentedOrdered.map((digitsEnd) => set.mapPos(digitsEnd, -1) - 1);
   const markers = [...outdentedMarkers, ...indentedMarkers].sort((a, b) => a - b);
-  const numbers = numberAfterPrevious(moved, treeAt(moved, markers[markers.length - 1]), markers);
+  const numbers = markers.length > 0 ? numberAfterPrevious(moved, treeAt(moved, markers[markers.length - 1]), markers) : [];
   const numbered = moved.update({ changes: numbers, selection: caretAfterNumber(moved, numbers) });
-  view.dispatch({ changes, scrollIntoView: true, userEvent }, { changes: numbers, selection: numbered.selection, sequential: true });
+  const fresh = firstMoved ? newItemNumbers(state, set.compose(numbered.changes), firstMoved) : [];
+  view.dispatch(
+    { changes, scrollIntoView: true, userEvent },
+    { changes: numbers, selection: numbered.selection, sequential: true },
+    { changes: fresh, sequential: true },
+  );
   return true;
 }
 

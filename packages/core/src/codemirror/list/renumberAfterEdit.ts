@@ -18,6 +18,13 @@ const MARKER = /^(\d+)[.)]/;
 type Former = { delimiter: number; ordered: boolean; repeat: boolean };
 
 /**
+ * Which items the walk numbers: every ordered item after the edited one,
+ * or only items the edit made out of text and the items counting on after
+ * them, for a move whose own numbering covers the rest.
+ */
+type Scope = "all" | "new";
+
+/**
  * `changes`, which take `item`'s marker or empty it, with the ordered items
  * after it numbered as the edited document reads them, through its
  * outermost list and the ordered lists right after that. An item after
@@ -30,6 +37,21 @@ type Former = { delimiter: number; ordered: boolean; repeat: boolean };
  * the edit would turn a former item into code.
  */
 export function renumberAfterEdit(state: EditorState, changes: ChangeSet, item: ItemNode): ChangeSet | null {
+  return walkAfter(state, changes, item, "all")?.result() ?? null;
+}
+
+/**
+ * The numbers, as changes to the document `changes` make, of the ordered
+ * items a move of `item` made out of text, and of the items counting on
+ * after them in their lists; the move numbers the rest itself.
+ */
+export function newItemNumbers(state: EditorState, changes: ChangeSet, item: ItemNode): ChangeSpec[] {
+  return walkAfter(state, changes, item, "new")!.numbers();
+}
+
+/** The walk over the items after `item` once `changes` apply; null when it
+ *  finds a former item turned into code. */
+function walkAfter(state: EditorState, changes: ChangeSet, item: ItemNode, scope: Scope): Walk | null {
   const { items, end } = itemsAround(item);
   const repeats = repeatingLists(state, items);
   const walk = new Walk(state, changes);
@@ -37,8 +59,10 @@ export function renumberAfterEdit(state: EditorState, changes: ChangeSet, item: 
   for (const node of items) {
     const ordered = node.parent!.name === "OrderedList";
     const repeat = repeats.has(node.parent!.from);
+    // A moved item stays one; a taken marker leaves none.
+    const after = markOf(node) > markOf(item) || (scope === "new" && node.from === item.from);
     if (markOf(node) < markOf(item)) walk.repeats.set(changes.mapPos(markOf(node), -1), repeat);
-    else if (markOf(node) > markOf(item)) formers.push({ delimiter: delimiterAt(state, markOf(node)), ordered, repeat });
+    else if (after) formers.push({ delimiter: delimiterAt(state, markOf(node)), ordered, repeat });
   }
   const from = changes.mapPos(markOf(item), 1);
   const lastLine = walk.edited.doc.lineAt(changes.mapPos(end, -1)).number;
@@ -54,11 +78,11 @@ export function renumberAfterEdit(state: EditorState, changes: ChangeSet, item: 
     for (const pos of orderedMarkersOn(walk.edited, line)) if (pos >= from && !on.has(pos)) on.set(pos, null);
     for (const pos of [...on.keys()].sort((a, b) => a - b)) {
       const former = on.get(pos)!;
-      if (former && becameCode(walk.edited, pos)) return null;
-      if (!former || former.ordered) walk.number(pos, former);
+      if (scope === "all" && former && becameCode(walk.edited, pos)) return null;
+      if (!former || former.ordered) walk.number(pos, former, scope);
     }
   }
-  return walk.result();
+  return walk;
 }
 
 /**
@@ -77,6 +101,8 @@ class Walk {
   private given = new Map<number, number>();
   /** Whether each item numbered so far repeats the one before it. */
   repeats = new Map<number, boolean>();
+  /** The items this walk gave a number, or found new. */
+  private touched = new Set<number>();
 
   constructor(state: EditorState, changes: ChangeSet) {
     this.edited = state.update({ changes }).state;
@@ -92,13 +118,15 @@ class Walk {
 
   /** Number the marker at `pos`: a former item's, or, without `former`, an
    *  item the edit made. */
-  number(pos: number, former: Former | null): void {
+  number(pos: number, former: Former | null, scope: Scope): void {
     const node = orderedItemMarkedAt(this.edited, pos);
     if (!node) {
-      if (former) this.restore(pos);
+      if (former && scope === "all") this.restore(pos);
       return;
     }
     const previous = itemBefore(node);
+    if (scope === "new" && former && !(previous && this.touched.has(markOf(previous)))) return;
+    this.touched.add(pos);
     const repeated = (former?.repeat ?? false) && (!previous || this.repeats.get(markOf(previous)) === true);
     this.repeats.set(pos, repeated);
     const current = itemNumber(this.edited, node);
@@ -129,6 +157,8 @@ class Walk {
     this.edited = this.edited.update({ changes: flush }).state;
     this.applied = this.applied.compose(flush);
     this.repeats = remapped(this.repeats, flush);
+    this.touched = new Set([...this.touched].map((at) => flush.mapPos(at, -1)));
+    this.touched.add(flush.mapPos(pos, 1));
     this.pending = [];
     this.given.clear();
   }
@@ -136,6 +166,12 @@ class Walk {
   /** The original changes with every number given. */
   result(): ChangeSet {
     return this.applied.compose(this.edited.changes(this.pending));
+  }
+
+  /** The numbers given, as changes to the edited document; for a walk that
+   *  restores no item, that is the document the original changes make. */
+  numbers(): ChangeSpec[] {
+    return this.pending;
   }
 }
 

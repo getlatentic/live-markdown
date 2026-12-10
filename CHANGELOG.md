@@ -70,6 +70,9 @@
   starts a list under paragraph text at 1, and gives `1.` to a former item
   that would otherwise read as text. A key that would turn an item after it
   into code does not take the marker.
+- **Shift-Tab numbers an item the move makes out of text.** A line that
+  read as text under the moved item and becomes an item after the move
+  kept its old number.
 - **Tab in a quote nests an item under the list above it** when the
   lists differ in kind, as it does outside a quote. It did nothing.
 - **Tab over several items moves them as one list.** An item after one
