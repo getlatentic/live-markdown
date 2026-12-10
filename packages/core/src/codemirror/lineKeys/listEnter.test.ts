@@ -353,3 +353,11 @@ describe("Enter on an empty ordered item after another", () => {
     expect(pressing("1) a\n2) \n3) ‸\n4) f", "Enter")).toBe("1) a\n2) \n\n‸\n3) f");
   });
 });
+
+describe("Enter in a quoted item whose number widens", () => {
+  // In a quote, as outside one, the next line's text column is read past
+  // the quote marks.
+  it("numbers the new item as outside a quote", () => {
+    expect(pressing("> 1. b\n>    9) ‸x\n>\n> 2. d", "Enter")).toBe("> 1. b\n>\n>    9)\n>    10) ‸x\n>\n> 2. d");
+  });
+});

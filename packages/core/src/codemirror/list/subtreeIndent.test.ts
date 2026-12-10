@@ -207,3 +207,11 @@ describe("Shift-Tab on a bullet with an ordered list after it", () => {
     expect(pressed("- x\n  - ‸a\n  3. b\n  4. c", true)).toBe("- x\n- ‸a\n  1. b\n  2. c");
   });
 });
+
+describe("Shift-Tab in a quote on an item whose number would change width", () => {
+  // As outside a quote, it keeps its number where a new width would move
+  // the lines under it.
+  it("keeps its number", () => {
+    expect(pressed("> 1. a\n>    1. b\n>       10. c\n>       11. ‸d\n>       12. e\n>    2. f", true)).toBe("> 1. a\n>    1. b\n>       10. c\n>    11. ‸d\n>       12. e\n>    13. f");
+  });
+});

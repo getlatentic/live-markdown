@@ -175,7 +175,7 @@ function numbersRepeat(state: EditorState, list: ItemNode, moved: ReadonlySet<nu
 }
 
 /** The column `text` reaches, with tab stops every four columns. */
-function columns(text: string): number {
+export function columns(text: string): number {
   let column = 0;
   for (const char of text) column += char === "\t" ? 4 - (column % 4) : 1;
   return column;
@@ -195,14 +195,28 @@ export function canCarry(state: EditorState, item: ItemNode, number: number): bo
   const width = String(number).length;
   if (width === digits.length) return true;
   const afterMarker = state.sliceDoc(mark + digits.length + 1, line.to);
-  if (item.to > line.to || /^[ ]*\t/.test(afterMarker)) return false;
-  const text = columns(state.sliceDoc(line.from, mark)) + width + 2;
-  for (let n = line.number + 1; n <= state.doc.lines; n++) {
-    const next = state.doc.line(n).text;
-    if (next.trim() === "") continue;
-    return columns(/^[ \t]*/.exec(next)![0]) < text;
+  if (contentEnd(item) > line.to || /^[ ]*\t/.test(afterMarker)) return false;
+  const next = nextTextColumn(state, line.number);
+  return next === null || next < columns(state.sliceDoc(line.from, mark)) + width + 2;
+}
+
+/** Where `item`'s contents end: a quote's marks on the line after it are
+ *  the quote's. */
+function contentEnd(item: ItemNode): number {
+  let last = item.lastChild;
+  while (last?.name === "QuoteMark") last = last.prevSibling;
+  return last?.to ?? item.to;
+}
+
+/** The column the text of the first line with text after line `number`
+ *  starts at, past its quote marks; null when none follows. */
+export function nextTextColumn(state: EditorState, number: number): number | null {
+  for (let n = number + 1; n <= state.doc.lines; n++) {
+    const text = state.doc.line(n).text;
+    const lead = /^(?:[ \t]*>)*[ \t]*/.exec(text)![0];
+    if (lead.length < text.length) return columns(lead);
   }
-  return true;
+  return null;
 }
 
 /** The changes that give each item its number, with `pad` spaces after

@@ -61,6 +61,9 @@
 - **Enter in an item whose number widens leaves a sub-list that is now
   text alone.** Four columns past the outer marker it is the new item's
   text, and Enter rewrote its numbers.
+- **A quoted item numbers as an unquoted one.** The check that a new
+  width keeps the lines around an item read the next line's indent before
+  its quote marks, and the quote's marks as more of the item.
 - **Tab in a quote nests an item under the list above it** when the
   lists differ in kind, as it does outside a quote. It did nothing.
 - **Tab over several items moves them as one list.** An item after one
