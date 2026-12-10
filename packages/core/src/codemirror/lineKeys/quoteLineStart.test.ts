@@ -45,3 +45,9 @@ describe("the caret arriving at a line with a quote after its list marker", () =
     expect(pressing("x‸\n- > a b", "ArrowRight", { key: "Delete", word: true })).toBe("x\n- > ‸ b");
   });
 });
+
+describe("ArrowLeft from an empty nested quote line written without its last space", () => {
+  it("goes to the line above", () => {
+    expect(pressing("a\n> >\n> > ‸b", "ArrowLeft", "ArrowLeft")).toBe("a‸\n> >\n> > b");
+  });
+});
