@@ -312,3 +312,13 @@ describe("Enter over a selection in a quote whose end item's sub-list joins the 
     expect(entered("> 1. a\n>    1. b\n>       1. c«d\n>       2. d\n>    2. e»f\n>       1. g\n>       2. h")).toBe("> 1. a\n>    1. b\n>       1. c\n>       2. ‸f\n>       3. g\n>       4. h");
   });
 });
+
+describe("Enter at the start of a nested ordered item after a sibling", () => {
+  // Under a sibling the new item needs no empty line; the item moves down
+  // and counts on.
+  it("opens an item above it and numbers on", () => {
+    expect(entered("1. a\n   1. b\n   2. ‸c")).toBe("1. a\n   1. b\n   2.\n   3. ‸c");
+    expect(entered("> 1. a\n>    1. b\n>    2. ‸c")).toBe("> 1. a\n>    1. b\n>    2.\n>    3. ‸c");
+    expect(entered("> - a\n>    1. ‸c")).toBe("> - a\n>\n>    1.\n>    2. ‸c");
+  });
+});

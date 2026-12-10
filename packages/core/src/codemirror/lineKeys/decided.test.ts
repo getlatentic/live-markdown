@@ -48,7 +48,7 @@ describe("Enter at the start of an item's second line", () => {
 
 describe("Enter at the start of an item directly under a paragraph", () => {
   it.each([
-    ["a number", "text\n1. ‸one", "text\n\n1.\n1. ‸one"],
+    ["a number", "text\n1. ‸one", "text\n\n1.\n2. ‸one"],
     ["a bullet", "text\n- ‸one", "text\n\n-\n- ‸one"],
   ])("keeps %s a list item", (_name, doc, opened) => {
     expect(enter(doc)).toBe(opened);
@@ -124,7 +124,7 @@ describe("Enter in a numbered list", () => {
   });
 
   it("opens an item above a nested one after an empty line, where it reads as an item", () => {
-    expect(enter("- one\n   1. ‸two")).toBe("- one\n\n   1.\n   1. ‸two");
+    expect(enter("- one\n   1. ‸two")).toBe("- one\n\n   1.\n   2. ‸two");
   });
 });
 

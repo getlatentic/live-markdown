@@ -12,7 +12,7 @@ import { lineStructure, type LineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { applyDeletion, deleteAfter, deleteBefore, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
 import { TAB } from "../list/itemLines";
-import { canCarry, delimiterOf, type ItemNode, itemAfter, itemNumber, markColumn, markOf, numberBeforeList, numberBeforeRest, restStandsIn } from "../list/itemNumbers";
+import { canCarry, delimiterOf, type ItemNode, itemAfter, itemBefore, itemNumber, markColumn, markOf, numberBeforeList, numberBeforeRest, restStandsIn } from "../list/itemNumbers";
 import { indentListItem, outdentListItem } from "../list/listIndent";
 import { closingGapBreaksTable, tableStartingOn } from "../table/tableJoinGuard";
 import { selectionBreaksTable } from "../table/selectionTableGuard";
@@ -386,14 +386,46 @@ function openAbove(view: EditorView, { pos, line }: Press, above: string): boole
   return enter(view, { from: line.from, insert }, pos + insert.length);
 }
 
-/** An empty item cannot begin a list directly under text, so the one opened
- *  above this item stands after an empty line. */
+/** An empty item cannot begin a list directly under text, so the one
+ *  opened above the first item of a list stands after an empty line, in
+ *  the quote the line above shares. Under an item of its own list it
+ *  needs none. The item moved down, and those counting up after it, count
+ *  on from the new one. */
 const openItemAbove: Run = (view, press) => {
   const { list } = press.structure;
   if (!list) return false;
-  const marker = view.state.sliceDoc(press.line.from, list.markTo).trimEnd();
-  return openAbove(view, press, `${view.state.lineBreak}${marker}`);
+  const { state } = view;
+  const item = itemMarkedAt(state, list.markFrom);
+  const marker = state.sliceDoc(press.line.from, list.markTo).trimEnd();
+  const above = press.line.number > 1 ? state.doc.line(press.line.number - 1) : null;
+  const inQuoteAbove = above !== null && /^[ \t]*>/.test(above.text);
+  const quote = inQuoteAbove ? containerPrefix(state, press.line.from, list.markFrom).trimEnd() : "";
+  const gap = item && itemBefore(item) ? "" : quote + state.lineBreak;
+  const insert = gap + marker + state.lineBreak;
+  const changes = state.changes([{ from: press.line.from, insert }, ...(item ? numbersCountingOn(state, item) : [])]);
+  return edit(view, changes, changes.mapPos(press.pos, 1), "input");
 };
+
+/** The list item whose marker starts at `markFrom`. */
+function itemMarkedAt(state: EditorState, markFrom: number): ItemNode | null {
+  let item = treeAt(state, markFrom).resolveInner(markFrom, 1) as ItemNode | null;
+  while (item && item.name !== "ListItem") item = item.parent;
+  return item && markOf(item) === markFrom ? item : null;
+}
+
+/** `first` and the ordered items counting up after it, each one higher. */
+function numbersCountingOn(state: EditorState, first: ItemNode): ChangeSpec[] {
+  const changes: ChangeSpec[] = [];
+  let counted = itemNumber(state, first);
+  for (let item: ItemNode | null = first; item && counted !== null && itemNumber(state, item) === counted; item = itemAfter(item)) {
+    if (!canCarry(state, item, counted + 1)) break;
+    const mark = markOf(item);
+    const digits = NUMBER.exec(state.sliceDoc(mark, item.to))?.[0] ?? "";
+    changes.push({ from: mark, to: mark + digits.length, insert: String(counted + 1) });
+    counted += 1;
+  }
+  return changes;
+}
 
 /** Splitting at a heading's start would keep the hashes on the empty line
  *  and turn the heading's text into body text. */

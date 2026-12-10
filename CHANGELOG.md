@@ -24,6 +24,10 @@
   written `1.`, so the file read `1. b⏎1. c` where the editor drew 1 and
   2, and an item joining a sub-list above kept its number. The items after
   them count on from the item before them; they kept their numbers.
+- **Enter at the start of an item opens one above it where it is needed.**
+  Under an item of its own list the new item needs no empty line, and in
+  a quote the empty line keeps its `>`; the quote split in two. The item
+  moved down, and those counting up after it, count on.
 - **Tab and Shift-Tab keep the items under a moved child with a tab after
   its marker.** Moved, the tab reached another stop and the child's text
   column with it; it is written as the spaces it spanned.

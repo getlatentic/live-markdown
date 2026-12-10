@@ -33,7 +33,7 @@ export const markOf = (item: ItemNode): number => item.getChild("ListMark")?.fro
 
 /** The item before `item` in its list. A quoted list holds the quote's
  *  marks between its items. */
-function itemBefore(item: ItemNode): ItemNode | null {
+export function itemBefore(item: ItemNode): ItemNode | null {
   let node = item.prevSibling;
   while (node && node.name !== "ListItem") node = node.prevSibling;
   return node;
