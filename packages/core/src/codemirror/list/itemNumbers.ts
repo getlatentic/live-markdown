@@ -137,7 +137,8 @@ function orderedItemAt(tree: Tree, pos: number): ItemNode | null {
  * earlier ones were given, so changes never overlap.
  */
 export function numberAfterPrevious(state: EditorState, tree: Tree, markers: readonly number[]): ChangeSpec[] {
-  const given = new Map<number, { item: ItemNode; number: number }>();
+  const given = new Map<number, { item: ItemNode; number: number; pad: number }>();
+  const padding = (item: ItemNode, number: number) => (canCarry(state, item, number) ? 0 : padFor(state, markOf(item), number));
   const current = (item: ItemNode) => given.get(item.from)?.number ?? itemNumber(state, item);
   const repeating = new Map<number, boolean>();
   const moved = new Set(markers);
@@ -152,14 +153,16 @@ export function numberAfterPrevious(state: EditorState, tree: Tree, markers: rea
     const beforeThat = twoBack ? current(twoBack) : before;
     const step = repeating.get(list.from) && beforeThat === before ? 0 : 1;
     let number = before === null ? current(item) : before + step;
-    if (number === null || number > MAX_NUMBER || !canCarry(state, item, number)) continue;
-    given.set(item.from, { item, number });
+    const pad = number === null || number > MAX_NUMBER ? null : padding(item, number);
+    if (number === null || pad === null) continue;
+    given.set(item.from, { item, number, pad });
     for (let next = itemAfter(item); step > 0 && next && number < MAX_NUMBER; next = itemAfter(next)) {
       const own = current(next);
       const moves = repeating.get(list.from) ? own === number : own !== null && own <= number;
-      if (!moves || !canCarry(state, next, number + 1)) break;
+      const nextPad = moves ? padding(next, number + 1) : null;
+      if (nextPad === null) break;
       number += 1;
-      given.set(next.from, { item: next, number });
+      given.set(next.from, { item: next, number, pad: nextPad });
     }
   }
   return renumbered(state, given.values());

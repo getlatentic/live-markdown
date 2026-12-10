@@ -209,10 +209,10 @@ describe("Shift-Tab on a bullet with an ordered list after it", () => {
 });
 
 describe("Shift-Tab in a quote on an item whose number would change width", () => {
-  // As outside a quote, it keeps its number where a new width would move
-  // the lines under it.
-  it("keeps its number", () => {
-    expect(pressed("> 1. a\n>    1. b\n>       10. c\n>       11. ‸d\n>       12. e\n>    2. f", true)).toBe("> 1. a\n>    1. b\n>       10. c\n>    11. ‸d\n>       12. e\n>    13. f");
+  // As outside a quote, spaces after a narrower number keep the lines
+  // under it where they stand.
+  it("pads its number", () => {
+    expect(pressed("> 1. a\n>    1. b\n>       10. c\n>       11. ‸d\n>       12. e\n>    2. f", true)).toBe("> 1. a\n>    1. b\n>       10. c\n>    2.  ‸d\n>       3. e\n>    4. f");
   });
 });
 
@@ -226,5 +226,11 @@ describe("Tab on an item with lazy text after it", () => {
   // The lazy line moves with the item, so the lines under it stay together.
   it("moves the lazy line to the item's text", () => {
     expect(pressed("2.  a\n   - ‸b\n    3.  c\n     11. d", false)).toBe("2.  a\n    - ‸b\n      1.  c\n      2. d");
+  });
+});
+
+describe("Tab before an item whose number narrows", () => {
+  it("pads the number as Backspace does", () => {
+    expect(pressed("8. a\n9. ‸b\n10.  c\n     more", false)).toBe("8. a\n   1. ‸b\n9.   c\n     more");
   });
 });

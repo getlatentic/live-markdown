@@ -114,8 +114,8 @@ describe("an outdented ordered item", () => {
     expect(outdented("1. a\n   1. «b\n   2. c»\n2. d")).toBe("1. a\n2. «b\n3. c»\n4. d");
   });
 
-  it("keeps a narrower number's width where the next line would join the item", () => {
-    expect(outdented("1. a\n   10. ‸b\n\n   text")).toBe("1. a\n10. ‸b\n\n   text");
+  it("pads a narrower number where the next line would join the item", () => {
+    expect(outdented("1. a\n   10. ‸b\n\n   text")).toBe("1. a\n2.  ‸b\n\n   text");
     expect(outdented("1. a\n   10. ‸b\n3. c")).toBe("1. a\n2. ‸b\n3. c");
   });
 
