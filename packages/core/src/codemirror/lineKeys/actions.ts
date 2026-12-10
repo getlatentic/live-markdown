@@ -438,10 +438,13 @@ function itemMarkedAt(state: EditorState, markFrom: number): ItemNode | null {
   return item && markOf(item) === markFrom ? item : null;
 }
 
-/** `first` and the ordered items counting up after it, each one higher. */
+/** `first` and the ordered items counting up after it, each one higher.
+ *  A list that repeats one number keeps it. */
 function numbersCountingOn(state: EditorState, first: ItemNode): ChangeSpec[] {
   const changes: ChangeSpec[] = [];
   let counted = itemNumber(state, first);
+  const beside = [itemBefore(first), itemAfter(first)];
+  if (beside.some((item) => item && itemNumber(state, item) === counted)) return changes;
   for (let item: ItemNode | null = first; item && counted !== null && itemNumber(state, item) === counted; item = itemAfter(item)) {
     if (!canCarry(state, item, counted + 1)) break;
     const mark = markOf(item);

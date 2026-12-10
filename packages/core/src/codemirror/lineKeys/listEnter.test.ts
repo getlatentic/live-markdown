@@ -331,3 +331,10 @@ describe("Enter at the start of a list's first item with no text above", () => {
     expect(entered("> 1. a\n>\n>    1. ‸b")).toBe("> 1. a\n>\n>    1.\n>    2. ‸b");
   });
 });
+
+describe("Enter at the start of an item in a list that repeats one number", () => {
+  it("keeps the number", () => {
+    expect(entered("text\n1. ‸a\n1. b")).toBe("text\n\n1.\n1. ‸a\n1. b");
+    expect(entered("1. a\n   1. b\n   1. ‸c\n   1. d")).toBe("1. a\n   1. b\n   1.\n   1. ‸c\n   1. d");
+  });
+});
