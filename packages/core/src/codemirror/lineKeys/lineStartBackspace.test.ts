@@ -332,6 +332,29 @@ describe("Backspace at the start of a line of quoted code", () => {
   });
 });
 
+describe("joining lines of code inside a quote or a list item", () => {
+  // The lower line loses its container's prefix; spaces past it are code,
+  // an indented block's four columns included.
+  it("takes the container's indent with the line break", () => {
+    expect(pressing("> - ```\n>   x‸\n>   y\n>   ```", "Delete")).toBe("> - ```\n>   x‸y\n>   ```");
+    expect(pressing("> - ```\n>   x\n> ‸  y\n>   ```", "Backspace")).toBe("> - ```\n>   x‸y\n>   ```");
+    expect(pressing(">  ```\n>  x‸\n>  y\n>  ```", "Delete")).toBe(">  ```\n>  x‸y\n>  ```");
+    expect(pressing("- a\n\n  - ```\n    x‸\n    y\n    ```", "Delete")).toBe("- a\n\n  - ```\n    x‸y\n    ```");
+  });
+
+  it("keeps the spaces that are code", () => {
+    expect(pressing("- a\n\n  ```\n   x‸\n   y\n  ```", "Delete")).toBe("- a\n\n  ```\n   x‸ y\n  ```");
+    expect(pressing(">     x‸\n>     y", "Delete")).toBe(">     x‸    y");
+    expect(pressing("    x‸\n    y", "Delete")).toBe("    x‸    y");
+  });
+
+  it("joins at the start of a list item's code line, as outside a list", () => {
+    expect(pressing("- ```\n  x\n  ‸y\n  ```", "Backspace")).toBe("- ```\n  x‸y\n  ```");
+    expect(pressing("> - ```\n>   x\n>   ‸y\n>   ```", "Backspace")).toBe("> - ```\n>   x‸y\n>   ```");
+    expect(pressing("```\nx\n  ‸y\n```", "Backspace")).toBe("```\nx\n ‸y\n```");
+  });
+});
+
 describe("deleting a selection beside a table", () => {
   const TABLE = "| a | b |\n|---|---|\n| 1 | 2 |";
 

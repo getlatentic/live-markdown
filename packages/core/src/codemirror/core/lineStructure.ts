@@ -8,7 +8,7 @@
  * identified.
  */
 
-import type { EditorState, Line } from "@codemirror/state";
+import { countColumn, type EditorState, type Line } from "@codemirror/state";
 import { treeAt } from "./treeAt";
 
 export interface LineListInfo {
@@ -26,6 +26,8 @@ export interface LineStructure {
    * the fence lines themselves) — structure commands must not rewrite code.
    * Inline code inside a paragraph does not count: the line is still prose. */
   inCode: boolean;
+  /** The code is fenced, the fence lines included. */
+  inFence: boolean;
   /** ATX heading when the line is one, with its mark range (hashes +
    * following space). */
   heading: { level: number; markFrom: number; markTo: number } | null;
@@ -42,6 +44,8 @@ export interface LineStructure {
 }
 
 const HEADING = /^ATXHeading(\d)$/;
+const TAB = 4;
+const INDENTED_CODE = 4;
 
 /** The slice of Lezer's SyntaxNode these lookups touch. */
 type NodeLike = {
@@ -65,6 +69,7 @@ function firstNonWhitespace(state: EditorState, from: number, to: number): numbe
 export function lineStructure(state: EditorState, line: Line): LineStructure {
   const result: LineStructure = {
     inCode: false,
+    inFence: false,
     heading: null,
     list: null,
     quote: null,
@@ -92,6 +97,7 @@ export function lineStructure(state: EditorState, line: Line): LineStructure {
     const name = cur.name;
     if (name === "FencedCode" || name === "CodeBlock") {
       result.inCode = true;
+      result.inFence ||= name === "FencedCode";
       continue;
     }
     const heading = HEADING.exec(name);
@@ -138,10 +144,32 @@ export function lineStructure(state: EditorState, line: Line): LineStructure {
  */
 export function blockPrefixEnd(state: EditorState, line: Line): number {
   const structure = lineStructure(state, line);
-  if (structure.inCode) return structure.quoteTo ?? line.from;
+  if (structure.inCode) return codePrefixEnd(state, line);
   const marker = structure.list?.markTo ?? structure.heading?.markTo;
   if (marker !== undefined) return marker;
   return structure.quoteTo ?? line.from;
+}
+
+/** Where a code line's container prefix ends: its quote marks and the
+ *  indent up to the column its container's content starts at. In a fenced
+ *  block that is the fence's column. An indented block's own four columns
+ *  are its code, as they are outside a container. */
+function codePrefixEnd(state: EditorState, line: Line): number {
+  const tree = treeAt(state, line.from);
+  let code: NodeLike | null = tree.resolve(line.from, 1) as unknown as NodeLike;
+  while (code && code.name !== "FencedCode" && code.name !== "CodeBlock") code = code.parent;
+  if (!code) return line.from;
+  const open = state.doc.lineAt(code.from);
+  const codeColumn = countColumn(open.text, TAB, code.from - open.from) - (code.name === "CodeBlock" ? INDENTED_CODE : 0);
+  let pos = line.from;
+  for (let column = 0; pos < line.to && column < codeColumn; pos += 1) {
+    const char = line.text[pos - line.from];
+    if (char === "\t") column += TAB - (column % TAB);
+    else if (char === " " || (char === ">" && tree.resolve(pos, 1).name === "QuoteMark")) column += 1;
+    else break;
+    if (column > codeColumn) break;
+  }
+  return pos;
 }
 
 /** Past the line's quote marks, each `>` with at most one space after it: a

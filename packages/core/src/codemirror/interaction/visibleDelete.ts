@@ -267,8 +267,12 @@ export function deleteBefore(view: EditorView, pos: number): boolean {
   // The space after a nested quote's mark is drawn, but it is still part
   // of the line's quote marks, so a caret at their end is at the start.
   // A `>` the parser reads as code or text is no quote mark.
-  const { quoteTo } = lineStructure(view.state, line);
-  const atStart = ch.to <= line.from || (quoteTo !== null && pos <= quoteTo);
+  const { quoteTo, inFence } = lineStructure(view.state, line);
+  // A fenced code line starts where its code does, past its container's
+  // indent. An indented block's indent is its own, as are a quoted line's
+  // spaces past its marks.
+  const startsAt = inFence ? blockPrefixEnd(view.state, line) : quoteTo;
+  const atStart = ch.to <= line.from || (startsAt !== null && pos <= startsAt);
   if (atStart && line.from > 0) {
     // Fence and `$$` lines are structure: crossing one walls, parks, or
     // collapses the block instead of merging text into it (§12.1–.2).
