@@ -92,7 +92,7 @@ const itemBackspace: Row = {
   else: "deleteBefore",
 };
 
-const headingBackspace: Cell<Action> = { none: "removeMarker", fence: "parkAtFence", ...AFTER_TABLE, ...all(EMPTY, "closeGapAbove"), else: "joinHeadingAbove" };
+const headingBackspace: Cell<Action> = { none: "removeMarker", fence: "parkAtFence", ...AFTER_TABLE, ...all([...EMPTY, "emptyQuote"], "closeGapAbove"), else: "joinHeadingAbove" };
 
 /** Text with nothing in front of it on its line: only space stands between
  *  the caret and a table above. */

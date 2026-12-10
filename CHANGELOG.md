@@ -132,6 +132,8 @@
   the line above, on a line written `> >` without its last space too, and
   past a list marker after the marks, as in `> > - a`. It stopped between
   a mark and its space.
+- **Backspace at a heading after an empty quote line closes that line**,
+  as after an empty line. It joined the heading to the quote as text.
 - **Delete above an empty line and a table closes the empty line** when
   the text above is a paragraph or heading beside the table. It parked at
   the table, and the next Delete took the table. Text in another quote or

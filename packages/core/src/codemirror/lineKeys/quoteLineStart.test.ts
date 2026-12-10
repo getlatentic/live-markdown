@@ -70,3 +70,10 @@ describe("a line whose quote after a list marker holds an item", () => {
     expect(pressing("x\n> > - ‸a", "ArrowLeft")).toBe("x‸\n> > - a");
   });
 });
+
+describe("Backspace at a quoted heading after an empty quote line", () => {
+  // As outside a quote: the empty line closes and the heading stays.
+  it("closes the empty line", () => {
+    expect(pressing("> a\n>\n> # ‸x", "Backspace")).toBe("> a\n> # ‸x");
+  });
+});
