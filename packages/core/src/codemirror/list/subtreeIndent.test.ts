@@ -122,3 +122,12 @@ describe("Tab on an ordered item with items after it", () => {
     expect(pressed("1. a\n1. b‸\n1. c", false)).toBe("1. a\n   1. b‸\n1. c");
   });
 });
+
+describe("Tab and Shift-Tab over an item whose child has a tab after its marker", () => {
+  // The tab reaches another stop once its line moves: it is written as the
+  // spaces it spanned, so the child's own children stay in it.
+  it("keeps the nesting", () => {
+    expect(pressed("- a\n- b‸\n  -\tc\n    - d", false)).toBe("- a\n  - b‸\n    - c\n      - d");
+    expect(pressed("- a\n  - b‸\n    -\tc\n        - d", true)).toBe("- a\n- b‸\n  -   c\n      - d");
+  });
+});

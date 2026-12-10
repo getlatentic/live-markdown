@@ -4,7 +4,7 @@
  * item's text, so a marker that moves takes them all the same way.
  */
 
-import { type ChangeSpec, countColumn, type EditorState } from "@codemirror/state";
+import { type ChangeSpec, countColumn, type EditorState, type Line } from "@codemirror/state";
 
 /** Tab stops every four columns, as CommonMark reads them. */
 export const TAB = 4;
@@ -95,6 +95,25 @@ export function shiftItemLines(state: EditorState, item: MovedItem, shift: numbe
     if (indent.includes("\t")) changes.push({ from: runFrom, to: runTo, insert: " ".repeat(column - from) });
     else if (shift > 0) changes.push({ from: runTo, insert: " ".repeat(shift) });
     else changes.push({ from: runTo + shift, to: runTo });
+    const gap = tabAfterMarker(line, runTo - line.from, shift);
+    if (gap) changes.push(gap);
   }
   return changes;
+}
+
+const MARKER = /^(?:[-+*]|\d{1,9}[.)])/;
+
+/** A tab after the marker of a line moved by `shift` columns reaches
+ *  another stop, and with it the item's text column would move: it is
+ *  written as the spaces it spanned. */
+function tabAfterMarker(line: Line, markAt: number, shift: number): ChangeSpec | null {
+  const mark = MARKER.exec(line.text.slice(markAt))?.[0];
+  if (!mark) return null;
+  const end = markAt + mark.length;
+  const space = /^[ \t]*/.exec(line.text.slice(end))![0];
+  if (!space.includes("\t")) return null;
+  const spanned = countColumn(line.text, TAB, end + space.length) - countColumn(line.text, TAB, end);
+  const moved = " ".repeat(countColumn(line.text, TAB, end) + shift) + space;
+  if (countColumn(moved, TAB, moved.length) - countColumn(line.text, TAB, end) - shift === spanned) return null;
+  return { from: line.from + end, to: line.from + end + space.length, insert: " ".repeat(spanned) };
 }

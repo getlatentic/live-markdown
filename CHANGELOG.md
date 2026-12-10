@@ -24,6 +24,9 @@
   written `1.`, so the file read `1. b⏎1. c` where the editor drew 1 and
   2, and an item joining a sub-list above kept its number. The items after
   them count on from the item before them; they kept their numbers.
+- **Tab and Shift-Tab keep the items under a moved child with a tab after
+  its marker.** Moved, the tab reached another stop and the child's text
+  column with it; it is written as the spaces it spanned.
 - **An outdented ordered item is numbered after the item it lands under.**
   Shift-Tab, or Enter on an empty sub-item, kept the number the item had as
   a sub-item, so the file read `1. one⏎1. two` where the editor drew 1 and
