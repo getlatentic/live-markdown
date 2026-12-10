@@ -98,4 +98,8 @@ describe("a line whose item stands after its parent's marker", () => {
     expect(pressing("1. a\n2. 1. ‸b", "Enter")).toBe("1. a\n2. 1.\n   2. ‸b");
     expect(pressing("> x\n> 1. - ‸a", "Enter")).toBe("> x\n> 1. -\n>    - ‸a");
   });
+
+  it("Enter in its task carries the outer marker as spaces", () => {
+    expect(pressing("1. - [ ] ‸a", "Enter")).toBe("1. - [ ] \n   - [ ] ‸a");
+  });
 });

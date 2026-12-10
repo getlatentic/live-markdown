@@ -118,7 +118,7 @@ const splitTask: Run = (view, { pos, line, structure }) => {
   if (!list) return false;
   const { state } = view;
   const mark = state.sliceDoc(list.markFrom, list.markTo);
-  const insert = `${state.lineBreak}${state.sliceDoc(line.from, list.markFrom)}${mark}`;
+  const insert = `${state.lineBreak}${containerPrefix(state, line.from, list.markFrom)}${mark}`;
   return enter(
     view,
     [

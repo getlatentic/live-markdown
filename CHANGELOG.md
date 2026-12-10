@@ -29,6 +29,8 @@
   `>`; the quote split in two. In `- 1. a` the new item stands inside the
   outer one. The item moved down, and those counting up after it, count
   on; a list that repeats one number keeps it.
+- **Enter in a task after a list marker carries that marker as spaces.**
+  `1. - [ ] a` split into two outer items.
 - **Tab and Shift-Tab keep the items under a moved child with a tab after
   its marker.** Moved, the tab reached another stop and the child's text
   column with it; it is written as the spaces it spanned.
