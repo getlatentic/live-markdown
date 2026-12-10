@@ -48,6 +48,9 @@
   `- - f⏎  3. g` left `3. g` as text.
 - **Backspace at the first item of an ordered list numbers the items
   after it from 1.** `1. a⏎2. b` became `a⏎2. b`, one paragraph.
+- **Backspace on an empty item counts its ordered sub-list on from the
+  list it joins.** The sub-list kept its numbers, which GitHub reads as
+  a continuation of the list above.
 - **Tab in a quote nests an item under the list above it** when the
   lists differ in kind, as it does outside a quote. It did nothing.
 - **Tab over several items moves them as one list.** An item after one

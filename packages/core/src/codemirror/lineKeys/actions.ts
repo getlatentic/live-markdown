@@ -4,7 +4,7 @@
  * key to the next action the table names, then to the bindings below it.
  */
 
-import { countColumn, EditorSelection, type ChangeSpec, type EditorState, type Line } from "@codemirror/state";
+import { type ChangeSet, countColumn, EditorSelection, type ChangeSpec, type EditorState, type Line } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 
 import { fenceBackspaceGuard } from "../code/fenceDeleteGuards";
@@ -12,7 +12,7 @@ import { lineStructure, type LineStructure, paragraphContainerAbove } from "../c
 import { treeAt } from "../core/treeAt";
 import { applyDeletion, deleteAfter, deleteBefore, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
 import { TAB } from "../list/itemLines";
-import { canCarry, delimiterOf, type ItemNode, itemAfter, itemBefore, itemNumber, markColumn, markOf, numberBeforeList, numberBeforeRest, numbersAfterJoin, numbersLeftBehind, restStandsIn } from "../list/itemNumbers";
+import { canCarry, delimiterOf, firstSubItem, type ItemNode, itemAfter, itemBefore, itemNumber, markColumn, markOf, numberBeforeList, numberBeforeRest, numbersAfterJoin, numbersAfterMerge, numbersLeftBehind, restStandsIn } from "../list/itemNumbers";
 import { indentListItem, outdentListItem } from "../list/listIndent";
 import { closingGapBreaksTable, tableStartingOn } from "../table/tableJoinGuard";
 import { selectionBreaksTable } from "../table/selectionTableGuard";
@@ -97,7 +97,17 @@ function takeMarker(view: EditorView, line: Line, markFrom: number, markTo: numb
   const item = itemMarkedAt(state, markFrom);
   const textColumn = countColumn(line.text, TAB, markFrom - line.from);
   const numbers = item ? numbersLeftBehind(state, [{ node: item, textColumn }]) : [];
-  return edit(view, [change, ...numbers], markFrom, "delete.backward");
+  const changes = state.changes([change, ...numbers]);
+  const sub = item && firstSubItem(item);
+  return edit(view, sub ? withMergedSubList(state, changes, markOf(sub)) : changes, markFrom, "delete.backward");
+}
+
+/** `changes`, and if they join the sub-list whose first marker is at
+ *  `marker` to the list before it, its items counting on from that list. */
+function withMergedSubList(state: EditorState, changes: ChangeSet, marker: number): ChangeSet {
+  const after = state.update({ changes }).state;
+  const first = itemMarkedAt(after, changes.mapPos(marker, 1));
+  return first ? changes.compose(after.changes(numbersAfterMerge(after, first))) : changes;
 }
 
 const removeIndent: Run = (view, { line, structure }) => erase(view, { from: line.from, to: structure.contentFrom }, line.from);

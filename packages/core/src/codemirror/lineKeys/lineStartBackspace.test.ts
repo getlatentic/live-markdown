@@ -389,26 +389,18 @@ describe("Backspace at an ordered item's text under the item above, with items b
   });
 });
 
-describe("Backspace at an ordered item's text under the item above, with items below", () => {
-  // Every item below counts on; a list that repeats one number keeps it;
-  // a narrower number keeps the text where it stands.
-  it("numbers them all", () => {
-    expect(pressing("1. a\n2. ‸b\n3. c\n4. d\n5. e", "Backspace")).toBe("1. a\n   ‸b\n2. c\n3. d\n4. e");
-    expect(pressing("> 1. a\n> 2. ‸b\n> 3. c\n> 4. d", "Backspace")).toBe("> 1. a\n>    ‸b\n> 2. c\n> 3. d");
-    expect(pressing("1. a\n1. ‸b\n1. c", "Backspace")).toBe("1. a\n   ‸b\n1. c");
-    expect(pressing("8. a\n9. ‸b\n10. c\n    x", "Backspace")).toBe("8. a\n   ‸b\n9.  c\n    x");
-  });
-
-  // A first sub-item's text joins its parent's: the items after it stand
-  // under that text and count from 1.
-  it("numbers the items under the joined text from 1", () => {
-    expect(pressing("- a\n  1. ‸b\n  2. c", "Backspace")).toBe("- a\n     ‸b\n  1. c");
-  });
-});
-
 describe("Backspace at the first ordered item of a list", () => {
   // Its text becomes a paragraph: the items after it count from 1 under it.
   it("numbers the items after it from 1", () => {
     expect(pressing("1. ‸a\n2. b\n3. c", "Backspace")).toBe("‸a\n1. b\n2. c");
+  });
+});
+
+describe("Backspace on an empty ordered item with a sub-list", () => {
+  // Its sub-list joins the list above, counting on from it.
+  it("counts the sub-list on from the list it joins", () => {
+    expect(pressing("1. 1. a\n   2. x0\n2. ‸\n   1. y0\n   2. y1", "Backspace")).toBe("1. 1. a\n   2. x0\n‸\n   3. y0\n   4. y1");
+    expect(pressing("> - 9. a\n> - ‸\n>   9. y0\n>   10. y1", "Backspace")).toBe("> - 9. a\n> ‸\n>   10. y0\n>   11. y1");
+    expect(pressing("- a\n- ‸\n  1. y0\n  2. y1", "Backspace")).toBe("- a\n‸\n  1. y0\n  2. y1");
   });
 });

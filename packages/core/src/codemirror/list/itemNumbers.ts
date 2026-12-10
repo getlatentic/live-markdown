@@ -287,6 +287,26 @@ export function numbersAfterJoin(state: EditorState, item: ItemNode): ChangeSpec
   return renumbered(state, given.values());
 }
 
+/** The numbers of an ordered list starting at `first` once it has joined
+ *  the list before it: they count on from that list's last item. */
+export function numbersAfterMerge(state: EditorState, first: ItemNode): ChangeSpec[] {
+  const before = itemBefore(first);
+  const kept = before && first.parent?.name === "OrderedList" ? itemNumber(state, before) : null;
+  if (kept === null) return [];
+  const given = new Map<number, Numbered>();
+  countOn(state, first, kept, null, new Set(), given);
+  return renumbered(state, given.values());
+}
+
+/** The first item of `item`'s ordered sub-list. */
+export function firstSubItem(item: ItemNode): ItemNode | null {
+  let sub = item.firstChild;
+  while (sub && sub.name !== "OrderedList") sub = sub.nextSibling;
+  let first = sub?.firstChild ?? null;
+  while (first && first.name !== "ListItem") first = first.nextSibling;
+  return first;
+}
+
 type Numbered = { item: ItemNode; number: number; pad: boolean };
 
 /**
