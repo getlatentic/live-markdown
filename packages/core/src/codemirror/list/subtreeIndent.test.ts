@@ -113,3 +113,12 @@ describe("Tab over several ordered items", () => {
     expect(pressed("1. a\n   1. x\n2. «b\n3. c»", false)).toBe("1. a\n   1. x\n   2. «b\n   3. c»");
   });
 });
+
+describe("Tab on an ordered item with items after it", () => {
+  // The items after it count on from the item before it.
+  it("numbers them on", () => {
+    expect(pressed("1. a\n2. b‸\n3. c", false)).toBe("1. a\n   1. b‸\n2. c");
+    expect(pressed("1. a\n2. «b\n3. c»\n4. d", false)).toBe("1. a\n   1. «b\n   2. c»\n2. d");
+    expect(pressed("1. a\n1. b‸\n1. c", false)).toBe("1. a\n   1. b‸\n1. c");
+  });
+});

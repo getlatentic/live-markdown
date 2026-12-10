@@ -24,7 +24,7 @@ import type { Command, EditorView } from "@codemirror/view";
 
 import { lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
-import { type ItemNode, numberAfterPrevious, numbersLeftBehind, restBeside } from "./itemNumbers";
+import { type ItemNode, itemAfter, itemNumber, numberAfterPrevious, numbersLeftBehind, restBeside } from "./itemNumbers";
 import { shiftItemLines, TAB, textColumn, textMove } from "./itemLines";
 
 /** The parts of a syntax node the list commands read. */
@@ -177,6 +177,7 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   // digits Tab rewrites as `1`.
   const movedOrdered: number[] = [];
   const indentedOrdered: number[] = [];
+  const indented: ItemNode[] = [];
   const outdented: { node: NodeLike; textColumn: number }[] = [];
   const firstLine = state.doc.lineAt(range.from).number;
   const lastLine = state.doc.lineAt(range.to).number;
@@ -196,10 +197,12 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
     movedTo = item.node.to;
     const outdentedText = moved.textColumn + shift;
     if (dir === "indent" && item.ordered && change.to !== undefined) indentedOrdered.push(change.to);
+    if (dir === "indent") indented.push(item.node as unknown as ItemNode);
     if (dir === "outdent" && item.ordered) movedOrdered.push(item.markFrom, ...restBeside(state, item.node, outdentedText));
     if (dir === "outdent") outdented.push({ node: item.node, textColumn: outdentedText });
   }
   changes.push(...numbersLeftBehind(state, outdented));
+  movedOrdered.push(...itemsLeftAfter(state, indented));
   // Still consume Tab inside a list when nothing moves (first item, or top-level
   // outdent), so it never drops a literal tab into the list.
   if (changes.length === 0) return true;
@@ -219,6 +222,21 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   const numbered = moved.update({ changes: numbers, selection: caretAfterNumber(moved, numbers) });
   view.dispatch({ changes, scrollIntoView: true, userEvent }, { changes: numbers, selection: numbered.selection, sequential: true });
   return true;
+}
+
+/** The markers of the ordered items that follow indented items in their
+ *  list and stay: they count on from the item before the indented ones.
+ *  In a list that repeats one number, they keep it. */
+function itemsLeftAfter(state: EditorState, indented: readonly ItemNode[]): number[] {
+  const moved = new Set(indented.map((item) => item.from));
+  const markers: number[] = [];
+  for (const item of indented) {
+    const next = itemAfter(item);
+    const mark = next?.getChild("ListMark");
+    const counts = next !== null && itemNumber(state, next) !== itemNumber(state, item);
+    if (next && mark && counts && !moved.has(next.from) && next.parent?.name === "OrderedList") markers.push(mark.from);
+  }
+  return markers;
 }
 
 /** A caret inside a number that `numbers` rewrites stays at the number's

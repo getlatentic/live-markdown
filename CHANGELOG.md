@@ -22,7 +22,8 @@
 
 - **Tab over several ordered items numbers them as one list.** Each was
   written `1.`, so the file read `1. b⏎1. c` where the editor drew 1 and
-  2, and an item joining a sub-list above kept its number.
+  2, and an item joining a sub-list above kept its number. The items after
+  them count on from the item before them; they kept their numbers.
 - **An outdented ordered item is numbered after the item it lands under.**
   Shift-Tab, or Enter on an empty sub-item, kept the number the item had as
   a sub-item, so the file read `1. one⏎1. two` where the editor drew 1 and
