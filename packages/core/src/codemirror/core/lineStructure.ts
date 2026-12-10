@@ -37,6 +37,9 @@ export interface LineStructure {
   /** Where this line's quote markers end, the space after the innermost
    * one included; null on a line with none. */
   quoteTo: number | null;
+  /** Quote marks written after the line's list marker, as in `- > a`: where
+   * the innermost one starts, and where they end with its space. */
+  quoteAfterMarker: { innermost: number; to: number } | null;
   /** Where this line's own content starts — after indentation and any
    * blockquote markers. A fresh line-type marker belongs here, so indented
    * and quoted lines keep their prefix. */
@@ -74,6 +77,7 @@ export function lineStructure(state: EditorState, line: Line): LineStructure {
     list: null,
     quote: null,
     quoteTo: null,
+    quoteAfterMarker: null,
     contentFrom: firstNonWhitespace(state, line.from, line.to),
   };
 
@@ -126,7 +130,21 @@ export function lineStructure(state: EditorState, line: Line): LineStructure {
       };
     }
   }
+  if (result.list) result.quoteAfterMarker = quoteMarksFrom(state, result.list.markTo, line);
   return result;
+}
+
+/** The quote marks starting at `from`, spaces between them allowed. */
+function quoteMarksFrom(state: EditorState, from: number, line: Line): { innermost: number; to: number } | null {
+  const tree = treeAt(state, from);
+  let found: { innermost: number; to: number } | null = null;
+  for (let pos = from; ; ) {
+    while (pos < line.to && /[ \t]/.test(state.sliceDoc(pos, pos + 1))) pos += 1;
+    const node = tree.resolve(pos, 1);
+    if (node.name !== "QuoteMark" || node.from !== pos) return found;
+    pos = withMarkerSpace(state, node.to, line.to);
+    found = { innermost: node.from, to: pos };
+  }
 }
 
 /**
@@ -145,6 +163,7 @@ export function lineStructure(state: EditorState, line: Line): LineStructure {
 export function blockPrefixEnd(state: EditorState, line: Line): number {
   const structure = lineStructure(state, line);
   if (structure.inCode) return codePrefixEnd(state, line);
+  if (structure.quoteAfterMarker) return structure.quoteAfterMarker.to;
   const marker = structure.list?.markTo ?? structure.heading?.markTo;
   if (marker !== undefined) return marker;
   return structure.quoteTo ?? line.from;

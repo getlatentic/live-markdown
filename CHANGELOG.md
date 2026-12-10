@@ -107,6 +107,9 @@
   item** as outside one. The lower line's quote marks and indent went into
   the code, and Backspace at the start of a list item's fenced code line
   deleted a space and broke the fence.
+- **Backspace at the start of `- > a` takes the quote**, the innermost
+  mark, as it takes the marker in `> - a`. Delete from the line above takes
+  both. Backspace deleted a hidden space, and Delete left `>` as text.
 - **Delete above an empty line and a table closes the empty line** when
   the text above is a paragraph or heading beside the table. It parked at
   the table, and the next Delete took the table. Text in another quote or
