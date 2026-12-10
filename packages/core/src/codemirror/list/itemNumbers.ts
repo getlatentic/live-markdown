@@ -61,13 +61,15 @@ export const delimiterOf = (state: EditorState, item: ItemNode): string => state
  * list and they stand where its contents do. They join its sub-list when
  * that ends it and has their delimiter, and otherwise begin a list of
  * their own, from the start of the one they were in. `numberOf` reads an
- * item's number, as renumbered so far by the same edit.
+ * item's number, as renumbered so far by the same edit, and an edit that
+ * deletes up to `keptFrom` leaves no sub-list item that starts before it.
  */
-export function numberBeforeRest(state: EditorState, item: ItemNode, numberOf = (node: ItemNode) => itemNumber(state, node)): number | null {
+export function numberBeforeRest(state: EditorState, item: ItemNode, numberOf = (node: ItemNode) => itemNumber(state, node), keptFrom = 0): number | null {
   const next = itemAfter(item);
   const sub = lastPart(item);
   const subLast = sub?.name === "OrderedList" ? lastPart(sub) : null;
-  if (next && subLast?.name === "ListItem" && delimiterOf(state, subLast) === delimiterOf(state, next)) return numberOf(subLast);
+  const joins = next && subLast?.name === "ListItem" && markOf(subLast) >= keptFrom && delimiterOf(state, subLast) === delimiterOf(state, next);
+  if (joins) return numberOf(subLast);
   return item.parent ? numberBeforeList(state, item.parent) : null;
 }
 

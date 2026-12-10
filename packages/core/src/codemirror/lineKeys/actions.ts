@@ -181,14 +181,14 @@ function numberBefore(state: EditorState, split: ItemNode, last: ItemNode, at: S
   const splitNumber = split.parent?.name === "OrderedList" ? itemNumber(state, split) : null;
   if (sameNode(kept, split)) return splitNumber === null ? undefined : (joinedTo ?? splitNumber + 1);
   if (kept) return sameNode(kept, last) ? undefined : (itemNumber(state, kept) ?? undefined);
-  if (restStandsIn(state, last, at.textColumn)) return numberBeforeRest(state, last, numberOf) ?? undefined;
+  if (restStandsIn(state, last, at.textColumn)) return numberBeforeRest(state, last, numberOf, at.to) ?? undefined;
   if (joinsSplitList(state, split, last, at)) return splitNumber! + 1;
   return numberBeforeList(state, list) ?? undefined;
 }
 
-/** Where an item is split: the selection's start, and the column the new
- *  item's text starts at. */
-type SplitAt = { from: number; textColumn: number };
+/** Where an item is split: the selection it deletes, and the column the
+ *  new item's text starts at. */
+type SplitAt = { from: number; to: number; textColumn: number };
 
 /** The items after `last` stand beside the new item once the split item is
  *  split at `at`, and join its list. */
@@ -212,7 +212,7 @@ function renumberBelow(state: EditorState, from: number, to: number, textColumn:
   // Inner lists are numbered first, and an outer list can count on from one.
   const given = new Map<number, number>();
   const numberOf = (item: ItemNode) => given.get(markOf(item)) ?? itemNumber(state, item);
-  const at = { from, textColumn };
+  const at = { from, to, textColumn };
   let joinedTo: number | undefined;
   for (let last = treeAt(state, to).resolveInner(to, -1) as ItemNode | null; last; last = last.parent) {
     if (last.name !== "ListItem" || last.parent?.name !== "OrderedList") continue;

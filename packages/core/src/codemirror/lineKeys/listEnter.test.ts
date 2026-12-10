@@ -257,3 +257,13 @@ describe("Enter over a selection whose rest join the new item's list, with the l
     expect(entered("9. a«a\n   1. b»b\n   2. c\n10. d")).toBe("9. a\n10. ‸b\n   11. c\n12. d");
   });
 });
+
+describe("Enter over a selection that deletes the end of the sub-list the rest would join", () => {
+  // The rest then start a list of their own in the new item, from the start
+  // of the one they were in: a list starting above 1 there is text.
+  it("numbers the rest from the start of their list", () => {
+    expect(entered("1. a«a\n   1. b\n      1. x»y\n   2. c\n2. d")).toBe("1. a\n2. ‸y\n   1. c\n3. d");
+    expect(entered("1. a«a\n   1. b\n      1. p\n      2. x»y\n   2. c\n   3. e\n2. d")).toBe("1. a\n2. ‸y\n   1. c\n   2. e\n3. d");
+    expect(entered("- a«a\n  1. b\n     1. x»y\n  2. c")).toBe("- a\n- ‸y\n  1. c");
+  });
+});

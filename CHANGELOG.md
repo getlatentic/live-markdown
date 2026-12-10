@@ -41,7 +41,8 @@
   that loses its first items numbers the rest from its own start, or on
   from the carried item's sub-list when they join it, as the same Enter
   numbers it. Items that join the new item's list count on from it, and
-  the list after them counts on from them.
+  the list after them counts on from them. Where the selection deletes the
+  end of that sub-list, the rest number from their own list's start.
 - **Enter in a bullet sub-item leaves the ordered list around it alone.**
   It raised the next item's number.
 - **Shift-Tab, and Enter on an empty sub-item, move out an item indented
