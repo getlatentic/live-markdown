@@ -7,7 +7,7 @@
  */
 import { type ChangeSet, type ChangeSpec, type EditorState, type Line, MapMode } from "@codemirror/state";
 import { ChangeMapper } from "../core/changeMapper";
-import { paragraphContainerAbove } from "../core/lineStructure";
+import { paragraphAbove } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { canCarry, columns, type ItemNode, itemBefore, itemNumber, markOf, nextTextColumn, padFor } from "./itemNumbers";
 
@@ -15,8 +15,9 @@ const MARKER = /^(\d+)[.)]/;
 
 /** An item from before the edit, after the edited one: where its
  *  marker's delimiter was (past any digits, which the edit may rewrite),
- *  whether it is ordered, and whether its list repeated one number. */
-type Former = { delimiter: number; ordered: boolean; repeat: boolean };
+ *  whether it is ordered, whether it started its list, and whether its
+ *  list repeated one number. */
+type Former = { delimiter: number; ordered: boolean; first: boolean; repeat: boolean };
 
 /**
  * Which items the walk numbers: every ordered item after the edited one,
@@ -64,7 +65,7 @@ function walkAfter(state: EditorState, changes: ChangeSet, edited: EditorState, 
     // A moved item stays one; a taken marker leaves none.
     const after = markOf(node) > markOf(item) || (scope === "new" && node.from === item.from);
     if (markOf(node) < markOf(item)) walk.repeats.set(forward.mapPos(markOf(node), -1), repeat);
-    else if (after) formers.push({ delimiter: delimiterAt(state, markOf(node)), ordered, repeat });
+    else if (after) formers.push({ delimiter: delimiterAt(state, markOf(node)), ordered, first: !itemBefore(node), repeat });
   }
   const from = forward.mapPos(markOf(item), 1);
   const lastLine = walk.edited.doc.lineAt(forward.mapPos(end, -1)).number;
@@ -106,11 +107,14 @@ class Walk {
   repeats = new Map<number, boolean>();
   /** The items this walk gave a number, or found new. */
   private touched = new Set<number>();
+  /** Where the original changes stand in `edited`, from and to. */
+  private edits: number[] = [];
 
   constructor(edited: EditorState, changes: ChangeSet) {
     this.edited = edited;
     this.applied = changes;
     this.appliedMapper = new ChangeMapper(changes);
+    changes.iterChangedRanges((_fromA, _toA, fromB, toB) => void this.edits.push(fromB, toB));
   }
 
   /** Where the marker whose delimiter is at the original `delimiter` is in
@@ -134,7 +138,7 @@ class Walk {
     const repeated = (former?.repeat ?? false) && (!previous || this.repeats.get(markOf(previous)) === true);
     this.repeats.set(pos, repeated);
     const current = itemNumber(this.edited, node);
-    const target = this.numberFor(node, previous, repeated);
+    const target = this.numberFor(node, previous, repeated, former?.first ?? false);
     if (current === null || target === null || target === current) return;
     const change = renumbering(this.edited, pos, String(current).length, target, canCarry(this.edited, node, target));
     if (!change) return;
@@ -142,14 +146,25 @@ class Walk {
     this.given.set(pos, target);
   }
 
-  /** The number `node` reads as in the edited document. */
-  private numberFor(node: ItemNode, previous: ItemNode | null, repeated: boolean): number | null {
+  /** The number `node` reads as in the edited document. Only 1 starts a
+   *  list right under paragraph text; a list that started there before the
+   *  edit, under a paragraph the edit left alone, is as it was. */
+  private numberFor(node: ItemNode, previous: ItemNode | null, repeated: boolean, wasFirst: boolean): number | null {
     if (previous) {
       const number = this.given.get(markOf(previous)) ?? itemNumber(this.edited, previous);
       return number === null || repeated ? number : number + 1;
     }
-    const above = paragraphContainerAbove(this.edited, this.edited.doc.lineAt(markOf(node)));
-    return above && above.from === node.parent!.parent?.from ? 1 : itemNumber(this.edited, node);
+    const line = this.edited.doc.lineAt(markOf(node));
+    const paragraph = paragraphAbove(this.edited, line);
+    const underIt = paragraph?.parent && paragraph.parent.from === node.parent!.parent?.from;
+    const startsAtOne = underIt && (!wasFirst || this.editReaches(paragraph.from, line.from));
+    return startsAtOne ? 1 : itemNumber(this.edited, node);
+  }
+
+  /** Whether the original changes reach into `from`..`to` of `edited`. */
+  private editReaches(from: number, to: number): boolean {
+    for (let i = 0; i < this.edits.length; i += 2) if (this.edits[i] <= to && this.edits[i + 1] >= from) return true;
+    return false;
   }
 
   /** Number 1 the marker at `pos`, which reads as text, when that makes it
@@ -162,6 +177,7 @@ class Walk {
     this.applied = this.applied.compose(flush);
     this.appliedMapper = new ChangeMapper(this.applied);
     const moved = new ChangeMapper(flush);
+    this.edits = this.edits.map((at, i) => moved.mapPos(at, i % 2 === 0 ? -1 : 1));
     this.repeats = new Map([...this.repeats].map(([at, repeat]) => [moved.mapPos(at, -1), repeat]));
     this.touched = new Set([...this.touched].map((at) => moved.mapPos(at, -1)));
     this.touched.add(moved.mapPos(pos, 1));

@@ -67,9 +67,9 @@
 - **The items after a marker a key takes are numbered as the edited note
   reads them.** Backspace or Enter that takes an item's marker or empties
   it applies the edit, then counts each item on from the one before it,
-  starts a list under paragraph text at 1, and gives `1.` to a former item
-  that would otherwise read as text. A key that would turn an item after it
-  into code does not take the marker.
+  starts a list the edit puts under paragraph text at 1, and gives `1.` to
+  a former item that would otherwise read as text. A key that would turn
+  an item after it into code does not take the marker.
 - **Shift-Tab numbers an item the move makes out of text.** A line that
   read as text under the moved item and becomes an item after the move
   kept its old number.

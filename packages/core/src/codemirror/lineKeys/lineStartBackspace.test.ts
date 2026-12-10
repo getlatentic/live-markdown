@@ -511,3 +511,17 @@ describe("Backspace before an item that holds a quoted list", () => {
     expect(pressing("- ‸a\n\n    > - c", "Backspace")).toBe("- ‸a\n\n    > - c");
   });
 });
+
+describe("Backspace or Enter above a list that starts under paragraph text", () => {
+  // The key leaves the paragraph and the list under it alone: GitHub reads
+  // `5. x` there as text, before the key and after it.
+  it("leaves its numbers", () => {
+    expect(pressing("1. a\n2. ‸b\n3. c\n4. d\n   5. x\n   6. y", "Backspace")).toBe("1. a\n   ‸b\n2. c\n3. d\n   5. x\n   6. y");
+    expect(pressing("1. a\n2. b\n3. ‸\n4. d\n   5. x\n   6. y", "Enter")).toBe("1. a\n2. b\n\n‸\n3. d\n   5. x\n   6. y");
+    expect(pressing("1. ‸a\n2. b\n   > t\n   > 5. x\n   > 6. y", "Backspace")).toBe("‸a\n1. b\n   > t\n   > 5. x\n   > 6. y");
+  });
+
+  it("starts a list at 1 where the key puts paragraph text above it", () => {
+    expect(pressing("1. ‸a\n2. b", "Backspace")).toBe("‸a\n1. b");
+  });
+});
