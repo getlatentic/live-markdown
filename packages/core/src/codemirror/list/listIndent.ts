@@ -228,21 +228,47 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
 
 /** The markers of the ordered items that follow indented items in their
  *  list and stay: they count on from the item before the indented ones.
- *  In a list that repeats one number, they keep it. */
+ *  A list whose every item is indented leaves the lists either side to
+ *  join, and the one after counts on. In a list that repeats one number,
+ *  they keep it. */
 function itemsLeftAfter(state: EditorState, indented: readonly ItemNode[]): number[] {
   const moved = new Set(indented.map((item) => item.from));
   const markers: number[] = [];
   for (const item of indented) {
-    if (item.parent?.name !== "OrderedList") continue;
-    let before = item;
-    for (let next = itemAfter(item); next && !moved.has(next.from); next = itemAfter(next)) {
-      const mark = next.getChild("ListMark");
-      if (!mark || itemNumber(state, next) === itemNumber(state, before)) break;
-      markers.push(mark.from);
-      before = next;
-    }
+    if (item.parent?.name === "OrderedList") markers.push(...countingOn(state, item, itemAfter(item), moved));
+    const list = item.parent;
+    if (!list || listItems(list).some((other) => !moved.has(other.from))) continue;
+    const after = listAfter(list);
+    if (after) markers.push(...countingOn(state, null, after.firstChild, moved));
   }
   return markers;
+}
+
+/** The markers of `first` and the items after it that count on from
+ *  `before`, up to a moved item or a repeated number. */
+function countingOn(state: EditorState, before: ItemNode | null, first: ItemNode | null, moved: ReadonlySet<number>): number[] {
+  const markers: number[] = [];
+  let last = before;
+  for (let next = first; next && !moved.has(next.from); next = itemAfter(next)) {
+    const mark = next.getChild("ListMark");
+    if (next.name !== "ListItem" || !mark || (last && itemNumber(state, next) === itemNumber(state, last))) break;
+    markers.push(mark.from);
+    last = next;
+  }
+  return markers;
+}
+
+function listItems(list: ItemNode): ItemNode[] {
+  const items: ItemNode[] = [];
+  for (let child = list.firstChild; child; child = child.nextSibling) if (child.name === "ListItem") items.push(child);
+  return items;
+}
+
+/** The ordered list directly after `list`, past its quote's marks. */
+function listAfter(list: ItemNode): ItemNode | null {
+  let next = list.nextSibling;
+  while (next && next.name === "QuoteMark") next = next.nextSibling;
+  return next?.name === "OrderedList" ? next : null;
 }
 
 /** A caret inside a number that `numbers` rewrites stays at the number's

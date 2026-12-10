@@ -147,3 +147,10 @@ describe("Tab and Shift-Tab over an item holding code with a tab after a marker"
     expect(pressed("- a\n- b‸\n  2.\tx", false)).toBe("- a\n  - b‸\n    2.\tx");
   });
 });
+
+describe("Tab on the only item of a list between two ordered lists", () => {
+  // The lists either side join: the one after counts on.
+  it("numbers the list after on", () => {
+    expect(pressed("1. c\n2. d\n- ‸e\n1. g", false)).toBe("1. c\n2. d\n   - ‸e\n3. g");
+  });
+});

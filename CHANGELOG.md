@@ -24,7 +24,8 @@
   written `1.`, so the file read `1. b⏎1. c` where the editor drew 1 and
   2, and an item joining a sub-list above kept its number. The items after
   them count on from the item before them, all of them; they kept their
-  numbers.
+  numbers. Tab on the only item of a list between two ordered lists
+  counts the list after on.
 - **Enter at the start of an item opens one above it where it is needed.**
   An empty line goes above it only under text, not under an empty `- `,
   and in a quote keeps its
