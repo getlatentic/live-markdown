@@ -5,6 +5,7 @@
 import type { syntaxTree } from "@codemirror/language";
 import { type ChangeSpec, countColumn, type EditorState } from "@codemirror/state";
 
+import { paragraphContainerAbove } from "../core/lineStructure";
 import { TAB } from "./itemLines";
 
 type Tree = ReturnType<typeof syntaxTree>;
@@ -70,6 +71,8 @@ export function numberBeforeRest(state: EditorState, item: ItemNode, numberOf = 
   const subLast = sub?.name === "OrderedList" ? lastPart(sub) : null;
   const joins = next && subLast?.name === "ListItem" && markOf(subLast) >= keptFrom && delimiterOf(state, subLast) === delimiterOf(state, next);
   if (joins) return numberOf(subLast);
+  // Right after the item's text, a list starting past 1 would read as text.
+  if (next && paragraphContainerAbove(state, state.doc.lineAt(markOf(next)))?.from === item.from) return 0;
   return item.parent ? numberBeforeList(state, item.parent) : null;
 }
 

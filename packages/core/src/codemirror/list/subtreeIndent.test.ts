@@ -161,3 +161,12 @@ describe("Tab over a selection whose first item nests under the list above", () 
     expect(pressed("1. c\n2. d\n- «e\n- f»\n1. g", false)).toBe("1. c\n2. d\n   - «e\n   - f»\n3. g");
   });
 });
+
+describe("Shift-Tab on an item that leaves its next sibling inside it", () => {
+  // Directly under the item's text, a sub-list counts from 1, or it reads
+  // as the text.
+  it("numbers the sub-list from 1", () => {
+    expect(pressed("10. j\n   1. ‸g\n   1. g", true)).toBe("10. j\n1. ‸g\n   1. g");
+    expect(pressed("10. j\n    m\n   1. ‸g\n   1. g", true)).toBe("10. j\n    m\n1. ‸g\n   1. g");
+  });
+});
