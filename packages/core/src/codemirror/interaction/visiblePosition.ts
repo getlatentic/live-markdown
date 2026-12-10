@@ -163,11 +163,11 @@ export function visibleCharAfter(
 export function previousVisiblePosition(view: EditorView, pos: number): number {
   if (pos <= 0) return 0;
   // `stood` is where the walk stands once past the hidden ranges it has met.
-  // A caret after a quote mark, or its drawn space, where one arriving at
-  // its line lands, is past the line's markers: the step goes to the line
-  // above.
+  // On a quoted line, a caret where one arriving at the line lands is past
+  // its markers and the drawn spaces between them: the step goes to the
+  // line above.
   const line = view.state.doc.lineAt(pos);
-  const afterQuote = />[ \t]?$/.test(view.state.sliceDoc(Math.max(line.from, pos - 2), pos)) && pos === afterLineMarker(view, line.from);
+  const afterQuote = view.state.sliceDoc(line.from, pos).includes(">") && pos === afterLineMarker(view, line.from);
   let stood = afterQuote ? line.from : pos;
   if (stood === 0) return afterLineMarker(view, 0);
   let p = stood - 1;

@@ -129,8 +129,9 @@
   `1. > 1. a`, Enter over a selection splits the quoted item.
 - **The caret arrives at the text of a line with nested quote marks**, as
   in `> > a`, `- > a` and `1. > > a`, and ArrowLeft from there goes to
-  the line above, on a line written `> >` without its last space too. It
-  stopped between a mark and its space.
+  the line above, on a line written `> >` without its last space too, and
+  past a list marker after the marks, as in `> > - a`. It stopped between
+  a mark and its space.
 - **Delete above an empty line and a table closes the empty line** when
   the text above is a paragraph or heading beside the table. It parked at
   the table, and the next Delete took the table. Text in another quote or

@@ -65,4 +65,8 @@ describe("a line whose quote after a list marker holds an item", () => {
     expect(pressing("- > - a‸", "Enter")).toBe("- > - a\n  > - ‸");
     expect(pressing("- - a‸", "Enter")).toBe("- - a\n  - ‸");
   });
+
+  it("ArrowLeft from the text goes to the line above", () => {
+    expect(pressing("x\n> > - ‸a", "ArrowLeft")).toBe("x‸\n> > - a");
+  });
 });
