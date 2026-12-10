@@ -200,3 +200,10 @@ describe("Shift-Tab on an item whose sub-list the items after it join", () => {
     expect(pressed("1. x\n   1. ‸a\n      1. s\n   1. b\n   1. c", true)).toBe("1. x\n2. ‸a\n   1. s\n   2. b\n   3. c");
   });
 });
+
+describe("Shift-Tab on a bullet with an ordered list after it", () => {
+  // Left under its text, the ordered list counts from 1.
+  it("numbers the list from 1", () => {
+    expect(pressed("- x\n  - ‸a\n  3. b\n  4. c", true)).toBe("- x\n- ‸a\n  1. b\n  2. c");
+  });
+});

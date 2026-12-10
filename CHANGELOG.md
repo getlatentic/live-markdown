@@ -43,6 +43,9 @@
   items below on from that item.** They kept their numbers, so
   `1. a⏎2. b⏎3. c` read `3. c` where GitHub shows 2. A list that repeats
   one number keeps it, and a narrower number keeps the text in place.
+- **An ordered list after a bullet that Backspace or Shift-Tab moves
+  counts from 1 under the bullet's text.** It kept its start, so
+  `- - f⏎  3. g` left `3. g` as text.
 - **Tab in a quote nests an item under the list above it** when the
   lists differ in kind, as it does outside a quote. It did nothing.
 - **Tab over several items moves them as one list.** An item after one

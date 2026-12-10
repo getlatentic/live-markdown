@@ -188,3 +188,9 @@ describe("Enter on an empty inner ordered item with items after it", () => {
     expect(pressing("- 5. ‸\n     1. s\n  6. b\n  7. c", "Enter")).toBe("- ‸\n     1. s\n  2. b\n  3. c");
   });
 });
+
+describe("Backspace at an inner bullet's text with an ordered list after it", () => {
+  it("numbers the list from 1", () => {
+    expect(pressing("- - ‸f\n  3. g\n  4. h", "Backspace")).toBe("- ‸f\n  1. g\n  2. h");
+  });
+});

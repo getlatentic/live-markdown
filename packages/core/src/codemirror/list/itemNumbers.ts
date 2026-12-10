@@ -260,7 +260,6 @@ export function numbersLeftBehind(state: EditorState, items: readonly { node: It
   const moved = new Set(items.map(({ node }) => markOf(node)));
   const given = new Map<number, Numbered>();
   for (const { node: item, textColumn } of items) {
-    if (item.parent?.name !== "OrderedList") continue;
     const next = itemAfter(item) ?? firstOfListAfter(item.parent);
     if (!next || moved.has(markOf(next)) || markColumn(state, next) < textColumn) continue;
     const { before, joined } = restStart(state, item, next, (node) => itemNumber(state, node), 0);
