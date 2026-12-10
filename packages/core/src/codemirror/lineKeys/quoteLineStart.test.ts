@@ -129,3 +129,20 @@ describe("Enter at the start of an ordered item under an item with no text", () 
     expect(pressing("- x\n- \n  1. ‸a", "Enter")).toBe("- x\n- \n  1.\n  2. ‸a");
   });
 });
+
+describe("Enter on an empty item after its parent's marker, beside text it cannot continue", () => {
+  // Only a paragraph in the parent's own container would take the parent
+  // in; the empty line goes in only then, in the quote the line is in.
+  it("leaves the inner list without an empty line", () => {
+    expect(pressing("- a\n- 1. - ‸", "Enter")).toBe("- a\n- 1. ‸");
+    expect(pressing("1. a\n2. - - ‸\n3. c", "Enter")).toBe("1. a\n2. - ‸\n3. c");
+    expect(pressing("x\n1. - - ‸", "Enter")).toBe("x\n1. - ‸");
+    expect(pressing("# x\n- - ‸", "Enter")).toBe("# x\n- ‸");
+    expect(pressing("> x\n- - ‸", "Enter")).toBe("> x\n- ‸");
+  });
+
+  it("keeps the quote on the empty line", () => {
+    expect(pressing("- > x\n  > - - ‸", "Enter")).toBe("- > x\n  >\n  > - ‸");
+    expect(pressing("1. > x\n   > - - ‸", "Enter")).toBe("1. > x\n   >\n   > - ‸");
+  });
+});

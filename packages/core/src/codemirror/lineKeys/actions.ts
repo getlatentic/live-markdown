@@ -8,7 +8,7 @@ import { countColumn, EditorSelection, type ChangeSpec, type EditorState, type L
 import type { EditorView } from "@codemirror/view";
 
 import { fenceBackspaceGuard } from "../code/fenceDeleteGuards";
-import { blockPrefixEnd, lineStructure, type LineStructure } from "../core/lineStructure";
+import { lineStructure, type LineStructure, paragraphContainerAbove } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { applyDeletion, deleteAfter, deleteBefore, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
 import { TAB } from "../list/itemLines";
@@ -385,8 +385,8 @@ const newline: Run = (view, press) => {
 
 /** An empty item written after its parent's marker, as in `- - `, leaves
  *  its list: its marker goes and the parent's stays. The parent, now
- *  empty, stands after an empty line when it would begin a list under
- *  text. */
+ *  empty, stands after an empty line when it would read as more of the
+ *  paragraph above. */
 const leaveInnerList: Run = (view, { line, structure }) => {
   const { list } = structure;
   if (!list) return false;
@@ -394,7 +394,7 @@ const leaveInnerList: Run = (view, { line, structure }) => {
   if (!afterParentMarker(state, line, list.markFrom)) return false;
   const outer = itemMarkedAt(state, list.markFrom)?.parent?.parent ?? null;
   const parent = outer?.name === "ListItem" ? outer : null;
-  const gap = parent && !itemBefore(parent) && textAbove(state, line) ? gapLine(state, line, containerPrefix(state, line.from, list.markFrom)) : "";
+  const gap = continuesParagraph(state, line, parent) ? gapLine(state, containerPrefix(state, line.from, list.markFrom)) : "";
   const changes = state.changes([{ from: line.from, insert: gap }, { from: list.markFrom, to: line.to }]);
   return enter(view, changes, changes.mapPos(list.markFrom, -1));
 };
@@ -404,11 +404,14 @@ function afterParentMarker(state: EditorState, line: Line, markFrom: number): bo
   return containerPrefix(state, line.from, markFrom) !== state.sliceDoc(line.from, markFrom);
 }
 
-/** The line above `line` holds text, past its markers. */
-function textAbove(state: EditorState, line: Line): boolean {
-  if (line.number === 1) return false;
-  const above = state.doc.line(line.number - 1);
-  return state.sliceDoc(blockPrefixEnd(state, above), above.to).trim() !== "";
+/** Left empty, `item` would read as more of the paragraph that ends on the
+ *  line above: an empty item cannot interrupt a paragraph in its own
+ *  container, and only the first item of a list stands right after one. */
+function continuesParagraph(state: EditorState, line: Line, item: ItemNode | null): boolean {
+  const container = item?.parent?.parent;
+  const above = paragraphContainerAbove(state, line);
+  if (!item || itemBefore(item) || !container || !above) return false;
+  return above.name === container.name && above.from === container.from;
 }
 
 /** Insert `above` and a line break in front of the caret's line. */
@@ -418,9 +421,8 @@ function openAbove(view: EditorView, { pos, line }: Press, above: string): boole
 }
 
 /** The new empty item takes the line's start, outer markers included, and
- *  the item moves down inside them. An empty item cannot begin a list
- *  directly under text, so one opened above a list's first item with text
- *  above stands after an empty line, in the quote the line above shares.
+ *  the item moves down inside them. Where it would read as more of the
+ *  paragraph above, it stands after an empty line in the line's quote.
  *  The item moved down, and those counting up after it, count on. */
 const openItemAbove: Run = (view, press) => {
   const { list } = press.structure;
@@ -430,7 +432,7 @@ const openItemAbove: Run = (view, press) => {
   const item = itemMarkedAt(state, list.markFrom);
   const marker = state.sliceDoc(line.from, list.markTo).trimEnd();
   const inside = containerPrefix(state, line.from, list.markFrom);
-  const insert = needsGapAbove(state, line, item, inside) ? gapLine(state, line, inside) : "";
+  const insert = continuesParagraph(state, line, item) ? gapLine(state, inside) : "";
   const changes = state.changes([
     { from: line.from, to: list.markFrom, insert: insert + marker + state.lineBreak + inside },
     ...(item ? numbersCountingOn(state, item) : []),
@@ -438,18 +440,9 @@ const openItemAbove: Run = (view, press) => {
   return edit(view, changes, changes.mapPos(press.pos, 1), "input");
 };
 
-/** Text stands directly above `line`, and the empty item opened on it would
- *  read as that text: no item of its own list or outer marker is before it. */
-function needsGapAbove(state: EditorState, line: Line, item: ItemNode | null, inside: string): boolean {
-  if (item && itemBefore(item)) return false;
-  if (inside !== state.sliceDoc(line.from, line.from + inside.length)) return false;
-  return textAbove(state, line);
-}
-
-/** An empty line, in the quote the line above shares. */
-function gapLine(state: EditorState, line: Line, inside: string): string {
-  const inQuoteAbove = /^[ \t]*>/.test(state.doc.line(line.number - 1).text);
-  return (inQuoteAbove ? inside.trimEnd() : "") + state.lineBreak;
+/** An empty line in the quotes `inside` holds. */
+function gapLine(state: EditorState, inside: string): string {
+  return inside.trimEnd() + state.lineBreak;
 }
 
 /** The list item whose marker starts at `markFrom`. */

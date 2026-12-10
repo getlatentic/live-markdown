@@ -220,3 +220,13 @@ function codePrefixEnd(state: EditorState, line: Line): number {
 export function afterQuoteMarks(line: Line): number {
   return line.from + (/^(?:[ \t]*> ?)+/.exec(line.text)?.[0].length ?? 0);
 }
+
+/** The block a paragraph ending on the line above `line` stands in: the
+ *  document, a quote or a list item. Null when no paragraph ends there. */
+export function paragraphContainerAbove(state: EditorState, line: Line): { name: string; from: number; to: number } | null {
+  if (line.number === 1) return null;
+  const above = state.doc.line(line.number - 1);
+  let node: NodeLike | null = treeAt(state, above.to).resolveInner(above.to, -1) as unknown as NodeLike;
+  while (node && node.name !== "Paragraph") node = node.parent;
+  return node?.parent ?? null;
+}

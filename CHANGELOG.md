@@ -27,8 +27,8 @@
   numbers. Tab on the only item of a list between two ordered lists
   counts the list after on.
 - **Enter at the start of an item opens one above it where it is needed.**
-  An empty line goes above it only under text, not under an empty `- `,
-  and in a quote keeps its
+  An empty line goes above it only where it would read as more of the
+  paragraph above, one in the same quote or item, and in a quote keeps its
   `>`; the quote split in two. In `- 1. a` the new item stands inside the
   outer one. The item moved down, and those counting up after it, count
   on; a list that repeats one number keeps it.
