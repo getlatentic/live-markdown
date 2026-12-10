@@ -110,7 +110,9 @@
   item** as outside one. The lower line's quote marks and indent went into
   the code, and Backspace at the start of a list item's fenced code line
   deleted a space and broke the fence. Backspace over a tab that spans the
-  item's indent and the code takes one column of code.
+  item's indent and the code takes one column of code. Delete in front of
+  an opening fence steps into the code, at its first character in a quote
+  or list item; it made the first code line the info string.
 - **Backspace at the start of `- > a` takes the quote**, the innermost
   mark, as it takes the marker in `> - a`, by Word-Backspace too and with
   no space after `>`. Delete from the line above takes both. Backspace

@@ -360,3 +360,14 @@ describe("joining lines of code inside a quote or a list item", () => {
     expect(pressing("- ```\n  a\n\t\t‸b\n  ```", "Backspace")).toBe("- ```\n  a\n\t‸b\n  ```");
   });
 });
+
+describe("Delete in front of an opening fence", () => {
+  // Joined onto the fence, the first code line would become its info
+  // string. The caret steps into the code, as from the fence's own line.
+  it("steps into the code", () => {
+    expect(pressing("‸```\nx\n```", "Delete")).toBe("```\n‸x\n```");
+    expect(pressing("‸> ```\n> x\n> ```", "Delete")).toBe("> ```\n> ‸x\n> ```");
+    expect(pressing("- ‸```\n  x\n  ```", "Delete")).toBe("- ```\n  ‸x\n  ```");
+    expect(pressing("> ```‸\n> x\n> ```", "Delete")).toBe("> ```\n> ‸x\n> ```");
+  });
+});

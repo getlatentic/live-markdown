@@ -129,13 +129,15 @@ export function fenceDeleteGuard(view: EditorView, pos: number): boolean {
   if (line.to >= state.doc.length) return false;
   const nextLine = state.doc.lineAt(line.to + 1);
 
-  const inside = fenceAt(state, pos);
+  // A caret in front of an opening fence, past its container's marks, is
+  // on the fence's line too.
+  const inside = fenceAt(state, pos) ?? fenceAt(state, line.to);
   if (inside) {
     const info = blockInfo(state, inside);
     if (line.number === info.openerLine.number) {
       // Caret on the opener: pulling content up makes it the invisible info
-      // string. Step into the block instead.
-      return park(view, nextLine.from);
+      // string. Step into the block, at its code, instead.
+      return park(view, blockPrefixEnd(state, nextLine));
     }
     if (info.closerLine && line.number === info.closerLine.number) {
       return park(view, nextLine.from);
