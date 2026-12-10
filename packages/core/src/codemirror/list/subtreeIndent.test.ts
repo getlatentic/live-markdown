@@ -138,3 +138,12 @@ describe("Tab on an ordered item with several items after it", () => {
     expect(pressed("8. a\n9. ‸b\n10. c\n11. d", false)).toBe("8. a\n   1. ‸b\n9. c\n10. d");
   });
 });
+
+describe("Tab and Shift-Tab over an item holding code with a tab after a marker", () => {
+  // Code is not a list: its tabs are kept.
+  it("keeps the code", () => {
+    expect(pressed("- a\n- b‸\n  ```\n  -\tx\n  ```", false)).toBe("- a\n  - b‸\n    ```\n    -\tx\n    ```");
+    expect(pressed("- a\n  - b‸\n    ```\n    1.\tx\n    ```", true)).toBe("- a\n- b‸\n  ```\n  1.\tx\n  ```");
+    expect(pressed("- a\n- b‸\n  2.\tx", false)).toBe("- a\n  - b‸\n    2.\tx");
+  });
+});

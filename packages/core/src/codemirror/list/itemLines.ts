@@ -6,6 +6,8 @@
 
 import { type ChangeSpec, countColumn, type EditorState, type Line } from "@codemirror/state";
 
+import { treeAt } from "../core/treeAt";
+
 /** Tab stops every four columns, as CommonMark reads them. */
 export const TAB = 4;
 
@@ -95,21 +97,19 @@ export function shiftItemLines(state: EditorState, item: MovedItem, shift: numbe
     if (indent.includes("\t")) changes.push({ from: runFrom, to: runTo, insert: " ".repeat(column - from) });
     else if (shift > 0) changes.push({ from: runTo, insert: " ".repeat(shift) });
     else changes.push({ from: runTo + shift, to: runTo });
-    const gap = tabAfterMarker(line, runTo - line.from, shift);
+    const gap = tabAfterMarker(state, line, runTo - line.from, shift);
     if (gap) changes.push(gap);
   }
   return changes;
 }
 
-const MARKER = /^(?:[-+*]|\d{1,9}[.)])/;
-
-/** A tab after the marker of a line moved by `shift` columns reaches
+/** A tab after the list marker of a line moved by `shift` columns reaches
  *  another stop, and with it the item's text column would move: it is
- *  written as the spaces it spanned. */
-function tabAfterMarker(line: Line, markAt: number, shift: number): ChangeSpec | null {
-  const mark = MARKER.exec(line.text.slice(markAt))?.[0];
-  if (!mark) return null;
-  const end = markAt + mark.length;
+ *  written as the spaces it spanned. Code and text keep their tabs. */
+function tabAfterMarker(state: EditorState, line: Line, markAt: number, shift: number): ChangeSpec | null {
+  const node = treeAt(state, line.from + markAt).resolveInner(line.from + markAt, 1);
+  if (node.name !== "ListMark" || node.from !== line.from + markAt) return null;
+  const end = node.to - line.from;
   const space = /^[ \t]*/.exec(line.text.slice(end))![0];
   if (!space.includes("\t")) return null;
   const spanned = countColumn(line.text, TAB, end + space.length) - countColumn(line.text, TAB, end);
