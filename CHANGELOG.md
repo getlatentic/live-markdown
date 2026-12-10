@@ -38,6 +38,9 @@
   its marker.** Moved, the tab reached another stop and the child's text
   column with it; it is written as the spaces it spanned. A tab in code or
   text keeps its place.
+- **Tab over several items moves them as one list.** An item after one
+  that nested under the list above went to that item's old column, so
+  `- e⏎- f` under `2. d` split into two lists.
 - **An outdented ordered item is numbered after the item it lands under.**
   Shift-Tab, or Enter on an empty sub-item, kept the number the item had as
   a sub-item, so the file read `1. one⏎1. two` where the editor drew 1 and

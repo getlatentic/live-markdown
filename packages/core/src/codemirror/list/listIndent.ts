@@ -131,10 +131,13 @@ function textColumnInQuote(state: EditorState, item: NodeLike): number {
   return textColumn(line.text, markEnd - line.from) - quoteContentColumn(line.text, quoteMarksEnd(state, item, line));
 }
 
-function indentChange(state: EditorState, item: Item): MarkerChange | null {
+/** `placed` holds the marker column each item indented before this one
+ *  lands at: an item after one of them lands beside it. */
+function indentChange(state: EditorState, item: Item, placed: Map<number, number>): MarkerChange | null {
   const sibling = previousItem(item.node);
   if (!sibling) return null; // first item at its level — can't nest
-  const target = textColumnInQuote(state, sibling);
+  const target = placed.get(sibling.from) ?? textColumnInQuote(state, sibling);
+  placed.set(item.node.from, target);
   const marksEnd = quoteMarksEnd(state, item.node, item.line);
   const before = item.line.text.slice(0, item.markFrom - item.line.from);
   const after = item.line.text.slice(item.markFrom - item.line.from);
@@ -186,10 +189,11 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   // An item moves with everything in it, so an item inside one that moves
   // is not moved again.
   let movedTo = -1;
+  const placed = new Map<number, number>();
   for (let n = firstLine; n <= lastLine; n++) {
     const item = itemOn(state, state.doc.line(n));
     if (!item || item.markFrom < movedTo) continue;
-    const change = dir === "indent" ? indentChange(state, item) : outdentChange(state, item);
+    const change = dir === "indent" ? indentChange(state, item, placed) : outdentChange(state, item);
     if (!change) continue;
     const markEnd = item.node.getChild("ListMark")?.to ?? item.markFrom;
     const lineText = { from: item.line.from, text: item.line.text };

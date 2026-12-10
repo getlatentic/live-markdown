@@ -154,3 +154,10 @@ describe("Tab on the only item of a list between two ordered lists", () => {
     expect(pressed("1. c\n2. d\n- ‸e\n1. g", false)).toBe("1. c\n2. d\n   - ‸e\n3. g");
   });
 });
+
+describe("Tab over a selection whose first item nests under the list above", () => {
+  // The items move together: each lands beside the one before it.
+  it("keeps them one list", () => {
+    expect(pressed("1. c\n2. d\n- «e\n- f»\n1. g", false)).toBe("1. c\n2. d\n   - «e\n   - f»\n3. g");
+  });
+});
