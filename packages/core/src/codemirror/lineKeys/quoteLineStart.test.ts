@@ -108,7 +108,7 @@ describe("Backspace at the text of an item after its parent's marker", () => {
   // The inner marker goes; the lines under the parent stay in it.
   it("keeps the lines below where they were", () => {
     expect(pressing("- x\n- - ‸a\n  - c", "Backspace")).toBe("- x\n- ‸a\n  - c");
-    expect(pressing("- x\n- 1. ‸a\n  2. c", "Backspace")).toBe("- x\n- ‸a\n  2. c");
+    expect(pressing("- x\n- 1. ‸a\n  2. c", "Backspace")).toBe("- x\n- ‸a\n  1. c");
     expect(pressing("> - x\n> - - ‸a\n>   - c", "Backspace")).toBe("> - x\n> - ‸a\n>   - c");
   });
 });
@@ -155,5 +155,13 @@ describe("Enter above an item under a task's text or a link reference", () => {
     expect(pressing("[x]: /u\n- - ‸", "Enter")).toBe("[x]: /u\n\n- ‸");
     expect(pressing("[x]: /u\n1. ‸a", "Enter")).toBe("[x]: /u\n\n1.\n2. ‸a");
     expect(pressing("> [x]: /u\n> - ‸a", "Enter")).toBe("> [x]: /u\n>\n> -\n> - ‸a");
+  });
+});
+
+describe("Backspace at an ordered item's text after its parent's marker", () => {
+  // The items after it stand right under the text: they count from 1.
+  it("numbers the items after it from 1", () => {
+    expect(pressing("- 1. ‸f\n  2. g\n  3. h", "Backspace")).toBe("- ‸f\n  1. g\n  2. h");
+    expect(pressing("> - 1. ‸f\n>   2. g", "Backspace")).toBe("> - ‸f\n>   1. g");
   });
 });

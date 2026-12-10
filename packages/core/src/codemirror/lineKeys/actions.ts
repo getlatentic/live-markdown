@@ -12,7 +12,7 @@ import { lineStructure, type LineStructure, paragraphContainerAbove } from "../c
 import { treeAt } from "../core/treeAt";
 import { applyDeletion, deleteAfter, deleteBefore, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
 import { TAB } from "../list/itemLines";
-import { canCarry, delimiterOf, type ItemNode, itemAfter, itemBefore, itemNumber, markColumn, markOf, numberBeforeList, numberBeforeRest, restStandsIn } from "../list/itemNumbers";
+import { canCarry, delimiterOf, type ItemNode, itemAfter, itemBefore, itemNumber, markColumn, markOf, numberBeforeList, numberBeforeRest, numbersLeftBehind, restStandsIn } from "../list/itemNumbers";
 import { indentListItem, outdentListItem } from "../list/listIndent";
 import { closingGapBreaksTable, tableStartingOn } from "../table/tableJoinGuard";
 import { selectionBreaksTable } from "../table/selectionTableGuard";
@@ -56,8 +56,10 @@ function inListItem(state: EditorState, pos: number): boolean {
   return inItem;
 }
 
-const removeMarker: Run = (view, { structure }) => {
-  const mark = structure.list ?? structure.heading;
+const removeMarker: Run = (view, { line, structure }) => {
+  const { list } = structure;
+  if (list && afterParentMarker(view.state, line, list.markFrom)) return takeInnerMarker(view, line, list.markFrom, list.markTo);
+  const mark = list ?? structure.heading;
   return mark ? erase(view, { from: mark.markFrom, to: mark.markTo }, mark.markFrom) : false;
 };
 
@@ -65,9 +67,7 @@ const markerToIndent: Run = (view, { line, structure }) => {
   const { list } = structure;
   if (!list) return false;
   const { state } = view;
-  // After its parent's marker the text stays the parent's: spaces in the
-  // marker's place would move the parent's text, and the lines under it.
-  if (afterParentMarker(state, line, list.markFrom)) return erase(view, { from: list.markFrom, to: list.markTo }, list.markFrom);
+  if (afterParentMarker(state, line, list.markFrom)) return takeInnerMarker(view, line, list.markFrom, list.markTo);
   const mark = state.sliceDoc(list.markFrom, list.markTo);
   // A task's text lines up under its checkbox: the item's content starts
   // right after the bullet, and deeper indentation would read as code.
@@ -79,6 +79,19 @@ const markerToIndent: Run = (view, { line, structure }) => {
   if (!inListItem(state.update({ changes: toIndent }).state, textStart)) return false;
   return erase(view, toIndent, textStart);
 };
+
+/** After its parent's marker the text stays the parent's: spaces in the
+ *  marker's place would move the parent's text, and the lines under it.
+ *  The items after it stand under that text and count from there. */
+function takeInnerMarker(view: EditorView, line: Line, markFrom: number, markTo: number): boolean {
+  const { state } = view;
+  const change = { from: markFrom, to: markTo };
+  if (editChangesTable(state, [change])) return true;
+  const item = itemMarkedAt(state, markFrom);
+  const textColumn = countColumn(line.text, TAB, markFrom - line.from);
+  const numbers = item ? numbersLeftBehind(state, [{ node: item, textColumn }]) : [];
+  return edit(view, [change, ...numbers], markFrom, "delete.backward");
+}
 
 const removeIndent: Run = (view, { line, structure }) => erase(view, { from: line.from, to: structure.contentFrom }, line.from);
 

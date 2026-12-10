@@ -151,9 +151,10 @@
   `1. > 1. a`, Enter over a selection splits the quoted item. Tab and
   Shift-Tab move the line with its outer item, and Enter on an empty inner
   item, as in `- - `, leaves the inner list, after an empty line under
-  text. Backspace at the inner item's
-  text takes its marker and keeps the lines under the parent in place. A
-  marker typed in an empty item still replaces the item's marker.
+  text. Backspace at the inner item's text takes its marker and keeps the
+  lines under the parent in place; the items after it count from 1 under
+  that text. A marker typed in an empty item still replaces the item's
+  marker.
 - **The caret arrives at the text of a line with nested quote marks**, as
   in `> > a`, `- > a` and `1. > > a`, and ArrowLeft from there goes to
   the line above, on a line written `> >` without its last space too, and
