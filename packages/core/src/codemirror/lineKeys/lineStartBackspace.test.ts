@@ -491,3 +491,13 @@ describe("Backspace at an item's start where the item under it would become code
     expect(pressing("1. ‸a\n\n   1. c", "Backspace")).toBe("‸a\n\n   1. c");
   });
 });
+
+describe("Backspace at the first item's start, the next item with lines under it", () => {
+  // `1.` is as wide as `2.`, so the lines under the item stay where they are.
+  it("numbers the next item 1", () => {
+    expect(pressing("1. ‸a\n2. b\n   c", "Backspace")).toBe("‸a\n1. b\n   c");
+    expect(pressing("1. ‸a\n2. b\n\n   c", "Backspace")).toBe("‸a\n1. b\n\n   c");
+    expect(pressing("1. ‸b0\n2. d1\n   - a2\n3. a3", "Backspace")).toBe("‸b0\n1. d1\n   - a2\n2. a3");
+    expect(pressing("> 1. ‸a\n> 2. b\n>    c\n> 3. d", "Backspace")).toBe("> ‸a\n> 1. b\n>    c\n> 2. d");
+  });
+});

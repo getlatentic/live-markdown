@@ -264,7 +264,7 @@ function restored(state: EditorState, pos: number): ChangeSpec[] | null {
   if (!digits || digits === "1") return null;
   const marker = /^[.)][ \t]*/.exec(state.sliceDoc(pos + digits.length, line.to))![0];
   const next = nextTextColumn(state, line.number);
-  const fits = next === null || next < columns(state.sliceDoc(line.from, pos) + "1" + marker);
+  const fits = digits.length === 1 || next === null || next < columns(state.sliceDoc(line.from, pos) + "1" + marker);
   const change = renumbering(state, pos, digits.length, 1, fits);
   return change && orderedItemMarkedAt(state.update({ changes: change }).state, pos) ? change : null;
 }
