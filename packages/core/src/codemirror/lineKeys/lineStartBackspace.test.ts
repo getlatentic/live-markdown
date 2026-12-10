@@ -249,3 +249,53 @@ describe("Backspace among a quoted line's own spaces", () => {
     expect(pressing("> a\n>   ‸b", "Backspace")).toBe("> a\n>  ‸b");
   });
 });
+
+describe("closing an empty line between text and a table", () => {
+  const TABLE = "| a | b |\n|---|---|\n| 1 | 2 |";
+
+  // Text outside the table's quote or list item would take the header in
+  // as a lazy line, so the empty line stays.
+  it("keeps the empty line when the text is in another container", () => {
+    expect(pressing(`> x‸\n\n${TABLE}`, "Delete")).toBe(`> x‸\n\n${TABLE}`);
+    expect(pressing(`- x‸\n\n${TABLE}`, "Delete")).toBe(`- x‸\n\n${TABLE}`);
+    expect(pressing(`> x\n>\n‸${TABLE}`, "Backspace")).toBe(`> x\n>\n‸${TABLE}`);
+    expect(pressing(`> x\n\n‸${TABLE}`, "Backspace")).toBe(`> x\n\n‸${TABLE}`);
+    expect(pressing(`- x\n\n‸${TABLE}`, "Backspace")).toBe(`- x\n\n‸${TABLE}`);
+    expect(pressing(`${TABLE}\n\n‸| c |\n|---|\n| 3 |`, "Backspace")).toBe(`${TABLE}\n\n‸| c |\n|---|\n| 3 |`);
+  });
+
+  it("closes it when the text is a paragraph or heading beside the table", () => {
+    expect(pressing(`# h‸\n\n${TABLE}`, "Delete")).toBe(`# h‸\n${TABLE}`);
+    expect(pressing(`> x\n>\n> ‸| a | b |\n> |---|---|`, "Backspace")).toBe(`> x\n> ‸| a | b |\n> |---|---|`);
+  });
+});
+
+describe("Delete keeps text off a table's last row", () => {
+  const TABLE = "| a | b |\n|---|---|\n| 1 | 2 |";
+
+  it("on the empty line under the table", () => {
+    expect(pressing(`${TABLE}\n‸\nx`, "Delete")).toBe(`${TABLE}\n‸\nx`);
+    expect(pressing(`${TABLE}\n‸\n\nx`, "Delete")).toBe(`${TABLE}\n‸\nx`);
+  });
+
+  it("above a header written after a list marker", () => {
+    expect(pressing("x‸\n- | a | b |\n  |---|---|\n  | 1 | 2 |", "Delete")).toBe("x‸\n- | a | b |\n  |---|---|\n  | 1 | 2 |");
+  });
+});
+
+describe("closing the empty line under a table above a block that is no row", () => {
+  const TABLE = "| a | b |\n|---|---|\n| 1 | 2 |";
+
+  // A rule, a heading, a list or a quote under a table stays its own block.
+  it("closes it", () => {
+    expect(pressing(`${TABLE}\n\n‸---`, "Backspace")).toBe(`${TABLE}\n‸---`);
+    expect(pressing(`${TABLE}\n‸\n---`, "Delete")).toBe(`${TABLE}\n‸---`);
+    expect(pressing(`${TABLE}‸\n\n- x`, "Delete")).toBe(`${TABLE}‸\n- x`);
+  });
+
+  // Delete from the empty line takes the next line's marker with the join,
+  // which leaves its text a paragraph.
+  it("keeps it when the join leaves the block's text a paragraph", () => {
+    expect(pressing(`${TABLE}\n‸\n- x`, "Delete")).toBe(`${TABLE}\n‸\n- x`);
+  });
+});

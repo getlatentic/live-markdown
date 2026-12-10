@@ -1,13 +1,16 @@
 /**
- * A table wall for deletion. A line joined onto a table's last row, or onto
- * an empty quote line under it, reads as more of that row, and a table's
- * header joined onto a line of text is no longer a table. Backspace and
- * Delete ask these before joining two lines.
+ * Table walls for deletion. A line joined onto a table's last row, or onto
+ * an empty line under it, reads as more of that row. A table's header
+ * joined onto a line of text is no longer a table, and neither is a table
+ * that closing an empty line puts under text in another container, which
+ * takes the header in as a lazy line. Backspace and Delete ask these
+ * before joining two lines.
  */
 
 import type { EditorState, Line } from "@codemirror/state";
 
 import { blockPrefixEnd } from "../core/lineStructure";
+import { treeAt } from "../core/treeAt";
 import { tableField } from "./tableField";
 
 type Range = { from: number; to: number };
@@ -30,25 +33,79 @@ export const hasText = (state: EditorState, line: Line): boolean => state.sliceD
 /** How many quote marks open the line. */
 const quoteDepth = (text: string): number => (/^[ \t>]*/.exec(text)![0].match(/>/g) ?? []).length;
 
+/** The drawn table whose last row is `line`. */
+export function tableEndingOn(state: EditorState, line: Line): Range | null {
+  return drawnTable(state, line, (_from, to) => to === line.to);
+}
+
+/** Where the line's text starts: past its quote marks, list marker and
+ *  indent. */
+function textFrom(state: EditorState, line: Line): number {
+  const prefixEnd = blockPrefixEnd(state, line);
+  return prefixEnd + /^[ \t]*/.exec(state.sliceDoc(prefixEnd, line.to))![0].length;
+}
+
+/** The drawn table whose header is `line`. */
+export function tableStartingOn(state: EditorState, line: Line): Range | null {
+  const from = textFrom(state, line);
+  return drawnTable(state, line, (start) => start === from);
+}
+
 /** The table text joined onto `line` would stand directly under: one
- *  ending on it, or on the line above it when it holds only the quote
+ *  ending on it, or on the line above it when it is empty, past the quote
  *  marks of the table's own quote. */
 export function tableUnder(state: EditorState, line: Line): Range | null {
-  const ends = (at: Line) => drawnTable(state, at, (_from, to) => to === at.to);
-  const own = ends(line);
-  if (own || line.number === 1 || !/^[ \t>]*$/.test(line.text) || quoteDepth(line.text) === 0) return own;
+  const own = tableEndingOn(state, line);
+  if (own || line.number === 1 || hasText(state, line)) return own;
   const above = state.doc.line(line.number - 1);
-  return quoteDepth(above.text) === quoteDepth(line.text) ? ends(above) : null;
+  return quoteDepth(above.text) === quoteDepth(line.text) ? tableEndingOn(state, above) : null;
 }
 
 /** Joining `lower` onto `upper` would merge a table's header with text. */
-export function joinsHeader(state: EditorState, upper: Line, lower: Line): boolean {
-  const textFrom = lower.from + /^[ \t>]*/.exec(lower.text)![0].length;
-  const starts = drawnTable(state, lower, (from) => from === textFrom);
-  return starts !== null && hasText(state, upper);
-}
+export const joinsHeader = (state: EditorState, upper: Line, lower: Line): boolean =>
+  tableStartingOn(state, lower) !== null && hasText(state, upper);
 
 /** A drawn table's source starts at `pos`. */
 export function startsTable(state: EditorState, pos: number): boolean {
   return drawnTable(state, state.doc.lineAt(pos), (from) => from === pos) !== null;
+}
+
+type TreeNode = { readonly name: string; readonly from: number; readonly to: number; readonly parent: TreeNode | null };
+
+const CONTAINERS = new Set(["Document", "Blockquote", "ListItem"]);
+/** Blocks a table header may stand right under and stay a table. */
+const BEFORE_A_TABLE = /^(Paragraph|ATXHeading\d|SetextHeading\d)$/;
+
+/** The block at `pos`, and the quote, list item or document it is in. */
+function blockAt(state: EditorState, pos: number): { block: TreeNode | null; container: TreeNode | null } {
+  let block: TreeNode | null = null;
+  for (let node: TreeNode | null = treeAt(state, pos).resolveInner(pos, 1); node; node = node.parent) {
+    if (CONTAINERS.has(node.name)) return { block, container: node };
+    block = node;
+  }
+  return { block, container: null };
+}
+
+/** The block `line`'s text is in, when it stands in `table`'s container. */
+function blockBesideTable(state: EditorState, line: Line, table: Range): TreeNode | null {
+  const text = blockAt(state, textFrom(state, line));
+  const own = blockAt(state, table.from).container;
+  const same = !!text.container && !!own && text.container.name === own.name && text.container.from === own.from && text.container.to === own.to;
+  return same ? text.block : null;
+}
+
+/** Closing the empty lines between `upper` and `table` would put its
+ *  header under text that takes it in: anything but a paragraph or a
+ *  heading in the table's own container. */
+export function closingGapBreaksTable(state: EditorState, upper: Line, table: Range): boolean {
+  return hasText(state, upper) && !BEFORE_A_TABLE.test(blockBesideTable(state, upper, table)?.name ?? "");
+}
+
+/** `line`, brought to stand right under `table`, reads as one more row:
+ *  paragraph text in the table's container. A rule, a heading, a list or
+ *  a quote there is a block of its own, unless the join takes its marker,
+ *  `losesPrefix`, and leaves its text a paragraph. */
+export function readsAsRow(state: EditorState, line: Line, table: Range, losesPrefix: boolean): boolean {
+  if (losesPrefix && blockPrefixEnd(state, line) > line.from) return true;
+  return blockBesideTable(state, line, table)?.name === "Paragraph";
 }

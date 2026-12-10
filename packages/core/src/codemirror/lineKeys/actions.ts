@@ -14,6 +14,7 @@ import { applyDeletion, deleteAfter, deleteBefore, tableBefore, tableDeleteStep 
 import { TAB } from "../list/itemLines";
 import { canCarry, delimiterOf, type ItemNode, itemAfter, itemNumber, markOf, numberBeforeList, numberBeforeRest, restStandsIn } from "../list/itemNumbers";
 import { indentListItem, outdentListItem } from "../list/listIndent";
+import { closingGapBreaksTable, tableStartingOn } from "../table/tableJoinGuard";
 import type { Action } from "./table";
 
 /** The caret and its line, as an action receives them. With a selection,
@@ -75,7 +76,10 @@ const markerToIndent: Run = (view, { structure }) => {
 const removeIndent: Run = (view, { line, structure }) => erase(view, { from: line.from, to: structure.contentFrom }, line.from);
 
 const closeGapAbove: Run = (view, { pos, line }) => {
-  const above = view.state.doc.line(line.number - 1);
+  const { state } = view;
+  const above = state.doc.line(line.number - 1);
+  const table = tableStartingOn(state, line);
+  if (table && above.number > 1 && closingGapBreaksTable(state, state.doc.line(above.number - 1), table)) return true;
   return erase(view, { from: above.from, to: line.from }, pos - (line.from - above.from));
 };
 
