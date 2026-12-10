@@ -193,3 +193,10 @@ describe("Shift-Tab on an item of a list that repeats one number", () => {
     expect(pressed("1. x\n   3. «a\n   3. b»\n   3. c\n   3. d", true)).toBe("1. x\n2. «a\n3. b»\n   1. c\n   1. d");
   });
 });
+
+describe("Shift-Tab on an item whose sub-list the items after it join", () => {
+  // Joined, they count on from the sub-list, though they repeated a number.
+  it("counts them on", () => {
+    expect(pressed("1. x\n   1. ‸a\n      1. s\n   1. b\n   1. c", true)).toBe("1. x\n2. ‸a\n   1. s\n   2. b\n   3. c");
+  });
+});

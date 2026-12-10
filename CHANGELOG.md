@@ -53,9 +53,12 @@
   around it: its further lines, a line below it, or a tab after its marker.
   The items it leaves behind join its sub-list when they are of its kind,
   and otherwise number from the start of their list, or from 1 right under
-  its text; a list that repeats one number keeps repeating it. Items its wider
-  marker leaves left of its text are its siblings and count on from it,
-  and the list after them counts on from them.
+  its text; a list that repeats one number keeps repeating it unless it
+  joins the item's sub-list. A list of the other delimiter right after the
+  item is left behind too, and a narrower number keeps an item's text in
+  place with spaces after its marker. Items its wider marker leaves left
+  of its text are its siblings and count on from it, and the list after
+  them counts on from them.
 - **Enter on an empty sub-item in a quote moves it out a level**, as it does
   outside a quote. It left the list.
 - **Enter in an ordered list moves the numbers below up in a quote, and

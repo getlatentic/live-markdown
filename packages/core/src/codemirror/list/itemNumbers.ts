@@ -66,14 +66,20 @@ export const delimiterOf = (state: EditorState, item: ItemNode): string => state
  * deletes up to `keptFrom` leaves no sub-list item that starts before it.
  */
 export function numberBeforeRest(state: EditorState, item: ItemNode, numberOf = (node: ItemNode) => itemNumber(state, node), keptFrom = 0): number | null {
-  const next = itemAfter(item);
+  return restStart(state, item, itemAfter(item), numberOf, keptFrom).before;
+}
+
+/** `numberBeforeRest` for the rest starting at `next`, and whether it
+ *  joins the item's sub-list. */
+function restStart(state: EditorState, item: ItemNode, next: ItemNode | null, numberOf: (node: ItemNode) => number | null, keptFrom: number): { before: number | null; joined: boolean } {
   const sub = lastPart(item);
   const subLast = sub?.name === "OrderedList" ? lastPart(sub) : null;
   const joins = next && subLast?.name === "ListItem" && markOf(subLast) >= keptFrom && delimiterOf(state, subLast) === delimiterOf(state, next);
-  if (joins) return numberOf(subLast);
+  if (joins) return { before: numberOf(subLast), joined: true };
   // Right after the item's text, a list starting past 1 would read as text.
-  if (next && paragraphContainerAbove(state, state.doc.lineAt(markOf(next)))?.from === item.from) return 0;
-  return item.parent ? numberBeforeList(state, item.parent) : null;
+  if (next && paragraphContainerAbove(state, state.doc.lineAt(markOf(next)))?.from === item.from) return { before: 0, joined: false };
+  const list = next?.parent ?? item.parent;
+  return { before: list ? numberBeforeList(state, list) : null, joined: false };
 }
 
 /** One before the number `list` starts at. */
@@ -191,15 +197,44 @@ export function canCarry(state: EditorState, item: ItemNode, number: number): bo
   return true;
 }
 
-/** The changes that give each item its number. */
-function renumbered(state: EditorState, items: Iterable<{ item: ItemNode; number: number }>): ChangeSpec[] {
+/** The changes that give each item its number. A padded item keeps its
+ *  text where it stands: the spaces after its marker take up the digits a
+ *  narrower number drops. */
+function renumbered(state: EditorState, items: Iterable<{ item: ItemNode; number: number; pad?: boolean }>): ChangeSpec[] {
   const changes: ChangeSpec[] = [];
-  for (const { item, number } of items) {
+  for (const { item, number, pad } of items) {
     const mark = markOf(item);
     const digits = NUMBER.exec(state.sliceDoc(mark, state.doc.lineAt(mark).to))?.[0] ?? "";
-    if (digits !== String(number)) changes.push({ from: mark, to: mark + digits.length, insert: String(number) });
+    if (digits === String(number)) continue;
+    const spaces = " ".repeat(pad ? digits.length - String(number).length : 0);
+    changes.push({ from: mark, to: mark + digits.length, insert: String(number) });
+    if (spaces) changes.push({ from: mark + digits.length + 1, insert: spaces });
   }
   return changes;
+}
+
+/** `item` can take a narrower `number` with spaces after its marker in
+ *  place of the dropped digits: a space follows the marker, and the
+ *  spaces stay few enough to be the marker's, not code. */
+function canPad(state: EditorState, item: ItemNode, number: number): boolean {
+  const mark = markOf(item);
+  const line = state.doc.lineAt(mark);
+  const digits = NUMBER.exec(state.sliceDoc(mark, line.to))?.[0] ?? "";
+  const dropped = digits.length - String(number).length;
+  const spaces = /^ */.exec(state.sliceDoc(mark + digits.length + 1, line.to))![0].length;
+  const rest = state.sliceDoc(mark + digits.length + 1 + spaces, line.to);
+  return dropped > 0 && spaces > 0 && rest !== "" && !rest.startsWith("\t") && spaces + dropped <= 4;
+}
+
+/** The first item of the ordered list right after `list`, past its
+ *  quote's marks. */
+function firstOfListAfter(list: ItemNode | null): ItemNode | null {
+  let next = list?.nextSibling ?? null;
+  while (next?.name === "QuoteMark") next = next.nextSibling;
+  if (next?.name !== "OrderedList") return null;
+  let first = next.firstChild;
+  while (first && first.name !== "ListItem") first = first.nextSibling;
+  return first;
 }
 
 /** The markers of the items after `item` that stand beside it once its text
@@ -214,30 +249,35 @@ export function restBeside(state: EditorState, item: ItemNode, textColumn: numbe
 
 /**
  * The numbers of the items an outdent leaves behind, each moved item given
- * with the column its text then starts at. Inside a moved item they count
- * on as `numberBeforeRest` says, as far as they counted up and while their
- * width can change; a list that repeats one number keeps repeating it.
- * Beside it they are its siblings, which the numbering after the move
- * counts on.
+ * with the column its text then starts at; after the last item of its
+ * list, an ordered list right after it is left behind too. Inside a moved
+ * item they count on as `numberBeforeRest` says, as far as they counted up
+ * and while their width can change, or a narrower number can keep their
+ * text in place; a list that repeats one number keeps repeating it unless
+ * it joins the item's sub-list. Beside it they are its siblings, which the
+ * numbering after the move counts on.
  */
 export function numbersLeftBehind(state: EditorState, items: readonly { node: ItemNode; textColumn: number }[]): ChangeSpec[] {
   const moved = new Set(items.map(({ node }) => markOf(node)));
-  const given = new Map<number, { item: ItemNode; number: number }>();
+  const given = new Map<number, { item: ItemNode; number: number; pad: boolean }>();
   for (const { node: item, textColumn } of items) {
-    const list = item.parent;
-    let next = itemAfter(item);
-    if (list?.name !== "OrderedList" || !next || moved.has(markOf(next))) continue;
-    if (!restStandsIn(state, item, textColumn)) continue;
-    const before = numberBeforeRest(state, item);
+    if (item.parent?.name !== "OrderedList") continue;
+    let next = itemAfter(item) ?? firstOfListAfter(item.parent);
+    if (!next || moved.has(markOf(next)) || markColumn(state, next) < textColumn) continue;
+    const { before, joined } = restStart(state, item, next, (node) => itemNumber(state, node), 0);
     let counted = itemNumber(state, next);
     if (before === null || counted === null) continue;
     let number = before + 1;
-    const step = itemAfter(next) && itemNumber(state, itemAfter(next)!) === counted ? 0 : 1;
-    while (!moved.has(markOf(next)) && canCarry(state, next, number)) {
-      given.set(markOf(next), { item: next, number });
+    // How the old numbers ran, and how the new ones count.
+    const was = itemAfter(next) && itemNumber(state, itemAfter(next)!) === counted ? 0 : 1;
+    const step = joined ? 1 : was;
+    while (!moved.has(markOf(next))) {
+      const pad = !canCarry(state, next, number);
+      if (pad && !canPad(state, next, number)) break;
+      given.set(markOf(next), { item: next, number, pad });
       const after = itemAfter(next);
-      if (!after || itemNumber(state, after) !== counted + step) break;
-      counted += step;
+      if (!after || itemNumber(state, after) !== counted + was) break;
+      counted += was;
       number += step;
       next = after;
     }

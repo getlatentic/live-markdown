@@ -165,3 +165,20 @@ describe("Backspace at an ordered item's text after its parent's marker", () => 
     expect(pressing("> - 1. ‸f\n>   2. g", "Backspace")).toBe("> - ‸f\n>   1. g");
   });
 });
+
+describe("Backspace at an inner ordered item's text, the items after it under that text", () => {
+  // Joining the item's sub-list they count on from it.
+  it("count on from a sub-list they join", () => {
+    expect(pressing("- 1. ‸f\n     1. s\n  1. g\n  1. h", "Backspace")).toBe("- ‸f\n     1. s\n  2. g\n  3. h");
+  });
+
+  // A list right after it, of the other delimiter, starts under the text too.
+  it("number a list of the other delimiter from 1", () => {
+    expect(pressing("- 1. ‸f\n  2) g", "Backspace")).toBe("- ‸f\n  1) g");
+  });
+
+  // A narrower number keeps the item's text where it stands.
+  it("narrow a number with spaces in its place", () => {
+    expect(pressing("- 9. ‸f\n  10. g\n      x", "Backspace")).toBe("- ‸f\n  1.  g\n      x");
+  });
+});
