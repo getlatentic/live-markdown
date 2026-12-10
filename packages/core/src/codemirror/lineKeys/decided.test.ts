@@ -3,7 +3,7 @@
 // own bindings. The full table is in model/line-keys.tsv.
 import { describe, expect, it } from "vitest";
 
-import { marked, mount, press, type, unmount } from "./drive";
+import { marked, mount, press, pressing, type, unmount } from "./drive";
 
 function after(doc: string, act: (view: ReturnType<typeof mount>) => void): string {
   const view = mount(doc);
@@ -207,5 +207,13 @@ describe("a marker typed in an empty item of another kind", () => {
     expect(typed("- ‸", "1. ")).toBe("1. ‸");
     expect(typed("> - ‸", "1. ")).toBe("> 1. ‸");
     expect(typed("x\n\n1. ‸", "* ")).toBe("x\n\n* ‸");
+  });
+});
+
+describe("Backspace at the text of an ordered item between two others", () => {
+  // Its text joins the item above; the items below count on from that one.
+  it("numbers the items below on", () => {
+    expect(pressing("1. a\n2. ‸b\n3. c", "Backspace")).toBe("1. a\n   ‸b\n2. c");
+    expect(pressing("- x\n  1. a\n  2. ‸b\n  3. c", "Backspace")).toBe("- x\n  1. a\n     ‸b\n  2. c");
   });
 });

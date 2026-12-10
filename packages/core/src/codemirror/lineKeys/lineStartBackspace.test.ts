@@ -47,8 +47,8 @@ describe("a list item's marker becomes indentation inside the list (§8.2d)", ()
     presses("- one\n\n- two", "two", "- one\n\n  two", "- one\n\ntwo");
   });
 
-  it("the items below keep their markers", () => {
-    presses("1. one\n2. two\n3. three", "two", "1. one\n   two\n3. three");
+  it("the items below count on from the item above", () => {
+    presses("1. one\n2. two\n3. three", "two", "1. one\n   two\n2. three");
   });
 
   it("the first item of a list has no item to stay in: the marker goes", () => {
