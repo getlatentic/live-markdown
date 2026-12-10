@@ -35,3 +35,13 @@ describe("Backspace at the start of a quoted line after hidden inline marks", ()
     expect(pressing("> a\n> **‸b**", "Backspace")).toBe("> a‸**b**");
   });
 });
+
+describe("the caret arriving at a line with a quote after its list marker", () => {
+  it("lands at the text, past the quote mark and its space", () => {
+    expect(pressing("x‸\n- > a b", "ArrowRight")).toBe("x\n- > ‸a b");
+    expect(pressing("x‸\n1. > > a", "ArrowRight")).toBe("x\n1. > > ‸a");
+    expect(pressing("x‸\n> > a b", "ArrowRight")).toBe("x\n> > ‸a b");
+    expect(pressing("x‸\n- > a b", "ArrowRight", "ArrowLeft")).toBe("x‸\n- > a b");
+    expect(pressing("x‸\n- > a b", "ArrowRight", { key: "Delete", word: true })).toBe("x\n- > ‸ b");
+  });
+});
