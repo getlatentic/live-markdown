@@ -97,3 +97,11 @@ describe("Tab under an item written with a tab after the quote mark", () => {
     expect(pressed(">\t- a\n> - ‸b", false)).toBe(">\t- a\n>     - ‸b");
   });
 });
+
+describe("Tab under an item in a quote inside a list item", () => {
+  // Both lines measure from the quote's content, past the list marker.
+  it("nests at that item's text", () => {
+    expect(pressed("- > - a\n  > - ‸b", false)).toBe("- > - a\n  >   - ‸b");
+    expect(pressed("1. > - a\n   > - ‸b", false)).toBe("1. > - a\n   >   - ‸b");
+  });
+});

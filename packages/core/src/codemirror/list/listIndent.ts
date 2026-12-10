@@ -93,30 +93,51 @@ function parentItem(node: NodeLike): NodeLike | null {
 /** A change to the indent and number in front of an item's marker. */
 type MarkerChange = { from: number; to?: number; insert?: string };
 
-/** The column a line's content starts at past its quote marks. A mark
- *  takes one column after it as its own, a column of a tab included, so
- *  the marks are read with the tabs before the text spread into spaces. */
-function quoteContentColumn(text: string): number {
-  let spread = "";
-  for (const char of /^[ \t>]*/.exec(text)![0]) spread += char === "\t" ? " ".repeat(TAB - (spread.length % TAB)) : char;
-  return /^(?: {0,3}> ?)*/.exec(spread)![0].length;
+/** Where, in `line`, the marks of the quotes `item` stands in end: the
+ *  line's start for an item in no quote. A list marker may stand in front
+ *  of them, as in `- > - a`. */
+function quoteMarksEnd(state: EditorState, item: NodeLike, line: Line): number {
+  let depth = 0;
+  for (let node = item.parent; node; node = node.parent) if (node.name === "Blockquote") depth += 1;
+  let end = line.from;
+  let seen = 0;
+  treeAt(state, line.from).iterate({
+    from: line.from,
+    to: line.to,
+    enter: (node) => {
+      if (node.name !== "QuoteMark" || node.from < line.from || seen === depth) return;
+      seen += 1;
+      end = node.to;
+    },
+  });
+  return end - line.from;
+}
+
+/** The column the quote's content starts at in `text`, whose quote marks
+ *  end at `marksEnd`. A mark takes one column after it as its own, a column
+ *  of a tab included. */
+function quoteContentColumn(text: string, marksEnd: number): number {
+  if (marksEnd === 0) return 0;
+  const next = text[marksEnd];
+  return countColumn(text, TAB, marksEnd) + (next === " " || next === "\t" ? 1 : 0);
 }
 
 /** The column `item`'s text starts at, counted from its quote's content. */
 function textColumnInQuote(state: EditorState, item: NodeLike): number {
   const markEnd = item.getChild("ListMark")?.to ?? item.from;
   const line = state.doc.lineAt(markEnd);
-  return textColumn(line.text, markEnd - line.from) - quoteContentColumn(line.text);
+  return textColumn(line.text, markEnd - line.from) - quoteContentColumn(line.text, quoteMarksEnd(state, item, line));
 }
 
 function indentChange(state: EditorState, item: Item): MarkerChange | null {
   const sibling = previousItem(item.node);
   if (!sibling) return null; // first item at its level — can't nest
   const target = textColumnInQuote(state, sibling);
+  const marksEnd = quoteMarksEnd(state, item.node, item.line);
   const before = item.line.text.slice(0, item.markFrom - item.line.from);
   const after = item.line.text.slice(item.markFrom - item.line.from);
   // Where the marker stands, from the quote's content, once `added` is in.
-  const standsAt = (added: string) => countColumn(before + added + after, TAB, before.length + added.length) - quoteContentColumn(before + added + after);
+  const standsAt = (added: string) => countColumn(before + added + after, TAB, before.length + added.length) - quoteContentColumn(before + added + after, marksEnd);
   if (standsAt("") >= target) return null;
   let spaces = " ".repeat(target - standsAt(""));
   // After a mark written without its space, the first space is the mark's.

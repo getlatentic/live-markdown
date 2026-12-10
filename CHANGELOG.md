@@ -54,7 +54,8 @@
   into text, is written as the spaces it spanned.
 - **Tab nests an item under the text of the item above**, counted from
   where a quote's content starts. After `-   a`, or in a quote written
-  `>- a` or `>\t- a`, the item stayed a sibling.
+  `>- a` or `>\t- a`, the item stayed a sibling. In a quote inside a list
+  item, `- > - a`, it counts from the quote's marks, past the list marker.
 - **An item moved out from two or more levels deep lands one level out**
   when the item above it holds more text, a quote, a table or a fenced
   block. Shift-Tab and Enter on an empty sub-item sent it to the margin.
