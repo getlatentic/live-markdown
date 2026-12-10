@@ -116,3 +116,32 @@ export function readsAsRow(state: EditorState, line: Line, table: Range, losesPr
   if (losesPrefix && blockPrefixEnd(state, line) > line.from) return true;
   return ROW_TEXT.test(blockBesideTable(state, line, table)?.name ?? "");
 }
+
+/** Text before `from` on its line, past the line's block prefix. */
+function keepsText(state: EditorState, line: Line, from: number): boolean {
+  return state.sliceDoc(Math.min(textFrom(state, line), from), from).trim() !== "";
+}
+
+/**
+ * Deleting `from`–`to` across lines would join text onto a table's last
+ * row, stand it under the table as a row, or bring text, or a block that
+ * takes it in, up to a header.
+ */
+export function selectionBreaksTable(state: EditorState, from: number, to: number): boolean {
+  const upper = state.doc.lineAt(from);
+  const lower = state.doc.lineAt(to);
+  if (upper.number === lower.number) return false;
+  const bringsText = state.sliceDoc(to, lower.to).trim() !== "";
+  const under = tableUnder(state, upper);
+  if (under && bringsText) {
+    if (tableEndingOn(state, upper)) return from >= under.to;
+    if (readsAsRow(state, lower, under, to > lower.from)) return true;
+  }
+  const header = tableStartingOn(state, lower);
+  if (header && to <= header.from) {
+    if (keepsText(state, upper, from)) return true;
+    return upper.number > 1 && closingGapBreaksTable(state, state.doc.line(upper.number - 1), header);
+  }
+  const below = !bringsText && lower.number < state.doc.lines ? tableStartingOn(state, state.doc.line(lower.number + 1)) : null;
+  return below !== null && keepsText(state, upper, from) && closingGapBreaksTable(state, upper, below);
+}

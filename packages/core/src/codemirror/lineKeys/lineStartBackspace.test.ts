@@ -331,3 +331,21 @@ describe("Backspace at the start of a line of quoted code", () => {
     expect(pressing("```\ncode\n‸  more\n```", "Backspace")).toBe("```\ncode‸  more\n```");
   });
 });
+
+describe("deleting a selection beside a table", () => {
+  const TABLE = "| a | b |\n|---|---|\n| 1 | 2 |";
+
+  it("leaves text that would join a row or a header where it is", () => {
+    for (const doc of [`${TABLE}«\n\n»x`, `${TABLE}\n«\n»x`, `x«\n\n»${TABLE}`, `${TABLE}«\n\n»---`, `${TABLE}«\nx»y`, `- y\n«\n»${TABLE}`]) {
+      expect(pressing(doc, "Backspace"), doc).toBe(doc);
+      expect(pressing(doc, "Delete"), doc).toBe(doc);
+    }
+  });
+
+  it("deletes it where both keep their reading", () => {
+    expect(pressing(`${TABLE}\n«\n»---`, "Backspace")).toBe(`${TABLE}\n‸---`);
+    expect(pressing(`${TABLE}«\n\nx»`, "Backspace")).toBe(`${TABLE}‸`);
+    expect(pressing(`x«\n»\n${TABLE}`, "Delete")).toBe(`x‸\n${TABLE}`);
+    expect(pressing("a«b\n\nc»d", "Backspace")).toBe("a‸d");
+  });
+});

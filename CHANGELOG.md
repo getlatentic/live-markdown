@@ -97,7 +97,9 @@
   indented table's indent is at its start too.
 - **No key joins a line into a table, or a table into a line.** Backspace
   and Delete stop at a table's first and last rows, at an empty quote line
-  under a quoted table, and above a quoted table.
+  under a quoted table, and above a quoted table. Deleting a selection does
+  nothing where it would join text onto a row, stand it under a table as a
+  row, or bring text up to a header.
 - **Backspace at the start of a line in a nested quote joins it to the
   line above**, as in a quote one deep. It deleted the space after the
   last `>`.

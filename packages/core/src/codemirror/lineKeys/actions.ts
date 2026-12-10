@@ -14,7 +14,7 @@ import { applyDeletion, deleteAfter, deleteBefore, tableBefore, tableDeleteStep 
 import { TAB } from "../list/itemLines";
 import { canCarry, delimiterOf, type ItemNode, itemAfter, itemNumber, markOf, numberBeforeList, numberBeforeRest, restStandsIn } from "../list/itemNumbers";
 import { indentListItem, outdentListItem } from "../list/listIndent";
-import { closingGapBreaksTable, tableStartingOn } from "../table/tableJoinGuard";
+import { closingGapBreaksTable, selectionBreaksTable, tableStartingOn } from "../table/tableJoinGuard";
 import type { Action } from "./table";
 
 /** The caret and its line, as an action receives them. With a selection,
@@ -330,7 +330,7 @@ export const ACTIONS: Record<Action, Run> = {
   joinHeadingAbove,
   parkAtTable,
   parkAtFence: (view, { pos }) => fenceBackspaceGuard(view, pos),
-  deleteSelection: (view, { pos, to }) => applyDeletion(view, pos, to),
+  deleteSelection: (view, { pos, to }) => selectionBreaksTable(view.state, pos, to) || applyDeletion(view, pos, to),
   deleteAfter: (view, { pos }) => deleteAfter(view, pos),
   replaceMarker,
   splitItem,
