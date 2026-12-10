@@ -167,7 +167,8 @@ const sameNode = (a: ItemNode | null | undefined, b: ItemNode | null | undefined
  * The number the items after `last`, in its ordered list, count on from
  * once an item is split at `from` and the text up to inside `last` goes:
  * the new item's number in the split item's list, or the number of the
- * item `from` stays in in a list around it. Otherwise the rest stand where
+ * item `from` stays in in a list around it, unless that list is in the
+ * split item. Otherwise the rest stand where
  * `last`'s contents do, after the new item, whose text starts at
  * `textColumn`: inside it they count on as `numberBeforeRest` says, and
  * beside it they count on from it when they share its delimiter, or begin
@@ -181,6 +182,9 @@ function numberBefore(state: EditorState, split: ItemNode, last: ItemNode, at: S
   const kept = itemOf(state, list, at.from);
   const splitNumber = split.parent?.name === "OrderedList" ? itemNumber(state, split) : null;
   if (sameNode(kept, split)) return splitNumber === null ? undefined : (joinedTo ?? splitNumber + 1);
+  // A list inside the split item, past its marker: the rest go with the
+  // new item and begin a list of their own there.
+  if (kept && split.from < list.from && list.to <= split.to) return undefined;
   if (kept) return sameNode(kept, last) ? undefined : (itemNumber(state, kept) ?? undefined);
   if (restStandsIn(state, last, at.textColumn)) return numberBeforeRest(state, last, numberOf, at.to) ?? undefined;
   if (joinsSplitList(state, split, last, at)) return splitNumber! + 1;
@@ -205,9 +209,9 @@ function joinsSplitList(state: EditorState, split: ItemNode, last: ItemNode, at:
  * as they counted up before, and while their width can change. The new
  * item's text starts at `textColumn`.
  */
-function renumberBelow(state: EditorState, from: number, to: number, textColumn: number): ChangeSpec[] {
+function renumberBelow(state: EditorState, from: number, to: number, textColumn: number, markFrom: number): ChangeSpec[] {
   let split = treeAt(state, from).resolveInner(from, -1) as ItemNode | null;
-  while (split && split.name !== "ListItem") split = split.parent;
+  while (split && (split.name !== "ListItem" || markOf(split) !== markFrom)) split = split.parent;
   if (!split) return [];
   const changes: ChangeSpec[] = [];
   // Inner lists are numbered first, and an outer list can count on from one.
@@ -311,7 +315,7 @@ const splitItem: Run = (view, press) => {
   // A task's box needs its space to stay a box.
   const from = list.task ? pos : textEnd(state, line, pos);
   const to = pastMarkerAt(state, line, Math.max(press.to, pos));
-  return split(view, { ...press, to }, from, "", carried, renumberBelow(state, pos, to, countColumn(carried, TAB, carried.length)));
+  return split(view, { ...press, to }, from, "", carried, renumberBelow(state, pos, to, countColumn(carried, TAB, carried.length), list.markFrom));
 };
 
 /** A line of a quote written without its mark gets one when it is split,

@@ -289,3 +289,9 @@ describe("Enter over a selection whose end item's sub-list stands after other bl
     expect(entered("1. x\n   1. a«\n2. b»\n\n   1. y\n3. c")).toBe("1. x\n   1. a\n   2. ‸\n\n   3. y\n2. c");
   });
 });
+
+describe("Enter over a selection from a list item's quoted list", () => {
+  it("numbers the outer list on from the new item", () => {
+    expect(entered("1. > 1. a«a\n   > 2. b»b\n   > 3. c\n2. d")).toBe("1. > 1. a\n2. ‸b\n   > 3. c\n3. d");
+  });
+});
