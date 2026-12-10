@@ -257,13 +257,16 @@ function numberJoiningSubList(state: EditorState, split: ItemNode, at: SplitAt, 
   return countOn(first, splitNumber + 1, firstNumber - 1);
 }
 
-/** The first item of the ordered sub-list that starts after `pos` in the
- *  item `pos` is in. */
+/** The first item of the ordered sub-list that follows the line `pos` is
+ *  on, past empty lines alone, in the item `pos` is in. */
 function subListAfter(state: EditorState, pos: number): ItemNode | null {
   let item = treeAt(state, pos).resolveInner(pos, -1) as ItemNode | null;
   while (item && item.name !== "ListItem") item = item.parent;
+  const lineEnd = state.doc.lineAt(pos).to;
   for (let part = item?.firstChild ?? null; part; part = part.nextSibling) {
-    if (part.name === "OrderedList" && part.from >= pos) return part.getChild("ListItem");
+    if (part.from < lineEnd) continue;
+    const follows = part.name === "OrderedList" && state.sliceDoc(lineEnd, part.from).trim() === "";
+    return follows ? part.getChild("ListItem") : null;
   }
   return null;
 }

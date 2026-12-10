@@ -274,3 +274,18 @@ describe("Enter over a selection whose end item's sub-list joins the split list"
     expect(entered("- x\n  1. a«\n- b»\n  1. y\n- c")).toBe("- x\n  1. a\n  2. ‸\n  3. y\n- c");
   });
 });
+
+describe("Enter over a selection whose end item's sub-list stands after other blocks", () => {
+  // The sub-list follows a paragraph, a quote or code, not the new item, so
+  // it is a list of its own and keeps its numbers.
+  it("leaves its numbers", () => {
+    expect(entered("1. x\n   1. a«\n2. b»\n   text\n   1. y\n3. c")).toBe("1. x\n   1. a\n   2. ‸\n   text\n   1. y\n2. c");
+    expect(entered("1. x\n   1. a«\n2. b»b\n\n   para\n\n   1. y\n3. c")).toBe("1. x\n   1. a\n   2. ‸b\n\n   para\n\n   1. y\n2. c");
+    expect(entered("1. x\n   1. a«\n2. b»b\n   > q\n   1. y\n3. c")).toBe("1. x\n   1. a\n   2. ‸b\n   > q\n   1. y\n2. c");
+    expect(entered("- x\n  1. a«\n- b»\n  text\n  1. y\n- c")).toBe("- x\n  1. a\n  2. ‸\n  text\n  1. y\n- c");
+  });
+
+  it("counts on across empty lines alone", () => {
+    expect(entered("1. x\n   1. a«\n2. b»\n\n   1. y\n3. c")).toBe("1. x\n   1. a\n   2. ‸\n\n   3. y\n2. c");
+  });
+});
