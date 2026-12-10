@@ -220,11 +220,11 @@ function becameCode(state: EditorState, pos: number): boolean {
   return false;
 }
 
-/** Push the items in `node`, in document order. */
+/** Push the items in `node`, in document order, those in its quotes too. */
 function collectItems(node: ItemNode, items: ItemNode[]): void {
   if (node.name === "ListItem") items.push(node);
   for (let child = node.firstChild; child; child = child.nextSibling) {
-    if (child.name === "ListItem" || child.name.endsWith("List")) collectItems(child, items);
+    if (child.name === "ListItem" || child.name.endsWith("List") || child.name === "Blockquote") collectItems(child, items);
   }
 }
 

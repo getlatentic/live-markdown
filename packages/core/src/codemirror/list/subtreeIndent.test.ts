@@ -234,3 +234,10 @@ describe("Tab before an item whose number narrows", () => {
     expect(pressed("8. a\n9. ‸b\n10.  c\n     more", false)).toBe("8. a\n   1. ‸b\n9.   c\n     more");
   });
 });
+
+describe("Tab before an item that holds a quoted list", () => {
+  it("leaves the quoted list's numbers", () => {
+    expect(pressed("1. a\n2. ‸b\n3. c\n   > 1. x\n   > 1. y", false)).toBe("1. a\n   1. ‸b\n2. c\n   > 1. x\n   > 1. y");
+    expect(pressed("1. a\n2. ‸b\n3. c\n   > 3. x\n   > 3. y", false)).toBe("1. a\n   1. ‸b\n2. c\n   > 3. x\n   > 3. y");
+  });
+});

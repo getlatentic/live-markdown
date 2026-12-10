@@ -501,3 +501,13 @@ describe("Backspace at the first item's start, the next item with lines under it
     expect(pressing("> 1. ‸a\n> 2. b\n>    c\n> 3. d", "Backspace")).toBe("> ‸a\n> 1. b\n>    c\n> 2. d");
   });
 });
+
+describe("Backspace before an item that holds a quoted list", () => {
+  it("leaves the quoted list's numbers", () => {
+    expect(pressing("1. ‸a\n2. b\n   > 1. x\n   > 1. y", "Backspace")).toBe("‸a\n1. b\n   > 1. x\n   > 1. y");
+  });
+
+  it("does nothing where a quoted item would become code", () => {
+    expect(pressing("- ‸a\n\n    > - c", "Backspace")).toBe("- ‸a\n\n    > - c");
+  });
+});
