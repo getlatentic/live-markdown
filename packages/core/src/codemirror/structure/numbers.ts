@@ -75,7 +75,8 @@ export function renumber(region: Region, wasOf: (item: Item) => Was | undefined,
   return null;
 }
 
-/** Number `list` against how its items stood. Whether a number changed. */
+/** Number `list` against how its items stood. Whether the number of an
+ *  item from before changed. */
 function countOn(list: List, wasOf: (item: Item) => Was | undefined, kept: (item: Item) => boolean, lined: Set<Item>): boolean {
   // The list as it stood: a new item ahead of its items has no past.
   const first = list.items.map(wasOf).find((was) => was !== undefined)?.list;
@@ -85,7 +86,8 @@ function countOn(list: List, wasOf: (item: Item) => Was | undefined, kept: (item
     const was = wasOf(item);
     const previous = list.items[index - 1];
     const number = index === 0 ? startNumber(was, kept) : was === undefined ? newNumber(previous, repeats) : nextNumber(previous, was, first, repeats, wasOf(previous));
-    if (number !== null && setNumber(item, number, lined.has(item), spellingOf(list))) changed = true;
+    // A new item's own number moves no number past the region.
+    if (number !== null && setNumber(item, number, lined.has(item), spellingOf(list)) && was !== undefined) changed = true;
   }
   return changed;
 }
@@ -124,10 +126,10 @@ export function numbersPastChange(before: Region, after: Region, wasOf: (item: I
   // A list written with one number repeats it past the region as before.
   const goesOn = (list: List) => list.ordered && list.endsAfter;
   if (listsOf(before).some((list) => goesOn(list) && !list.items.every(kept) && !repeatsThroughout(list))) return true;
-  // Items from several lists before in one list now, or new ones where
-  // its items past the region do not repeat one number.
-  const hasNew = (list: List) => list.items.some((item) => wasOf(item) === undefined);
-  return listsOf(after).some((list) => goesOn(list) && (joinsLists(list, wasOf) || (hasNew(list) && !repeatsThroughout(list))));
+  // Items from several lists before in one list now, or a new one last in
+  // the region, after which the items past it count.
+  const endsNew = (list: List) => wasOf(list.items[list.items.length - 1]) === undefined;
+  return listsOf(after).some((list) => goesOn(list) && (joinsLists(list, wasOf) || (endsNew(list) && !list.opensRepeating)));
 }
 
 function readUnderText(region: Region): { under: Set<Item>; textAtEnd: boolean } {

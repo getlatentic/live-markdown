@@ -93,3 +93,23 @@ describe("a deletion that joins two long lists", () => {
   });
 });
 
+function readsInListOpeningRepeated(items: number): ReturnType<typeof measureReads> {
+  const lines = ["1. a", "1. b", ...Array.from({ length: items }, (_, i) => `${10_002 + i}. item`)];
+  lines[101] += "‸";
+  const view = mount(lines.join("\n"));
+  try {
+    return readsOfKey(view, "Enter");
+  } finally {
+    unmount(view);
+  }
+}
+
+// The new item repeats the number before it; no number past it changes.
+describe("Enter in a long list that opens repeated and then counts", () => {
+  it("reads as much whatever the list's length", () => {
+    const small = readsInListOpeningRepeated(500);
+    const large = readsInListOpeningRepeated(5_000);
+    expect(large.linesRead, `${JSON.stringify(large)} vs ${JSON.stringify(small)}`).toBeLessThanOrEqual(small.linesRead);
+  });
+});
+
