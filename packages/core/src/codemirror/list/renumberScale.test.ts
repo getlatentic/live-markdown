@@ -65,9 +65,10 @@ describe("numbering a long list after a key", () => {
   });
 });
 
-/** Runs `key` on `doc` and counts the state updates, tree walks and child
- *  lookups by name it made. A lookup by name scans every child, so one per
- *  line of a long item is a cost in the square of its length. */
+/** Runs `key` on `doc` and counts the state updates, tree walks, child
+ *  lookups by name and steps between siblings it made. A lookup by name
+ *  scans every child, so one per line of a long item is a cost in the
+ *  square of its length; so is a walk over every block per changed line. */
 function counted(doc: string, key: Parameters<typeof press>[1]) {
   const view = mount(doc);
   const tree = syntaxTree(view.state);
@@ -75,8 +76,11 @@ function counted(doc: string, key: Parameters<typeof press>[1]) {
   const update = vi.spyOn(EditorState.prototype, "update");
   const iterate = vi.spyOn(Object.getPrototypeOf(tree) as { iterate: (...args: unknown[]) => unknown }, "iterate");
   const getChild = vi.spyOn(node, "getChild");
+  const next = vi.spyOn(node as unknown as { nextSibling: unknown }, "nextSibling", "get");
+  const prev = vi.spyOn(node as unknown as { prevSibling: unknown }, "prevSibling", "get");
   press(view, key);
-  const counts = { updates: update.mock.calls.length, iterates: iterate.mock.calls.length, lookups: getChild.mock.calls.length };
+  const steps = next.mock.calls.length + prev.mock.calls.length;
+  const counts = { updates: update.mock.calls.length, iterates: iterate.mock.calls.length, lookups: getChild.mock.calls.length, steps };
   const text = view.state.doc.toString();
   vi.restoreAllMocks();
   unmount(view);
@@ -87,11 +91,21 @@ describe("numbering after a key in a long item", () => {
   const body = (part: string) => Array.from({ length: ITEMS }, () => part).join("");
 
   it("restores many sub-lists against a bounded number of parses", () => {
-    const { text, updates, iterates, lookups } = counted(`1. ‸a\n${body("\n   p\n   5. x")}`, "Backspace");
+    const { text, updates, iterates, lookups, steps } = counted(`1. ‸a\n${body("\n   p\n   5. x")}`, "Backspace");
     expect(text.startsWith("a\n\n   p\n   1. x\n   p\n   1. x\n")).toBe(true);
     expect(updates).toBeLessThan(20);
     expect(iterates).toBeLessThan(20);
     expect(lookups).toBeLessThan(ITEMS);
+    expect(steps).toBeLessThan(50 * ITEMS);
+  });
+
+  it("restores sub-lists that the edit leaves as blocks of their own", () => {
+    // With an empty line between them, each sub-list becomes a block of the
+    // note once the marker goes: every changed line sits among thousands of
+    // blocks the trees before and after do not share.
+    const { text, steps } = counted(`1. ‸a\n${body("\n\n   p\n   5. x")}`, "Backspace");
+    expect(text.startsWith("a\n\n\n   p\n   1. x\n\n   p\n   1. x\n")).toBe(true);
+    expect(steps).toBeLessThan(50 * ITEMS);
   });
 
   it("walks a long item's sub-lists without a lookup per line", () => {
