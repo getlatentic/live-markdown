@@ -38,6 +38,8 @@ export function splitItem(region: Region, index: number, at: number, task: boole
     text: (task ? "[ ] " : "") + after,
     written: depth + 1,
     continuesParagraph: false,
+    startsLeaf: true,
+    endsLeaf: true,
     leaf: line.leaf,
     origin: null,
     source: null,

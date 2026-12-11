@@ -49,6 +49,10 @@ export interface ModelLine {
   written: number;
   /** The line continues a paragraph that starts on a line above. */
   continuesParagraph: boolean;
+  /** The line is the first, or the last, of its leaf block: a fence's
+   *  opening and closing lines differ in nothing else. */
+  readonly startsLeaf: boolean;
+  readonly endsLeaf: boolean;
   /** Which line of the region it was read as, from 0; null for a line
    *  an operation made. */
   readonly origin: number | null;

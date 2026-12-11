@@ -449,6 +449,13 @@ describe("Backspace that leaves a long list right under paragraph text", () => {
   });
 });
 
+describe("Backspace that turns a fence's closing line into an opening one", () => {
+  // The line after the last fence would become code.
+  it("does nothing", () => {
+    expect(pressing("- [ ] ‸```\n```\n```\na", "Backspace")).toBe("- [ ] ‸```\n```\n```\na");
+  });
+});
+
 describe("Backspace on an empty item whose sub-list joins a list that does not repeat", () => {
   it("counts the sub-list on, though it repeated a number", () => {
     expect(pressing("- a\n  1. x\n- ‸\n  1. y\n  1. z", "Backspace")).toBe("- a\n  1. x\n‸\n  2. y\n  3. z");

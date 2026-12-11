@@ -23,6 +23,9 @@ interface Shape {
   /** Where each container's mark starts on a line: a quote's `>`, an item's marker. */
   marks: Map<Container, Map<number, { from: number; to: number }>>;
   continuesParagraph: boolean[];
+  /** The line is the first, or the last, of its leaf block. */
+  startsLeaf: boolean[];
+  endsLeaf: boolean[];
   /** The items whose markers stand above the region, outermost first,
    *  each with the containers its marker's line stands in. */
   above: { item: Item; node: Range; chain: Container[] }[];
@@ -49,6 +52,8 @@ function readShape(state: EditorState, range: Range, firstLine: number, count: n
     leaves: new Array<string>(count).fill("blank"),
     marks: new Map(),
     continuesParagraph: new Array<boolean>(count).fill(false),
+    startsLeaf: new Array<boolean>(count).fill(false),
+    endsLeaf: new Array<boolean>(count).fill(false),
     above: [],
   };
   const lineOf = (pos: number) => state.doc.lineAt(pos).number - firstLine;
@@ -67,7 +72,7 @@ function readShape(state: EditorState, range: Range, firstLine: number, count: n
         const line = lineOf(node.from);
         if (line >= 0 && line < count) markLine(shape, node, line, node.name === "ListMark" ? open[open.length - 1] : quoteOn(shape, line, quotesSeen));
       } else if (!made && BLOCK_PARENTS.has(node.node.parent?.name ?? "")) {
-        markLeaf(shape, node.name, inRange(node.from, node.to), lineOf(node.from));
+        markLeaf(shape, node.name, inRange(node.from, node.to), { first: lineOf(node.from), last: lineOf(node.to) });
       }
       stack.push(made);
       if (made && "kind" in made) {
@@ -116,13 +121,16 @@ function markLine(shape: Shape, node: Range, line: number, owner: Container | un
   if (owner.kind === "item" && owner.markAt === null) owner.markAt = node.from;
 }
 
-/** Lines `start` to `end` are part of the leaf block `name`, which starts
- *  on the region's line `first`, above the region where negative. */
-function markLeaf(shape: Shape, name: string, { start, end }: { start: number; end: number }, first: number): void {
+/** Lines `start` to `end` are part of the leaf block `name`, which goes
+ *  from the region's line `first` to its line `last`, past the region where
+ *  outside it. */
+function markLeaf(shape: Shape, name: string, { start, end }: { start: number; end: number }, { first, last }: { first: number; last: number }): void {
   const leaf = PARAGRAPHS.has(name) ? "Paragraph" : name;
   for (let i = start; i <= end; i++) {
     shape.leaves[i] = leaf;
     if (leaf === "Paragraph" && i > first) shape.continuesParagraph[i] = true;
+    shape.startsLeaf[i] = i === first;
+    shape.endsLeaf[i] = i === last;
   }
 }
 
@@ -131,7 +139,7 @@ function markLeaf(shape: Shape, name: string, { start, end }: { start: number; e
  *  above the region. The line stands in the containers `chain`. */
 function readMarkerLine(state: EditorState, item: Range, chain: Container[]): void {
   const line = state.doc.lineAt(item.from);
-  const shape: Shape = { containers: [chain], leaves: ["blank"], marks: new Map(), continuesParagraph: [false], above: [] };
+  const shape: Shape = { containers: [chain], leaves: ["blank"], marks: new Map(), continuesParagraph: [false], startsLeaf: [false], endsLeaf: [false], above: [] };
   const quotes = chain.filter((container) => container.kind === "quote");
   const items = chain.filter((container) => container.kind === "item");
   const itemStarts: number[] = [];
@@ -176,6 +184,8 @@ function readLine(line: Line, shape: Shape, index: number): ModelLine {
     text: columns.text.slice(at),
     written,
     continuesParagraph: shape.continuesParagraph[index],
+    startsLeaf: shape.startsLeaf[index],
+    endsLeaf: shape.endsLeaf[index],
     leaf: line.text.trim() === "" ? "blank" : shape.leaves[index],
     origin: index,
     source: line.text,

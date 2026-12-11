@@ -71,7 +71,7 @@ function changedEdge(before: EditorState, after: EditorState, lines: Paired[], o
 }
 
 /** How a line reads, apart from which items are which. */
-const shapeOf = (line: ModelLine) => `${line.leaf}|${line.continuesParagraph}|${line.marks.size}|${line.containers.map((container) => container.kind).join()}`;
+const shapeOf = (line: ModelLine) => `${line.leaf}|${line.continuesParagraph}|${line.startsLeaf}|${line.endsLeaf}|${line.marks.size}|${line.containers.map((container) => container.kind).join()}`;
 
 /** Whether a line outside the key's own reads as it did: as before, or as
  *  more of the paragraph of an own line, which goes where it goes. */
