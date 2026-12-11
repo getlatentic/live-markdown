@@ -31,26 +31,27 @@ export interface Edited {
   caret: number;
 }
 
-/** A selection the key deletes first: the lines after it read as the
- *  deletion leaves them, which the rest of the key need not undo. */
-export interface Deletion {
-  /** The document with the selection deleted. */
+/** A plain edit the settled one starts from, such as a selection the key
+ *  deletes first: the lines after it read as the plain edit leaves them,
+ *  which settling need not undo. */
+export interface Baseline {
+  /** The document with the plain edit made. */
   state: EditorState;
   /** From that document back to the one the key acts on. */
   undo: ChangeSet;
-  /** The lines of the key's own that the deletion joins into one. */
+  /** How many fewer lines the plain edit leaves the document. */
   joined: number;
 }
 
 /** Settle `edit`, which acts on the lines `own` of `state`, reading the
- *  lines `window`. Null when the result would change how another line
- *  reads, both from `state` and from the document `deletion` leaves; a
+ *  lines `window`; without `escapes`, text it makes an item stays one. Null when the result would change how another line
+ *  reads, both from `state` and from the document `baseline` leaves; a
  *  larger window where it reaches past this one. */
-export function settle(state: EditorState, edit: ChangeSet, own: Lines, window: Lines, deletion?: Deletion): Settled | Grow | null {
+export function settle(state: EditorState, edit: ChangeSet, own: Lines, window: Lines, baseline?: Baseline, escapes = true): Settled | Grow | null {
   const before = readSpan(state, window.first, window.last);
   const was = snapshot(before);
   const edited = state.update({ changes: edit }).state;
-  const escaped = textStaysText(edited, textMarkers(state, before, edit, own));
+  const escaped = !escapes ? edited.changes([]) : textStaysText(edited, textMarkers(state, before, edit, own));
   const escapedState = edited.update({ changes: escaped }).state;
   const formerItems = [...mapped(was, edit, escaped).keys()];
   const restored = restoreFormerItems(escapedState, formerItems);
@@ -71,9 +72,9 @@ export function settle(state: EditorState, edit: ChangeSet, own: Lines, window: 
   const then = fixes.compose(numbered);
   const changes = edit.compose(then);
   let kept = keepsReading(state, changes, own, window);
-  if (kept === false && deletion) {
-    const lines = (range: Lines) => ({ first: range.first, last: range.last - deletion.joined });
-    kept = keepsReading(deletion.state, deletion.undo.compose(changes), lines(own), lines(window));
+  if (kept === false && baseline) {
+    const lines = (range: Lines) => ({ first: range.first, last: range.last - baseline.joined });
+    kept = keepsReading(baseline.state, baseline.undo.compose(changes), lines(own), lines(window));
   }
   if (kept === false) return null;
   return kept === true ? { changes, then } : kept;

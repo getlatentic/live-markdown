@@ -247,6 +247,7 @@ describe("Enter in a list numbered with leading zeros", () => {
   // cannot shrink moves its text, further lines with it.
   it("moves an item's further lines with a wider number", () => {
     expect(entered("8. a‸\n9. b\n   more\n10. c")).toBe("8. a\n9. ‸\n10. b\n    more\n11. c");
+    expect(entered("> q\n8. ‸a\n9. b\n   more\n10. c")).toBe("> q\n8.\n9. ‸a\n10. b\n    more\n11. c");
   });
 
   // The list's width holds where a number shrinks back into it.

@@ -26,10 +26,22 @@ describe("Backspace or Delete over a selection across ordered items", () => {
     expect(pressing("1. a\n2. b«\n3. c»\n04. d\n5. e", "Backspace")).toBe("1. a\n2. b‸\n3. d\n4. e");
   });
 
+  // What the deletion makes of the lines after it stays: settling only
+  // numbers them, and never escapes text the deletion made an item.
+  it("leaves text the deletion makes an item as it is", () => {
+    expect(pressing("1. a\n2. b«\n\ntext»\n3. c\n4. d", "Delete")).toBe("1. a\n2. b‸\n3. c\n4. d");
+  });
+
   // `03.` would push the further line out of the item: the number takes
   // its own width instead.
   it("writes a number narrower than the list's where the list's would not fit", () => {
     expect(pressing("01. a\n2. b«\n3. c»\n4. d\n   more", "Backspace")).toBe("01. a\n2. b‸\n3. d\n   more");
     expect(pressing("01. a\n2. b‸\n3. c\n4. d\n   more", "Delete")).toBe("01. a\n2. b‸c\n3. d\n   more");
+  });
+
+  // `3. c` after paragraph text reads as more of it: numbered 1 it stays
+  // an item.
+  it("keeps an item it leaves under text an item", () => {
+    expect(pressing("text«\n\n1. a\n»2. b\n3. c", "Backspace")).toBe("text‸2. b\n1. c");
   });
 });

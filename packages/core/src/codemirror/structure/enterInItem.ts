@@ -10,7 +10,7 @@ import type { EditorState } from "@codemirror/state";
 import type { Region } from "./model";
 import { printRegion } from "./print";
 import { readSpan } from "./read";
-import { type Deletion, type Edited, settle } from "./settle";
+import { type Baseline, type Edited, settle } from "./settle";
 import { splitItem } from "./splitItem";
 import { type Grow, inGrowingWindow, isGrow, type Lines } from "./window";
 
@@ -22,7 +22,7 @@ export function enterInItem(state: EditorState, from: number, to: number, task: 
 }
 
 /** The selection from `from` to `to` deleted as text, where there is one. */
-function deletionOf(state: EditorState, from: number, to: number, own: Lines): Deletion | undefined {
+function deletionOf(state: EditorState, from: number, to: number, own: Lines): Baseline | undefined {
   if (from === to) return undefined;
   const deleted = state.changes({ from, to });
   return { state: state.update({ changes: deleted }).state, undo: deleted.invert(state.doc), joined: own.last - own.first };

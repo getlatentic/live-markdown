@@ -10,12 +10,12 @@ import type { EditorView } from "@codemirror/view";
 import { fenceBackspaceGuard } from "../code/fenceDeleteGuards";
 import { backspaceAtItem, type Unmark } from "../structure/backspaceAtItem";
 import { enterInItem } from "../structure/enterInItem";
-import { digitsOf } from "../structure/markers";
+import { withListNumbers } from "../structure/listNumbersAfter";
 
 import { blockPrefixEnd, lineStructure, type LineStructure, paragraphContainerAbove } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { applyDeletion, deleteAfter, deleteBefore, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
-import { canCarry, type ItemNode, itemAfter, itemBefore, itemMarkedAt, itemNumber, markOf, writtenNumber } from "../list/itemNumbers";
+import { type ItemNode, itemBefore, itemMarkedAt } from "../list/itemNumbers";
 import { numberedTaking } from "../list/renumberAfterEdit";
 import { indentListItem, outdentListItem } from "../list/listIndent";
 import { closingGapBreaksTable, tableStartingOn } from "../table/tableJoinGuard";
@@ -274,33 +274,13 @@ const openItemAbove: Run = (view, press) => {
   const marker = state.sliceDoc(line.from, list.markTo).trimEnd();
   const inside = containerPrefix(state, line.from, list.markFrom);
   const insert = continuesParagraph(state, line, item) ? gapLine(state, inside) : "";
-  const changes = state.changes([
-    { from: line.from, to: list.markFrom, insert: insert + marker + state.lineBreak + inside },
-    ...(item ? numbersCountingOn(state, item) : []),
-  ]);
+  const changes = withListNumbers(state, state.changes({ from: line.from, to: list.markFrom, insert: insert + marker + state.lineBreak + inside }));
   return edit(view, changes, changes.mapPos(press.pos, 1), "input");
 };
 
 /** An empty line in the quotes `inside` holds. */
 function gapLine(state: EditorState, inside: string): string {
   return inside.trimEnd() + state.lineBreak;
-}
-
-/** `first` and the ordered items counting up after it, each one higher.
- *  A list that repeats one number keeps it. */
-function numbersCountingOn(state: EditorState, first: ItemNode): ChangeSpec[] {
-  const changes: ChangeSpec[] = [];
-  let counted = itemNumber(state, first);
-  const beside = [itemBefore(first), itemAfter(first)];
-  if (beside.some((item) => item && itemNumber(state, item) === counted)) return changes;
-  for (let item: ItemNode | null = first; item && counted !== null && itemNumber(state, item) === counted; item = itemAfter(item)) {
-    if (!canCarry(state, item, counted + 1)) break;
-    const mark = markOf(item);
-    const digits = digitsOf(state.sliceDoc(mark, item.to)) ?? "";
-    changes.push({ from: mark, to: mark + digits.length, insert: writtenNumber(state, item, counted + 1) });
-    counted += 1;
-  }
-  return changes;
 }
 
 /** A line of code splits into two lines of its block: the new line starts

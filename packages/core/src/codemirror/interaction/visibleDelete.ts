@@ -41,7 +41,7 @@ import { visibleCharAfter, visibleCharBefore } from "./visiblePosition";
 import { blockPrefixEnd, codeContainerColumn, lineStructure } from "../core/lineStructure";
 import { numberedTaking } from "../list/renumberAfterEdit";
 import { treeAt } from "../core/treeAt";
-import { settleDeletion } from "../structure/settleDeletion";
+import { withListNumbers } from "../structure/listNumbersAfter";
 
 export { blockPrefixEnd };
 
@@ -172,7 +172,7 @@ export function deleteVisible(view: EditorView, ranges: readonly TextRange[], di
   if (deletions.length === 0) return true;
   // Nothing goes that would change a table it does not take whole.
   if (editChangesTable(view.state, deletions)) return true;
-  const changes = settleDeletion(view.state, view.state.changes(deletions.map((range): ChangeSpec => ({ ...range, insert: "" }))));
+  const changes = withListNumbers(view.state, view.state.changes(deletions.map((range): ChangeSpec => ({ ...range, insert: "" }))));
   const nearest = direction === "backward" ? deletions[deletions.length - 1] : deletions[0];
   view.dispatch({
     changes,

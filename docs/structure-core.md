@@ -113,6 +113,12 @@ says what the edited lines are. Settling runs these steps:
    selection first, a line may instead read as the deletion alone leaves
    it. Otherwise the key does nothing.
 
+`listNumbersAfter.ts` settles edits made outside the core the same way:
+a deletion across lines of a list, and the item Enter opens above another.
+It skips step 3, so text the edit makes an item stays one, and checks
+against the document the plain edit leaves. Where the check fails, the
+plain edit stands.
+
 `keepsReading.ts` maps the ends of the region's lines with `mapSorted.ts`
 in one pass. `mapPos` walks the change set from its start on every call,
 which costs the square of a long region.
