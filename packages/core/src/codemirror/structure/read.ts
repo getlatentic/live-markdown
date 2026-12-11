@@ -6,10 +6,13 @@
  * not what the lists around them do.
  */
 
+import type { syntaxTree } from "@codemirror/language";
 import type { EditorState, Line } from "@codemirror/state";
 
 import { treeAt } from "../core/treeAt";
 import { type Container, type Item, type List, type ModelLine, type Quote, type Region, prefixSignature, signature } from "./model";
+
+type SyntaxNode = ReturnType<ReturnType<typeof syntaxTree>["resolveInner"]>;
 
 const PARAGRAPHS: ReadonlySet<string> = new Set(["Paragraph", "Task"]);
 /** The nodes whose children are blocks: a child that is no container is
@@ -66,7 +69,7 @@ function readShape(state: EditorState, range: Range, firstLine: number, count: n
     from: range.from,
     to: range.to,
     enter: (node) => {
-      const made = containerOf(node, lists, range);
+      const made = containerOf(state, node.node, lists, range);
       if (made && "kind" in made && made.kind === "item" && node.from < range.from) shape.above.push({ item: made, node: { from: node.from, to: node.to }, chain: [...open, made] });
       if (node.name === "QuoteMark" || node.name === "ListMark") {
         const line = lineOf(node.from);
@@ -91,10 +94,11 @@ function readShape(state: EditorState, range: Range, firstLine: number, count: n
 }
 
 /** The quote, list or item `node` is, joined to the list it stands in. */
-function containerOf(node: { name: string; from: number; to: number }, lists: List[], range: Range): Container | List | null {
+function containerOf(state: EditorState, node: SyntaxNode, lists: List[], range: Range): Container | List | null {
   if (node.name === "Blockquote") return { kind: "quote" } satisfies Quote;
   if (node.name === "BulletList" || node.name === "OrderedList") {
-    const list: List = { ordered: node.name === "OrderedList", items: [], startsBefore: node.from < range.from, endsAfter: node.to > range.to };
+    const ordered = node.name === "OrderedList";
+    const list: List = { ordered, items: [], startsBefore: node.from < range.from, endsAfter: node.to > range.to, opensRepeating: ordered && opensRepeating(state, node) };
     lists.push(list);
     return list;
   }
@@ -103,6 +107,16 @@ function containerOf(node: { name: string; from: number; to: number }, lists: Li
   const item: Item = { kind: "item", list, indent: 0, marker: "", padding: 1, markAt: null };
   list.items.push(item);
   return item;
+}
+
+/** Whether the first two items of `list` share a number. */
+function opensRepeating(state: EditorState, list: SyntaxNode): boolean {
+  const numbers: string[] = [];
+  for (let item = list.firstChild; item && numbers.length < 2; item = item.nextSibling) {
+    const mark = item.name === "ListItem" ? item.firstChild : null;
+    if (mark?.name === "ListMark") numbers.push(String(Number(/^\d*/.exec(state.sliceDoc(mark.from, mark.to))![0])));
+  }
+  return numbers.length === 2 && numbers[0] === numbers[1];
 }
 
 /** A `>` on a further line of a quote is a child of the innermost block

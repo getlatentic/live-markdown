@@ -17,6 +17,9 @@ export interface List {
   readonly startsBefore: boolean;
   /** Items of it stand below the region. */
   readonly endsAfter: boolean;
+  /** Its first two items share a number, as in `1. 1.`, read from the
+   *  tree wherever they stand. */
+  readonly opensRepeating: boolean;
 }
 
 export interface Item {

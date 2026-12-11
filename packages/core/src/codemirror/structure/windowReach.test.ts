@@ -52,3 +52,26 @@ describe("a key in a long list written with one number", () => {
   });
 });
 
+function readsJoiningLists(items: number, written: (i: number) => string): ReturnType<typeof measureReads> {
+  const list = (from: number, length: number) => Array.from({ length }, (_, i) => `${written(from + i)}. item`).join("\n");
+  const view = mount(`${list(10_000, items)}\n\n«para\nmore»\n\n${list(20_000, 200)}`);
+  try {
+    return measureReads(() => press(view, "Backspace"));
+  } finally {
+    unmount(view);
+  }
+}
+
+// How the first list numbers stands in the tree at its start: the join
+// reads no further up it, whatever its length.
+describe("a deletion that joins two long lists", () => {
+  it.each([
+    ["written with one number", () => "1"],
+    ["counting", (i: number) => String(i)],
+  ])("reads as much whatever the first list's length, %s", (_, written) => {
+    const small = readsJoiningLists(200, written);
+    const large = readsJoiningLists(2_000, written);
+    expect(large.linesRead, `${JSON.stringify(large)} vs ${JSON.stringify(small)}`).toBeLessThan(small.linesRead * 2);
+  });
+});
+

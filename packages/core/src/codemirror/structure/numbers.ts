@@ -70,7 +70,7 @@ export function renumber(region: Region, wasOf: (item: Item) => Was | undefined,
     if (changed === ABOVE) return "above";
     // The items past the region count on from the ones it changed; in a
     // list written with one number, they repeat it as before.
-    if ((fromOne || (changed && oneNumber(list) !== true)) && list.endsAfter) return "below";
+    if ((fromOne || (changed && !repeatsHere(list))) && list.endsAfter) return "below";
   }
   return null;
 }
@@ -79,7 +79,7 @@ export function renumber(region: Region, wasOf: (item: Item) => Was | undefined,
 function countOn(list: List, wasOf: (item: Item) => Was | undefined, kept: (item: Item) => boolean, lined: Set<Item>): boolean | typeof ABOVE {
   // The list as it stood: a new item ahead of its items has no past.
   const first = list.items.map(wasOf).find((was) => was !== undefined)?.list;
-  const repeats = repeatsNumber(first);
+  const repeats = first?.opensRepeating ?? false;
   let changed = false;
   for (const [index, item] of list.items.entries()) {
     const was = wasOf(item);
@@ -122,7 +122,7 @@ function startsUnderText(region: Region): Set<Item> {
 export function numbersPastChange(before: Region, after: Region, wasOf: (item: Item) => Was | undefined, kept: (item: Item) => boolean): boolean {
   if (readUnderText(before).textAtEnd !== readUnderText(after).textAtEnd) return true;
   // A list written with one number repeats it past the region as before.
-  const goesOn = (list: List) => list.ordered && list.endsAfter && oneNumber(list) !== true;
+  const goesOn = (list: List) => list.ordered && list.endsAfter && !repeatsHere(list);
   if (listsOf(before).some((list) => goesOn(list) && !list.items.every(kept))) return true;
   // Items from several lists before, or new ones, in one list now.
   return listsOf(after).some((list) => goesOn(list) && new Set(list.items.map((item) => wasOf(item)?.list)).size > 1);
@@ -156,20 +156,17 @@ function emptyItems(region: Region): Set<Item> {
 /** The number depends on the items of a list above the region. */
 const ABOVE = "above";
 
-/** A list written `1. 1. 1.` goes on repeating its number; unknown where
- *  its first items stand above the region. */
-function repeatsNumber(list: List | undefined): boolean | typeof ABOVE {
-  if (list?.startsBefore) return ABOVE;
-  if (!list || list.items.length < 2) return false;
-  const first = numberOf(list.items[0]);
-  return first !== null && first === numberOf(list.items[1]);
-}
-
 /** A first item whose list's first items all went takes the list's start. */
 function startNumber(was: Was | undefined, kept: (item: Item) => boolean): number | null {
   if (!was || was.index === 0 || was.list.startsBefore) return null;
   const before = was.list.items.slice(0, was.index);
   return before.some(kept) ? null : numberOf(before[0]);
+}
+
+/** `list` opens with a repeated number and repeats it throughout the
+ *  region: its items past the region repeat it as before. */
+function repeatsHere(list: List): boolean {
+  return list.opensRepeating && new Set(list.items.map(numberOf)).size === 1;
 }
 
 /** Every item of `list` has one number, as in `1. 1. 1.`; unknown where
@@ -193,14 +190,13 @@ function newNumber(items: readonly Item[], index: number, wasOf: (item: Item) =>
   return repeats === ABOVE ? ABOVE : repeats ? counted : counted + 1;
 }
 
-function nextNumber(previous: Item, was: Was, first: List | undefined, repeats: boolean | typeof ABOVE, previousKept: boolean): number | null | typeof ABOVE {
+function nextNumber(previous: Item, was: Was, first: List | undefined, repeats: boolean, previousKept: boolean): number | null {
   const counted = numberOf(previous);
   if (counted === null) return null;
   if (was.list === first && was.countedOn) return counted + 1;
   const repeatsKept = was.list === first && was.repeated && previousKept;
   const takesListsWay = was.index === 0 || (was.list !== first && (was.countedOn || was.repeated));
   if (!repeatsKept && !takesListsWay) return null;
-  if (repeats === ABOVE) return ABOVE;
   if (repeatsKept && repeats) return counted;
   if (!takesListsWay) return null;
   return repeats ? counted : counted + 1;
