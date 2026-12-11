@@ -7,7 +7,7 @@ import { type ChangeSpec, countColumn, type EditorState } from "@codemirror/stat
 
 import { treeAt } from "../core/treeAt";
 import { numberLike } from "../structure/markers";
-import { TAB } from "./itemLines";
+import { shiftItemLines, TAB, textColumn } from "./itemLines";
 
 type Tree = ReturnType<typeof syntaxTree>;
 
@@ -114,8 +114,8 @@ function orderedItemAt(tree: Tree, pos: number): ItemNode | null {
  * one before it. In a list whose first numbers repeat, as one written all
  * `1.`, an item under a repeated number takes it, and only an exact repeat
  * below moves up. An item that
- * starts its list keeps its number, and so does one whose new width would
- * change the lines around it (`canCarry`), which ends the walk. Later items see the numbers
+ * starts its list keeps its number, and so does one that has no room for
+ * its new number (`roomFor`), which ends the walk. Later items see the numbers
  * earlier ones were given, so changes never overlap. `was` holds each
  * moved item's number before the key, by marker. Items from one of
  * `joinStarts` on came from a list the move joined theirs to: they neither
@@ -123,8 +123,7 @@ function orderedItemAt(tree: Tree, pos: number): ItemNode | null {
  * list joins.
  */
 export function numberAfterPrevious(state: EditorState, tree: Tree, markers: readonly number[], was: ReadonlyMap<number, number | null>, joinStarts: ReadonlySet<number> = new Set()): ChangeSpec[] {
-  const given = new Map<number, { item: ItemNode; number: number; pad: number }>();
-  const padding = (item: ItemNode, number: number) => (canCarry(state, item, number) ? 0 : padFor(state, markOf(item), writtenNumber(state, item, number)));
+  const given = new Map<number, { item: ItemNode; number: number; pad: number; lines: ChangeSpec[] }>();
   const current = (item: ItemNode) => given.get(item.from)?.number ?? itemNumber(state, item);
   const repeating = new Map<number, boolean>();
   const moved = new Set(markers);
@@ -142,16 +141,16 @@ export function numberAfterPrevious(state: EditorState, tree: Tree, markers: rea
     const ownList = previous && moved.has(markOf(previous)) && moved.has(markOf(firstItemOf(item)!));
     const step = ownList ? (was.get(pos) === was.get(markOf(previous)) ? 0 : 1) : repeating.get(list.from) && beforeThat === before ? 0 : 1;
     let number = before === null ? current(item) : before + step;
-    const pad = number === null || number > MAX_NUMBER ? null : padding(item, number);
-    if (number === null || pad === null) continue;
-    given.set(item.from, { item, number, pad });
+    const room = number === null || number > MAX_NUMBER ? null : roomFor(state, item, number);
+    if (number === null || room === null) continue;
+    given.set(item.from, { item, number, ...room });
     for (let next = itemAfter(item); step > 0 && next && !joinStarts.has(markOf(next)) && number < MAX_NUMBER; next = itemAfter(next)) {
       const own = current(next);
       const moves = repeating.get(list.from) ? own === number : own !== null && own <= number;
-      const nextPad = moves ? padding(next, number + 1) : null;
-      if (nextPad === null) break;
+      const nextRoom = moves ? roomFor(state, next, number + 1) : null;
+      if (nextRoom === null) break;
       number += 1;
-      given.set(next.from, { item: next, number, pad: nextPad });
+      given.set(next.from, { item: next, number, ...nextRoom });
     }
   }
   return renumbered(state, given.values());
@@ -166,6 +165,28 @@ function numbersRepeat(state: EditorState, list: ItemNode, moved: ReadonlySet<nu
     if (item.name === "ListItem" && !moved.has(markOf(item))) numbers.push(itemNumber(state, item));
   }
   return numbers.length === 2 && numbers[0] === numbers[1];
+}
+
+/**
+ * How `item` makes room for `number`: in its width, as `canCarry` allows,
+ * or narrower with `pad` spaces for the dropped digits. Otherwise its text
+ * moves with the marker, and its further `lines` move as far. Null where
+ * it has no further lines to move: its new width would change how the
+ * line after it reads.
+ */
+function roomFor(state: EditorState, item: ItemNode, number: number): { pad: number; lines: ChangeSpec[] } | null {
+  if (canCarry(state, item, number)) return { pad: 0, lines: [] };
+  const mark = markOf(item);
+  const written = writtenNumber(state, item, number);
+  const pad = padFor(state, mark, written);
+  if (pad !== null) return { pad, lines: [] };
+  const line = state.doc.lineAt(mark);
+  if (contentEnd(item) <= line.to) return null;
+  const markEnd = mark + digitsOf(state, item).length + 1 - line.from;
+  const was = textColumn(line.text, markEnd);
+  const rewritten = line.text.slice(0, mark - line.from) + written + line.text.slice(markEnd - 1);
+  const shift = textColumn(rewritten, markEnd + written.length - digitsOf(state, item).length) - was;
+  return { pad: 0, lines: shiftItemLines(state, { node: item, line, markFrom: mark, textColumn: was }, shift) };
 }
 
 /** The column `text` reaches, with tab stops every four columns. */
@@ -218,16 +239,17 @@ function nextTextColumn(state: EditorState, number: number): number | null {
 }
 
 /** The changes that give each item its number, with `pad` spaces after
- *  its marker. */
-export function renumbered(state: EditorState, items: Iterable<{ item: ItemNode; number: number; pad?: number; first?: ItemNode | null }>): ChangeSpec[] {
+ *  its marker and its further `lines` moved. */
+export function renumbered(state: EditorState, items: Iterable<{ item: ItemNode; number: number; pad?: number; lines?: readonly ChangeSpec[]; first?: ItemNode | null }>): ChangeSpec[] {
   const changes: ChangeSpec[] = [];
-  for (const { item, number, pad = 0, first = firstItemOf(item) } of items) {
+  for (const { item, number, pad = 0, lines = [], first = firstItemOf(item) } of items) {
     const mark = markOf(item);
     const digits = NUMBER.exec(state.sliceDoc(mark, state.doc.lineAt(mark).to))?.[0] ?? "";
     const written = writtenNumber(state, item, number, first);
     if (digits === written) continue;
     changes.push({ from: mark, to: mark + digits.length, insert: written });
     if (pad > 0) changes.push({ from: mark + digits.length + 1, insert: " ".repeat(pad) });
+    changes.push(...lines);
   }
   return changes;
 }

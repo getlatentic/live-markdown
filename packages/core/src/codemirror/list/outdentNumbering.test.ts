@@ -82,11 +82,11 @@ describe("an outdented ordered item", () => {
     expect(outdented("1. a\n   1. b\n      more\n      1. ‸c")).toBe("1. a\n   1. b\n      more\n   2. ‸c");
   });
 
-  it("keeps its number where a new width would move its further lines", () => {
-    expect(outdented("9. a\n   1. «b\n      1. c»")).toBe("9. a\n1. «b\n   1. c»");
-    expect(outdented("8. a\n   1. ‸b\n9. c\n   1. d")).toBe("8. a\n9. ‸b\n9. c\n   1. d");
-    expect(outdented("99. a\n    1. ‸b\n\t- c")).toBe("99. a\n1. ‸b\n\t- c");
-    expect(outdented("9. a\n   1. ‸b\n   ```\n   \tx\n   ```")).toBe("9. a\n1. ‸b\n   ```\n   \tx\n   ```");
+  it("moves its further lines where its number grows a digit", () => {
+    expect(outdented("9. a\n   1. «b\n      1. c»")).toBe("9. a\n10. «b\n    1. c»");
+    expect(outdented("8. a\n   1. ‸b\n9. c\n   1. d")).toBe("8. a\n9. ‸b\n10. c\n    1. d");
+    expect(outdented("99. a\n    1. ‸b\n\t- c")).toBe("99. a\n100. ‸b\n      - c");
+    expect(outdented("9. a\n   1. ‸b\n   ```\n   \tx\n   ```")).toBe("9. a\n10. ‸b\n    ```\n    \tx\n    ```");
   });
 
   it("keeps its number where a tab follows the marker and the width would change", () => {
@@ -325,3 +325,12 @@ describe("a list that comes to follow moved items that already have a way", () =
     expect(outdented("- p\n  1. «b\n  1. c»\n1. x\n2. y")).toBe("- p\n1. «b\n1. c»\n1. x\n2. y");
   });
 });
+
+describe("an outdented item whose number grows a digit over further lines", () => {
+  // The spaces after its marker cannot take up the digit, so its text and
+  // further lines move with it, and the items after count on.
+  it("moves its text and further lines", () => {
+    expect(outdented("8. a\n9. b\n   1. ‸c\n   2. d\n10. e")).toBe("8. a\n9. b\n10. ‸c\n    1. d\n11. e");
+  });
+});
+
