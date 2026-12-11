@@ -195,9 +195,11 @@ describe("Backspace at an inner bullet's text with an ordered list after it", ()
   });
 });
 
-describe("Backspace at an inner ordered item's text with a sub-list that becomes text", () => {
-  it("numbers the items after it from 1", () => {
-    expect(pressing("- 1. ‸a\n      1. x\n  2. b", "Backspace")).toBe("- ‸a\n      1. x\n  1. b");
+describe("Backspace at an inner ordered item's text with a sub-list four columns past the text", () => {
+  // The sub-list's marker comes in to three past the text, which keeps it
+  // an item; the items after it count on from it.
+  it("keeps the sub-list an item", () => {
+    expect(pressing("- 1. ‸a\n      1. x\n  2. b", "Backspace")).toBe("- ‸a\n   1. x\n  2. b");
   });
 });
 

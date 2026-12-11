@@ -1,0 +1,40 @@
+/**
+ * Backspace in front of an item's text (spec §8.2a, §8.2d): the marker
+ * becomes indentation as wide as the item's text column, so the line stays
+ * in the item above, or goes and leaves the line as text. The result
+ * settles.
+ */
+
+import type { EditorState, Line } from "@codemirror/state";
+
+import { treeAt } from "../core/treeAt";
+import type { Edited } from "./enterInItem";
+import { settle } from "./settle";
+
+/** What the marker becomes: indentation, or nothing. */
+export type Unmark = "indent" | "remove";
+
+/** The marker's own width, without a task's box: the text lines up under the box. */
+const MARKER = /^(?:[-*+]|\d+[.)]) ?/;
+
+/** Null where the indented line would not stand in an item, or where the
+ *  result would change how another line reads. */
+export function backspaceAtItem(state: EditorState, line: Line, markFrom: number, markTo: number, unmark: Unmark): Edited | null {
+  const mark = state.sliceDoc(markFrom, markTo);
+  const insert = unmark === "indent" ? " ".repeat(MARKER.exec(mark)?.[0].length ?? mark.length) : "";
+  const edit = state.changes({ from: markFrom, to: markTo, insert });
+  const caret = markFrom + insert.length;
+  if (unmark === "indent" && !proseInItem(state.update({ changes: edit }).state, caret)) return null;
+  const settled = settle(state, edit, { first: line.number, last: line.number });
+  return settled ? { changes: settled.changes, caret: settled.then.mapPos(caret, 1) } : null;
+}
+
+/** `pos` is text inside a list item, not code. */
+function proseInItem(state: EditorState, pos: number): boolean {
+  let inItem = false;
+  for (let node: { name: string; parent: unknown } | null = treeAt(state, pos).resolveInner(pos, 1); node; node = node.parent as typeof node) {
+    if (node.name === "FencedCode" || node.name === "CodeBlock") return false;
+    if (node.name === "ListItem") inItem = true;
+  }
+  return inItem;
+}

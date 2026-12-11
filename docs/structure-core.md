@@ -1,0 +1,139 @@
+# The structure core
+
+The keys that change a document's blocks work on a model of the lines
+they touch. One printer writes the model back as markdown. Enter and
+Backspace in a list item run on it; the other line keys move over one at
+a time.
+
+The code is in `packages/core/src/codemirror/structure/`.
+
+## Why a model
+
+The prefix of a line, the numbers of a list, the indent of an item's
+lines and the `>` of a quote all depend on each other. An edit to the
+source has to repair each of them for every other. An operation on the
+model changes only containers and text, and the printer derives the rest.
+
+`pnpm survey:reading` measures the difference. It presses keys in 6000
+generated documents and counts the lines whose CommonMark reading changes
+outside the lines the key acts on. Both columns use the same checker:
+
+| Key        | fffb208 | Enter and Backspace on the core |
+| ---------- | ------- | ------------------------------- |
+| Backspace  | 66      | 35                              |
+| Enter      | 47      | 39                              |
+| Delete     | 21      | 21                              |
+| Shift-Tab  | 8       | 8                               |
+| Tab        | 2       | 2                               |
+| All        | 144     | 105                             |
+
+`pnpm test:reading` runs the same check as a test and stops at the first
+change.
+
+## The model
+
+A region is a run of whole lines: the top-level blocks around the lines a
+key touches, the lines between them, and the blocks next to them with no
+empty line between, since an edit can change how those read. `model.ts` holds the
+types.
+
+| Field                | What it holds                                                    |
+| -------------------- | ---------------------------------------------------------------- |
+| `containers`         | The quotes and list items the line stands in, outermost first.   |
+| `marks`              | The items whose marker is on this line.                          |
+| `text`               | What follows the prefix of the containers the line writes.       |
+| `written`            | How many containers the line writes a prefix for. Fewer is lazy. |
+| `continuesParagraph` | The line continues a paragraph that starts above it.             |
+| `leaf`               | The block the line is part of, or `blank`.                       |
+| `origin`             | Which line of the region it was read as, or null for a new line. |
+| `source`             | The line as it was read, or null for a line to write again.      |
+
+An item knows its list, its indent, its marker and the spaces after the
+marker. A list knows whether it is ordered, and its items in order.
+
+## Reading
+
+`read.ts` reads a region from the syntax tree, never from a regex over
+the text. The tree gives each line its containers and its marks. The text
+gives the spelling of each prefix. A tab in front of the text stands for
+the columns up to the next stop of four. The reader counts it in columns,
+so a tab can give part of its columns to a quote and the rest to an item.
+
+## Operations
+
+An operation changes containers and text. It never writes a prefix or a
+number.
+
+| Module               | Operation                                                       |
+| -------------------- | --------------------------------------------------------------- |
+| `splitItem.ts`       | Split an item at a place in its text. The new item follows it in its list and takes the rest of its lines. |
+| `startsParagraph.ts` | Make a continuation line start a paragraph, escaping text that would read as another block. |
+
+`enterInItem.ts` composes them for Enter. It deletes the selection on the
+model: the text before it joins the text after it, and the lines between
+go. Every other line keeps its containers, so it keeps its column. Then it
+splits, prints and settles. `backspaceAtItem.ts` is Backspace at an item's text: its
+marker goes, or turns into spaces as wide, and the result settles.
+
+## Settling
+
+Every edit of the core ends in `settle.ts`. The parser, not the edit,
+says what the edited lines are. Settling runs these steps:
+
+1. Snapshot the items of the region before the edit, keyed by where each
+   marker stands.
+2. Apply the edit. Map each marker through it. A marker the edit deletes
+   is gone.
+3. Escape a marker on a line that read as text and would now start an
+   item (`textStaysText.ts`).
+4. Restore the former items that now read as text (`formerItems.ts`).
+   The number becomes 1, or the marker comes in to three columns, or
+   both. The smallest change that makes an item again wins.
+5. Read the region again and number its ordered lists.
+6. Print it. Each line changes only the characters that differ, so a
+   marker maps through the change.
+7. Check the result (`keepsReading.ts`). Every line the key does not act
+   on keeps its text, its kind of block, its quotes and its depth. An item
+   stays an item of the same kind of list. Otherwise the key does nothing.
+
+`mapSorted.ts` maps the lines of a region in one pass. `mapPos` walks the
+change set from its start on every call, which costs the square of a
+long list.
+
+## Numbers
+
+Spec §8.2e. `numbers.ts` numbers against the snapshot:
+
+- An item that counted on from the item before it counts on from the item
+  before it now.
+- In a list written `1. 1. 1.`, an item that repeated the number of an
+  item from before repeats it now.
+- An item that was first in its list, or that joined another list from a
+  place where it counted on or repeated, takes that list's way.
+- A new item counts on. Any other item keeps its number.
+- The first item of a list whose first items went takes the list's start.
+- A list that the edit puts right under paragraph text starts at 1. GitHub
+  reads any other number there as more of the text, and an empty item
+  too, so the empty items at its start take 1 as well.
+- A number of another width keeps the text in its column on an item with
+  further lines: the spaces after the marker take up the difference. Where
+  they cannot, the number stays.
+
+## Printing
+
+`print.ts` writes each line from its containers. A quote writes `> `. An
+item writes its indent, marker and padding on its marker line, and spaces
+as wide as itself on its other lines. An empty line writes no trailing
+space, except the new item the caret goes to and an empty item that only
+changes its number.
+
+A line whose containers, marks and text are as they were read keeps its
+source byte for byte (spec I4), so the user's spacing and numbering style
+survive. Each line is written over the line it was read as. A line an
+operation made goes in after the line before it.
+
+## Moving keys over
+
+A key moves when it passes the line-key model (`model/line-keys.tsv`),
+the existing tests and `pnpm test:reading`. Its old repair code is
+deleted in the same change.

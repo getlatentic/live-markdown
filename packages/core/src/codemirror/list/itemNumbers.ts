@@ -67,27 +67,20 @@ function lastPart(node: ItemNode): ItemNode | null {
 }
 
 /** What follows an ordered item's number: `.` or `)`. */
-export const delimiterOf = (state: EditorState, item: ItemNode): string => state.sliceDoc(markOf(item), Math.min(item.to, markOf(item) + 11)).replace(NUMBER, "")[0] ?? "";
-
-/**
- * The number the items after `item` count on from once `item` leaves their
- * list and they stand where its contents do. They join its sub-list when
- * that ends it and has their delimiter, and otherwise begin a list of
- * their own, from the start of the one they were in. `numberOf` reads an
- * item's number, as renumbered so far by the same edit, and an edit that
- * deletes up to `keptFrom` leaves no sub-list item that starts before it.
- */
-export function numberBeforeRest(state: EditorState, item: ItemNode, contentColumn: number, numberOf = (node: ItemNode) => itemNumber(state, node), keptFrom = 0): number | null {
-  return restStart(state, item, itemAfter(item), { contentColumn, shift: 0 }, numberOf, keptFrom).before;
-}
+const delimiterOf = (state: EditorState, item: ItemNode): string => state.sliceDoc(markOf(item), Math.min(item.to, markOf(item) + 11)).replace(NUMBER, "")[0] ?? "";
 
 /** Where the rest stand once the item's text moves: the column the
  *  contents they stand in start at, and how far the item's other lines
  *  move. */
 type RestAt = { contentColumn: number; shift: number };
 
-/** `numberBeforeRest` for the rest starting at `next`, and whether it
- *  joins the item's sub-list. A sub-list stays a list while its markers
+/** The number the items from `next` count on from once `item` leaves
+ *  their list and they stand where its contents do, and whether they join
+ *  its sub-list: they do when it ends the item and has their delimiter,
+ *  and otherwise begin a list of their own, from the start of the one
+ *  they were in. `numberOf` reads an item's number as renumbered so far,
+ *  and an edit that deletes up to `keptFrom` leaves no sub-list item that
+ *  starts before it. A sub-list stays a list while its markers
  *  stand at most three columns past the contents; further, it is text. */
 function restStart(state: EditorState, item: ItemNode, next: ItemNode | null, at: RestAt, numberOf: (node: ItemNode) => number | null, keptFrom: number): { before: number | null; joined: boolean } {
   const sub = lastPart(item);
@@ -103,7 +96,7 @@ function restStart(state: EditorState, item: ItemNode, next: ItemNode | null, at
 }
 
 /** One before the number `list` starts at. */
-export function numberBeforeList(state: EditorState, list: ItemNode): number | null {
+function numberBeforeList(state: EditorState, list: ItemNode): number | null {
   let first = list.firstChild;
   while (first && first.name !== "ListItem") first = first.nextSibling;
   const start = first && itemNumber(state, first);
@@ -119,7 +112,7 @@ export function markColumn(state: EditorState, item: ItemNode): number {
 
 /** The items after `item` in its list stand inside an item whose text
  *  starts at `textColumn`, rather than beside it. */
-export const restStandsIn = (state: EditorState, item: ItemNode, textColumn: number): boolean => {
+const restStandsIn = (state: EditorState, item: ItemNode, textColumn: number): boolean => {
   const next = itemAfter(item);
   return next !== null && markColumn(state, next) >= textColumn;
 };

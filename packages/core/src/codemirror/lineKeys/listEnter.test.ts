@@ -252,9 +252,9 @@ describe("Enter over a selection that renumbers the sub-list the rest join", () 
   });
 });
 
-describe("Enter over a selection whose rest join the new item's list, with the list going on", () => {
-  it("counts the list after the rest on from them", () => {
-    expect(entered("9. a«a\n   1. b»b\n   2. c\n10. d")).toBe("9. a\n10. ‸b\n   11. c\n12. d");
+describe("Enter over a selection that takes the first item of a sub-list", () => {
+  it("keeps the rest of the sub-list in the new item, numbered from its start", () => {
+    expect(entered("9. a«a\n   1. b»b\n   2. c\n10. d")).toBe("9. a\n10. ‸b\n    1. c\n11. d");
   });
 });
 
@@ -339,11 +339,10 @@ describe("Enter at the start of an item in a list that repeats one number", () =
   });
 });
 
-describe("Enter in an item whose number widens, its sub-list past the outer list's reach", () => {
-  // Four columns past the outer marker, the sub-list is the new item's text.
-  it("leaves that text as it is", () => {
-    expect(pressing("99. ‸h\n    1. g\n    2. f\n100. i", "Enter")).toBe("99.\n100. ‸h\n    1. g\n    2. f\n101. i");
-    expect(pressing("99. h‸\n    1. g\n    2. f\n100. i", "Enter")).toBe("99. h\n100. ‸\n    1. g\n    2. f\n101. i");
+describe("Enter in an item whose number widens, with a sub-list", () => {
+  it("moves the sub-list with the item's text", () => {
+    expect(pressing("99. ‸h\n    1. g\n    2. f\n100. i", "Enter")).toBe("99.\n100. ‸h\n     1. g\n     2. f\n101. i");
+    expect(pressing("99. h‸\n    1. g\n    2. f\n100. i", "Enter")).toBe("99. h\n100. ‸\n     1. g\n     2. f\n101. i");
   });
 });
 
@@ -365,5 +364,20 @@ describe("Enter in a quoted item whose number widens", () => {
   // the quote marks.
   it("numbers the new item as outside a quote", () => {
     expect(pressing("> 1. b\n>    9) ‸x\n>\n> 2. d", "Enter")).toBe("> 1. b\n>\n>    9)\n>    10) ‸x\n>\n> 2. d");
+  });
+});
+
+describe("Enter in an item whose prefix has a tab", () => {
+  // A tab stands for the columns up to the next stop of four; a line the
+  // key writes again spells them as spaces.
+  it("gives the new item the columns the tab stood for", () => {
+    expect(pressing("-\ta‸\n-\tb", "Enter")).toBe("-\ta\n-   ‸\n-\tb");
+    expect(pressing(">\t- a‸\n>\t- b", "Enter")).toBe(">\t- a\n>   - ‸\n>\t- b");
+    expect(pressing("- a\n\t- b‸\n\t- c", "Enter")).toBe("- a\n\t- b\n    - ‸\n\t- c");
+    expect(pressing("> - a\n>\t- b‸", "Enter")).toBe("> - a\n>\t- b\n>   - ‸");
+  });
+
+  it("renumbers an item after it in spaces", () => {
+    expect(pressing("1.\ta‸\n2.\tb", "Enter")).toBe("1.\ta\n2.  ‸\n3.  b");
   });
 });

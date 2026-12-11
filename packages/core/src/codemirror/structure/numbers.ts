@@ -1,0 +1,169 @@
+/**
+ * The numbers of a region's ordered lists after an edit (spec §8.2e), read
+ * against the lists as they stood before it:
+ *
+ * - An item that counted on from the item before it counts on from the
+ *   item before it now, and in a list written `1. 1. 1.`, one that
+ *   repeated the number of an item from before repeats it now.
+ *   Any other item keeps its number.
+ * - An item that was first in its list, or followed the item before it
+ *   into another list, takes that list's way: counting on, or repeating
+ *   one number as `1. 1. 1.` does. A new item counts on.
+ * - A list whose first items went starts where it started.
+ * - A list the edit puts right under paragraph text starts at 1: GitHub
+ *   reads any other number there as more of the text, and an empty item
+ *   too, so the empty items it starts with take 1 as well.
+ */
+
+import type { Item, List, Region } from "./model";
+
+/** An item as it stood before an edit. */
+export interface Was {
+  item: Item;
+  /** Its list then, and its place in it. */
+  list: List;
+  index: number;
+  /** It counted on from the item before it. */
+  countedOn: boolean;
+  /** It repeated the number of the item before it. */
+  repeated: boolean;
+  /** It started its list right under paragraph text. */
+  underText: boolean;
+}
+
+const NUMBER = /^\d+/;
+/** Spaces after a marker before its text: past four, the text is code. */
+const MAX_PADDING = 4;
+
+export function numberOf(item: Item): number | null {
+  const digits = NUMBER.exec(item.marker)?.[0];
+  return digits === undefined ? null : Number(digits);
+}
+
+/** Each item of `region` by where its marker stands. */
+export function snapshot(region: Region): Map<number, Was> {
+  const was = new Map<number, Was>();
+  const under = startsUnderText(region);
+  for (const list of listsOf(region)) {
+    list.items.forEach((item, index) => {
+      if (item.markAt === null) return;
+      const number = numberOf(item);
+      const previous = index > 0 ? numberOf(list.items[index - 1]) : null;
+      const known = number !== null && previous !== null;
+      was.set(item.markAt, { item, list, index, countedOn: known && number === previous + 1, repeated: known && number === previous, underText: under.has(item) });
+    });
+  }
+  return was;
+}
+
+/** Number each ordered list of `region`. `wasOf` finds how an item stood
+ *  before; `kept` says whether an item from before is still an item. */
+export function renumber(region: Region, wasOf: (item: Item) => Was | undefined, kept: (item: Item) => boolean): void {
+  const lined = itemsWithFurtherLines(region);
+  const under = startsUnderText(region);
+  for (const list of listsOf(region)) {
+    if (!list.ordered) continue;
+    if (under.has(list.items[0]) && !wasOf(list.items[0])?.underText) {
+      numberFromOne(list, region, lined);
+      continue;
+    }
+    const first = wasOf(list.items[0])?.list;
+    const repeats = repeatsNumber(first);
+    list.items.forEach((item, index) => {
+      const number = index === 0 ? startNumber(wasOf(item), kept) : nextNumber(list.items[index - 1], wasOf(item), first, repeats, wasOf(list.items[index - 1]) !== undefined);
+      if (number !== null) setNumber(item, number, lined.has(item));
+    });
+  }
+}
+
+/** Number a list under paragraph text: its empty items up to the first
+ *  with text take 1, that one starts the list at 1, and the rest count on. */
+function numberFromOne(list: List, region: Region, lined: Set<Item>): void {
+  const empty = emptyItems(region);
+  let next = 1;
+  for (const item of list.items) {
+    setNumber(item, next, lined.has(item));
+    if (!empty.has(item) || next > 1) next = (numberOf(item) ?? next) + 1;
+  }
+}
+
+/** The first items of lists that stand right under paragraph text in the
+ *  same block, or under empty items GitHub reads as more of that text. */
+function startsUnderText(region: Region): Set<Item> {
+  const under = new Set<Item>();
+  let textAbove = false;
+  region.lines.forEach((line, i) => {
+    const above = region.lines[i - 1];
+    let continuesText = false;
+    for (const mark of line.marks) {
+      const parents = line.containers.slice(0, line.containers.indexOf(mark));
+      const inBlock = above !== undefined && above.containers.length >= parents.length && parents.every((container, depth) => above.containers[depth] === container);
+      const besideText = inBlock && (above.leaf === "Paragraph" ? above.containers.length === parents.length : textAbove);
+      if (!besideText) continue;
+      if (mark.list.items[0] === mark) under.add(mark);
+      continuesText = line.leaf === "blank";
+    }
+    textAbove = continuesText;
+  });
+  return under;
+}
+
+function emptyItems(region: Region): Set<Item> {
+  const empty = new Set<Item>();
+  for (const line of region.lines) if (line.leaf === "blank") for (const mark of line.marks) empty.add(mark);
+  return empty;
+}
+
+/** A list written `1. 1. 1.` goes on repeating its number. */
+function repeatsNumber(list: List | undefined): boolean {
+  if (!list || list.items.length < 2) return false;
+  const first = numberOf(list.items[0]);
+  return first !== null && first === numberOf(list.items[1]);
+}
+
+/** A first item whose list's first items all went takes the list's start. */
+function startNumber(was: Was | undefined, kept: (item: Item) => boolean): number | null {
+  if (!was || was.index === 0) return null;
+  const before = was.list.items.slice(0, was.index);
+  return before.some(kept) ? null : numberOf(before[0]);
+}
+
+function nextNumber(previous: Item, was: Was | undefined, first: List | undefined, repeats: boolean, previousKept: boolean): number | null {
+  const counted = numberOf(previous);
+  if (counted === null) return null;
+  if (!was || (was.list === first && was.countedOn)) return counted + 1;
+  if (was.list === first && was.repeated && repeats && previousKept) return counted;
+  const takesListsWay = was.index === 0 || (was.list !== first && (was.countedOn || was.repeated));
+  if (!takesListsWay) return null;
+  return repeats ? counted : counted + 1;
+}
+
+/** A number of another width moves the text, unless the item has further
+ *  lines: those keep their column, and the spaces after the marker take up
+ *  the difference, or the number stays. */
+function setNumber(item: Item, number: number, hasFurtherLines: boolean): void {
+  const old = NUMBER.exec(item.marker)![0];
+  const digits = String(number);
+  if (digits === old) return;
+  if (hasFurtherLines) {
+    const padding = item.padding - (digits.length - old.length);
+    if (padding < 1 || padding > MAX_PADDING) return;
+    item.padding = padding;
+  }
+  item.marker = digits + item.marker.slice(old.length);
+}
+
+function itemsWithFurtherLines(region: Region): Set<Item> {
+  const lined = new Set<Item>();
+  for (const line of region.lines) {
+    if (line.text.trim() === "") continue;
+    for (const container of line.containers) if (container.kind === "item" && !line.marks.has(container)) lined.add(container);
+  }
+  return lined;
+}
+
+function listsOf(region: Region): List[] {
+  const lists = new Set<List>();
+  for (const line of region.lines) for (const container of line.containers) if (container.kind === "item") lists.add(container.list);
+  return [...lists];
+}

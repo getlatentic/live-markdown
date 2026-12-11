@@ -438,11 +438,12 @@ describe("Backspace on an empty item whose sub-list joins a list that does not r
   });
 });
 
-describe("Backspace at a list's first item with a sub-list that becomes text", () => {
-  // Four columns past the paragraph the sub-list is text: the items after
-  // it begin a list of their own under the paragraph.
-  it("numbers the items after it from 1", () => {
-    expect(pressing("10. ‸a\n    1. x\n11. b", "Backspace")).toBe("‸a\n    1. x\n1. b");
+describe("Backspace at a list's first item with a sub-list four columns past the paragraph", () => {
+  // Four columns past the paragraph the sub-list would be more of it; its
+  // marker comes in to three, which keeps it an item, and the items after
+  // it count on from it.
+  it("keeps the sub-list an item", () => {
+    expect(pressing("10. ‸a\n    1. x\n11. b", "Backspace")).toBe("‸a\n   1. x\n2. b");
   });
 });
 
@@ -474,20 +475,26 @@ describe("Backspace at an item's text after an empty item or an empty line", () 
 describe("Backspace at an item's text whose sub-list joins the sub-list above", () => {
   it("counts the joined sub-list on", () => {
     expect(pressing("1. a\n   1. x\n2. ‸b\n   1. y", "Backspace")).toBe("1. a\n   1. x\n   ‸b\n   2. y");
-    expect(pressing("- a\n  1. x\n* ‸b\n  3. y", "Backspace")).toBe("- a\n  1. x\n  ‸b\n  2. y");
+  });
+
+  // `3. y` is text under `b`, which an ordered item cannot interrupt in a
+  // bullet list. Once `b` is more of `x`, a 3 there would start an item:
+  // its marker is escaped, which shows as the same text.
+  it("keeps text under the item text", () => {
+    expect(pressing("- a\n  1. x\n* ‸b\n  3. y", "Backspace")).toBe("- a\n  1. x\n  ‸b\n  3\\. y");
   });
 });
 
 describe("Backspace at an item's start where the item under it would become code", () => {
   // Without the marker, the item after the empty line stands four columns
-  // past the text: the key leaves the marker.
-  it("does nothing", () => {
-    expect(pressing("1. ‸a\n\n    1. c", "Backspace")).toBe("1. ‸a\n\n    1. c");
-    expect(pressing("- ‸a\n\n    - c", "Backspace")).toBe("- ‸a\n\n    - c");
-    expect(pressing("- 1. 1. ‸\n\n      2. b", "Backspace")).toBe("- 1. 1. ‸\n\n      2. b");
+  // past the text: its marker comes in to three, which keeps it an item.
+  it("keeps the item under it an item", () => {
+    expect(pressing("1. ‸a\n\n    1. c", "Backspace")).toBe("‸a\n\n   1. c");
+    expect(pressing("- ‸a\n\n    - c", "Backspace")).toBe("‸a\n\n   - c");
+    expect(pressing("- 1. 1. ‸\n\n      2. b", "Backspace")).toBe("- 1. ‸\n\n   2. b");
   });
 
-  it("still takes a marker whose items stay items", () => {
+  it("takes a marker whose items stay items where they stand", () => {
     expect(pressing("1. ‸a\n\n   1. c", "Backspace")).toBe("‸a\n\n   1. c");
   });
 });

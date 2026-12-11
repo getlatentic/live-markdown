@@ -15,7 +15,7 @@ const INDENTS = ["", "  ", "   ", "    ", "      "];
 const MARKS = ["", "- ", "* ", "1. ", "2. ", "9. ", "10. ", "1) ", "- [ ] "];
 const TEXTS = ["", "a", "bc"];
 
-const lineArb = fc.oneof(
+export const lineArb = fc.oneof(
   { weight: 8, arbitrary: fc.tuple(fc.constantFrom(...QUOTES), fc.constantFrom(...INDENTS), fc.constantFrom(...MARKS), fc.constantFrom(...TEXTS)).map((parts) => parts.join("")) },
   { weight: 2, arbitrary: fc.constantFrom("", ">", "```") },
 );

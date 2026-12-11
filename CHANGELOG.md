@@ -17,6 +17,15 @@
   under the parent's line.
 - Other parses follow CommonMark where `@lezer/markdown` did not; the
   fork's changelog lists them.
+- **Enter and Backspace in a list keep the lines around them as they
+  read.** Both edit a model of the list and write it back, then check
+  that every line they do not act on keeps its text, block, quotes and
+  depth; where one would not, the key does nothing. Across 6000 generated
+  documents, Backspace changes 35 readings where it changed 66, and Enter
+  39 where it changed 47 (`pnpm survey:reading`). An item the key would
+  leave as code or text comes back in to three columns or takes 1. Text
+  that would start an item keeps reading as text: `3. y` becomes `3\. y`.
+  The rest of an item past a selection keeps its columns on Enter.
 
 ### Fixed
 
