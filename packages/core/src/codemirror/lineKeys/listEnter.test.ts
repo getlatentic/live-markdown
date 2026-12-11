@@ -411,6 +411,14 @@ describe("Enter at the start of a list's first item with no text above", () => {
   });
 });
 
+describe("Enter in a counting list with a number written twice", () => {
+  it("counts on", () => {
+    expect(entered("1. a\n2. b\n2. c‸")).toBe("1. a\n2. b\n2. c\n3. ‸");
+    expect(entered("1. a\n2. b‸\n2. c")).toBe("1. a\n2. b\n3. ‸\n2. c");
+    expect(entered("1. a\n‸2. b\n2. c\n3. d")).toBe("1. a\n2.\n3. ‸b\n2. c\n3. d");
+  });
+});
+
 describe("Enter at the start of an item in a list that repeats one number", () => {
   it("keeps the number", () => {
     expect(entered("text\n1. ‸a\n1. b")).toBe("text\n\n1.\n1. ‸a\n1. b");
