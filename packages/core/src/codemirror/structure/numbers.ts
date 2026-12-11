@@ -82,7 +82,7 @@ function countOn(list: List, wasOf: (item: Item) => Was | undefined, kept: (item
   let changed = false;
   for (const [index, item] of list.items.entries()) {
     const was = wasOf(item);
-    const number = index === 0 ? startNumber(was, kept) : was === undefined ? newNumber(list.items, index, wasOf, repeats) : nextNumber(list.items[index - 1], was, first, repeats, wasOf(list.items[index - 1]) !== undefined);
+    const number = index === 0 ? startNumber(was, kept) : was === undefined ? newNumber(list.items, index, wasOf, oneNumber(first)) : nextNumber(list.items[index - 1], was, first, repeats, wasOf(list.items[index - 1]) !== undefined);
     if (number === ABOVE) return ABOVE;
     if (number !== null && setNumber(item, number, lined.has(item), spellingOf(list))) changed = true;
   }
@@ -168,6 +168,14 @@ function startNumber(was: Was | undefined, kept: (item: Item) => boolean): numbe
   if (!was || was.index === 0 || was.list.startsBefore) return null;
   const before = was.list.items.slice(0, was.index);
   return before.some(kept) ? null : numberOf(before[0]);
+}
+
+/** Every item of `list` has one number, as in `1. 1. 1.`; unknown where
+ *  it starts above the region. */
+function oneNumber(list: List | undefined): boolean | typeof ABOVE {
+  if (list?.startsBefore) return ABOVE;
+  const numbers = new Set(list?.items.map(numberOf));
+  return (list?.items.length ?? 0) > 1 && numbers.size === 1;
 }
 
 /** A new item in a list written `1. 1.` repeats the number of the items

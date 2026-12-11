@@ -422,6 +422,7 @@ describe("Enter over a selection that joins a list written with one number", () 
 
 describe("Enter in a counting list with a number written twice", () => {
   it("counts on", () => {
+    expect(entered("1. a\n1. b\n2. c\n2. d‸")).toBe("1. a\n1. b\n2. c\n2. d\n3. ‸");
     expect(entered("1. a\n2. b\n2. c‸")).toBe("1. a\n2. b\n2. c\n3. ‸");
     expect(entered("1. a\n2. b‸\n2. c")).toBe("1. a\n2. b\n3. ‸\n2. c");
     expect(entered("1. a\n‸2. b\n2. c\n3. d")).toBe("1. a\n2.\n3. ‸b\n2. c\n3. d");
