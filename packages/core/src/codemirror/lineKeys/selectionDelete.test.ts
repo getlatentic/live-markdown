@@ -50,4 +50,11 @@ describe("Backspace or Delete over a selection across ordered items", () => {
   it("numbers a loose list it leaves under text", () => {
     expect(pressing("p«\n\n1. a\n2. b\n»\n3. c\n4. d\n", "Backspace")).toBe("p‸\n1. c\n2. d\n");
   });
+
+  // A marker the selection ends before is text now: the list goes on from
+  // its next item, which takes the list's start.
+  it("starts a list whose first items it took where the list started", () => {
+    expect(pressing("- x«\n- y\n»1. a\n2. b", "Backspace")).toBe("- x‸1. a\n1. b");
+    expect(pressing("# H«\n\n1. a\n»2. b\n3. c", "Backspace")).toBe("# H‸2. b\n1. c");
+  });
 });

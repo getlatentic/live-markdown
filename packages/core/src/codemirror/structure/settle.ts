@@ -62,7 +62,9 @@ export function settle(state: EditorState, edit: ChangeSet, own: Lines, window: 
   const startAt = toFixed.mapPos(state.doc.line(before.firstLine).from, -1);
   const endAt = toFixed.mapPos(state.doc.line(before.firstLine + before.count - 1).to, 1);
   const region = readSpan(fixedState, fixedState.doc.lineAt(startAt).number, fixedState.doc.lineAt(endAt).number);
-  const stillItems = new Set([...found.values()].map((entry) => entry.item));
+  // A marker the edit leaves in place may read as text now.
+  const marked = new Set(region.lines.flatMap((line) => [...line.marks].map((mark) => mark.markAt)));
+  const stillItems = new Set([...found].filter(([at]) => marked.has(at)).map(([, entry]) => entry.item));
   const wasOf = (item: Item) => (item.markAt === null ? undefined : found.get(item.markAt));
   const stillItem = (item: Item) => stillItems.has(item);
   const grow = renumber(region, wasOf, stillItem);
