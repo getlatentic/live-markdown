@@ -240,8 +240,8 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   const outdentedMarkers = [...new Set(movedOrdered)].map((pos) => mapper.mapPos(pos, 1));
   const indentedMarkers = indentedOrdered.map((digitsEnd) => mapper.mapPos(digitsEnd, -1) - 1);
   const markers = [...outdentedMarkers, ...indentedMarkers].sort((a, b) => a - b);
-  const joinFrom = Math.min(...joiningOrdered.map((pos) => mapper.mapPos(pos, 1)));
-  const numbers = markers.length > 0 ? numberAfterPrevious(moved, treeAt(moved, markers[markers.length - 1]), markers, joinFrom) : [];
+  const joinStarts = new Set(joiningOrdered.map((pos) => mapper.mapPos(pos, 1)));
+  const numbers = markers.length > 0 ? numberAfterPrevious(moved, treeAt(moved, markers[markers.length - 1]), markers, joinStarts) : [];
   const numbered = moved.update({ changes: numbers, selection: caretAfterNumber(moved, numbers) });
   const fresh = firstMoved ? newItemNumbers(state, set.compose(numbered.changes), numbered.state, firstMoved) : [];
   const freshened = numbered.state.update({ changes: fresh });

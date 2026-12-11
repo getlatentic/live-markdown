@@ -155,11 +155,12 @@ function orderedItemAt(tree: Tree, pos: number): ItemNode | null {
  * below moves up. An item that
  * starts its list keeps its number, and so does one whose new width would
  * change the lines around it (`canCarry`), which ends the walk. Later items see the numbers
- * earlier ones were given, so changes never overlap. Items from `joinFrom`
- * on came from a list the move joined theirs to: they neither tell whether
- * its numbers repeat nor move up, and are numbered as that list joins.
+ * earlier ones were given, so changes never overlap. Items from one of
+ * `joinStarts` on came from a list the move joined theirs to: they neither
+ * tell whether its numbers repeat nor move up, and are numbered as that
+ * list joins.
  */
-export function numberAfterPrevious(state: EditorState, tree: Tree, markers: readonly number[], joinFrom = Infinity): ChangeSpec[] {
+export function numberAfterPrevious(state: EditorState, tree: Tree, markers: readonly number[], joinStarts: ReadonlySet<number> = new Set()): ChangeSpec[] {
   const given = new Map<number, { item: ItemNode; number: number; pad: number }>();
   const padding = (item: ItemNode, number: number) => (canCarry(state, item, number) ? 0 : padFor(state, markOf(item), writtenNumber(state, item, number)));
   const current = (item: ItemNode) => given.get(item.from)?.number ?? itemNumber(state, item);
@@ -169,7 +170,7 @@ export function numberAfterPrevious(state: EditorState, tree: Tree, markers: rea
     const item = orderedItemAt(tree, pos);
     if (!item?.parent) continue;
     const list = item.parent;
-    if (!repeating.has(list.from)) repeating.set(list.from, numbersRepeat(state, list, moved, joinFrom));
+    if (!repeating.has(list.from)) repeating.set(list.from, numbersRepeat(state, list, moved, joinStarts));
     const previous = itemBefore(item);
     const twoBack = previous && itemBefore(previous);
     const before = previous ? current(previous) : null;
@@ -179,7 +180,7 @@ export function numberAfterPrevious(state: EditorState, tree: Tree, markers: rea
     const pad = number === null || number > MAX_NUMBER ? null : padding(item, number);
     if (number === null || pad === null) continue;
     given.set(item.from, { item, number, pad });
-    for (let next = itemAfter(item); step > 0 && next && next.from < joinFrom && number < MAX_NUMBER; next = itemAfter(next)) {
+    for (let next = itemAfter(item); step > 0 && next && !joinStarts.has(markOf(next)) && number < MAX_NUMBER; next = itemAfter(next)) {
       const own = current(next);
       const moves = repeating.get(list.from) ? own === number : own !== null && own <= number;
       const nextPad = moves ? padding(next, number + 1) : null;
@@ -191,11 +192,12 @@ export function numberAfterPrevious(state: EditorState, tree: Tree, markers: rea
   return renumbered(state, given.values());
 }
 
-/** The first two items of `list` that did not move, before `joinFrom`,
- *  carry one number. */
-function numbersRepeat(state: EditorState, list: ItemNode, moved: ReadonlySet<number>, joinFrom: number): boolean {
+/** The first two items of `list` that did not move, before any of
+ *  `joinStarts`, carry one number. */
+function numbersRepeat(state: EditorState, list: ItemNode, moved: ReadonlySet<number>, joinStarts: ReadonlySet<number>): boolean {
   const numbers: (number | null)[] = [];
-  for (let item = list.firstChild; item && item.from < joinFrom && numbers.length < 2; item = item.nextSibling) {
+  for (let item = list.firstChild; item && numbers.length < 2; item = item.nextSibling) {
+    if (item.name === "ListItem" && joinStarts.has(markOf(item))) break;
     if (item.name === "ListItem" && !moved.has(markOf(item))) numbers.push(itemNumber(state, item));
   }
   return numbers.length === 2 && numbers[0] === numbers[1];

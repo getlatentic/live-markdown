@@ -277,3 +277,9 @@ describe("what stands in the parent after an outdented item with a wider marker"
   });
 });
 
+describe("an outdent across two parents with lists after them", () => {
+  // Each moved item's walk stops only where its own list is joined.
+  it("counts every list on", () => {
+    expect(outdented("- p\n  1. «b\n\n1. x\n2. w\n   1. c»\n3. y\n4. z")).toBe("- p\n1. «b\n\n2. x\n3. w\n4. c»\n5. y\n6. z");
+  });
+});
