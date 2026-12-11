@@ -61,6 +61,11 @@ export interface ModelLine {
   readonly leaf: string;
   /** `signature` when read: a line whose signature stays prints as its source. */
   readonly read: string | null;
+  /** How the source writes the prefix of the containers, as tabs or as a
+   *  quote mark with no space after it, with `prefixSignature` when read.
+   *  A line whose prefix stays keeps it as written. Null on an empty line
+   *  and where a tab's columns fall both to the prefix and to the text. */
+  readonly spelled: { prefix: string; shape: string } | null;
 }
 
 export interface Region {
@@ -87,10 +92,15 @@ function idOf(container: Container): number {
 
 /** Everything about a line its printed text depends on. */
 export function signature(line: ModelLine): string {
+  return `${prefixSignature(line)}|${line.text}`;
+}
+
+/** Everything about a line its printed prefix depends on. */
+export function prefixSignature(line: ModelLine): string {
   const parts = line.containers.map((container) => {
     if (container.kind === "quote") return `q${idOf(container)}`;
     const shape = line.marks.has(container) ? `${container.indent}${container.marker}${container.padding}` : String(itemWidth(container));
     return `i${idOf(container)}:${shape}`;
   });
-  return `${parts.join(",")}|${line.written}|${line.text}`;
+  return `${parts.join(",")}|${line.written}`;
 }

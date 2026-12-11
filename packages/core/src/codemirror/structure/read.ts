@@ -9,7 +9,7 @@
 import type { EditorState, Line } from "@codemirror/state";
 
 import { treeAt } from "../core/treeAt";
-import { type Container, type Item, type List, type ModelLine, type Quote, type Region, signature } from "./model";
+import { type Container, type Item, type List, type ModelLine, type Quote, type Region, prefixSignature, signature } from "./model";
 
 const PARAGRAPHS: ReadonlySet<string> = new Set(["Paragraph", "Task"]);
 /** The nodes whose children are blocks: a child that is no container is
@@ -180,11 +180,23 @@ function readLine(line: Line, shape: Shape, index: number): ModelLine {
     origin: index,
     source: line.text,
     read: null,
+    spelled: null,
   };
-  return { ...read, read: signature(read) };
+  // An empty line's spaces may be more than its prefix: they stay its own.
+  const prefix = read.text === "" ? null : sourceUpTo(line.text, at);
+  return { ...read, read: signature(read), spelled: prefix === null ? null : { prefix, shape: prefixSignature(read) } };
 }
 
 const TAB_STOP = 4;
+
+/** The start of `source` that covers its first `columns` columns, tabs
+ *  expanded; null where a tab reaches past them. */
+function sourceUpTo(source: string, columns: number): string | null {
+  let column = 0;
+  let i = 0;
+  for (; i < source.length && column < columns; i++) column = source[i] === "\t" ? column + TAB_STOP - (column % TAB_STOP) : column + 1;
+  return column === columns ? source.slice(0, i) : null;
+}
 
 /** The line with the tabs in front of its text written as the spaces they
  *  stand for, and its marks in columns of that text. A tab's columns can

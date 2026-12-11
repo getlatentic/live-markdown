@@ -6,18 +6,24 @@
 
 import type { ChangeSpec, EditorState, Line } from "@codemirror/state";
 
-import { type ModelLine, type Region, itemWidth, signature } from "./model";
+import { type ModelLine, type Region, itemWidth, prefixSignature, signature } from "./model";
 
 export function printLine(line: ModelLine): string {
   if (line.source !== null && signature(line) === line.read) return line.source;
+  const prefix = line.spelled?.shape === prefixSignature(line) ? line.spelled.prefix : writtenPrefix(line);
+  if (line.text === "") return line.forTyping ? prefix : prefix.trimEnd() + spacesAfterMarker(line);
+  return prefix + line.text;
+}
+
+/** The prefix of a line's containers, written from them. */
+function writtenPrefix(line: ModelLine): string {
   let prefix = "";
   for (const container of line.containers.slice(0, line.written)) {
     if (container.kind === "quote") prefix += "> ";
     else if (line.marks.has(container)) prefix += " ".repeat(container.indent) + container.marker + " ".repeat(container.padding);
     else prefix += " ".repeat(itemWidth(container));
   }
-  if (line.text === "") return line.forTyping ? prefix : prefix.trimEnd() + spacesAfterMarker(line);
-  return prefix + line.text;
+  return prefix;
 }
 
 /** The spaces an empty item was written with after its marker: an edit

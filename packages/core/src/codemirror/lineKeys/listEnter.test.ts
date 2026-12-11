@@ -195,7 +195,7 @@ describe("Enter over a selection whose deletion changes the lines after it", () 
   // keeps the lines as the deletion leaves them.
   it("splits the item", () => {
     expect(entered("- a«b\n\n```\nx»y\n```\npara")).toBe("- a\n- ‸y\n```\npara");
-    expect(entered(">\t1. - «#» h\n\t-a")).toBe(">   1. -\n>      - ‸h\n\t-a");
+    expect(entered(">\t1. - «#» h\n\t-a")).toBe(">\t1. -\n>      - ‸h\n\t-a");
   });
 });
 
@@ -210,6 +210,13 @@ describe("Enter at the end of an item whose further lines start after an empty l
 
   it("moves lines that follow without one to the new item", () => {
     expect(entered("- a‸\n  more\n\n  para")).toBe("- a\n- ‸\n  more\n\n  para");
+  });
+});
+
+describe("Enter in an item written with tabs or a bare quote mark", () => {
+  it("keeps how the line it splits writes them", () => {
+    expect(entered(">\t- a‸b")).toBe(">\t- a\n>   - ‸b");
+    expect(entered(">- a‸b\n>- c")).toBe(">- a\n> - ‸b\n>- c");
   });
 });
 

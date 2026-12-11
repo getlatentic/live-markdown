@@ -41,6 +41,7 @@ export function splitItem(region: Region, index: number, at: number, task: boole
     origin: null,
     source: null,
     read: null,
+    spelled: null,
     forTyping: true,
   };
   const keepsRest = after === "" && region.lines[index + 1]?.leaf === "blank" && region.lines[index + 1].containers.includes(item);

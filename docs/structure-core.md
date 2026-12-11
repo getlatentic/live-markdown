@@ -136,7 +136,9 @@ Spec §8.2e. `numbers.ts` numbers against the snapshot:
 
 ## Printing
 
-`print.ts` writes each line from its containers. A quote writes `> `. An
+`print.ts` writes each line from its containers. A line whose prefix the
+edit leaves keeps it as written, tabs and a `>` with no space included.
+Otherwise a quote writes `> `. An
 item writes its indent, marker and padding on its marker line, and spaces
 as wide as itself on its other lines. An empty line writes no trailing
 space, except the new item the caret goes to and an empty item that only
