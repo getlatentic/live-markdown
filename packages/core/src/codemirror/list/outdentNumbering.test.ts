@@ -20,6 +20,11 @@ describe("an outdented ordered item", () => {
     expect(outdented("007. a\n     1. ‸b\n008. c")).toBe("007. a\n008. ‸b\n009. c");
   });
 
+  // The list it joins writes no zeros: the zeros of the list it leaves go.
+  it("takes the width of the list it joins", () => {
+    expect(outdented("1. a\n   01. ‸b\n2. c\n3. d")).toBe("1. a\n2. ‸b\n3. c\n4. d");
+  });
+
   it("takes its number in a quoted list", () => {
     expect(outdented("> 1. a\n>    1. ‸b\n> 2. c")).toBe("> 1. a\n> 2. ‸b\n> 3. c");
   });

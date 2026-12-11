@@ -118,12 +118,18 @@ const restStandsIn = (state: EditorState, item: ItemNode, textColumn: number): b
   return next !== null && markColumn(state, next) >= textColumn;
 };
 
-/** The number an ordered item's marker carries, or null for a bullet. */
-/** `number` as `item`'s list writes its numbers: with leading zeros to the
- *  width of the item, or an item beside it, that has them. */
+/** `number` as `item`'s list writes its numbers: as the list's first item
+ *  does, whose leading zeros the others take the width of. */
 export function writtenNumber(state: EditorState, item: ItemNode, number: number): string {
-  const spelled = [item, itemBefore(item), itemAfter(item)].map((node) => (node ? digitsOf(state, node) : "")).find((digits) => digits.length > 1 && digits.startsWith("0"));
-  return numberLike(number, spelled ?? "");
+  const first = firstItemOf(item);
+  return numberLike(number, first ? digitsOf(state, first) : "");
+}
+
+/** The first item of `item`'s list. A quoted list starts with the quote's marks. */
+function firstItemOf(item: ItemNode): ItemNode | null {
+  let node = item.parent?.firstChild ?? null;
+  while (node && node.name !== "ListItem") node = node.nextSibling;
+  return node;
 }
 
 function digitsOf(state: EditorState, item: ItemNode): string {
@@ -131,6 +137,7 @@ function digitsOf(state: EditorState, item: ItemNode): string {
   return NUMBER.exec(state.sliceDoc(mark, Math.min(item.to, mark + 10)))?.[0] ?? "";
 }
 
+/** The number an ordered item's marker carries, or null for a bullet. */
 export function itemNumber(state: EditorState, item: ItemNode): number | null {
   const mark = markOf(item);
   const digits = NUMBER.exec(state.sliceDoc(mark, Math.min(item.to, mark + 10)))?.[0];

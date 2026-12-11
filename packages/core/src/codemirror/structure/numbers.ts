@@ -187,7 +187,7 @@ function nextNumber(previous: Item, was: Was | undefined, first: List | undefine
 function setNumber(item: Item, number: number, hasFurtherLines: boolean, spelling: string): boolean {
   const old = digitsOf(item.marker)!;
   const digits = numberLike(number, spelling);
-  if (digits === old || digits.length > MAX_DIGITS) return false;
+  if (Number(old) === number || digits.length > MAX_DIGITS) return false;
   if (hasFurtherLines) {
     const padding = item.padding - (digits.length - old.length);
     if (padding < 1 || padding > MAX_PADDING) return false;
@@ -197,10 +197,10 @@ function setNumber(item: Item, number: number, hasFurtherLines: boolean, spellin
   return true;
 }
 
-/** How `list` writes its numbers: the digits of an item with leading
- *  zeros, which the others take the width of, or none. */
+/** How `list` writes its numbers: as its first item does, whose leading
+ *  zeros the others take the width of. */
 function spellingOf(list: List): string {
-  return list.items.map((item) => digitsOf(item.marker) ?? "").find((digits) => digits.length > 1 && digits.startsWith("0")) ?? "";
+  return digitsOf(list.items[0].marker) ?? "";
 }
 
 function itemsWithFurtherLines(region: Region): Set<Item> {

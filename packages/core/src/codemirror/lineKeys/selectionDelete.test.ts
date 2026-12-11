@@ -19,4 +19,10 @@ describe("Backspace or Delete over a selection across ordered items", () => {
   it("leaves lines outside lists as they are", () => {
     expect(pressing("a«b\nc»d\n\n3. x", "Backspace")).toBe("a‸d\n\n3. x");
   });
+
+  // The list's first item says how it writes its numbers; an item that
+  // keeps its number keeps how it is written.
+  it("writes the numbers as the list's first item does", () => {
+    expect(pressing("1. a\n2. b«\n3. c»\n04. d\n5. e", "Backspace")).toBe("1. a\n2. b‸\n3. d\n4. e");
+  });
 });
