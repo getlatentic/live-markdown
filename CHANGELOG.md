@@ -314,6 +314,10 @@
   the new line took the item's indent or lost its `>`, and left the
   block. Delete joining a quote's line of indented code kept the line's
   `>`, which made a quote inside the quote.
+- **Backspace and Delete keep the code of a fence with no closer.** Such
+  a block runs to the end of the document and was taken for empty, so
+  Backspace at its first line's start, or Delete on the line above it,
+  deleted the rest of the document.
 
 ### Changed
 

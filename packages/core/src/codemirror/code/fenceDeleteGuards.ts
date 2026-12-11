@@ -35,10 +35,7 @@ function blockInfo(state: EditorState, node: FenceNode): BlockInfo {
   const closerLine = closerMark ? state.doc.lineAt(closerMark.from) : null;
   const contentFrom = Math.min(openerLine.to + 1, node.to);
   const contentTo = closerLine ? Math.max(closerLine.from - 1, contentFrom) : node.to;
-  const contentEmpty =
-    !closerLine ||
-    contentFrom >= closerLine.from ||
-    state.doc.sliceString(contentFrom, contentTo).trim() === "";
+  const contentEmpty = state.doc.sliceString(contentFrom, contentTo).trim() === "";
   return { openerLine, closerLine, contentFrom, contentTo, contentEmpty };
 }
 
