@@ -92,8 +92,8 @@ export interface LineRun {
  * marks they stand in. A lazy line, written without those marks or left of
  * the text, continues its paragraph wherever it stands, and stays. An
  * indent of spaces changes at its end, so a caret in it keeps its place;
- * one with a tab is written again as spaces. A code line's indent past the
- * text is the code's own, and stays as written.
+ * one with a tab is written again as spaces, and a code line keeps its
+ * code's text (`codeLineMoved`).
  */
 export function shiftLines(state: EditorState, run: LineRun, shift: number): ChangeSpec[] {
   if (shift === 0) return [];
@@ -103,7 +103,12 @@ export function shiftLines(state: EditorState, run: LineRun, shift: number): Cha
     const line = state.doc.line(n);
     const kept = prefix.exec(line.text)?.[0].length;
     if (kept === undefined || line.text.slice(kept).trim() === "") continue;
-    const indent = containerIndent(state, line, kept, run.textColumn);
+    const indent = /^[ \t]*/.exec(line.text.slice(kept))![0];
+    const code = codeLineMoved(state, line, kept, indent, shift);
+    if (code) {
+      changes.push(code);
+      continue;
+    }
     const runFrom = line.from + kept;
     const runTo = runFrom + indent.length;
     const from = countColumn(line.text, TAB, kept);
@@ -122,18 +127,42 @@ export function shiftLines(state: EditorState, run: LineRun, shift: number): Cha
   return changes;
 }
 
-/** The indent of `line` after its first `kept` characters that moves:
- *  all of it, but on a code line only up to `textColumn`, where the code
- *  starts, when a character ends there. */
-function containerIndent(state: EditorState, line: Line, kept: number, textColumn: number): string {
-  const indent = /^[ \t]*/.exec(line.text.slice(kept))![0];
-  if (!indent.includes("\t")) return indent;
-  const node = treeAt(state, line.from + kept + indent.length).resolveInner(line.from + kept + indent.length, 1);
-  if (node.name !== "CodeText") return indent;
-  for (let i = 0; i <= indent.length; i++) {
-    if (countColumn(line.text, TAB, kept + i) === textColumn) return indent.slice(0, i);
+/**
+ * A code line whose indent holds a tab, moved by `shift` columns: the
+ * indent up to where its code starts is written as spaces, a tab across
+ * that column gives the code the spaces past it, and the code's own text
+ * stays as written, so it reads the same. Null for any other line.
+ */
+function codeLineMoved(state: EditorState, line: Line, kept: number, indent: string, shift: number): ChangeSpec | null {
+  const at = line.from + kept + indent.length;
+  const text = indent.includes("\t") ? treeAt(state, at).resolveInner(at, 1) : null;
+  const start = text?.name === "CodeText" && text.parent ? codeColumn(state, text.parent) : null;
+  if (start === null || countColumn(line.text, TAB, kept + indent.length) <= start) return null;
+  const column = (i: number) => countColumn(line.text, TAB, kept + i);
+  let i = 0;
+  while (column(i + 1) <= start) i++;
+  const across = column(i) < start ? column(i + 1) - start : 0;
+  const own = " ".repeat(across) + indent.slice(across > 0 ? i + 1 : i);
+  return { from: line.from + kept, to: at, insert: " ".repeat(start + shift - column(0)) + own };
+}
+
+/** The slice of a code block's node the move reads. */
+type CodeNode = { readonly name: string; readonly from: number; readonly parent: ItemLike | null };
+type ItemLike = { readonly name: string; readonly parent: ItemLike | null; getChild(name: string): { from: number; to: number } | null };
+
+/** The column `code`'s lines start at: its fence's, or four past the text
+ *  of the item an indented block stands in. Null for one in no item. */
+function codeColumn(state: EditorState, code: CodeNode): number | null {
+  if (code.name === "FencedCode") {
+    const fence = state.doc.lineAt(code.from);
+    return countColumn(fence.text, TAB, code.from - fence.from);
   }
-  return indent;
+  let item = code.parent;
+  while (item && item.name !== "ListItem") item = item.parent;
+  const mark = item?.getChild("ListMark");
+  if (code.name !== "CodeBlock" || !mark) return null;
+  const marked = state.doc.lineAt(mark.from);
+  return textColumn(marked.text, mark.to - marked.from) + 4;
 }
 
 /** A tab after the list marker of a line moved by `shift` columns reaches

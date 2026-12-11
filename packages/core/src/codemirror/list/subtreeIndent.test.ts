@@ -242,12 +242,18 @@ describe("Tab before an item that holds a quoted list", () => {
   });
 });
 
-describe("Tab on an item whose code starts with a tab", () => {
-  // Past the item's text the tab is the code's own: its lines move in front
-  // of it, and the code reads as it did.
+describe("a moved item whose code is indented with a tab", () => {
+  // The indent up to where the code starts moves; past it, the code's own
+  // text reads as it did, whatever column the tab now starts at.
   it("keeps the code's tab", () => {
     expect(pressed("1. a\n2. ‸b\n   ```\n   \tx\n   ```", false)).toBe("1. a\n   1. ‸b\n      ```\n      \tx\n      ```");
     expect(pressed("- a\n- ‸b\n  ```\n  \tx\n  ```", false)).toBe("- a\n  - ‸b\n    ```\n    \tx\n    ```");
   });
-});
 
+  it("keeps the code's text where a tab spans where it starts", () => {
+    expect(pressed("- a\n2. z‸\n\n   \t    code", false)).toBe("- a\n  1. z‸\n\n          code");
+    expect(pressed("- a\n  1. b‸\n\n     \t code", true)).toBe("- a\n1. b‸\n\n       code");
+    expect(pressed("9. a\n   1. b‸\n\n      \t\tcode", true)).toBe("9. a\n10. b‸\n\n          code");
+    expect(pressed("9. a\n   1. b‸\n   2. c\n   \t```\n   \tx\n   \t```", true)).toBe("9. a\n10. b‸\n    1. c\n     ```\n     x\n     ```");
+  });
+});
