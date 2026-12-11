@@ -300,8 +300,7 @@ function listJoinedAfter(item: NodeLike): number | null {
 function numbersJoining(state: EditorState, pos: number): ChangeSpec[] {
   const first = itemMarkedAt(state, pos);
   const before = first && itemBefore(first);
-  const number = before && itemNumber(state, before);
-  return first && number != null ? numbersJoiningAfter(state, first, number) : [];
+  return first && before ? numbersJoiningAfter(state, first, before) : [];
 }
 
 /** The items after an outdented `item` in its list, which its marker,

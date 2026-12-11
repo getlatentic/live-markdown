@@ -129,11 +129,18 @@ function repeatsFrom(state: EditorState, first: ItemNode | null): boolean {
   return second !== null && itemNumber(state, second) === itemNumber(state, first!);
 }
 
-/** The numbers of `first`, the first item of a list that now follows an
- *  item numbered `before`, and of the items after it: a list that opened
- *  repeating repeats `before`, one that counted counts on from it. */
-export function numbersJoiningAfter(state: EditorState, first: ItemNode, before: number): ChangeSpec[] {
+/** The numbers of `first`, the first item of a list that now follows
+ *  `before`, and of the items after it. The first takes the way of the
+ *  list it joins, repeating or counting on as that list's first two items
+ *  do; where `before` is that list's only item, the way its own list
+ *  opened. The rest keep their relation to the item before them. */
+export function numbersJoiningAfter(state: EditorState, first: ItemNode, before: ItemNode): ChangeSpec[] {
+  const number = itemNumber(state, before);
+  if (number === null) return [];
+  const opening = firstItemOf(before);
+  const joinsWay = opening !== null && opening.from !== before.from;
+  const repeats = joinsWay ? repeatsFrom(state, opening) : repeatsFrom(state, first);
   const given = new Map<number, Numbered>();
-  countOn(state, first, repeatsFrom(state, first) ? before - 1 : before, "keep", firstItemOf(first), new Set(), given);
+  countOn(state, first, repeats ? number - 1 : number, "keep", firstItemOf(first), new Set(), given);
   return renumbered(state, given.values());
 }

@@ -250,7 +250,7 @@ describe("the items kept under an outdented item, and a list it comes to follow"
     expect(outdented("- x\n  1. ‸y\n  5. c\n  5. d\n  6. e")).toBe("- x\n1. ‸y\n   1. c\n   1. d\n   2. e");
     expect(outdented("- x\n  1. a\n  1. ‸\n  5. c\n  5. d\n  6. e", "Enter")).toBe("- x\n  1. a\n1. ‸\n   1. c\n   1. d\n   2. e");
     expect(outdented("- x\n  1. a\n  2. ‸y\n5. z\n5. w\n6. v")).toBe("- x\n  1. a\n2. ‸y\n2. z\n2. w\n3. v");
-    expect(outdented("- x\n  1. «y\n  2. c»\n4. z\n4. w\n5. v")).toBe("- x\n1. «y\n2. c»\n2. z\n2. w\n3. v");
+    expect(outdented("- x\n  1. «y\n  2. c»\n4. z\n4. w\n5. v")).toBe("- x\n1. «y\n2. c»\n3. z\n3. w\n4. v");
   });
 });
 
@@ -317,3 +317,11 @@ describe("the items after an outdented item that start a sub-list of their own",
   });
 });
 
+describe("a list that comes to follow moved items that already have a way", () => {
+  // Its first item takes the way of the list it joins; the rest keep their
+  // relation to the item before them.
+  it("takes their list's way", () => {
+    expect(outdented("- p\n  1. «b\n  2. c»\n1. x\n1. y")).toBe("- p\n1. «b\n2. c»\n3. x\n3. y");
+    expect(outdented("- p\n  1. «b\n  1. c»\n1. x\n2. y")).toBe("- p\n1. «b\n1. c»\n1. x\n2. y");
+  });
+});
