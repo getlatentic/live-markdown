@@ -114,8 +114,7 @@ export function markColumn(state: EditorState, item: ItemNode): number {
 /** `number` as `item`'s list writes its numbers: as the list's first item
  *  does, whose leading zeros the others take the width of, where `item`
  *  can carry that width, and in its own width where it cannot. */
-export function writtenNumber(state: EditorState, item: ItemNode, number: number): string {
-  const first = firstItemOf(item);
+export function writtenNumber(state: EditorState, item: ItemNode, number: number, first = firstItemOf(item)): string {
   const spelled = numberLike(number, first ? digitsOf(state, first) : "");
   return fitsWidth(state, item, spelled.length) ? spelled : String(number);
 }
@@ -221,8 +220,8 @@ function columns(text: string): number {
  * a tab after the marker reaches a tab stop that moves with it, and a line
  * indented to a narrower number's text would join the item.
  */
-export function canCarry(state: EditorState, item: ItemNode, number: number): boolean {
-  return fitsWidth(state, item, writtenNumber(state, item, number).length);
+export function canCarry(state: EditorState, item: ItemNode, number: number, first = firstItemOf(item)): boolean {
+  return fitsWidth(state, item, writtenNumber(state, item, number, first).length);
 }
 
 /** Whether `item`'s number can be `width` digits wide; see `canCarry`. */
@@ -258,12 +257,12 @@ function nextTextColumn(state: EditorState, number: number): number | null {
 
 /** The changes that give each item its number, with `pad` spaces after
  *  its marker. */
-function renumbered(state: EditorState, items: Iterable<{ item: ItemNode; number: number; pad?: number }>): ChangeSpec[] {
+function renumbered(state: EditorState, items: Iterable<{ item: ItemNode; number: number; pad?: number; first?: ItemNode | null }>): ChangeSpec[] {
   const changes: ChangeSpec[] = [];
-  for (const { item, number, pad = 0 } of items) {
+  for (const { item, number, pad = 0, first = firstItemOf(item) } of items) {
     const mark = markOf(item);
     const digits = NUMBER.exec(state.sliceDoc(mark, state.doc.lineAt(mark).to))?.[0] ?? "";
-    const written = writtenNumber(state, item, number);
+    const written = writtenNumber(state, item, number, first);
     if (digits === written) continue;
     changes.push({ from: mark, to: mark + digits.length, insert: written });
     if (pad > 0) changes.push({ from: mark + digits.length + 1, insert: " ".repeat(pad) });
@@ -322,13 +321,17 @@ export function numbersLeftBehind(state: EditorState, items: readonly { node: It
     const { before, joined } = restStart(state, item, next, { contentColumn: textColumn, shift }, (node) => itemNumber(state, node), 0);
     if (before === null) continue;
     // Joining a sub-list that repeats, they repeat its last number.
-    const repeats = joined && repeatsFrom(state, firstItemOf(lastPart(lastPart(item)!)!));
-    countOn(state, next, repeats ? before - 1 : before, repeats ? "repeat" : joined ? "count" : "keep", moved, given);
+    // They join the moved item's sub-list, or start a list of their own.
+    const listFirst = joined ? firstItemOf(lastPart(lastPart(item)!)!) : next;
+    const repeats = joined && repeatsFrom(state, listFirst);
+    countOn(state, next, repeats ? before - 1 : before, repeats ? "repeat" : joined ? "count" : "keep", listFirst, moved, given);
   }
   return renumbered(state, given.values());
 }
 
-type Numbered = { item: ItemNode; number: number; pad: number };
+/** An item's new number, the spaces after it that keep its text, and the
+ *  first item of the list it ends up in, whose width it writes. */
+type Numbered = { item: ItemNode; number: number; pad: number; first?: ItemNode | null };
 
 /** How the items after the first are numbered: each on from the one
  *  before, or repeating it, as items joining a list that counts or
@@ -343,7 +346,7 @@ type Way = "count" | "repeat" | "keep";
  * digits. Items that keep their relations stop at one whose number stays:
  * the rest keep theirs.
  */
-function countOn(state: EditorState, first: ItemNode, before: number, way: Way, moved: ReadonlySet<number>, given: Map<number, Numbered>): void {
+function countOn(state: EditorState, first: ItemNode, before: number, way: Way, listFirst: ItemNode | null, moved: ReadonlySet<number>, given: Map<number, Numbered>): void {
   let number = before + 1;
   let previous: number | null = null;
   for (let next: ItemNode | null = first; next && !moved.has(markOf(next)); next = itemAfter(next)) {
@@ -351,9 +354,9 @@ function countOn(state: EditorState, first: ItemNode, before: number, way: Way, 
     if (own === null || (previous !== null && own !== previous && own !== previous + 1)) return;
     if (previous !== null && (way === "count" || (way === "keep" && own === previous + 1))) number += 1;
     if (number === own && way === "keep") return;
-    const pad = canCarry(state, next, number) ? 0 : padFor(state, markOf(next), writtenNumber(state, next, number));
+    const pad = canCarry(state, next, number, listFirst) ? 0 : padFor(state, markOf(next), writtenNumber(state, next, number, listFirst));
     if (pad === null) return;
-    given.set(markOf(next), { item: next, number, pad });
+    given.set(markOf(next), { item: next, number, pad, first: listFirst });
     previous = own;
   }
 }
@@ -376,6 +379,6 @@ function repeatsFrom(state: EditorState, first: ItemNode | null): boolean {
  *  repeating repeats `before`, one that counted counts on from it. */
 export function numbersJoiningAfter(state: EditorState, first: ItemNode, before: number): ChangeSpec[] {
   const given = new Map<number, Numbered>();
-  countOn(state, first, repeatsFrom(state, first) ? before - 1 : before, "keep", new Set(), given);
+  countOn(state, first, repeatsFrom(state, first) ? before - 1 : before, "keep", firstItemOf(first), new Set(), given);
   return renumbered(state, given.values());
 }

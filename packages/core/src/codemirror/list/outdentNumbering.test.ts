@@ -309,3 +309,11 @@ describe("moved items that repeated the item before them", () => {
     expect(outdented("- q\n  1. «b\n  2. c»")).toBe("- q\n1. «b\n2. c»");
   });
 });
+
+describe("the items after an outdented item that start a sub-list of their own", () => {
+  // They write their numbers as the first of them does.
+  it("keep their leading zeros", () => {
+    expect(outdented("- a\n  1. b‸\n  007. c\n  008. d")).toBe("- a\n1. b‸\n   001. c\n   002. d");
+  });
+});
+
