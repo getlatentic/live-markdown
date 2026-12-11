@@ -18,6 +18,9 @@ export const ORDERED_MARKER = /^(\d{1,9})([.)])/;
 /** Spaces after a marker before its text: past four, the text is code. */
 export const MAX_PADDING = 4;
 
+/** The most digits a marker's number has. */
+export const MAX_DIGITS = 9;
+
 /** The digits a marker starts with, or null for a bullet. */
 export function digitsOf(marker: string): string | null {
   return ORDERED_MARKER.exec(marker)?.[1] ?? null;

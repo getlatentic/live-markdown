@@ -229,6 +229,13 @@ describe("Enter over a selection that joins a list to one that repeats its numbe
   });
 });
 
+describe("Enter on an item numbered 999999999", () => {
+  // Ten digits are no marker: the new item repeats the number.
+  it("repeats the number", () => {
+    expect(entered("999999999. a‸")).toBe("999999999. a\n999999999. ‸");
+  });
+});
+
 describe("Enter in an item written with tabs or a bare quote mark", () => {
   it("keeps how the line it splits writes them", () => {
     expect(entered(">\t- a‸b")).toBe(">\t- a\n>   - ‸b");

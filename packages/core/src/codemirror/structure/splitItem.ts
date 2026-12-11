@@ -7,7 +7,7 @@
  */
 
 import type { Item, ModelLine, Region } from "./model";
-import { digitsOf } from "./markers";
+import { digitsOf, MAX_DIGITS } from "./markers";
 import { startsParagraph } from "./startsParagraph";
 
 export interface Split {
@@ -83,7 +83,10 @@ function newItemAfter(item: Item): Item {
 
 function nextMarker(marker: string): string {
   const digits = digitsOf(marker);
-  return digits === null ? marker : String(Number(digits) + 1) + marker.slice(digits.length);
+  if (digits === null) return marker;
+  const next = String(Number(digits) + 1);
+  // Past nine digits a number is no marker: the item repeats it.
+  return next.length > MAX_DIGITS ? marker : next + marker.slice(digits.length);
 }
 
 /** The lines after `index` that stand in `item` stand in `added` instead. */

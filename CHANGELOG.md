@@ -31,6 +31,9 @@
 
 ### Fixed
 
+- **Enter on an item numbered 999999999 repeats the number.** It wrote
+  `1000000000.`, which has too many digits to be a list marker and read as
+  text.
 - **Backspace at the text of an item whose marker a tab follows** turns
   the marker into indentation and keeps the text in its column. It deleted
   the tab.
