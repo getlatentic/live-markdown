@@ -31,6 +31,9 @@
 
 ### Fixed
 
+- **Numbers written with leading zeros keep them.** Enter after `007. a`
+  gives `008.` and counts the items after on as `009.`, `010.`. They
+  lost the zeros.
 - **Enter on an item numbered 999999999 repeats the number.** It wrote
   `1000000000.`, which has too many digits to be a list marker and read as
   text.

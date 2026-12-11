@@ -15,7 +15,7 @@
  *   too, so the empty items it starts with take 1 as well.
  */
 
-import { digitsOf, MAX_DIGITS, MAX_PADDING } from "./markers";
+import { digitsOf, MAX_DIGITS, MAX_PADDING, numberLike } from "./markers";
 import type { Item, List, Region } from "./model";
 
 /** An item as it stood before an edit. */
@@ -186,7 +186,7 @@ function nextNumber(previous: Item, was: Was | undefined, first: List | undefine
  *  the difference, or the number stays. Whether the number changed. */
 function setNumber(item: Item, number: number, hasFurtherLines: boolean): boolean {
   const old = digitsOf(item.marker)!;
-  const digits = String(number);
+  const digits = numberLike(number, old);
   if (digits === old || digits.length > MAX_DIGITS) return false;
   if (hasFurtherLines) {
     const padding = item.padding - (digits.length - old.length);

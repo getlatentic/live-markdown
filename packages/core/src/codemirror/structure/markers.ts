@@ -26,6 +26,13 @@ export function digitsOf(marker: string): string | null {
   return ORDERED_MARKER.exec(marker)?.[1] ?? null;
 }
 
+/** `number` written as `like` writes its number: with leading zeros to
+ *  the same width where it has them. */
+export function numberLike(number: number, like: string): string {
+  const digits = String(number);
+  return like.length > 1 && like.startsWith("0") ? digits.padStart(like.length, "0") : digits;
+}
+
 /** The text past a marker and a task's box: what stays when a line turns
  *  into an item or out of one. */
 export const pastMarker = (text: string): string => text.replace(MARKER_AND_BOX, "");

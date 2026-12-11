@@ -236,6 +236,14 @@ describe("Enter on an item numbered 999999999", () => {
   });
 });
 
+describe("Enter in a list numbered with leading zeros", () => {
+  // The numbers keep their width, as the list writes them.
+  it("keeps the zeros", () => {
+    expect(entered("007. a‸\n008. b\n009. c")).toBe("007. a\n008. ‸\n009. b\n010. c");
+    expect(entered("09. a‸\n10. b")).toBe("09. a\n10. ‸\n11. b");
+  });
+});
+
 describe("Enter in an item written with tabs or a bare quote mark", () => {
   it("keeps how the line it splits writes them", () => {
     expect(entered(">\t- a‸b")).toBe(">\t- a\n>   - ‸b");
