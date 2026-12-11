@@ -38,10 +38,18 @@ function linesOf(state: EditorState, changes: ChangeSet): Lines | null {
   return from < 0 ? null : { first: state.doc.lineAt(from).number, last: state.doc.lineAt(to).number };
 }
 
-/** Whether the edit's first or last line, or the line after it, which
- *  the edit can leave under text, is in a list. */
+/** Whether the edit's first or last line is in a list, or the nearest
+ *  lines with text around it, which the edit can join or leave under text. */
+/** The nearest line past `from` going `by`, with text, or `from`. */
+function textLine(state: EditorState, from: number, by: 1 | -1): number {
+  for (let number = from + by; number >= 1 && number <= state.doc.lines; number += by) {
+    if (state.doc.line(number).text.trim() !== "") return number;
+  }
+  return from;
+}
+
 function inList(state: EditorState, own: Lines): boolean {
-  return [own.first, own.last, Math.min(own.last + 1, state.doc.lines)].some((number) => {
+  return [textLine(state, own.first, -1), own.first, own.last, textLine(state, own.last, 1)].some((number) => {
     const line = state.doc.line(number);
     for (let node = treeAt(state, line.to).resolveInner(line.to, -1); ; node = node.parent!) {
       if (node.name === "ListItem" || node.name === "OrderedList" || node.name === "BulletList") return true;

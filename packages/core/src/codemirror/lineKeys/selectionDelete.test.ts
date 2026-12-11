@@ -64,4 +64,11 @@ describe("Backspace or Delete over a selection across ordered items", () => {
     expect(pressing("text\n‸\n3. b\n4. c", "Backspace")).toBe("text‸\n1. b\n2. c");
     expect(pressing("text‸\n\n3. b\n4. c", "Delete")).toBe("text‸\n1. b\n2. c");
   });
+
+  // The lists the paragraph stood between join, wherever in it the
+  // selection ends.
+  it("numbers the lists a deleted paragraph stood between", () => {
+    expect(pressing("1. a\n2. b\n\n«para\nmore»\n\n5. c\n6. d", "Backspace")).toBe("1. a\n2. b\n\n‸\n\n3. c\n4. d");
+    expect(pressing("1. a\n2. b\n«\npara»\n\n5. c\n6. d", "Backspace")).toBe("1. a\n2. b\n‸\n\n3. c\n4. d");
+  });
 });
