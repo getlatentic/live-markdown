@@ -112,10 +112,16 @@ function startsUnderText(region: Region): Set<Item> {
   return readUnderText(region).under;
 }
 
-/** Whether the region's last line is an empty item GitHub reads as more of
- *  paragraph text: the list after it, past the region, starts under text. */
-export function endsUnderText(region: Region): boolean {
-  return readUnderText(region).textAtEnd;
+/** Whether the numbers of items past the region change with the edit from
+ *  `before` to `after`, though none in it does: a list that goes on past it
+ *  lost items in it or took another's, or a list past it now starts under
+ *  paragraph text. */
+export function numbersPastChange(before: Region, after: Region, wasOf: (item: Item) => Was | undefined, kept: (item: Item) => boolean): boolean {
+  if (readUnderText(before).textAtEnd !== readUnderText(after).textAtEnd) return true;
+  const goesOn = (list: List) => list.ordered && list.endsAfter;
+  if (listsOf(before).some((list) => goesOn(list) && !list.items.every(kept))) return true;
+  // Items from several lists before, or new ones, in one list now.
+  return listsOf(after).some((list) => goesOn(list) && new Set(list.items.map((item) => wasOf(item)?.list)).size > 1);
 }
 
 function readUnderText(region: Region): { under: Set<Item>; textAtEnd: boolean } {

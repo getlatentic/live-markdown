@@ -213,6 +213,13 @@ describe("Enter at the end of an item whose further lines start after an empty l
   });
 });
 
+describe("Enter over a selection that joins a list to one that repeats its number", () => {
+  // The joining items repeat the number as the list does, all of them.
+  it("numbers the items past the selection", () => {
+    expect(entered("2. a\n2. b«\n1) »c\n3. x\n3. y\n4. z")).toBe("2. a\n2. b\n3. ‸c\n3. x\n3. y\n3. z");
+  });
+});
+
 describe("Enter in an item written with tabs or a bare quote mark", () => {
   it("keeps how the line it splits writes them", () => {
     expect(entered(">\t- a‸b")).toBe(">\t- a\n>   - ‸b");

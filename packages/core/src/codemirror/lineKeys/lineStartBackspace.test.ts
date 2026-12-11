@@ -449,6 +449,13 @@ describe("Backspace that leaves a long list right under paragraph text", () => {
   });
 });
 
+describe("Backspace on a list's empty first item, the list past an empty quote line", () => {
+  // The list starts where it started, however far it goes.
+  it("numbers the items after it from its start", () => {
+    expect(pressing("> 3. ‸\n>\n> 4. t3\n> 5. u", "Backspace")).toBe("> ‸\n>\n> 3. t3\n> 4. u");
+  });
+});
+
 describe("Backspace that turns a fence's closing line into an opening one", () => {
   // The line after the last fence would become code.
   it("does nothing", () => {
