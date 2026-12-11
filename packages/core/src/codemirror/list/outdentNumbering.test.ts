@@ -228,6 +228,12 @@ describe("an ordered list after the list an outdented item leaves", () => {
     expect(outdented("- x\n  1. a\n  2. ‸y\n- q\n\n4. z")).toBe("- x\n  1. a\n2. ‸y\n- q\n\n4. z");
   });
 
+  it("keeps repeating where its numbers are no higher than the moved item's", () => {
+    expect(outdented("- x\n  1. a\n  2. ‸y\n1. z\n1. w\n2. v")).toBe("- x\n  1. a\n2. ‸y\n2. z\n2. w\n3. v");
+    expect(outdented("- x\n  1. a\n  2. ‸y\n2. z\n2. w")).toBe("- x\n  1. a\n2. ‸y\n2. z\n2. w");
+    expect(outdented("- x\n  1. a\n  2. ‸\n1. z\n1. w", "Enter")).toBe("- x\n  1. a\n2. ‸\n2. z\n2. w");
+  });
+
   it("keeps a repeated number", () => {
     expect(outdented("- x\n  1. a\n  1. ‸y\n7. z\n7. w")).toBe("- x\n  1. a\n1. ‸y\n1. z\n1. w");
   });

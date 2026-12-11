@@ -156,8 +156,8 @@ function orderedItemAt(tree: Tree, pos: number): ItemNode | null {
  * starts its list keeps its number, and so does one whose new width would
  * change the lines around it (`canCarry`), which ends the walk. Later items see the numbers
  * earlier ones were given, so changes never overlap. Items from `joinFrom`
- * on came from a list the move joined theirs to, and do not tell whether
- * its numbers repeat.
+ * on came from a list the move joined theirs to: they neither tell whether
+ * its numbers repeat nor move up, and are numbered as that list joins.
  */
 export function numberAfterPrevious(state: EditorState, tree: Tree, markers: readonly number[], joinFrom = Infinity): ChangeSpec[] {
   const given = new Map<number, { item: ItemNode; number: number; pad: number }>();
@@ -179,7 +179,7 @@ export function numberAfterPrevious(state: EditorState, tree: Tree, markers: rea
     const pad = number === null || number > MAX_NUMBER ? null : padding(item, number);
     if (number === null || pad === null) continue;
     given.set(item.from, { item, number, pad });
-    for (let next = itemAfter(item); step > 0 && next && number < MAX_NUMBER; next = itemAfter(next)) {
+    for (let next = itemAfter(item); step > 0 && next && next.from < joinFrom && number < MAX_NUMBER; next = itemAfter(next)) {
       const own = current(next);
       const moves = repeating.get(list.from) ? own === number : own !== null && own <= number;
       const nextPad = moves ? padding(next, number + 1) : null;
