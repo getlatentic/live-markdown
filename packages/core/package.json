@@ -81,6 +81,7 @@
     "build": "tsup && node scripts/specifier-extensions.mjs && cp src/styles.css dist/styles.css && node scripts/check-dist.mjs src dist",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:reading": "KEYS_READING_RUNS=3000 vitest run src/codemirror/lineKeys/keysKeepReading.test.ts",
     "test:browser": "vitest run --config vitest.browser.config.ts",
     "prepack": "cp ../../README.md ../../CHANGELOG.md ../../LICENSE .",
     "bench": "vitest run --config vitest.bench.config.ts"
@@ -103,9 +104,11 @@
   },
   "devDependencies": {
     "@amiceli/vitest-cucumber": "^7.0.0",
+    "@types/commonmark": "0.27.10",
     "@types/katex": "^0.16.8",
     "@types/turndown": "^5.0.6",
     "@vitest/browser": "3.2.7",
+    "commonmark": "0.31.2",
     "fast-check": "^4.8.0",
     "jsdom": "^29.1.1",
     "playwright": "^1.61.1",
