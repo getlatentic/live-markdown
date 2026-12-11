@@ -318,6 +318,9 @@
   a block runs to the end of the document and was taken for empty, so
   Backspace at its first line's start, or Delete on the line above it,
   deleted the rest of the document.
+- **Enter in front of a line's text splits the line where its text
+  starts.** At the start of `> a` it wrote the quote's marks twice
+  (`>⏎> > a`), and on a quoted code line it left the quote.
 
 ### Changed
 

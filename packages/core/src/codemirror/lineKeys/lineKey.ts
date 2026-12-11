@@ -31,14 +31,14 @@ function backspaceAt(view: EditorView, { pos, line, structure }: Press, kind: Li
     if (tableBefore(view, pos)?.to === pos) return "end";
     return startsTable(view.state, pos) ? "start" : "middle";
   }
-  const textStart = (structure.list ?? structure.heading)?.markTo ?? structure.contentFrom;
+  const start = textStart(structure);
   const before = visibleCharBefore(view, pos);
   // A quote after the list marker is the line's innermost mark, taken by
   // the rule for the caret in the line, not the list's.
   const quote = structure.quoteAfterMarker;
   if (quote && pos > quote.innermost && (!before || before.to <= quote.to)) return "middle";
-  if (before && before.to > textStart) return pos === line.to ? "end" : "middle";
-  return view.state.sliceDoc(textStart, line.to).trim() === "" ? "blank" : "start";
+  if (before && before.to > start) return pos === line.to ? "end" : "middle";
+  return view.state.sliceDoc(start, line.to).trim() === "" ? "blank" : "start";
 }
 
 /** The line beside the caret's: where a selection ends, the line below for
@@ -75,10 +75,22 @@ export function lineKey(view: EditorView, key: "Backspace" | "Delete" | "Enter" 
   // Enter at the edge of styled text splits the line outside its markers.
   const from = key === "Enter" && main.empty ? lineBreakSite(state, main.from) : main.from;
   const line = state.doc.lineAt(from);
-  const press: Press = { pos: from, to: main.empty ? from : main.to, line, structure: lineStructure(state, line) };
+  const structure = lineStructure(state, line);
   const kind = kindOfLine(state, line.number);
-  const at = key === "Backspace" && main.empty ? backspaceAt(view, press, kind) : caretAt(state, line, from);
+  let at = caretAt(state, line, from);
+  // Enter in front of the line's text splits the line where its text
+  // starts: the marks in front of it belong to the line, not to the split.
+  const pos = key === "Enter" && IN_FRONT_OF_TEXT.has(at) ? textStart(structure) : from;
+  if (pos !== from) at = "start";
+  const press: Press = { pos, to: main.empty ? pos : main.to, line, structure };
+  if (key === "Backspace" && main.empty) at = backspaceAt(view, press, kind);
   return run(view, key, press, kind, at);
+}
+
+const IN_FRONT_OF_TEXT: ReadonlySet<CaretAt> = new Set(["margin", "indent", "marker"]);
+
+function textStart(structure: LineStructure): number {
+  return (structure.list ?? structure.heading)?.markTo ?? structure.contentFrom;
 }
 
 const TYPED: [RegExp, LineKeyName][] = [
