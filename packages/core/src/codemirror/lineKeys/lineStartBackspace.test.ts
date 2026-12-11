@@ -582,3 +582,11 @@ describe("Delete at the end of an item that joins the list below it", () => {
     expect(pressing("1. a‸\n- b\n1. c", "Delete")).toBe("1. a‸b\n2. c");
   });
 });
+
+describe("Enter on an empty item whose leaving would turn the item under it into code", () => {
+  // 8.2e: the key does not take the marker. Enter is still the list's key.
+  it("does nothing", () => {
+    expect(pressing("1. ‸\n      3. f", "Enter")).toBe("1. ‸\n      3. f");
+    expect(pressing("1. ‸\n      - f", "Enter")).toBe("1. ‸\n      - f");
+  });
+});

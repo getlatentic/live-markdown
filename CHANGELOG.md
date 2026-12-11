@@ -94,6 +94,9 @@
   1, which starts a list there.
 - **Delete that joins an item onto the line above counts the items after
   it on.** `1. a‸⏎- b⏎1. c` gave `1. ab⏎1. c`.
+- **Enter on an empty item does nothing where leaving would make code.**
+  In `1. ‸⏎      3. f` the item under it would become an indented code
+  block; Enter gave the key to the next binding, which took the marker.
 - **A change with an edit in each of thousands of blocks is read once.**
   Taking the heading line off 4,000 paragraphs in one change spent 5.5 s
   finding what each edit changed; it takes 23 ms.

@@ -162,7 +162,8 @@ const leaveList: Run = (view, { line, structure }) => {
   const underText = above.startsWith(prefix) && above.slice(prefix.length).trim() !== "";
   const gap = underText ? `${prefix.trimEnd()}${state.lineBreak}` : "";
   const changes = numberedTaking(state, { from: line.from, to: line.to, insert: `${gap}${prefix}` }, list.markFrom);
-  return changes ? enter(view, changes, line.from + gap.length + prefix.length) : false;
+  // Leaving would turn an item after it into code: Enter does nothing.
+  return changes ? enter(view, changes, line.from + gap.length + prefix.length) : true;
 };
 
 /** The marker of the item after one marked `mark`: the next number, an empty box. */
@@ -413,7 +414,7 @@ const leaveInnerList: Run = (view, { line, structure }) => {
   const parent = outer?.name === "ListItem" ? outer : null;
   const gap = continuesParagraph(state, line, parent) ? gapLine(state, containerPrefix(state, line.from, list.markFrom)) : "";
   const changes = numberedTaking(state, [{ from: line.from, insert: gap }, { from: list.markFrom, to: line.to }], list.markFrom);
-  return changes ? enter(view, changes, changes.mapPos(list.markFrom, -1)) : false;
+  return changes ? enter(view, changes, changes.mapPos(list.markFrom, -1)) : true;
 };
 
 /** A list marker stands before `markFrom` on `line`, as in `- - a`. */
