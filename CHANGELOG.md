@@ -31,6 +31,10 @@
 
 ### Fixed
 
+- **Backspace at a quoted item's text after an empty quote line** turns
+  the marker into indentation where the text then stays in the item
+  above, as it does after an empty line outside a quote. It removed the
+  marker, which ended the list.
 - **Numbers written with leading zeros keep them.** Enter after `007. a`
   gives `008.` and counts the items after on as `009.`, `010.`. They
   lost the zeros.

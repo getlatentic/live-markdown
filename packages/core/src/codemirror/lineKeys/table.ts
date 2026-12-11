@@ -89,7 +89,8 @@ const AFTER_TABLE = all(["table", "tableGap"], "parkAtTable");
 /** The marker becomes an indent where the text then still reads as part of
  *  the item above, which the item's own indent and a gap can prevent. */
 const itemBackspace: Row = {
-  start: { ...all<Action>(IN_A_LIST, ["markerToIndent", "removeMarker"]), else: "removeMarker" },
+  // An empty quote line in a quoted list stands where an empty line would.
+  start: { ...all<Action>([...IN_A_LIST, "emptyQuote"], ["markerToIndent", "removeMarker"]), else: "removeMarker" },
   blank: "removeMarker",
   else: "deleteBefore",
 };

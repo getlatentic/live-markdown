@@ -456,6 +456,16 @@ describe("Backspace on a list's empty first item, the list past an empty quote l
   });
 });
 
+describe("Backspace at a quoted item's text after an empty quote line", () => {
+  // As after an empty line outside a quote: the text stays in the item
+  // above where it can.
+  it("turns the marker into indentation", () => {
+    expect(pressing("> - a\n>\n> - ‸c", "Backspace")).toBe("> - a\n>\n>   ‸c");
+    expect(pressing("> 3. a\n>\n> 4. ‸b\n>    1. x\n> 5. c", "Backspace")).toBe("> 3. a\n>\n>    ‸b\n>    1. x\n> 4. c");
+    expect(pressing(">\n> - ‸c", "Backspace")).toBe(">\n> ‸c");
+  });
+});
+
 describe("Backspace that turns a fence's closing line into an opening one", () => {
   // The line after the last fence would become code.
   it("does nothing", () => {
@@ -494,7 +504,7 @@ describe("Backspace at an item's text after an empty item or an empty line", () 
   it("numbers the items after the paragraph from 1", () => {
     expect(pressing("1.\n\n2. ‸b\n3. c\n4. d", "Backspace")).toBe("1.\n\n‸b\n1. c\n2. d");
     expect(pressing("1. a\n2.\n\n   3. ‸b\n   4. c", "Backspace")).toBe("1. a\n2.\n\n   ‸b\n   1. c");
-    expect(pressing("> 3. a\n>\n> 4. ‸b\n>    1. x\n> 5. c", "Backspace")).toBe("> 3. a\n>\n> ‸b\n>    1. x\n> 2. c");
+    expect(pressing("> 1.\n>\n> 2. ‸b\n> 3. c\n> 4. d", "Backspace")).toBe("> 1.\n>\n> ‸b\n> 1. c\n> 2. d");
   });
 
   // Its text joins the paragraph above as indentation, and the item after
