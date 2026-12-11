@@ -31,6 +31,9 @@
 
 ### Fixed
 
+- **Backspace at the text of an item whose marker a tab follows** turns
+  the marker into indentation and keeps the text in its column. It deleted
+  the tab.
 - **Tab over several ordered items numbers them as one list.** Each was
   written `1.`, so the file read `1. b⏎1. c` where the editor drew 1 and
   2, and an item joining a sub-list above kept its number. The items after

@@ -15,14 +15,15 @@ import { inGrowingWindow } from "./window";
 /** What the marker becomes: indentation, or nothing. */
 export type Unmark = "indent" | "remove";
 
-/** The marker's own width, without a task's box: the text lines up under the box. */
-const MARKER = /^(?:[-*+]|\d+[.)]) ?/;
+/** The marker and its space, without a task's box: the text lines up under the box. */
+const MARKER = /^(?:[-*+]|\d+[.)])[ \t]?/;
 
 /** Null where the indented line would not stand in an item, or where the
  *  result would change how another line reads. */
 export function backspaceAtItem(state: EditorState, line: Line, markFrom: number, markTo: number, unmark: Unmark): Edited | null {
   const mark = state.sliceDoc(markFrom, markTo);
-  const insert = unmark === "indent" ? " ".repeat(MARKER.exec(mark)?.[0].length ?? mark.length) : "";
+  // A tab stays, so the text keeps its column.
+  const insert = unmark === "indent" ? (MARKER.exec(mark)?.[0] ?? mark).replace(/[^\t]/g, " ") : "";
   const edit = state.changes({ from: markFrom, to: markTo, insert });
   const caret = markFrom + insert.length;
   if (unmark === "indent" && !proseInItem(state.update({ changes: edit }).state, caret)) return null;

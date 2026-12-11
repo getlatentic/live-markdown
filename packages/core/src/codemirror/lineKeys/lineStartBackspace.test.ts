@@ -431,6 +431,15 @@ describe("Backspace at a first sub-item's text with a sub-list of its own", () =
   });
 });
 
+describe("Backspace at the text of an item whose marker a tab follows", () => {
+  // The tab is the marker's space: the marker becomes indentation and the
+  // text keeps its column.
+  it("turns the marker into indentation", () => {
+    expect(pressing("- a\n-\t‸b", "Backspace")).toBe("- a\n \t‸b");
+    expect(pressing("1.\t‸a", "Backspace")).toBe("‸a");
+  });
+});
+
 describe("Backspace on an empty item whose sub-list joins a list that does not repeat", () => {
   it("counts the sub-list on, though it repeated a number", () => {
     expect(pressing("- a\n  1. x\n- ‸\n  1. y\n  1. z", "Backspace")).toBe("- a\n  1. x\n‸\n  2. y\n  3. z");

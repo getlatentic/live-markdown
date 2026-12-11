@@ -61,7 +61,8 @@ type NodeLike = {
 
 /** Extend a mark's end over the single following space, when present. */
 function withMarkerSpace(state: EditorState, to: number, lineTo: number): number {
-  return to < lineTo && state.sliceDoc(to, to + 1) === " " ? to + 1 : to;
+  const next = state.sliceDoc(to, to + 1);
+  return to < lineTo && (next === " " || next === "\t") ? to + 1 : to;
 }
 
 function firstNonWhitespace(state: EditorState, from: number, to: number): number {
