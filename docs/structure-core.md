@@ -132,9 +132,12 @@ Spec §8.2e. `numbers.ts` numbers against the snapshot:
 - A list that the edit puts right under paragraph text starts at 1. GitHub
   reads any other number there as more of the text, and an empty item
   too, so the empty items at its start take 1 as well.
+- A list writes its numbers as its first item does: `007.` gives the
+  others three digits. An item whose number stays keeps how it is written.
 - A number of another width keeps the text in its column on an item with
-  further lines: the spaces after the marker take up the difference. Where
-  they cannot, the number stays.
+  further lines: the spaces after the marker take up the difference, in
+  the list's width or else the number's own. Where they cannot, the text
+  and the further lines move.
 
 ## Printing
 

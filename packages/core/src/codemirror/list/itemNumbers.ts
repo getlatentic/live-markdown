@@ -119,10 +119,12 @@ const restStandsIn = (state: EditorState, item: ItemNode, textColumn: number): b
 };
 
 /** `number` as `item`'s list writes its numbers: as the list's first item
- *  does, whose leading zeros the others take the width of. */
+ *  does, whose leading zeros the others take the width of, where `item`
+ *  can carry that width, and in its own width where it cannot. */
 export function writtenNumber(state: EditorState, item: ItemNode, number: number): string {
   const first = firstItemOf(item);
-  return numberLike(number, first ? digitsOf(state, first) : "");
+  const spelled = numberLike(number, first ? digitsOf(state, first) : "");
+  return fitsWidth(state, item, spelled.length) ? spelled : String(number);
 }
 
 /** The first item of `item`'s list. A quoted list starts with the quote's marks. */
@@ -218,10 +220,14 @@ export function columns(text: string): number {
  * indented to a narrower number's text would join the item.
  */
 export function canCarry(state: EditorState, item: ItemNode, number: number): boolean {
+  return fitsWidth(state, item, writtenNumber(state, item, number).length);
+}
+
+/** Whether `item`'s number can be `width` digits wide; see `canCarry`. */
+function fitsWidth(state: EditorState, item: ItemNode, width: number): boolean {
   const mark = markOf(item);
   const line = state.doc.lineAt(mark);
   const digits = NUMBER.exec(state.sliceDoc(mark, line.to))?.[0] ?? "";
-  const width = writtenNumber(state, item, number).length;
   if (width === digits.length) return true;
   const afterMarker = state.sliceDoc(mark + digits.length + 1, line.to);
   if (contentEnd(item) > line.to || /^[ ]*\t/.test(afterMarker)) return false;

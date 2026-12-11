@@ -243,6 +243,12 @@ describe("Enter in a list numbered with leading zeros", () => {
     expect(entered("09. a‸\n10. b")).toBe("09. a\n10. ‸\n11. b");
   });
 
+  // An item whose number grows a digit and whose spaces after the marker
+  // cannot shrink moves its text, further lines with it.
+  it("moves an item's further lines with a wider number", () => {
+    expect(entered("8. a‸\n9. b\n   more\n10. c")).toBe("8. a\n9. ‸\n10. b\n    more\n11. c");
+  });
+
   // The list's width holds where a number shrinks back into it.
   it("pads a number that loses a digit to the list's width", () => {
     expect(pressing("08. a\n‸09. b\n10. c", "Backspace")).toBe("08. a\n    ‸b\n09. c");
@@ -275,9 +281,9 @@ describe("Enter over a selection that ends at or in the next item's marker", () 
   });
 });
 
-describe("Enter keeps the numbers below where a wider one would move their lines", () => {
-  it("stops before a number that would change an item's width", () => {
-    expect(entered("8. a‸\n9. b\n\n   more\n10. c")).toBe("8. a\n9. ‸\n9. b\n\n   more\n10. c");
+describe("Enter numbers the items below where a wider number moves their lines", () => {
+  it("moves the further lines of an item whose number grows a digit", () => {
+    expect(entered("8. a‸\n9. b\n\n   more\n10. c")).toBe("8. a\n9. ‸\n10. b\n\n    more\n11. c");
   });
 });
 

@@ -181,20 +181,25 @@ function nextNumber(previous: Item, was: Was | undefined, first: List | undefine
   return repeats ? counted : counted + 1;
 }
 
-/** A number of another width moves the text, unless the item has further
- *  lines: those keep their column, and the spaces after the marker take up
- *  the difference, or the number stays. Whether the number changed. */
+/** A number of another width moves the item's text. An item with further
+ *  lines keeps its text's column where the spaces after the marker can take
+ *  up the difference, in the list's width or else the number's own; where
+ *  neither can, its text and further lines move. Whether it changed. */
 function setNumber(item: Item, number: number, hasFurtherLines: boolean, spelling: string): boolean {
   const old = digitsOf(item.marker)!;
-  const digits = numberLike(number, spelling);
-  if (Number(old) === number || digits.length > MAX_DIGITS) return false;
-  if (hasFurtherLines) {
-    const padding = item.padding - (digits.length - old.length);
-    if (padding < 1 || padding > MAX_PADDING) return false;
-    item.padding = padding;
-  }
-  item.marker = digits + item.marker.slice(old.length);
+  if (Number(old) === number || String(number).length > MAX_DIGITS) return false;
+  const widths = [numberLike(number, spelling), String(number)];
+  const kept = hasFurtherLines ? widths.find((digits) => paddingKeeping(item, old, digits) !== null) : undefined;
+  if (kept !== undefined) item.padding = paddingKeeping(item, old, kept)!;
+  item.marker = (kept ?? widths[0]) + item.marker.slice(old.length);
   return true;
+}
+
+/** The spaces after `item`'s marker that keep its text's column with
+ *  `digits` in place of `old`, or null where none can. */
+function paddingKeeping(item: Item, old: string, digits: string): number | null {
+  const padding = item.padding - (digits.length - old.length);
+  return padding < 1 || padding > MAX_PADDING ? null : padding;
 }
 
 /** How `list` writes its numbers: as its first item does, whose leading

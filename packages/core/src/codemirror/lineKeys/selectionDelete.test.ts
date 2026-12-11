@@ -25,4 +25,11 @@ describe("Backspace or Delete over a selection across ordered items", () => {
   it("writes the numbers as the list's first item does", () => {
     expect(pressing("1. a\n2. b«\n3. c»\n04. d\n5. e", "Backspace")).toBe("1. a\n2. b‸\n3. d\n4. e");
   });
+
+  // `03.` would push the further line out of the item: the number takes
+  // its own width instead.
+  it("writes a number narrower than the list's where the list's would not fit", () => {
+    expect(pressing("01. a\n2. b«\n3. c»\n4. d\n   more", "Backspace")).toBe("01. a\n2. b‸\n3. d\n   more");
+    expect(pressing("01. a\n2. b‸\n3. c\n4. d\n   more", "Delete")).toBe("01. a\n2. b‸c\n3. d\n   more");
+  });
 });
