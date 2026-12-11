@@ -82,6 +82,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:reading": "KEYS_READING_RUNS=3000 vitest run src/codemirror/lineKeys/keysKeepReading.test.ts",
+    "survey:reading": "READING_SURVEY_RUNS=6000 vitest run src/codemirror/lineKeys/readingSurvey.test.ts",
     "test:browser": "vitest run --config vitest.browser.config.ts",
     "prepack": "cp ../../README.md ../../CHANGELOG.md ../../LICENSE .",
     "bench": "vitest run --config vitest.bench.config.ts"
