@@ -39,6 +39,7 @@ import { tableField } from "../table/tableField";
 import { closingGapBreaksTable, hasText, joinedReadsAsRow, joinsHeader, readsAsRow, tableEndingOn, tableStartingOn, tableUnder } from "../table/tableJoinGuard";
 import { visibleCharAfter, visibleCharBefore } from "./visiblePosition";
 import { blockPrefixEnd, codeContainerColumn, lineStructure } from "../core/lineStructure";
+import { numberedTaking } from "../list/renumberAfterEdit";
 import { treeAt } from "../core/treeAt";
 
 export { blockPrefixEnd };
@@ -178,6 +179,17 @@ export function deleteVisible(view: EditorView, ranges: readonly TextRange[], di
     userEvent: `delete.${direction}`,
     scrollIntoView: true,
   });
+  return true;
+}
+
+/** Join the next line, whose item's marker the join takes, with the
+ *  ordered items after it numbered as the joined document reads them. */
+function joinTakingMarker(view: EditorView, from: number, to: number, markFrom: number): boolean {
+  const { state } = view;
+  if (editChangesTable(state, [{ from, to }])) return true;
+  // Taking it would turn an item after it into code: the key does nothing.
+  const changes = numberedTaking(state, { from, to }, markFrom);
+  if (changes) view.dispatch({ changes, selection: EditorSelection.cursor(from), userEvent: "delete.forward", scrollIntoView: true });
   return true;
 }
 
@@ -357,7 +369,10 @@ export function deleteAfter(view: EditorView, pos: number): boolean {
     const tableBelowGap = afterNext && !hasText(state, next) ? tableStartingOn(state, afterNext) : null;
     if (tableBelowGap && closingGapBreaksTable(state, line, tableBelowGap)) return true;
     if (joinsHeader(state, line, next)) return true;
-    return applyDeletion(view, line.to, blockPrefixEnd(view.state, next));
+    const end = blockPrefixEnd(state, next);
+    const taken = lineStructure(state, next).list;
+    if (taken && end === taken.markTo) return joinTakingMarker(view, line.to, end, taken.markFrom);
+    return applyDeletion(view, line.to, end);
   }
   return applyDeletion(view, ch.from, ch.to);
 }

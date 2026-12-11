@@ -575,3 +575,10 @@ describe("Backspace that leaves an item past an empty bullet as text", () => {
     expect(pressing("1. ‸a\nt\n*\n6. d", "Backspace")).toBe("‸a\nt\n*\n1. d");
   });
 });
+
+describe("Delete at the end of an item that joins the list below it", () => {
+  // Joining `- b` into `a` leaves `1. c` the second item of `a`'s list.
+  it("counts the items after it on", () => {
+    expect(pressing("1. a‸\n- b\n1. c", "Delete")).toBe("1. a‸b\n2. c");
+  });
+});

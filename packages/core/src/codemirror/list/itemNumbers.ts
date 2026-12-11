@@ -6,6 +6,7 @@ import type { syntaxTree } from "@codemirror/language";
 import { type ChangeSpec, countColumn, type EditorState } from "@codemirror/state";
 
 import { paragraphContainerAbove } from "../core/lineStructure";
+import { treeAt } from "../core/treeAt";
 import { TAB } from "./itemLines";
 
 type Tree = ReturnType<typeof syntaxTree>;
@@ -34,6 +35,13 @@ export interface ItemNode {
 export function markOf(item: ItemNode): number {
   const first = item.firstChild;
   return first?.name === "ListMark" ? first.from : (item.getChild("ListMark")?.from ?? item.from);
+}
+
+/** The list item whose marker starts at `markFrom`. */
+export function itemMarkedAt(state: EditorState, markFrom: number): ItemNode | null {
+  let item = treeAt(state, markFrom).resolveInner(markFrom, 1) as ItemNode | null;
+  while (item && item.name !== "ListItem") item = item.parent;
+  return item && markOf(item) === markFrom ? item : null;
 }
 
 /** The item before `item` in its list. A quoted list holds the quote's

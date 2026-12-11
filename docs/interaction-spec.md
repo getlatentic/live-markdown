@@ -121,8 +121,9 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
   that indentation, the one after joins the lines. Where the indented line
   would not parse as part of an item, 8.2a applies.
 - **8.2e** When a key takes an item's marker or empties the item (8.2a,
-  8.2d, Enter on an empty item), the ordered items after it are numbered as
-  the edited document reads them (`list/renumberAfterEdit.ts`): after an
+  8.2d, Enter on an empty item, Delete that joins an item onto the line
+  above), the ordered items after it are numbered as the edited document
+  reads them (`list/renumberAfterEdit.ts`): after an
   item they count on from it, a list the edit puts right under paragraph
   text starts at 1, and a former item that would read as text takes 1
   where that keeps it an item. To GitHub an item whose first line is empty

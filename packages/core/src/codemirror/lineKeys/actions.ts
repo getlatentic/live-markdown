@@ -4,7 +4,7 @@
  * key to the next action the table names, then to the bindings below it.
  */
 
-import { type ChangeSet, countColumn, EditorSelection, type ChangeSpec, type EditorState, type Line } from "@codemirror/state";
+import { countColumn, EditorSelection, type ChangeSpec, type EditorState, type Line } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 
 import { fenceBackspaceGuard } from "../code/fenceDeleteGuards";
@@ -12,8 +12,8 @@ import { lineStructure, type LineStructure, paragraphContainerAbove } from "../c
 import { treeAt } from "../core/treeAt";
 import { applyDeletion, deleteAfter, deleteBefore, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
 import { TAB } from "../list/itemLines";
-import { canCarry, delimiterOf, type ItemNode, itemAfter, itemBefore, itemNumber, markColumn, markOf, numberBeforeList, numberBeforeRest, restStandsIn } from "../list/itemNumbers";
-import { renumberAfterEdit } from "../list/renumberAfterEdit";
+import { canCarry, delimiterOf, type ItemNode, itemAfter, itemBefore, itemMarkedAt, itemNumber, markColumn, markOf, numberBeforeList, numberBeforeRest, restStandsIn } from "../list/itemNumbers";
+import { numberedTaking } from "../list/renumberAfterEdit";
 import { indentListItem, outdentListItem } from "../list/listIndent";
 import { closingGapBreaksTable, tableStartingOn } from "../table/tableJoinGuard";
 import { selectionBreaksTable } from "../table/selectionTableGuard";
@@ -79,7 +79,7 @@ const markerToIndent: Run = (view, { line, structure }) => {
   // the line above (the item's own indentation, a gap), so ask the parser.
   if (!inListItem(state.update({ changes: toIndent }).state, textStart)) return false;
   if (editChangesTable(state, [toIndent])) return true;
-  const changes = numbered(state, toIndent, list.markFrom);
+  const changes = numberedTaking(state, toIndent, list.markFrom);
   return changes ? edit(view, changes, textStart, "delete.backward") : false;
 };
 
@@ -90,17 +90,8 @@ function takeMarker(view: EditorView, markFrom: number, markTo: number): boolean
   const change = { from: markFrom, to: markTo };
   if (editChangesTable(state, [change])) return true;
   // Taking it would turn an item after it into code: the key does nothing.
-  const changes = numbered(state, change, markFrom);
+  const changes = numberedTaking(state, change, markFrom);
   return changes ? edit(view, changes, markFrom, "delete.backward") : true;
-}
-
-/** `change`, which takes or empties the item marked at `markFrom`, with the
- *  ordered items after it numbered as the edited document reads them; null
- *  where it would turn one of them into code. */
-function numbered(state: EditorState, change: ChangeSpec, markFrom: number): ChangeSet | null {
-  const changes = state.changes(change);
-  const item = itemMarkedAt(state, markFrom);
-  return item ? renumberAfterEdit(state, changes, item) : changes;
 }
 
 const removeIndent: Run = (view, { line, structure }) => erase(view, { from: line.from, to: structure.contentFrom }, line.from);
@@ -170,7 +161,7 @@ const leaveList: Run = (view, { line, structure }) => {
   const above = line.number > 1 ? state.doc.line(line.number - 1).text : "";
   const underText = above.startsWith(prefix) && above.slice(prefix.length).trim() !== "";
   const gap = underText ? `${prefix.trimEnd()}${state.lineBreak}` : "";
-  const changes = numbered(state, { from: line.from, to: line.to, insert: `${gap}${prefix}` }, list.markFrom);
+  const changes = numberedTaking(state, { from: line.from, to: line.to, insert: `${gap}${prefix}` }, list.markFrom);
   return changes ? enter(view, changes, line.from + gap.length + prefix.length) : false;
 };
 
@@ -421,7 +412,7 @@ const leaveInnerList: Run = (view, { line, structure }) => {
   const outer = itemMarkedAt(state, list.markFrom)?.parent?.parent ?? null;
   const parent = outer?.name === "ListItem" ? outer : null;
   const gap = continuesParagraph(state, line, parent) ? gapLine(state, containerPrefix(state, line.from, list.markFrom)) : "";
-  const changes = numbered(state, [{ from: line.from, insert: gap }, { from: list.markFrom, to: line.to }], list.markFrom);
+  const changes = numberedTaking(state, [{ from: line.from, insert: gap }, { from: list.markFrom, to: line.to }], list.markFrom);
   return changes ? enter(view, changes, changes.mapPos(list.markFrom, -1)) : false;
 };
 
@@ -469,13 +460,6 @@ const openItemAbove: Run = (view, press) => {
 /** An empty line in the quotes `inside` holds. */
 function gapLine(state: EditorState, inside: string): string {
   return inside.trimEnd() + state.lineBreak;
-}
-
-/** The list item whose marker starts at `markFrom`. */
-function itemMarkedAt(state: EditorState, markFrom: number): ItemNode | null {
-  let item = treeAt(state, markFrom).resolveInner(markFrom, 1) as ItemNode | null;
-  while (item && item.name !== "ListItem") item = item.parent;
-  return item && markOf(item) === markFrom ? item : null;
 }
 
 /** `first` and the ordered items counting up after it, each one higher.

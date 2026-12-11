@@ -8,7 +8,7 @@
 import { type ChangeSet, type ChangeSpec, type EditorState, MapMode } from "@codemirror/state";
 import { ChangeMapper } from "../core/changeMapper";
 import { PARAGRAPHS } from "../core/lineStructure";
-import { canCarry, columns, type ItemNode, itemBefore, itemNumber, markOf, nextTextColumn, padFor } from "./itemNumbers";
+import { canCarry, columns, type ItemNode, itemBefore, itemMarkedAt, itemNumber, markOf, nextTextColumn, padFor } from "./itemNumbers";
 import { inCode, type ItemScan, scanItems } from "./itemScan";
 
 const MARKER = /^(\d+)[.)]/;
@@ -41,6 +41,15 @@ type Scope = "all" | "new";
  */
 export function renumberAfterEdit(state: EditorState, changes: ChangeSet, item: ItemNode): ChangeSet | null {
   return walkAfter(state, changes, state.update({ changes }).state, item, "all")?.result(changes) ?? null;
+}
+
+/** `change`, which takes or empties the item marked at `markFrom`, with the
+ *  ordered items after it numbered as the edited document reads them; null
+ *  where it would turn one of them into code. */
+export function numberedTaking(state: EditorState, change: ChangeSpec, markFrom: number): ChangeSet | null {
+  const changes = state.changes(change);
+  const item = itemMarkedAt(state, markFrom);
+  return item ? renumberAfterEdit(state, changes, item) : changes;
 }
 
 /**
