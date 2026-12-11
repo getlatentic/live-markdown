@@ -31,13 +31,16 @@
 
 ### Fixed
 
+- **Deleting a selection across ordered items numbers the items after
+  it**, as Delete joining two items does. `1. a⏎2. b⏎3. c⏎4. d` with `b`
+  to `c` selected leaves `3. d`; it left `4. d`.
 - **Backspace at a quoted item's text after an empty quote line** turns
   the marker into indentation where the text then stays in the item
   above, as it does after an empty line outside a quote. It removed the
   marker, which ended the list.
 - **Numbers written with leading zeros keep them.** Enter after `007. a`
-  gives `008.` and counts the items after on as `009.`, `010.`. They
-  lost the zeros.
+  gives `008.` and counts the items after on as `009.`, `010.`, and
+  Shift-Tab and renumbering keep the list's width. They lost the zeros.
 - **Enter on an item numbered 999999999 repeats the number.** It wrote
   `1000000000.`, which has too many digits to be a list marker and read as
   text.
