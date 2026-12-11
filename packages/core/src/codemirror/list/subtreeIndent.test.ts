@@ -210,9 +210,9 @@ describe("Shift-Tab on a bullet with an ordered list after it", () => {
 
 describe("Shift-Tab in a quote on an item whose number would change width", () => {
   // As outside a quote, spaces after a narrower number keep the lines
-  // under it where they stand.
+  // under it where they stand; the item after it stays a level under it.
   it("pads its number", () => {
-    expect(pressed("> 1. a\n>    1. b\n>       10. c\n>       11. ‸d\n>       12. e\n>    2. f", true)).toBe("> 1. a\n>    1. b\n>       10. c\n>    2.  ‸d\n>       3. e\n>    4. f");
+    expect(pressed("> 1. a\n>    1. b\n>       10. c\n>       11. ‸d\n>       12. e\n>    2. f", true)).toBe("> 1. a\n>    1. b\n>       10. c\n>    2.  ‸d\n>        1. e\n>    3. f");
   });
 });
 

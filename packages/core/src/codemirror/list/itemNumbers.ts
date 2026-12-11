@@ -111,13 +111,6 @@ export function markColumn(state: EditorState, item: ItemNode): number {
   return countColumn(line.text, TAB, mark - line.from);
 }
 
-/** The items after `item` in its list stand inside an item whose text
- *  starts at `textColumn`, rather than beside it. */
-const restStandsIn = (state: EditorState, item: ItemNode, textColumn: number): boolean => {
-  const next = itemAfter(item);
-  return next !== null && markColumn(state, next) >= textColumn;
-};
-
 /** `number` as `item`'s list writes its numbers: as the list's first item
  *  does, whose leading zeros the others take the width of, where `item`
  *  can carry that width, and in its own width where it cannot. */
@@ -300,31 +293,23 @@ function firstOfListAfter(list: ItemNode | null): ItemNode | null {
   return first;
 }
 
-/** The markers of the items after `item` that stand beside it once its text
- *  starts at `textColumn`. They join the list it moves into, to be numbered
- *  after it there. */
-export function restBeside(state: EditorState, item: ItemNode, textColumn: number): number[] {
-  if (item.parent?.name !== "OrderedList" || restStandsIn(state, item, textColumn)) return [];
-  const marks: number[] = [];
-  for (let next = itemAfter(item); next; next = itemAfter(next)) marks.push(markOf(next));
-  return marks;
-}
-
 /**
  * The numbers of the items an outdent leaves behind, each moved item given
- * with the column its text then starts at; after the last item of its
- * list, an ordered list right after it is left behind too. Inside a moved
- * item they count on as `numberBeforeRest` says, or from 1 right under its
- * text, as `countOn` numbers them; a list that repeats one number keeps
- * repeating it unless it joins the item's sub-list. Beside it they are its
- * siblings, which the numbering after the move counts on.
+ * with the column its text then starts at, and how far the items after it
+ * move in to stay under it; after the last item of its list, an ordered
+ * list right after it is left behind too. Inside a moved item they count
+ * on as `numberBeforeRest` says, or from 1 right under its text, as
+ * `countOn` numbers them; a list that repeats one number keeps repeating
+ * it unless it joins the item's sub-list. Beside it they are its siblings,
+ * which the numbering after the move counts on.
  */
-export function numbersLeftBehind(state: EditorState, items: readonly { node: ItemNode; textColumn: number; shift?: number }[]): ChangeSpec[] {
+export function numbersLeftBehind(state: EditorState, items: readonly { node: ItemNode; textColumn: number; shift?: number; restShift?: number }[]): ChangeSpec[] {
   const moved = new Set(items.map(({ node }) => markOf(node)));
   const given = new Map<number, Numbered>();
-  for (const { node: item, textColumn, shift = 0 } of items) {
-    const next = itemAfter(item) ?? firstOfListAfter(item.parent);
-    if (!next || moved.has(markOf(next)) || markColumn(state, next) < textColumn) continue;
+  for (const { node: item, textColumn, shift = 0, restShift = 0 } of items) {
+    const after = itemAfter(item);
+    const next = after ?? firstOfListAfter(item.parent);
+    if (!next || moved.has(markOf(next)) || markColumn(state, next) + (after ? restShift : 0) < textColumn) continue;
     const { before, joined } = restStart(state, item, next, { contentColumn: textColumn, shift }, (node) => itemNumber(state, node), 0);
     if (before === null) continue;
     countOn(state, next, before, joined ? 1 : null, moved, given);

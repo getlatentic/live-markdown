@@ -25,7 +25,7 @@ import type { Command, EditorView } from "@codemirror/view";
 import { ChangeMapper } from "../core/changeMapper";
 import { lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
-import { type ItemNode, itemAfter, itemNumber, numberAfterPrevious, numbersLeftBehind, restBeside } from "./itemNumbers";
+import { type ItemNode, itemAfter, itemNumber, markOf, numberAfterPrevious, numbersLeftBehind } from "./itemNumbers";
 import { newItemNumbers } from "./newItemNumbers";
 import { shiftItemLines, TAB, textColumn, textMove } from "./itemLines";
 
@@ -186,7 +186,7 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   const movedOrdered: number[] = [];
   const indentedOrdered: number[] = [];
   const indented: ItemNode[] = [];
-  const outdented: { node: NodeLike; textColumn: number; shift: number }[] = [];
+  const outdented: { node: NodeLike; textColumn: number; shift: number; restShift: number }[] = [];
   const firstLine = state.doc.lineAt(range.from).number;
   const lastLine = state.doc.lineAt(range.to).number;
   // An item moves with everything in it, so an item inside one that moves
@@ -209,8 +209,12 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
     const outdentedText = moved.textColumn + shift;
     if (dir === "indent" && item.ordered && change.to !== undefined) indentedOrdered.push(change.to);
     if (dir === "indent") indented.push(item.node as unknown as ItemNode);
-    if (dir === "outdent" && item.ordered) movedOrdered.push(item.markFrom, ...restBeside(state, item.node, outdentedText));
-    if (dir === "outdent") outdented.push({ node: item.node, textColumn: outdentedText, shift });
+    if (dir === "outdent" && item.ordered) movedOrdered.push(item.markFrom);
+    if (dir === "outdent") {
+      const rest = restKeptNested(state, item.node, outdentedText, state.doc.line(lastLine).to);
+      changes.push(...rest.changes);
+      outdented.push({ node: item.node, textColumn: outdentedText, shift, restShift: rest.shift });
+    }
   }
   changes.push(...numbersLeftBehind(state, outdented));
   movedOrdered.push(...itemsLeftAfter(state, indented));
@@ -236,6 +240,31 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
     { changes: fresh, sequential: true },
   );
   return true;
+}
+
+/** The items after an outdented `item` in its list, which its marker,
+ *  wider than its parent's, leaves left of its text at `column`, moved in
+ *  to that column: they stay a level under it, as under a parent of any
+ *  width. None move where it had no parent, whose level then stays, where
+ *  the next item is empty, or where it is selected up to `selectedTo` and
+ *  moves itself. How far they move, and the changes. */
+function restKeptNested(state: EditorState, item: NodeLike, column: number, selectedTo: number): { changes: ChangeSpec[]; shift: number } {
+  const first = itemAfter(item);
+  const shift = first ? column - markColumn(state, first) : 0;
+  // An empty item cannot start a list under the moved item's text.
+  const opensList = first !== null && first.firstChild?.nextSibling != null;
+  if (!first || !parentItem(item) || !opensList || shift <= 0 || markOf(first) <= selectedTo) return { changes: [], shift: 0 };
+  const changes: ChangeSpec[] = [];
+  for (let next: ItemNode | null = first; next; next = itemAfter(next)) {
+    const markFrom = markOf(next);
+    const line = state.doc.lineAt(markFrom);
+    const markEnd = next.getChild("ListMark")!.to;
+    const change = { from: markFrom, insert: " ".repeat(shift) };
+    const moved = textMove({ from: line.from, text: line.text }, markEnd, change);
+    const lines = { node: next, line, markFrom, textColumn: textColumn(line.text, markEnd - line.from) };
+    changes.push(change, ...(moved.gap ? [moved.gap] : []), ...shiftItemLines(state, lines, moved.shift));
+  }
+  return { changes, shift };
 }
 
 /** The markers of the ordered items that follow indented items in their

@@ -42,6 +42,10 @@
   its numbers when its first two items share one, wherever the key is.
 - **Leaving a list keeps the numbers after it.** Enter on the empty item
   in `1. a⏎2. b⏎2. ⏎2. c⏎2. d` leaves `2. c⏎2. d`; it gave `3. c⏎4. d`.
+- **Shift-Tab keeps the items after the moved one at their level** where
+  its marker is wider than its parent's. In `- x⏎  1. a⏎  1. y⏎  1. c`,
+  Shift-Tab on `y` keeps `c` under it as `   1. c`; `c` left `x`'s list
+  and read as `2. c` beside `y`.
 - **Backspace at a quoted item's text after an empty quote line** turns
   the marker into indentation where the text then stays in the item
   above, as it does after an empty line outside a quote. It removed the

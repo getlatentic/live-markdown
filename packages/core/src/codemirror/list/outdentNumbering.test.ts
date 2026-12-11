@@ -166,17 +166,50 @@ describe("the items an outdented item with a sub-list leaves behind", () => {
   });
 });
 
-describe("the items an outdented item stands left of once it moves", () => {
-  // A wider marker takes the moved item's text past them, so they are its
-  // siblings, numbered on from it as the items below an outdent are.
-  it("count on from the moved item", () => {
-    expect(outdented("- a\n  1. ‸b\n     5. x\n  2. c\n  3. d")).toBe("- a\n1. ‸b\n   5. x\n  2. c\n  3. d");
+describe("the items an outdented item's wider marker would stand left of", () => {
+  // They move in to its text and stay a level under it, as they do under a
+  // parent of any width, numbered as the items an outdent leaves behind.
+  it("stay a level under it", () => {
+    expect(outdented("- a\n  1. ‸b\n     5. x\n  2. c\n  3. d")).toBe("- a\n1. ‸b\n   5. x\n   6. c\n   7. d");
+    expect(outdented("- x\n  1. a\n  1. b\n  1. ‸y\n  1. c")).toBe("- x\n  1. a\n  1. b\n1. ‸y\n   1. c");
+    expect(outdented("- x\n  1. a\n  2. ‸y\n  3. c\n     more\n  4. d")).toBe("- x\n  1. a\n2. ‸y\n   1. c\n      more\n   2. d");
+    expect(outdented("> - x\n>   1. a\n>   2. ‸y\n>   3. c")).toBe("> - x\n>   1. a\n> 2. ‸y\n>    1. c");
+  });
+
+  it("stay a level under it when Enter on an empty item moves it", () => {
+    expect(outdented("- x\n  1. a\n  1. ‸\n  1. c", "Enter")).toBe("- x\n  1. a\n1. ‸\n   1. c");
+  });
+
+  it("with the list going on, leave the list after them counting on", () => {
+    expect(outdented("9. a\n   1. x\n   10. ‸b\n   11. c\n10. d")).toBe("9. a\n   1. x\n10. ‸b\n    1. c\n11. d");
+  });
+
+  it("move themselves where the selection takes them too", () => {
+    expect(outdented("- x\n  1. a\n  2. «y\n  3. c»\n  4. d")).toBe("- x\n  1. a\n2. «y\n3. c»\n   1. d");
   });
 });
 
-describe("the items an outdent leaves beside the moved item, with the list going on", () => {
-  it("count on, and the list after them too", () => {
-    expect(outdented("9. a\n   1. x\n   10. ‸b\n   11. c\n10. d")).toBe("9. a\n   1. x\n10. ‸b\n   11. c\n12. d");
-    expect(outdented("9. a\n   1. x\n   10. ‸b\n   1. c\n10. d")).toBe("9. a\n   1. x\n10. ‸b\n   11. c\n12. d");
+describe("the items after an outdented item whose text stands at their markers", () => {
+  // The controls: a marker no wider than the parent's leaves them in place.
+  it("stay where they are", () => {
+    expect(outdented("- x\n  - a\n  - ‸y\n  - c")).toBe("- x\n  - a\n- ‸y\n  - c");
+    expect(outdented("1. x\n   1. a\n   2. ‸y\n   3. c")).toBe("1. x\n   1. a\n2. ‸y\n   1. c");
   });
 });
+
+describe("the items after an outdented item that had no parent", () => {
+  // Its level stays, so they stay its siblings.
+  it("stay its siblings", () => {
+    expect(outdented("  1. a\n  2. ‸y\n  3. c\n  4. d")).toBe("  1. a\n2. ‸y\n  3. c\n  4. d");
+    expect(outdented("  1. a\n  2. ‸\n  3. c\n  4. d", "Enter")).toBe("  1. a\n2. ‸\n  3. c\n  4. d");
+    expect(outdented("> 1. a\n>  2. ‸y\n>  3. c")).toBe("> 1. a\n> 2. ‸y\n>  3. c");
+  });
+});
+
+describe("an empty item after an outdented item with a wider marker", () => {
+  // Under the moved item's text GitHub would read it as more of that text.
+  it("stays its sibling", () => {
+    expect(outdented("- x\n  1. a\n  2. ‸y\n  3.\n  4. d")).toBe("- x\n  1. a\n2. ‸y\n  3.\n  4. d");
+  });
+});
+
