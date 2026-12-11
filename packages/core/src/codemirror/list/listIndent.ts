@@ -25,7 +25,8 @@ import type { Command, EditorView } from "@codemirror/view";
 import { ChangeMapper } from "../core/changeMapper";
 import { lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
-import { endsBefore, firstOfListAfter, type ItemNode, itemAfter, itemBefore, itemMarkedAt, itemNumber, markOf, numberAfterPrevious, numbersJoiningAfter, numbersLeftBehind } from "./itemNumbers";
+import { type ItemNode, itemAfter, itemBefore, itemMarkedAt, itemNumber, markOf, numberAfterPrevious } from "./itemNumbers";
+import { endsBefore, firstOfListAfter, numbersJoiningAfter, numbersLeftBehind } from "./outdentNumbers";
 import { newItemNumbers } from "./newItemNumbers";
 import { shiftItemLines, shiftLines, TAB, textColumn, textMove } from "./itemLines";
 
