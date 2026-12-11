@@ -97,6 +97,9 @@
 - **Enter on an empty item does nothing where leaving would make code.**
   In `1. ‸⏎      3. f` the item under it would become an indented code
   block; Enter gave the key to the next binding, which took the marker.
+- **A key keeps the numbers of lists it does not reach.** An item after
+  the item it stood after, which keeps its number, keeps its own:
+  Backspace at `1. a` in `1. a⏎⏎1) y⏎7) z` rewrote `7)` as `2)`.
 - **A change with an edit in each of thousands of blocks is read once.**
   Taking the heading line off 4,000 paragraphs in one change spent 5.5 s
   finding what each edit changed; it takes 23 ms.

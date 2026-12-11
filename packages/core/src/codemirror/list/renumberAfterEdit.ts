@@ -16,8 +16,9 @@ const MARKER = /^(\d+)[.)]/;
 /** An item from before the edit, after the edited one: where its
  *  marker's delimiter stands once the edit applies (past any digits, which
  *  the walk may rewrite), whether it is ordered, whether it started its
- *  list, and whether its list repeated one number. */
-type Former = { delimiter: number; ordered: boolean; first: boolean; repeat: boolean };
+ *  list, whether its list repeated one number, and where the delimiter of
+ *  the item before it stands, null where the edit took that marker. */
+type Former = { delimiter: number; ordered: boolean; first: boolean; repeat: boolean; previous: number | null };
 
 /**
  * Which items the walk numbers: every ordered item after the edited one,
@@ -86,7 +87,9 @@ function walkAfter(state: EditorState, changes: ChangeSet, edited: EditorState, 
     // A moved item stays one; a taken marker leaves none.
     if (mark < itemMark || (mark === itemMark && !(scope === "new" && node.from === item.from))) continue;
     const delimiter = forward.mapPos(delimiterAt(state, mark), 1, MapMode.TrackDel);
-    if (delimiter !== null) formers.push({ delimiter, ordered: node.parent!.name === "OrderedList", first: !itemBefore(node), repeat });
+    const above = itemBefore(node);
+    const previous = above && forward.mapPos(delimiterAt(state, markOf(above)), 1, MapMode.TrackDel);
+    if (delimiter !== null) formers.push({ delimiter, ordered: node.parent!.name === "OrderedList", first: !above, repeat, previous });
   }
   const span = { from: forward.mapPos(itemMark, 1), to: edited.doc.lineAt(forward.mapPos(end, -1)).to };
   const edits: number[] = [];
@@ -126,6 +129,8 @@ class Walk {
   readonly toRestore = new Map<number, ChangeSpec[]>();
   readonly unneeded = new Set<number>();
   private scan: ItemScan = { items: new Map(), code: [] };
+  /** The formers walked so far, by marker. */
+  private readonly formerAt = new Map<number, Former>();
   /** Whether a former stands in code. */
   formerInCode = false;
   /** Where the text GitHub reads as one paragraph above each item, by
@@ -163,6 +168,7 @@ class Walk {
       for (; next < marks.length && marks[next] < pos; next++) this.number(marks[next], null);
       if (marks[next] === pos) next++;
       if (this.scope === "all" && inCode(this.scan, pos)) this.formerInCode = true;
+      this.formerAt.set(pos, former);
       if (former.ordered) this.number(pos, former);
     }
     for (; next < marks.length; next++) this.number(marks[next], null);
@@ -191,12 +197,21 @@ class Walk {
     const current = itemNumber(this.edited, node);
     const restored = former !== null && this.restores.has(former.delimiter);
     if (restored && !needsOne(this.edited, node, previous)) this.unneeded.add(former.delimiter);
+    if (former && !restored && previous && this.keepsPlace(former, previous)) return;
     const target = this.numberFor(node, previous, repeated, former !== null && !restored ? former : null);
     if (current === null || target === null || target === current) return;
     const change = renumbering(this.edited, pos, String(current).length, target, canCarry(this.edited, node, target));
     if (!change) return;
     this.pending.push(...change);
     this.given.set(pos, target);
+  }
+
+  /** Whether `former` stands after the item it stood after before the
+   *  edit, `previous`, which keeps its number: then it keeps its own. */
+  private keepsPlace(former: Former, previous: ItemNode): boolean {
+    const mark = markOf(previous);
+    const before = this.formerAt.get(mark);
+    return before !== undefined && before.delimiter === former.previous && !this.given.has(mark) && !this.restores.has(before.delimiter);
   }
 
   /** A former at `pos` reads as text: one to restore, or, restored, one

@@ -590,3 +590,13 @@ describe("Enter on an empty item whose leaving would turn the item under it into
     expect(pressing("1. ‸\n      - f", "Enter")).toBe("1. ‸\n      - f");
   });
 });
+
+describe("A key that reaches a list only by walking past it", () => {
+  // An item whose item above is the one it had, numbered as it was, keeps
+  // its number: the key did not reach that list.
+  it("leaves its numbers", () => {
+    expect(pressing("1. ‸a\n\n- x\n\n1. y\n7. z", "Backspace")).toBe("‸a\n\n- x\n\n1. y\n7. z");
+    expect(pressing("1. ‸a\n\n1) y\n7) z", "Backspace")).toBe("‸a\n\n1) y\n7) z");
+    expect(pressing("    code\n1.‸\n- x\n1.\n10. t", "Enter")).toBe("    code\n\n‸\n- x\n1.\n10. t");
+  });
+});
