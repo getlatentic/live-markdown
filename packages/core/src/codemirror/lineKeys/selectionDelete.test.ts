@@ -57,4 +57,11 @@ describe("Backspace or Delete over a selection across ordered items", () => {
     expect(pressing("- x«\n- y\n»1. a\n2. b", "Backspace")).toBe("- x‸1. a\n1. b");
     expect(pressing("# H«\n\n1. a\n»2. b\n3. c", "Backspace")).toBe("# H‸2. b\n1. c");
   });
+
+  // Joined to the text above, the list after the empty line stands right
+  // under it, and only a list starting at 1 can.
+  it("numbers a list it leaves under text from 1", () => {
+    expect(pressing("text\n‸\n3. b\n4. c", "Backspace")).toBe("text‸\n1. b\n2. c");
+    expect(pressing("text‸\n\n3. b\n4. c", "Delete")).toBe("text‸\n1. b\n2. c");
+  });
 });
