@@ -66,7 +66,7 @@ number.
 
 | Module               | Operation                                                       |
 | -------------------- | --------------------------------------------------------------- |
-| `splitItem.ts`       | Split an item at a place in its text. The new item follows it in its list and takes the rest of its lines. |
+| `splitItem.ts`       | Split an item at a place in its text. The new item follows it in its list and takes the rest of its lines. An empty new item goes after them instead where they start after an empty line. |
 | `startsParagraph.ts` | Make a continuation line start a paragraph, escaping text that would read as another block. |
 
 `enterInItem.ts` composes them for Enter. It deletes the selection on the

@@ -199,6 +199,20 @@ describe("Enter over a selection whose deletion changes the lines after it", () 
   });
 });
 
+describe("Enter at the end of an item whose further lines start after an empty line", () => {
+  // An empty item ends at an empty line: the lines past it would leave the
+  // list. They stay in the item, and the new one goes after them.
+  it("puts the new item after them", () => {
+    expect(entered("- a‸\n\n  para")).toBe("- a\n\n  para\n- ‸");
+    expect(entered("1. a‸\n\n   para\n2. b")).toBe("1. a\n\n   para\n2. ‸\n3. b");
+    expect(entered("- a‸\n\n  para\n\n- b")).toBe("- a\n\n  para\n- ‸\n\n- b");
+  });
+
+  it("moves lines that follow without one to the new item", () => {
+    expect(entered("- a‸\n  more\n\n  para")).toBe("- a\n- ‸\n  more\n\n  para");
+  });
+});
+
 describe("Enter in a bullet item inside an ordered item", () => {
   it("leaves the ordered list's numbers alone", () => {
     expect(entered("1. a\n   - b‸\n2. c")).toBe("1. a\n   - b\n   - ‸\n2. c");

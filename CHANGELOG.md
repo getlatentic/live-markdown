@@ -25,7 +25,9 @@
   39 where it changed 47 (`pnpm survey:reading`). An item the key would
   leave as code or text comes back in to three columns or takes 1. Text
   that would start an item keeps reading as text: `3. y` becomes `3\. y`.
-  The rest of an item past a selection keeps its columns on Enter.
+  The rest of an item past a selection keeps its columns on Enter. Where
+  an item's further lines start after an empty line, Enter at its end
+  puts the new item after them.
 
 ### Fixed
 

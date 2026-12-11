@@ -38,15 +38,16 @@ function enterIn(state: EditorState, from: number, to: number, task: boolean, ow
   const index = own.first - region.firstLine;
   const offset = offsetIn(state, region, from);
   deleteSelection(region, index, own.last - region.firstLine, Math.max(0, offset), offsetIn(state, region, to));
-  const after = splitItem(region, index, Math.max(0, offset), task);
-  if (after === null) return null;
+  const split = splitItem(region, index, Math.max(0, offset), task);
+  if (split === null) return null;
+  const { after, made } = split;
   // A caret in the spaces after the marker leaves the spaces past it to
   // the text it moves, which starts the new item as typed.
-  if (offset < 0) for (const added of region.lines[index + 1].marks) added.padding = Math.max(1, added.padding + offset);
+  if (offset < 0) for (const added of region.lines[made].marks) added.padding = Math.max(1, added.padding + offset);
   const printed = printRegion(state, region);
   const settled = settle(state, state.changes(printed.changes), own, window, deletionOf(state, from, to, own));
   if (settled === null || isGrow(settled)) return settled;
-  const caret = printed.lineStarts[index + 1] + printed.texts[index + 1].length - after.length;
+  const caret = printed.lineStarts[made] + printed.texts[made].length - after.length;
   return { changes: settled.changes, caret: settled.then.mapPos(caret, 1) };
 }
 

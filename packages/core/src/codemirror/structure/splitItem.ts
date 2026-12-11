@@ -1,16 +1,24 @@
 /**
  * Enter on an item's line, as an operation on the model: the item splits
  * in two at the caret, and what follows the caret in it goes with the new
- * item, which stands directly after it in its list.
+ * item, which stands directly after it in its list. An empty new item
+ * cannot hold lines after an empty line, so where the item's further lines
+ * start with one, they stay and the new item goes after them.
  */
 
 import type { Item, ModelLine, Region } from "./model";
 import { startsParagraph } from "./startsParagraph";
 
+export interface Split {
+  /** The text the new item starts with. */
+  after: string;
+  /** The region's line the new item is marked on. */
+  made: number;
+}
+
 /** Split the item marked on the line at `index` at offset `at` of its
- *  text, `task` when it has a box. Returns the text the new item starts
- *  with, or null when no item is marked on the line. */
-export function splitItem(region: Region, index: number, at: number, task: boolean): string | null {
+ *  text, `task` when it has a box. Null when no item is marked on the line. */
+export function splitItem(region: Region, index: number, at: number, task: boolean): Split | null {
   const line = region.lines[index];
   const item = ownItem(line);
   if (!item) return null;
@@ -35,10 +43,22 @@ export function splitItem(region: Region, index: number, at: number, task: boole
     read: null,
     forTyping: true,
   };
-  moveRestOfItem(region, index, item, added);
-  region.lines.splice(index + 1, 0, made);
-  if (after === "") startsParagraph(region, index + 2, added);
-  return after;
+  const keepsRest = after === "" && region.lines[index + 1]?.leaf === "blank" && region.lines[index + 1].containers.includes(item);
+  const place = keepsRest ? lastLineOf(region, index, item) + 1 : index + 1;
+  if (!keepsRest) moveRestOfItem(region, index, item, added);
+  region.lines.splice(place, 0, made);
+  if (after === "") startsParagraph(region, place + 1, added);
+  return { after, made: place };
+}
+
+/** The last line from `index` on that stands in `item`, empty lines past
+ *  its text left out. */
+function lastLineOf(region: Region, index: number, item: Item): number {
+  let last = index;
+  for (let i = index + 1; i < region.lines.length && region.lines[i].containers.includes(item); i++) {
+    if (region.lines[i].leaf !== "blank") last = i;
+  }
+  return last;
 }
 
 /** The innermost item whose marker is on the line. */
