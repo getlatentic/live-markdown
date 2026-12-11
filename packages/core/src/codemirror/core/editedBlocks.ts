@@ -74,13 +74,18 @@ interface Found {
 /**
  * One level's blocks in the trees before and after, read for every edit of
  * one change. A change can hold thousands of edits among thousands of
- * blocks, and finding each one's span would walk those blocks again: an
- * edit inside the last span found, where no block starts as it did before,
- * has that span too. One edit reads only the blocks around it.
+ * blocks, and finding each one's span would walk those blocks again: each
+ * walk keeps, for every block it passes, the shared start it found, and a
+ * later walk stops at a block it knows. An edit inside the last span found,
+ * where no block starts as it did before, has that span too. One edit
+ * reads only the blocks around it.
  */
 class LevelReader {
-  private starts: Set<string> | null = null;
   private last: Found | null = null;
+  /** For each block a walk passed, by `key`, the shared start at or above
+   *  it, and the one below it; null where there is none. */
+  private readonly above = new Map<string, number | null>();
+  private readonly below = new Map<string, number | null>();
 
   constructor(
     readonly level: Level,
@@ -92,7 +97,7 @@ class LevelReader {
   find(fromB: number, below: number): Found {
     const last = this.last;
     if (last && fromB > last.span.from && below < last.span.to) {
-      last.sharedInside ??= this.sharedInside(last.span, last.block);
+      last.sharedInside ??= this.sharedStartAbove(last.span.to - 1) > last.span.from || this.sharedStartBelow(last.span.from) < last.span.to;
       if (!last.sharedInside) return last;
     }
     const span = { from: this.sharedStartAbove(fromB), to: this.sharedStartBelow(below) };
@@ -108,41 +113,40 @@ class LevelReader {
     return blockStarting(this.level.before, this.back.mapPos(block.from, assoc))?.name === block.name;
   }
 
-  /** As `shared`, against the starts of the tree before collected once, for
-   *  a walk over many blocks. */
-  private sharedAmongAll(block: SyntaxNode, assoc: -1 | 1): boolean {
-    if (!this.starts) {
-      this.starts = new Set();
-      for (let child = this.level.before.firstChild; child; child = child.nextSibling) {
-        if (child.type.is("Block")) this.starts.add(`${child.from}:${child.name}`);
-      }
-    }
-    return this.starts.has(`${this.back.mapPos(block.from, assoc)}:${block.name}`);
-  }
-
   /** The last place at or above `pos` where both trees start the same kind
    *  of block. */
   private sharedStartAbove(pos: number): number {
-    for (let block = blockAbove(this.level.after, pos); block; block = block.prevSibling) {
-      if (this.shared(block, -1)) return block.from;
-    }
-    return this.level.after.from;
+    return this.walk(blockAbove(this.level.after, pos), -1, this.above) ?? this.level.after.from;
   }
 
   /** The first place below `pos` where both trees start the same kind of
    *  block, or the level's end when they never meet again. */
   private sharedStartBelow(pos: number): number {
-    for (let block = this.level.after.childAfter(pos); block; block = block.nextSibling) {
-      if (block.from > pos && this.shared(block, 1)) return block.from;
-    }
-    return this.level.after.to;
+    let first = this.level.after.childAfter(pos);
+    while (first && first.from <= pos) first = first.nextSibling;
+    return this.walk(first, 1, this.below) ?? this.level.after.to;
   }
 
-  private sharedInside(span: Span, first: SyntaxNode | null): boolean {
-    for (let block = first ?? this.level.after.firstChild; block && block.from < span.to; block = block.nextSibling) {
-      if (block.from > span.from && (this.sharedAmongAll(block, -1) || this.sharedAmongAll(block, 1))) return true;
+  /** The start of the first shared block from `first` on, up the level
+   *  for `dir` -1 and down it for 1, stopping at a block `known` has. */
+  private walk(first: SyntaxNode | null, dir: -1 | 1, known: Map<string, number | null>): number | null {
+    const passed: string[] = [];
+    let found: number | null = null;
+    for (let block = first; block; block = dir < 0 ? block.prevSibling : block.nextSibling) {
+      const key = `${block.from}:${block.to}:${block.type.id}`;
+      const answer = known.get(key);
+      if (answer !== undefined) {
+        found = answer;
+        break;
+      }
+      passed.push(key);
+      if (this.shared(block, dir)) {
+        found = block.from;
+        break;
+      }
     }
-    return false;
+    for (const key of passed) known.set(key, found);
+    return found;
   }
 }
 

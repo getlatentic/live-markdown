@@ -94,6 +94,9 @@
   1, which starts a list there.
 - **Delete that joins an item onto the line above counts the items after
   it on.** `1. a‸⏎- b⏎1. c` gave `1. ab⏎1. c`.
+- **A change with an edit in each of thousands of blocks is read once.**
+  Taking the heading line off 4,000 paragraphs in one change spent 5.5 s
+  finding what each edit changed; it takes 23 ms.
 - **Tab in a quote nests an item under the list above it** when the
   lists differ in kind, as it does outside a quote. It did nothing.
 - **Tab over several items moves them as one list.** An item after one
