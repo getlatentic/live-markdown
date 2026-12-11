@@ -8,8 +8,7 @@
 import type { EditorState, Line } from "@codemirror/state";
 
 import { treeAt } from "../core/treeAt";
-import type { Edited } from "./enterInItem";
-import { settle } from "./settle";
+import { type Edited, settle } from "./settle";
 import { inGrowingWindow } from "./window";
 
 /** What the marker becomes: indentation, or nothing. */

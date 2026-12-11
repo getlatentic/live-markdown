@@ -9,6 +9,7 @@
 import { type ChangeSet, type EditorState, MapMode } from "@codemirror/state";
 
 import { restoreFormerItems } from "./formerItems";
+import { MARKER_START } from "./markers";
 import { textStaysText } from "./textStaysText";
 import { keepsReading } from "./keepsReading";
 import type { Item, Region } from "./model";
@@ -22,6 +23,12 @@ export interface Settled {
   changes: ChangeSet;
   /** What came after the edit, from the document the edit made. */
   then: ChangeSet;
+}
+
+/** What a key makes: its changes, and where the caret goes after them. */
+export interface Edited {
+  changes: ChangeSet;
+  caret: number;
 }
 
 /** A selection the key deletes first: the lines after it read as the
@@ -81,9 +88,6 @@ function textMarkers(state: EditorState, region: Region, edit: ChangeSet, own: L
   });
   return at;
 }
-
-/** Text that a list marker starts. */
-const MARKER_START = /^(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)/;
 
 /** The items from before whose markers `edit` keeps, by where they stand
  *  after it and then `fixes`. The fixes are settle's own: they renumber a

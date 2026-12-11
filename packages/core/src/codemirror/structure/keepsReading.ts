@@ -11,6 +11,7 @@
 import type { ChangeSet, EditorState } from "@codemirror/state";
 
 import { mapSorted } from "./mapSorted";
+import { pastMarker } from "./markers";
 import type { Item, ModelLine, Region } from "./model";
 import { readSpan } from "./read";
 import type { Grow, Lines } from "./window";
@@ -80,7 +81,7 @@ function keptLine(was: Region, is: Region, own: Lines, ownAfter: Lines) {
   const ownKeepsParagraph = is.lines.slice(ownAfter.first - is.firstLine, ownAfter.last - is.firstLine + 1).some((line) => line.leaf === "Paragraph");
   return (line: ModelLine, now: ModelLine, inOwnParagraph: boolean) => {
     const stillTheParagraph = ownKeepsParagraph ? now.continuesParagraph : now.leaf === "Paragraph";
-    const goesWithParagraph = inOwnParagraph && stillTheParagraph && textOf(now).endsWith(textOf(line));
+    const goesWithParagraph = inOwnParagraph && stillTheParagraph && pastMarker(now.text).endsWith(pastMarker(line.text));
     return goesWithParagraph || sameReading(line, ownItemsWas, now, ownItemsIs);
   };
 }
@@ -102,7 +103,7 @@ function itemsMarkedOn(region: Region, own: Lines): Set<Item> {
 }
 
 function sameReading(was: ModelLine, ownWas: ReadonlySet<Item>, is: ModelLine, ownIs: ReadonlySet<Item>): boolean {
-  if (!textOf(is).endsWith(textOf(was))) return false;
+  if (!pastMarker(is.text).endsWith(pastMarker(was.text))) return false;
   const wasItem = itemStarted(was, ownWas);
   const isItem = itemStarted(is, ownIs);
   // An empty item right under paragraph text is more of that text.
@@ -113,10 +114,6 @@ function sameReading(was: ModelLine, ownWas: ReadonlySet<Item>, is: ModelLine, o
   // A line in an item the key acts on moves in or out with it.
   return was.containers.some((container) => ownWas.has(container as Item)) || depth(was, ownWas) === depth(is, ownIs);
 }
-
-/** A line's text past anything written as a marker and a task's box:
- *  what stays when the line turns into an item or out of one. */
-const textOf = (line: ModelLine) => line.text.replace(/^[ \t]*(?:(?:[-*+]|\d{1,9}[.)])(?:[ \t]+\[[ xX]\])?[ \t]*)?/, "");
 
 /** The kind of block, as far as it shows: a heading of any level is a heading. */
 function kindOf(leaf: string): string {

@@ -19,7 +19,7 @@ export interface List {
 
 export interface Item {
   readonly kind: "item";
-  /** The list it stands in; a list merged into another moves its items. */
+  /** The list it stands in. */
   list: List;
   /** Columns between the container's content and the marker, 0 to 3. */
   indent: number;

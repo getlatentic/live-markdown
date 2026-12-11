@@ -5,12 +5,12 @@
  * as a first line, both would.
  */
 
+import { MARKER_START, ORDERED_MARKER } from "./markers";
 import type { Item, Region } from "./model";
 
 /** Text that would start a block other than a paragraph: a list marker, a
  *  heading, a quote, a fence, a rule. */
 const BLOCK_START = /^(?:[-+*](?=[ \t]|$)|#{1,6}(?=[ \t]|$)|>|`{3,}|~{3,}|(?:[-*_][ \t]*){3,}$)/;
-const ORDERED_START = /^(\d{1,9})([.)])(?=[ \t]|$)/;
 
 /** Make the line at `index`, if it continues a paragraph inside `item`,
  *  the paragraph's first line, reading as text. */
@@ -24,5 +24,5 @@ export function startsParagraph(region: Region, index: number, item: Item): void
 
 function escaped(text: string): string {
   if (BLOCK_START.test(text)) return `\\${text}`;
-  return text.replace(ORDERED_START, "$1\\$2");
+  return MARKER_START.test(text) ? text.replace(ORDERED_MARKER, "$1\\$2") : text;
 }

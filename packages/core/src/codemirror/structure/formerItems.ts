@@ -8,8 +8,7 @@
 import type { ChangeSet, ChangeSpec, EditorState } from "@codemirror/state";
 
 import { treeAt } from "../core/treeAt";
-
-const ORDERED = /^(\d+)[.)]/;
+import { MAX_PADDING, ORDERED_MARKER } from "./markers";
 
 /** Restore the items whose markers stood at `markers` in `state`, in
  *  document order. The changes it makes, in `state`'s coordinates. */
@@ -33,7 +32,7 @@ export function restoreFormerItems(state: EditorState, markers: readonly number[
  *  first: the number 1, then the marker three columns in, then both. */
 function fixesAt(state: EditorState, at: number): ChangeSpec[][] {
   const line = state.doc.lineAt(at);
-  const digits = ORDERED.exec(state.sliceDoc(at, line.to))?.[1];
+  const digits = ORDERED_MARKER.exec(state.sliceDoc(at, line.to))?.[1];
   const one = digits !== undefined && digits !== "1" ? numberOne(state, at, digits.length) : [];
   const before = state.sliceDoc(line.from, at);
   const run = / *$/.exec(before)![0].length;
@@ -56,9 +55,6 @@ function numberOne(state: EditorState, at: number, digits: number): ChangeSpec[]
   return keep ? [one, { from: at + digits + 1, insert: " ".repeat(digits - 1) }] : [one];
 }
 
-/** Spaces after a marker before its text: past four, the text is code. */
-const MAX_PADDING = 4;
-
 /** The indent of the first line with text after line `number`. */
 function nextTextIndent(state: EditorState, number: number): number | null {
   for (let n = number + 1; n <= state.doc.lines; n++) {
@@ -72,12 +68,12 @@ function nextTextIndent(state: EditorState, number: number): number | null {
  *  but takes 1, so that the text typed into it makes it an item there. */
 function emptyNumbered(state: EditorState, at: number, fixes: ChangeSpec[][]): ChangeSpec[] | undefined {
   const line = state.doc.lineAt(at);
-  const empty = /^\d+[.)][ \t]*$/.test(state.sliceDoc(at, line.to));
+  const empty = state.sliceDoc(at, line.to).replace(ORDERED_MARKER, "").trim() === "";
   return empty ? fixes.find((fix) => fix.every((change) => "insert" in change)) : undefined;
 }
 
 /** A list marker starts at `at`. */
-export function isItemAt(state: EditorState, at: number): boolean {
+function isItemAt(state: EditorState, at: number): boolean {
   const node = treeAt(state, at).resolveInner(at, 1);
   return node.name === "ListMark" && node.from === at;
 }

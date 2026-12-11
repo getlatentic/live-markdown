@@ -10,6 +10,7 @@ import type { EditorView } from "@codemirror/view";
 import { fenceBackspaceGuard } from "../code/fenceDeleteGuards";
 import { backspaceAtItem, type Unmark } from "../structure/backspaceAtItem";
 import { enterInItem } from "../structure/enterInItem";
+import { digitsOf } from "../structure/markers";
 
 import { blockPrefixEnd, lineStructure, type LineStructure, paragraphContainerAbove } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
@@ -35,8 +36,6 @@ export interface Press {
 }
 
 type Run = (view: EditorView, press: Press) => boolean;
-
-const NUMBER = /^\d+/;
 
 function edit(view: EditorView, changes: ChangeSpec, caret: number, userEvent: string): boolean {
   view.dispatch({ changes, selection: EditorSelection.cursor(caret), userEvent, scrollIntoView: true });
@@ -152,13 +151,13 @@ const leaveList: Run = (view, { line, structure }) => {
  * line, and the selection goes. Text split in front of a space starts the
  * new line without it.
  */
-function split(view: EditorView, { to }: Press, from: number, upper: string, carried: string, more: ChangeSpec[] = []): boolean {
+function split(view: EditorView, { to }: Press, from: number, upper: string, carried: string): boolean {
   const { state } = view;
   const rest = state.doc.lineAt(to);
   const inText = state.sliceDoc(rest.from, to).trim() !== "";
   const spaces = inText ? (/^[ \t]+(?=\S)/.exec(state.sliceDoc(to, rest.to))?.[0].length ?? 0) : 0;
   const insert = upper + state.lineBreak + carried;
-  return enter(view, [{ from, to: to + spaces, insert }, ...more], from + insert.length);
+  return enter(view, { from, to: to + spaces, insert }, from + insert.length);
 }
 
 /** Where the text before `pos` on its line ends, apart from spaces. */
@@ -297,7 +296,7 @@ function numbersCountingOn(state: EditorState, first: ItemNode): ChangeSpec[] {
   for (let item: ItemNode | null = first; item && counted !== null && itemNumber(state, item) === counted; item = itemAfter(item)) {
     if (!canCarry(state, item, counted + 1)) break;
     const mark = markOf(item);
-    const digits = NUMBER.exec(state.sliceDoc(mark, item.to))?.[0] ?? "";
+    const digits = digitsOf(state.sliceDoc(mark, item.to)) ?? "";
     changes.push({ from: mark, to: mark + digits.length, insert: String(counted + 1) });
     counted += 1;
   }

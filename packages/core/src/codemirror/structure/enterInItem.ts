@@ -5,19 +5,14 @@
  * their columns; only the split item's own lines go with the new item.
  */
 
-import type { ChangeSet, EditorState } from "@codemirror/state";
+import type { EditorState } from "@codemirror/state";
 
 import type { Region } from "./model";
 import { printRegion } from "./print";
 import { readSpan } from "./read";
-import { type Deletion, settle } from "./settle";
+import { type Deletion, type Edited, settle } from "./settle";
 import { splitItem } from "./splitItem";
 import { type Grow, inGrowingWindow, isGrow, type Lines } from "./window";
-
-export interface Edited {
-  changes: ChangeSet;
-  caret: number;
-}
 
 /** Null where no item is marked on the line at `from`, or where the split
  *  would change how another line reads. */
@@ -41,8 +36,8 @@ function enterIn(state: EditorState, from: number, to: number, task: boolean, ow
   const split = splitItem(region, index, Math.max(0, offset), task);
   if (split === null) return null;
   const { after, made } = split;
-  // A caret in the spaces after the marker leaves the spaces past it to
-  // the text it moves, which starts the new item as typed.
+  // A caret inside the spaces after the marker splits them: the new item
+  // keeps those before the caret.
   if (offset < 0) for (const added of region.lines[made].marks) added.padding = Math.max(1, added.padding + offset);
   const printed = printRegion(state, region);
   const settled = settle(state, state.changes(printed.changes), own, window, deletionOf(state, from, to, own));

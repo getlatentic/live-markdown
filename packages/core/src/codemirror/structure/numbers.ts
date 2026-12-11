@@ -15,6 +15,7 @@
  *   too, so the empty items it starts with take 1 as well.
  */
 
+import { digitsOf, MAX_PADDING } from "./markers";
 import type { Item, List, Region } from "./model";
 
 /** An item as it stood before an edit. */
@@ -31,13 +32,9 @@ export interface Was {
   underText: boolean;
 }
 
-const NUMBER = /^\d+/;
-/** Spaces after a marker before its text: past four, the text is code. */
-const MAX_PADDING = 4;
-
-export function numberOf(item: Item): number | null {
-  const digits = NUMBER.exec(item.marker)?.[0];
-  return digits === undefined ? null : Number(digits);
+function numberOf(item: Item): number | null {
+  const digits = digitsOf(item.marker);
+  return digits === null ? null : Number(digits);
 }
 
 /** Each item of `region` by where its marker stands. */
@@ -173,7 +170,7 @@ function nextNumber(previous: Item, was: Was | undefined, first: List | undefine
  *  lines: those keep their column, and the spaces after the marker take up
  *  the difference, or the number stays. */
 function setNumber(item: Item, number: number, hasFurtherLines: boolean): void {
-  const old = NUMBER.exec(item.marker)![0];
+  const old = digitsOf(item.marker)!;
   const digits = String(number);
   if (digits === old) return;
   if (hasFurtherLines) {

@@ -7,6 +7,7 @@
  */
 
 import type { Item, ModelLine, Region } from "./model";
+import { digitsOf } from "./markers";
 import { startsParagraph } from "./startsParagraph";
 
 export interface Split {
@@ -63,7 +64,7 @@ function lastLineOf(region: Region, index: number, item: Item): number {
 }
 
 /** The innermost item whose marker is on the line. */
-export function ownItem(line: ModelLine): Item | null {
+function ownItem(line: ModelLine): Item | null {
   for (let i = line.containers.length - 1; i >= 0; i--) {
     const container = line.containers[i];
     if (container.kind === "item" && line.marks.has(container)) return container;
@@ -79,8 +80,8 @@ function newItemAfter(item: Item): Item {
 }
 
 function nextMarker(marker: string): string {
-  const number = /^\d+/.exec(marker);
-  return number ? String(Number(number[0]) + 1) + marker.slice(number[0].length) : marker;
+  const digits = digitsOf(marker);
+  return digits === null ? marker : String(Number(digits) + 1) + marker.slice(digits.length);
 }
 
 /** The lines after `index` that stand in `item` stand in `added` instead. */
