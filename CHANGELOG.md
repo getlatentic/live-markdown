@@ -38,7 +38,10 @@
   text.** Enter above `9. b⏎   more` gives `10. b⏎    more`; it left two
   items numbered 9.
 - **A list written all `1.` stays that way.** Enter in `1. a⏎1. b` gives
-  the new item `1.`; at the end of an item it gave `2.`.
+  the new item `1.`; at the end of an item it gave `2.`. A list repeats
+  its numbers when its first two items share one, wherever the key is.
+- **Leaving a list keeps the numbers after it.** Enter on the empty item
+  in `1. a⏎2. b⏎2. ⏎2. c⏎2. d` leaves `2. c⏎2. d`; it gave `3. c⏎4. d`.
 - **Backspace at a quoted item's text after an empty quote line** turns
   the marker into indentation where the text then stays in the item
   above, as it does after an empty line outside a quote. It removed the

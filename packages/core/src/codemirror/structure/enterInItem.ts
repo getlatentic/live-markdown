@@ -40,7 +40,7 @@ function enterIn(state: EditorState, from: number, to: number, task: boolean, ow
   // keeps those before the caret.
   if (offset < 0) for (const added of region.lines[made].marks) added.padding = Math.max(1, added.padding + offset);
   const printed = printRegion(state, region);
-  const settled = settle(state, state.changes(printed.changes), own, window, deletionOf(state, from, to, own));
+  const settled = settle(state, state.changes(printed.changes), own, window, { baseline: deletionOf(state, from, to, own) });
   if (settled === null || isGrow(settled)) return settled;
   const caret = printed.lineStarts[made] + printed.texts[made].length - after.length;
   return { changes: settled.changes, caret: settled.then.mapPos(caret, 1) };

@@ -23,8 +23,18 @@ export function withListNumbers(state: EditorState, edit: ChangeSet): ChangeSet 
   const joined = state.doc.lines - after.doc.lines;
   if (staysInLine(after, edit, own, joined) || !inList(state, own)) return edit;
   const baseline = { state: after, undo: edit.invert(state.doc), joined };
-  const settled = inGrowingWindow(state, own, (window) => settle(state, edit, own, window, baseline, false));
+  const settled = inGrowingWindow(state, own, (window) => settle(state, edit, own, window, { baseline, escapes: false }));
   return settled?.changes ?? edit;
+}
+
+/** A key's own `edit` of the lines it takes, settled with items it leaves
+ *  as text restored by their number alone. Null where it changes how
+ *  another line reads, as an item after it turned to code: the key does
+ *  nothing. */
+export function settledKeyEdit(state: EditorState, edit: ChangeSet): ChangeSet | null {
+  const own = linesOf(state, edit);
+  if (own === null) return edit;
+  return inGrowingWindow(state, own, (window) => settle(state, edit, own, window, { restores: "numbers" }))?.changes ?? null;
 }
 
 /** The edit changes one line, which keeps text: no block starts or ends. */
@@ -46,8 +56,6 @@ function linesOf(state: EditorState, changes: ChangeSet): Lines | null {
   return from < 0 ? null : { first: state.doc.lineAt(from).number, last: state.doc.lineAt(to).number };
 }
 
-/** Whether the edit's first or last line is in a list, or the nearest
- *  lines with text around it, which the edit can join or leave under text. */
 /** The nearest line past `from` going `by`, with text, or `from`. */
 function textLine(state: EditorState, from: number, by: 1 | -1): number {
   for (let number = from + by; number >= 1 && number <= state.doc.lines; number += by) {
@@ -56,6 +64,8 @@ function textLine(state: EditorState, from: number, by: 1 | -1): number {
   return from;
 }
 
+/** Whether the edit's first or last line is in a list, or the nearest
+ *  lines with text around it, which the edit can join or leave under text. */
 function inList(state: EditorState, own: Lines): boolean {
   return [textLine(state, own.first, -1), own.first, own.last, textLine(state, own.last, 1)].some((number) => {
     const line = state.doc.line(number);

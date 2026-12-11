@@ -26,7 +26,7 @@ import { ChangeMapper } from "../core/changeMapper";
 import { lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { type ItemNode, itemAfter, itemNumber, numberAfterPrevious, numbersLeftBehind, restBeside } from "./itemNumbers";
-import { newItemNumbers } from "./renumberAfterEdit";
+import { newItemNumbers } from "./newItemNumbers";
 import { shiftItemLines, TAB, textColumn, textMove } from "./itemLines";
 
 /** The parts of a syntax node the list commands read. */

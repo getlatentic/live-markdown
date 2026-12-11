@@ -10,13 +10,12 @@ import type { EditorView } from "@codemirror/view";
 import { fenceBackspaceGuard } from "../code/fenceDeleteGuards";
 import { backspaceAtItem, type Unmark } from "../structure/backspaceAtItem";
 import { enterInItem } from "../structure/enterInItem";
-import { withListNumbers } from "../structure/listNumbersAfter";
+import { settledKeyEdit, withListNumbers } from "../structure/listNumbersAfter";
 
 import { blockPrefixEnd, lineStructure, type LineStructure, paragraphContainerAbove } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { applyDeletion, deleteAfter, deleteBefore, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
 import { type ItemNode, itemBefore, itemMarkedAt } from "../list/itemNumbers";
-import { numberedTaking } from "../list/renumberAfterEdit";
 import { indentListItem, outdentListItem } from "../list/listIndent";
 import { closingGapBreaksTable, tableStartingOn } from "../table/tableJoinGuard";
 import { selectionBreaksTable } from "../table/selectionTableGuard";
@@ -141,7 +140,7 @@ const leaveList: Run = (view, { line, structure }) => {
   const above = line.number > 1 ? state.doc.line(line.number - 1).text : "";
   const underText = above.startsWith(prefix) && above.slice(prefix.length).trim() !== "";
   const gap = underText ? `${prefix.trimEnd()}${state.lineBreak}` : "";
-  const changes = numberedTaking(state, { from: line.from, to: line.to, insert: `${gap}${prefix}` }, list.markFrom);
+  const changes = settledKeyEdit(state, state.changes({ from: line.from, to: line.to, insert: `${gap}${prefix}` }));
   // Leaving would turn an item after it into code: Enter does nothing.
   return changes ? enter(view, changes, line.from + gap.length + prefix.length) : true;
 };
@@ -236,7 +235,7 @@ const leaveInnerList: Run = (view, { line, structure }) => {
   const outer = itemMarkedAt(state, list.markFrom)?.parent?.parent ?? null;
   const parent = outer?.name === "ListItem" ? outer : null;
   const gap = continuesParagraph(state, line, parent) ? gapLine(state, containerPrefix(state, line.from, list.markFrom)) : "";
-  const changes = numberedTaking(state, [{ from: line.from, insert: gap }, { from: list.markFrom, to: line.to }], list.markFrom);
+  const changes = settledKeyEdit(state, state.changes([{ from: line.from, insert: gap }, { from: list.markFrom, to: line.to }]));
   return changes ? enter(view, changes, changes.mapPos(list.markFrom, -1)) : true;
 };
 

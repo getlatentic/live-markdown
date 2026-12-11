@@ -43,18 +43,29 @@ export interface Baseline {
   joined: number;
 }
 
+/** How far settling goes beyond numbering. */
+export interface SettleOptions {
+  /** The guard also accepts what this plain edit leaves. */
+  baseline?: Baseline;
+  /** Escape text the edit would make an item. Default true. */
+  escapes?: boolean;
+  /** Restore items the edit leaves as text by their number and, with
+   *  "markers", by moving their marker in. Default "markers". */
+  restores?: "numbers" | "markers";
+}
+
 /** Settle `edit`, which acts on the lines `own` of `state`, reading the
- *  lines `window`; without `escapes`, text it makes an item stays one. Null when the result would change how another line
- *  reads, both from `state` and from the document `baseline` leaves; a
+ *  lines `window`. Null when the result would change how another line
+ *  reads, both from `state` and from the document a baseline leaves; a
  *  larger window where it reaches past this one. */
-export function settle(state: EditorState, edit: ChangeSet, own: Lines, window: Lines, baseline?: Baseline, escapes = true): Settled | Grow | null {
+export function settle(state: EditorState, edit: ChangeSet, own: Lines, window: Lines, { baseline, escapes = true, restores = "markers" }: SettleOptions = {}): Settled | Grow | null {
   const before = readSpan(state, window.first, window.last);
   const was = snapshot(before);
   const edited = state.update({ changes: edit }).state;
   const escaped = !escapes ? edited.changes([]) : textStaysText(edited, textMarkers(state, before, edit, own));
   const escapedState = edited.update({ changes: escaped }).state;
   const formerItems = [...mapped(was, edit, escaped).keys()];
-  const restored = restoreFormerItems(escapedState, formerItems);
+  const restored = restoreFormerItems(escapedState, formerItems, restores === "markers");
   const fixes = escaped.compose(restored);
   const fixedState = escapedState.update({ changes: restored }).state;
   const toFixed = edit.compose(fixes);

@@ -11,14 +11,15 @@ import { treeAt } from "../core/treeAt";
 import { MAX_PADDING, ORDERED_MARKER } from "./markers";
 
 /** Restore the items whose markers stood at `markers` in `state`, in
- *  document order. The changes it makes, in `state`'s coordinates. */
-export function restoreFormerItems(state: EditorState, markers: readonly number[]): ChangeSet {
+ *  document order, by their number alone unless `movesMarkers`. The
+ *  changes it makes, in `state`'s coordinates. */
+export function restoreFormerItems(state: EditorState, markers: readonly number[], movesMarkers = true): ChangeSet {
   let changes = state.changes([]);
   let current = state;
   for (const original of [...markers].sort((a, b) => a - b)) {
     const at = changes.mapPos(original, 1);
     if (isItemAt(current, at)) continue;
-    const fixes = fixesAt(current, at);
+    const fixes = fixesAt(current, at, movesMarkers);
     const fix = fixes.find((candidate) => isItemAt(current.update({ changes: candidate }).state, current.changes(candidate).mapPos(at, 1))) ?? emptyNumbered(current, at, fixes);
     if (!fix) continue;
     const step = current.changes(fix);
@@ -29,8 +30,9 @@ export function restoreFormerItems(state: EditorState, markers: readonly number[
 }
 
 /** The changes that might make the marker at `at` an item again, smallest
- *  first: the number 1, then the marker three columns in, then both. */
-function fixesAt(state: EditorState, at: number): ChangeSpec[][] {
+ *  first: the number 1, then, where it `moves`, the marker three columns
+ *  in, then both. */
+function fixesAt(state: EditorState, at: number, moves: boolean): ChangeSpec[][] {
   const line = state.doc.lineAt(at);
   const digits = ORDERED_MARKER.exec(state.sliceDoc(at, line.to))?.[1];
   const one = digits !== undefined && digits !== "1" ? numberOne(state, at, digits.length) : [];
@@ -38,7 +40,7 @@ function fixesAt(state: EditorState, at: number): ChangeSpec[][] {
   const run = / *$/.exec(before)![0].length;
   // After a `>`, one space is the quote's.
   const indent = run - (before.endsWith(`>${" ".repeat(run)}`) && run > 0 ? 1 : 0);
-  const inward = indent > 3 ? [{ from: at - indent, to: at - 3 }] : [];
+  const inward = moves && indent > 3 ? [{ from: at - indent, to: at - 3 }] : [];
   return [one, inward, [...inward, ...one]].filter((fix) => fix.length > 0);
 }
 

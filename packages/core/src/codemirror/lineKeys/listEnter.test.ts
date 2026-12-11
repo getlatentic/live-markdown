@@ -427,6 +427,14 @@ describe("Enter in a list whose first items share a number", () => {
   });
 });
 
+describe("Enter on an empty item leaving a list whose items repeat", () => {
+  // The items after it keep how they stood: `c` repeated the item that
+  // goes, and `d` repeated `c`.
+  it("leaves their numbers", () => {
+    expect(entered("1. a\n2. b\n2. ‸\n2. c\n2. d")).toBe("1. a\n2. b\n\n‸\n2. c\n2. d");
+  });
+});
+
 describe("Enter in a counting list with a number written twice", () => {
   it("counts on, and the items that repeated the one before repeat the new one", () => {
     expect(entered("1. top\n   1. a\n   2. b\n   2. ‸c\n   2. d")).toBe("1. top\n   1. a\n   2. b\n   3.\n   3. ‸c\n   3. d");

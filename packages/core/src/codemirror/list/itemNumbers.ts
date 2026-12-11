@@ -206,7 +206,7 @@ function numbersRepeat(state: EditorState, list: ItemNode, moved: ReadonlySet<nu
 }
 
 /** The column `text` reaches, with tab stops every four columns. */
-export function columns(text: string): number {
+function columns(text: string): number {
   let column = 0;
   for (const char of text) column += char === "\t" ? 4 - (column % 4) : 1;
   return column;
@@ -245,7 +245,7 @@ function contentEnd(item: ItemNode): number {
 
 /** The column the text of the first line with text after line `number`
  *  starts at, past its quote marks; null when none follows. */
-export function nextTextColumn(state: EditorState, number: number): number | null {
+function nextTextColumn(state: EditorState, number: number): number | null {
   for (let n = number + 1; n <= state.doc.lines; n++) {
     const text = state.doc.line(n).text;
     const lead = /^(?:[ \t]*>)*[ \t]*/.exec(text)![0];
