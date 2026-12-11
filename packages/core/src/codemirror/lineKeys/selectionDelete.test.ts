@@ -70,5 +70,8 @@ describe("Backspace or Delete over a selection across ordered items", () => {
   it("numbers the lists a deleted paragraph stood between", () => {
     expect(pressing("1. a\n2. b\n\n«para\nmore»\n\n5. c\n6. d", "Backspace")).toBe("1. a\n2. b\n\n‸\n\n3. c\n4. d");
     expect(pressing("1. a\n2. b\n«\npara»\n\n5. c\n6. d", "Backspace")).toBe("1. a\n2. b\n‸\n\n3. c\n4. d");
+    expect(pressing("1. a\n2. b\n\n«para»\n\n5. c\n6. d", "Backspace")).toBe("1. a\n2. b\n\n‸\n\n3. c\n4. d");
+    expect(pressing("1. a\n2. b\n\nx‸\n\n5. c\n6. d", "Backspace")).toBe("1. a\n2. b\n\n‸\n\n3. c\n4. d");
+    expect(pressing("1. a\n1. b\n\n«para»\n\n2. c\n2. d", "Backspace")).toBe("1. a\n1. b\n\n‸\n\n1. c\n1. d");
   });
 });

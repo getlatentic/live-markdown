@@ -21,10 +21,18 @@ export function withListNumbers(state: EditorState, edit: ChangeSet): ChangeSet 
   if (own === null) return edit;
   const after = state.update({ changes: edit }).state;
   const joined = state.doc.lines - after.doc.lines;
-  if ((own.first === own.last && joined === 0) || !inList(state, own)) return edit;
+  if (staysInLine(after, edit, own, joined) || !inList(state, own)) return edit;
   const baseline = { state: after, undo: edit.invert(state.doc), joined };
   const settled = inGrowingWindow(state, own, (window) => settle(state, edit, own, window, baseline, false));
   return settled?.changes ?? edit;
+}
+
+/** The edit changes one line, which keeps text: no block starts or ends. */
+function staysInLine(after: EditorState, edit: ChangeSet, own: Lines, joined: number): boolean {
+  if (own.first !== own.last || joined !== 0) return false;
+  let at = 0;
+  edit.iterChangedRanges((_fromA, _toA, fromB) => void (at = fromB));
+  return after.doc.lineAt(at).text.trim() !== "";
 }
 
 /** The lines from the first change's start to the last change's end. */
