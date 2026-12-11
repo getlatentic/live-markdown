@@ -171,15 +171,15 @@ function startNumber(was: Was | undefined, kept: (item: Item) => boolean): numbe
 }
 
 /** A new item in a list written `1. 1.` repeats the number of the items
- *  around it where they stood in that list and share one, and otherwise
- *  counts on. */
+ *  before it, or around it, where they stood in that list and share one,
+ *  and otherwise counts on. */
 function newNumber(items: readonly Item[], index: number, wasOf: (item: Item) => Was | undefined, repeats: boolean | typeof ABOVE): number | null | typeof ABOVE {
   const previous = items[index - 1];
   const counted = numberOf(previous);
   if (counted === null) return null;
-  const other = items[index + 1] ?? items[index - 2];
-  const oneList = other !== undefined && wasOf(other) !== undefined && wasOf(other)?.list === wasOf(previous)?.list;
-  if (!oneList || numberOf(other) !== counted) return counted + 1;
+  const list = wasOf(previous)?.list;
+  const other = [items[index + 1], items[index - 2]].find((item) => item !== undefined && list !== undefined && wasOf(item)?.list === list);
+  if (other === undefined || numberOf(other) !== counted) return counted + 1;
   return repeats === ABOVE ? ABOVE : repeats ? counted : counted + 1;
 }
 

@@ -223,9 +223,10 @@ describe("Enter over a selection that ends in the next line's prefix", () => {
 });
 
 describe("Enter over a selection that joins a list to one that repeats its number", () => {
-  // The joining items repeat the number as the list does, all of them.
+  // The new item and the joining items repeat the number as the list
+  // does, all of them.
   it("numbers the items past the selection", () => {
-    expect(entered("2. a\n2. b«\n1) »c\n3. x\n3. y\n4. z")).toBe("2. a\n2. b\n3. ‸c\n3. x\n3. y\n3. z");
+    expect(entered("2. a\n2. b«\n1) »c\n3. x\n3. y\n4. z")).toBe("2. a\n2. b\n2. ‸c\n2. x\n2. y\n2. z");
   });
 });
 
@@ -408,6 +409,14 @@ describe("Enter at the start of a list's first item with no text above", () => {
     expect(entered("  2. ‸b")).toBe("  2.\n  3. ‸b");
     expect(entered("- a\n\n   1. ‸b")).toBe("- a\n\n   1.\n   2. ‸b");
     expect(entered("> 1. a\n>\n>    1. ‸b")).toBe("> 1. a\n>\n>    1.\n>    2. ‸b");
+  });
+});
+
+describe("Enter over a selection that joins a list written with one number", () => {
+  // The new item stands between items of two lists: the one before it
+  // and the item before that say how its list numbers.
+  it("repeats the number", () => {
+    expect(entered("1. a\n1. b«\n\npara\n\n»1. c\n2. d")).toBe("1. a\n1. b\n1. ‸c\n1. d");
   });
 });
 

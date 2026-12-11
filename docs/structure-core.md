@@ -133,8 +133,9 @@ Spec §8.2e. `numbers.ts` numbers against the snapshot:
   item from before repeats it now.
 - An item that was first in its list, or that joined another list from a
   place where it counted on or repeated, takes that list's way.
-- A new item repeats the number of the items around it where they stood
-  in one list and share one, and otherwise counts on. Any other item
+- A new item in a list written `1. 1. 1.` repeats the number of the
+  items before it, or around it, where they stood in that list and share
+  one. Otherwise it counts on. Any other item
   keeps its number.
 - The first item of a list whose first items went takes the list's start.
 - A list that the edit puts right under paragraph text starts at 1. GitHub
