@@ -25,7 +25,7 @@ import type { Command, EditorView } from "@codemirror/view";
 import { ChangeMapper } from "../core/changeMapper";
 import { lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
-import { firstOfListAfter, type ItemNode, itemAfter, itemNumber, markOf, numberAfterPrevious, numbersLeftBehind } from "./itemNumbers";
+import { firstOfListAfter, type ItemNode, itemAfter, itemBefore, itemMarkedAt, itemNumber, markOf, numberAfterPrevious, numbersJoiningAfter, numbersLeftBehind } from "./itemNumbers";
 import { newItemNumbers } from "./newItemNumbers";
 import { shiftItemLines, TAB, textColumn, textMove } from "./itemLines";
 
@@ -212,7 +212,8 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
     if (dir === "indent" && item.ordered && change.to !== undefined) indentedOrdered.push(change.to);
     if (dir === "indent") indented.push(item.node as unknown as ItemNode);
     if (dir === "outdent" && item.ordered) movedOrdered.push(item.markFrom);
-    if (dir === "outdent" && item.ordered) joiningOrdered.push(...listJoinedAfter(item.node));
+    const joining = dir === "outdent" && item.ordered ? listJoinedAfter(item.node) : null;
+    if (joining !== null && !joiningOrdered.includes(joining)) joiningOrdered.push(joining);
     if (dir === "outdent") {
       const rest = restKeptNested(state, item.node, outdentedText, state.doc.line(lastLine).to);
       changes.push(...rest.changes);
@@ -232,27 +233,38 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   const moved = state.update({ changes: set }).state;
   const mapper = new ChangeMapper(set);
   const outdentedMarkers = [...new Set(movedOrdered)].map((pos) => mapper.mapPos(pos, 1));
-  const joiningMarkers = joiningOrdered.map((pos) => mapper.mapPos(pos, 1));
   const indentedMarkers = indentedOrdered.map((digitsEnd) => mapper.mapPos(digitsEnd, -1) - 1);
-  const markers = [...new Set([...outdentedMarkers, ...indentedMarkers, ...joiningMarkers])].sort((a, b) => a - b);
-  const numbers = markers.length > 0 ? numberAfterPrevious(moved, treeAt(moved, markers[markers.length - 1]), markers, new Set(joiningMarkers)) : [];
+  const markers = [...outdentedMarkers, ...indentedMarkers].sort((a, b) => a - b);
+  const joinFrom = Math.min(...joiningOrdered.map((pos) => mapper.mapPos(pos, 1)));
+  const numbers = markers.length > 0 ? numberAfterPrevious(moved, treeAt(moved, markers[markers.length - 1]), markers, joinFrom) : [];
   const numbered = moved.update({ changes: numbers, selection: caretAfterNumber(moved, numbers) });
   const fresh = firstMoved ? newItemNumbers(state, set.compose(numbered.changes), numbered.state, firstMoved) : [];
+  const freshened = numbered.state.update({ changes: fresh });
+  const toFreshened = set.compose(numbered.changes).compose(freshened.changes);
+  const joined = joiningOrdered.flatMap((pos) => numbersJoining(freshened.state, toFreshened.mapPos(pos, 1)));
   view.dispatch(
     { changes, scrollIntoView: true, userEvent },
     { changes: numbers, selection: numbered.selection, sequential: true },
     { changes: fresh, sequential: true },
+    { changes: joined, sequential: true },
   );
   return true;
 }
 
-/** The markers of the ordered list right after the list an outdented
- *  `item` moves out to, which can now follow it in its list: the tree
- *  after the move says which of them do, and they are numbered after it. */
-function listJoinedAfter(item: NodeLike): number[] {
-  const outer = parentItem(item)?.parent ?? null;
-  const first = firstOfListAfter(outer as ItemNode | null);
-  return first ? listItems(first.parent!).map(markOf) : [];
+/** The marker of the first item of the ordered list right after the list
+ *  an outdented `item` moves out to, which can now follow it in its list. */
+function listJoinedAfter(item: NodeLike): number | null {
+  const first = firstOfListAfter((parentItem(item)?.parent ?? null) as ItemNode | null);
+  return first ? markOf(first) : null;
+}
+
+/** The numbers of the list whose first item is marked at `pos` of `state`,
+ *  where the tree shows that item following another in its list. */
+function numbersJoining(state: EditorState, pos: number): ChangeSpec[] {
+  const first = itemMarkedAt(state, pos);
+  const before = first && itemBefore(first);
+  const number = before && itemNumber(state, before);
+  return first && number != null ? numbersJoiningAfter(state, first, number) : [];
 }
 
 /** The items after an outdented `item` in its list, which its marker,

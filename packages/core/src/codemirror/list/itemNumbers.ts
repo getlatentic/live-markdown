@@ -155,21 +155,21 @@ function orderedItemAt(tree: Tree, pos: number): ItemNode | null {
  * below moves up. An item that
  * starts its list keeps its number, and so does one whose new width would
  * change the lines around it (`canCarry`), which ends the walk. Later items see the numbers
- * earlier ones were given, so changes never overlap. The markers in
- * `joining` did not move: a list that joins keeps telling whether its
- * numbers repeat.
+ * earlier ones were given, so changes never overlap. Items from `joinFrom`
+ * on came from a list the move joined theirs to, and do not tell whether
+ * its numbers repeat.
  */
-export function numberAfterPrevious(state: EditorState, tree: Tree, markers: readonly number[], joining: ReadonlySet<number> = new Set()): ChangeSpec[] {
+export function numberAfterPrevious(state: EditorState, tree: Tree, markers: readonly number[], joinFrom = Infinity): ChangeSpec[] {
   const given = new Map<number, { item: ItemNode; number: number; pad: number }>();
   const padding = (item: ItemNode, number: number) => (canCarry(state, item, number) ? 0 : padFor(state, markOf(item), writtenNumber(state, item, number)));
   const current = (item: ItemNode) => given.get(item.from)?.number ?? itemNumber(state, item);
   const repeating = new Map<number, boolean>();
-  const moved = new Set(markers.filter((pos) => !joining.has(pos)));
+  const moved = new Set(markers);
   for (const pos of markers) {
     const item = orderedItemAt(tree, pos);
     if (!item?.parent) continue;
     const list = item.parent;
-    if (!repeating.has(list.from)) repeating.set(list.from, numbersRepeat(state, list, moved));
+    if (!repeating.has(list.from)) repeating.set(list.from, numbersRepeat(state, list, moved, joinFrom));
     const previous = itemBefore(item);
     const twoBack = previous && itemBefore(previous);
     const before = previous ? current(previous) : null;
@@ -191,10 +191,11 @@ export function numberAfterPrevious(state: EditorState, tree: Tree, markers: rea
   return renumbered(state, given.values());
 }
 
-/** The first two items of `list` that did not move carry one number. */
-function numbersRepeat(state: EditorState, list: ItemNode, moved: ReadonlySet<number>): boolean {
+/** The first two items of `list` that did not move, before `joinFrom`,
+ *  carry one number. */
+function numbersRepeat(state: EditorState, list: ItemNode, moved: ReadonlySet<number>, joinFrom: number): boolean {
   const numbers: (number | null)[] = [];
-  for (let item = list.firstChild; item && numbers.length < 2; item = item.nextSibling) {
+  for (let item = list.firstChild; item && item.from < joinFrom && numbers.length < 2; item = item.nextSibling) {
     if (item.name === "ListItem" && !moved.has(markOf(item))) numbers.push(itemNumber(state, item));
   }
   return numbers.length === 2 && numbers[0] === numbers[1];
@@ -314,7 +315,7 @@ export function numbersLeftBehind(state: EditorState, items: readonly { node: It
     if (!next || moved.has(markOf(next)) || markColumn(state, next) + (after ? restShift : 0) < textColumn) continue;
     const { before, joined } = restStart(state, item, next, { contentColumn: textColumn, shift }, (node) => itemNumber(state, node), 0);
     if (before === null) continue;
-    countOn(state, next, before, joined ? 1 : null, moved, given);
+    countOn(state, next, before, joined, moved, given);
   }
   return renumbered(state, given.values());
 }
@@ -322,27 +323,37 @@ export function numbersLeftBehind(state: EditorState, items: readonly { node: It
 type Numbered = { item: ItemNode; number: number; pad: number };
 
 /**
- * Number `first` and the ordered items after it on from `before`, as far as
- * their old numbers counted up, or repeated one number, and while each can
- * take its number: with its width, or narrower with spaces in place of the
- * dropped digits. A repeated number is kept, unless `step` says to count.
+ * Number `first` `before + 1`, and the ordered items after it: each on
+ * from the one before where they `join` a counting list, and otherwise in
+ * its old relation to the item before it, counted on or repeated. It stops
+ * at a moved item, at one that neither counted on nor repeated, which
+ * keeps its number, and where an item cannot take its number: with its
+ * width, or narrower with spaces in place of the dropped digits. Items
+ * that keep their relations stop at one whose number stays: the rest keep
+ * theirs.
  */
-function countOn(state: EditorState, first: ItemNode, before: number, step: number | null, moved: ReadonlySet<number>, given: Map<number, Numbered>): void {
-  let counted = itemNumber(state, first);
-  if (counted === null) return;
-  const after = itemAfter(first);
-  // How the old numbers ran, and how the new ones count.
-  const was = after && itemNumber(state, after) === counted ? 0 : 1;
-  const by = step ?? was;
+function countOn(state: EditorState, first: ItemNode, before: number, join: boolean, moved: ReadonlySet<number>, given: Map<number, Numbered>): void {
   let number = before + 1;
+  let previous: number | null = null;
   for (let next: ItemNode | null = first; next && !moved.has(markOf(next)); next = itemAfter(next)) {
-    if (next !== first) {
-      if (itemNumber(state, next) !== counted + was) return;
-      counted += was;
-      number += by;
-    }
+    const own = itemNumber(state, next);
+    if (own === null || (previous !== null && own !== previous && own !== previous + 1)) return;
+    if (previous !== null && (join || own === previous + 1)) number += 1;
+    if (number === own && !join) return;
     const pad = canCarry(state, next, number) ? 0 : padFor(state, markOf(next), writtenNumber(state, next, number));
     if (pad === null) return;
     given.set(markOf(next), { item: next, number, pad });
+    previous = own;
   }
+}
+
+/** The numbers of `first`, the first item of a list that now follows an
+ *  item numbered `before`, and of the items after it: a list that opened
+ *  repeating repeats `before`, one that counted counts on from it. */
+export function numbersJoiningAfter(state: EditorState, first: ItemNode, before: number): ChangeSpec[] {
+  const second = itemAfter(first);
+  const repeats = second !== null && itemNumber(state, second) === itemNumber(state, first);
+  const given = new Map<number, Numbered>();
+  countOn(state, first, repeats ? before - 1 : before, false, new Set(), given);
+  return renumbered(state, given.values());
 }

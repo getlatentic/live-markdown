@@ -232,3 +232,13 @@ describe("an ordered list after the list an outdented item leaves", () => {
   });
 });
 
+describe("the items kept under an outdented item, and a list it comes to follow", () => {
+  // Each keeps its relation to the item before it: counted on, or repeated.
+  it("keep their relation to the item before them", () => {
+    expect(outdented("- x\n  1. ‸y\n  5. c\n  5. d\n  6. e")).toBe("- x\n1. ‸y\n   1. c\n   1. d\n   2. e");
+    expect(outdented("- x\n  1. a\n  1. ‸\n  5. c\n  5. d\n  6. e", "Enter")).toBe("- x\n  1. a\n1. ‸\n   1. c\n   1. d\n   2. e");
+    expect(outdented("- x\n  1. a\n  2. ‸y\n5. z\n5. w\n6. v")).toBe("- x\n  1. a\n2. ‸y\n2. z\n2. w\n3. v");
+    expect(outdented("- x\n  1. «y\n  2. c»\n4. z\n4. w\n5. v")).toBe("- x\n1. «y\n2. c»\n2. z\n2. w\n3. v");
+  });
+});
+
