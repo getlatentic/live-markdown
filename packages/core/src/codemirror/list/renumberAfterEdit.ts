@@ -201,6 +201,9 @@ class Walk {
    *  list right under paragraph text; a list that started there before the
    *  edit, under a paragraph the edit left alone, is as it was. */
   private numberFor(node: ItemNode, previous: ItemNode | null, repeated: boolean, wasFirst: boolean): number | null {
+    // GitHub reads an empty item that starts a list under paragraph text as
+    // more of the paragraph: the item after it starts the list there.
+    if (previous && isEmpty(previous) && !itemBefore(previous) && paragraphRightAbove(this.edited, previous)) return 1;
     if (previous) {
       const number = this.given.get(markOf(previous)) ?? itemNumber(this.edited, previous);
       return number === null || repeated ? number : number + 1;

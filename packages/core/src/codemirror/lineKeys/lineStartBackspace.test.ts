@@ -525,3 +525,11 @@ describe("Backspace or Enter above a list that starts under paragraph text", () 
     expect(pressing("1. ‸a\n2. b", "Backspace")).toBe("‸a\n1. b");
   });
 });
+
+describe("Backspace that leaves an empty item right under paragraph text", () => {
+  // GitHub reads an empty item there as more of the paragraph, so the item
+  // after it starts a list of its own, at 1.
+  it("does not count on from the empty item", () => {
+    expect(pressing("1. a\n   - ‸c\n   5. \n   6. d", "Backspace")).toBe("1. a\n     ‸c\n   1. \n   1. d");
+  });
+});
