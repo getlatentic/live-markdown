@@ -213,3 +213,22 @@ describe("an empty item after an outdented item with a wider marker", () => {
   });
 });
 
+describe("an ordered list after the list an outdented item leaves", () => {
+  // It now follows the moved item in its list, so it counts on from it.
+  it("counts on from the moved item", () => {
+    expect(outdented("- x\n  1. a\n  2. ‸y\n  3. c\n4. z\n5. w")).toBe("- x\n  1. a\n2. ‸y\n   1. c\n3. z\n4. w");
+    expect(outdented("- x\n  1. a\n  2. ‸y\n4. z")).toBe("- x\n  1. a\n2. ‸y\n3. z");
+    expect(outdented("- x\n  1. a\n  2. ‸\n  3. c\n4. z", "Enter")).toBe("- x\n  1. a\n2. ‸\n   1. c\n3. z");
+    expect(outdented("> - x\n>   1. a\n>   2. ‸y\n> 4. z")).toBe("> - x\n>   1. a\n> 2. ‸y\n> 3. z");
+  });
+
+  it("keeps its numbers where it does not follow the moved item", () => {
+    expect(outdented("- x\n  1. a\n  2. ‸y\n4) z")).toBe("- x\n  1. a\n2. ‸y\n4) z");
+    expect(outdented("- x\n  1. a\n  2. ‸y\n- q\n\n4. z")).toBe("- x\n  1. a\n2. ‸y\n- q\n\n4. z");
+  });
+
+  it("keeps a repeated number", () => {
+    expect(outdented("- x\n  1. a\n  1. ‸y\n7. z\n7. w")).toBe("- x\n  1. a\n1. ‸y\n1. z\n1. w");
+  });
+});
+

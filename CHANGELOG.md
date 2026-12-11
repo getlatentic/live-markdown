@@ -46,6 +46,9 @@
   its marker is wider than its parent's. In `- x⏎  1. a⏎  1. y⏎  1. c`,
   Shift-Tab on `y` keeps `c` under it as `   1. c`; `c` left `x`'s list
   and read as `2. c` beside `y`.
+- **A list that an outdented item comes to follow counts on from it.**
+  Shift-Tab on `y` in `- x⏎  1. a⏎  2. y⏎4. z` gives `2. y⏎3. z`; `z`
+  kept `4.`.
 - **Backspace at a quoted item's text after an empty quote line** turns
   the marker into indentation where the text then stays in the item
   above, as it does after an empty line outside a quote. It removed the

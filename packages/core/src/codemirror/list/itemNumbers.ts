@@ -155,14 +155,16 @@ function orderedItemAt(tree: Tree, pos: number): ItemNode | null {
  * below moves up. An item that
  * starts its list keeps its number, and so does one whose new width would
  * change the lines around it (`canCarry`), which ends the walk. Later items see the numbers
- * earlier ones were given, so changes never overlap.
+ * earlier ones were given, so changes never overlap. The markers in
+ * `joining` did not move: a list that joins keeps telling whether its
+ * numbers repeat.
  */
-export function numberAfterPrevious(state: EditorState, tree: Tree, markers: readonly number[]): ChangeSpec[] {
+export function numberAfterPrevious(state: EditorState, tree: Tree, markers: readonly number[], joining: ReadonlySet<number> = new Set()): ChangeSpec[] {
   const given = new Map<number, { item: ItemNode; number: number; pad: number }>();
   const padding = (item: ItemNode, number: number) => (canCarry(state, item, number) ? 0 : padFor(state, markOf(item), writtenNumber(state, item, number)));
   const current = (item: ItemNode) => given.get(item.from)?.number ?? itemNumber(state, item);
   const repeating = new Map<number, boolean>();
-  const moved = new Set(markers);
+  const moved = new Set(markers.filter((pos) => !joining.has(pos)));
   for (const pos of markers) {
     const item = orderedItemAt(tree, pos);
     if (!item?.parent) continue;
@@ -284,7 +286,7 @@ export function padFor(state: EditorState, mark: number, written: string): numbe
 
 /** The first item of the ordered list right after `list`, past its
  *  quote's marks. */
-function firstOfListAfter(list: ItemNode | null): ItemNode | null {
+export function firstOfListAfter(list: ItemNode | null): ItemNode | null {
   let next = list?.nextSibling ?? null;
   while (next?.name === "QuoteMark") next = next.nextSibling;
   if (next?.name !== "OrderedList") return null;
