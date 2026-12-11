@@ -83,8 +83,10 @@ can reach further. The items after a new one count on, and a paragraph
 can take in the lines after it. When the edit changes the line at the
 window's edge or the line past it, the window grows on that side and the
 key runs again. It grows to the end of the list that line is in, or
-doubles where that is less. Numbering that depends on items above the
-window grows it the same way. The work follows what the edit changes,
+doubles where that is less. It grows the same way where numbering
+depends on items above the window, or changes items below it: an
+ordered list that goes on past the window changed a number, lost items
+or took another list's. The work follows what the edit changes,
 not the size of the document.
 
 ## Settling
