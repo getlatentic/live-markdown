@@ -161,6 +161,11 @@ describe("the items an outdented item with a sub-list leaves behind", () => {
     expect(outdented("> 1. a\n>    1. ‸b\n>       1. x\n>    2. c")).toBe("> 1. a\n> 2. ‸b\n>    1. x\n>    2. c");
   });
 
+  it("repeat the number of a sub-list that repeats", () => {
+    expect(outdented("1. a\n   1. ‸b\n      1. s\n      1. t\n   2. c\n   3. d")).toBe("1. a\n2. ‸b\n   1. s\n   1. t\n   1. c\n   1. d");
+    expect(outdented("- a\n  1. ‸b\n     3. s\n     3. t\n  2. c\n  3. d")).toBe("- a\n1. ‸b\n   3. s\n   3. t\n   3. c\n   3. d");
+  });
+
   it("number from their list's start beside a sub-list of another kind", () => {
     expect(outdented("1. a\n   1. ‸b\n      - x\n   2. c")).toBe("1. a\n2. ‸b\n   - x\n   1. c");
     expect(outdented("1. a\n   1. ‸b\n      1) x\n   2. c")).toBe("1. a\n2. ‸b\n   1) x\n   1. c");

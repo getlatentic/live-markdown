@@ -315,31 +315,37 @@ export function numbersLeftBehind(state: EditorState, items: readonly { node: It
     if (!next || moved.has(markOf(next)) || markColumn(state, next) + (after ? restShift : 0) < textColumn) continue;
     const { before, joined } = restStart(state, item, next, { contentColumn: textColumn, shift }, (node) => itemNumber(state, node), 0);
     if (before === null) continue;
-    countOn(state, next, before, joined, moved, given);
+    // Joining a sub-list that repeats, they repeat its last number.
+    const subList = lastPart(item);
+    const repeats = joined && repeatsFrom(state, firstItemOf(lastPart(subList!)!));
+    countOn(state, next, repeats ? before - 1 : before, repeats ? "repeat" : joined ? "count" : "keep", moved, given);
   }
   return renumbered(state, given.values());
 }
 
 type Numbered = { item: ItemNode; number: number; pad: number };
 
+/** How the items after the first are numbered: each on from the one
+ *  before, or repeating it, as items joining a list that counts or
+ *  repeats; or each in its old relation to the item before it. */
+type Way = "count" | "repeat" | "keep";
+
 /**
- * Number `first` `before + 1`, and the ordered items after it: each on
- * from the one before where they `join` a counting list, and otherwise in
- * its old relation to the item before it, counted on or repeated. It stops
- * at a moved item, at one that neither counted on nor repeated, which
- * keeps its number, and where an item cannot take its number: with its
- * width, or narrower with spaces in place of the dropped digits. Items
- * that keep their relations stop at one whose number stays: the rest keep
- * theirs.
+ * Number `first` `before + 1`, and the ordered items after it the `way`
+ * they go. It stops at a moved item, at one that neither counted on nor
+ * repeated, which keeps its number, and where an item cannot take its
+ * number: with its width, or narrower with spaces in place of the dropped
+ * digits. Items that keep their relations stop at one whose number stays:
+ * the rest keep theirs.
  */
-function countOn(state: EditorState, first: ItemNode, before: number, join: boolean, moved: ReadonlySet<number>, given: Map<number, Numbered>): void {
+function countOn(state: EditorState, first: ItemNode, before: number, way: Way, moved: ReadonlySet<number>, given: Map<number, Numbered>): void {
   let number = before + 1;
   let previous: number | null = null;
   for (let next: ItemNode | null = first; next && !moved.has(markOf(next)); next = itemAfter(next)) {
     const own = itemNumber(state, next);
     if (own === null || (previous !== null && own !== previous && own !== previous + 1)) return;
-    if (previous !== null && (join || own === previous + 1)) number += 1;
-    if (number === own && !join) return;
+    if (previous !== null && (way === "count" || (way === "keep" && own === previous + 1))) number += 1;
+    if (number === own && way === "keep") return;
     const pad = canCarry(state, next, number) ? 0 : padFor(state, markOf(next), writtenNumber(state, next, number));
     if (pad === null) return;
     given.set(markOf(next), { item: next, number, pad });
@@ -347,13 +353,17 @@ function countOn(state: EditorState, first: ItemNode, before: number, join: bool
   }
 }
 
+/** `first` and the item after it share a number. */
+function repeatsFrom(state: EditorState, first: ItemNode | null): boolean {
+  const second = first && itemAfter(first);
+  return second !== null && itemNumber(state, second) === itemNumber(state, first!);
+}
+
 /** The numbers of `first`, the first item of a list that now follows an
  *  item numbered `before`, and of the items after it: a list that opened
  *  repeating repeats `before`, one that counted counts on from it. */
 export function numbersJoiningAfter(state: EditorState, first: ItemNode, before: number): ChangeSpec[] {
-  const second = itemAfter(first);
-  const repeats = second !== null && itemNumber(state, second) === itemNumber(state, first);
   const given = new Map<number, Numbered>();
-  countOn(state, first, repeats ? before - 1 : before, false, new Set(), given);
+  countOn(state, first, repeatsFrom(state, first) ? before - 1 : before, "keep", new Set(), given);
   return renumbered(state, given.values());
 }
