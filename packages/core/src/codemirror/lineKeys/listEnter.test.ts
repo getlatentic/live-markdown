@@ -242,6 +242,11 @@ describe("Enter in a list numbered with leading zeros", () => {
     expect(entered("007. a‸\n008. b\n009. c")).toBe("007. a\n008. ‸\n009. b\n010. c");
     expect(entered("09. a‸\n10. b")).toBe("09. a\n10. ‸\n11. b");
   });
+
+  // The list's width holds where a number shrinks back into it.
+  it("pads a number that loses a digit to the list's width", () => {
+    expect(pressing("08. a\n‸09. b\n10. c", "Backspace")).toBe("08. a\n    ‸b\n09. c");
+  });
 });
 
 describe("Enter in an item written with tabs or a bare quote mark", () => {

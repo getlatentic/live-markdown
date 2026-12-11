@@ -82,7 +82,7 @@ function countOn(list: List, wasOf: (item: Item) => Was | undefined, kept: (item
   for (const [index, item] of list.items.entries()) {
     const number = index === 0 ? startNumber(wasOf(item), kept) : nextNumber(list.items[index - 1], wasOf(item), first, repeats, wasOf(list.items[index - 1]) !== undefined);
     if (number === ABOVE) return ABOVE;
-    if (number !== null && setNumber(item, number, lined.has(item))) changed = true;
+    if (number !== null && setNumber(item, number, lined.has(item), spellingOf(list))) changed = true;
   }
   return changed;
 }
@@ -100,7 +100,7 @@ function numberFromOne(list: List, region: Region, lined: Set<Item>): boolean {
   let next = 1;
   let changed = false;
   for (const item of list.items) {
-    if (setNumber(item, next, lined.has(item))) changed = true;
+    if (setNumber(item, next, lined.has(item), spellingOf(list))) changed = true;
     if (!empty.has(item) || next > 1) next = (numberOf(item) ?? next) + 1;
   }
   return changed;
@@ -184,9 +184,9 @@ function nextNumber(previous: Item, was: Was | undefined, first: List | undefine
 /** A number of another width moves the text, unless the item has further
  *  lines: those keep their column, and the spaces after the marker take up
  *  the difference, or the number stays. Whether the number changed. */
-function setNumber(item: Item, number: number, hasFurtherLines: boolean): boolean {
+function setNumber(item: Item, number: number, hasFurtherLines: boolean, spelling: string): boolean {
   const old = digitsOf(item.marker)!;
-  const digits = numberLike(number, old);
+  const digits = numberLike(number, spelling);
   if (digits === old || digits.length > MAX_DIGITS) return false;
   if (hasFurtherLines) {
     const padding = item.padding - (digits.length - old.length);
@@ -195,6 +195,12 @@ function setNumber(item: Item, number: number, hasFurtherLines: boolean): boolea
   }
   item.marker = digits + item.marker.slice(old.length);
   return true;
+}
+
+/** How `list` writes its numbers: the digits of an item with leading
+ *  zeros, which the others take the width of, or none. */
+function spellingOf(list: List): string {
+  return list.items.map((item) => digitsOf(item.marker) ?? "").find((digits) => digits.length > 1 && digits.startsWith("0")) ?? "";
 }
 
 function itemsWithFurtherLines(region: Region): Set<Item> {
