@@ -45,11 +45,13 @@ export function snapshot(region: Region): Map<number, Was> {
   const was = new Map<number, Was>();
   const under = startsUnderText(region);
   for (const list of listsOf(region)) {
-    list.items.forEach((item, index) => {
+    list.items.forEach((item, i) => {
       if (item.markAt === null) return;
       const number = numberOf(item);
-      const previous = index > 0 ? numberOf(list.items[index - 1]) : null;
+      const previous = i > 0 ? numberOf(list.items[i - 1]) : null;
       const known = number !== null && previous !== null;
+      // A list that starts above the region has items before its first here.
+      const index = i + (list.startsBefore ? 1 : 0);
       was.set(item.markAt, { item, list, index, countedOn: known && number === previous + 1, repeated: known && number === previous, underText: under.has(item) });
     });
   }
@@ -57,23 +59,34 @@ export function snapshot(region: Region): Map<number, Was> {
 }
 
 /** Number each ordered list of `region`. `wasOf` finds how an item stood
- *  before; `kept` says whether an item from before is still an item. */
-export function renumber(region: Region, wasOf: (item: Item) => Was | undefined, kept: (item: Item) => boolean): void {
+ *  before; `kept` says whether an item from before is still an item. False
+ *  where a list's number depends on items above the region: its first item
+ *  there is new to it. */
+export function renumber(region: Region, wasOf: (item: Item) => Was | undefined, kept: (item: Item) => boolean): boolean {
   const lined = itemsWithFurtherLines(region);
   const under = startsUnderText(region);
   for (const list of listsOf(region)) {
     if (!list.ordered) continue;
+    if (list.startsBefore && !continuesFromAbove(wasOf(list.items[0]))) return false;
     if (under.has(list.items[0]) && !wasOf(list.items[0])?.underText) {
       numberFromOne(list, region, lined);
       continue;
     }
     const first = wasOf(list.items[0])?.list;
     const repeats = repeatsNumber(first);
-    list.items.forEach((item, index) => {
+    for (const [index, item] of list.items.entries()) {
       const number = index === 0 ? startNumber(wasOf(item), kept) : nextNumber(list.items[index - 1], wasOf(item), first, repeats, wasOf(list.items[index - 1]) !== undefined);
+      if (number === ABOVE) return false;
       if (number !== null) setNumber(item, number, lined.has(item));
-    });
+    }
   }
+  return true;
+}
+
+/** The item was the first in the region of a list that starts above it,
+ *  so the items above it, which the edit does not reach, still lead to it. */
+function continuesFromAbove(was: Was | undefined): boolean {
+  return was !== undefined && was.list.startsBefore && was.list.items[0] === was.item;
 }
 
 /** Number a list under paragraph text: its empty items up to the first
@@ -90,6 +103,16 @@ function numberFromOne(list: List, region: Region, lined: Set<Item>): void {
 /** The first items of lists that stand right under paragraph text in the
  *  same block, or under empty items GitHub reads as more of that text. */
 function startsUnderText(region: Region): Set<Item> {
+  return readUnderText(region).under;
+}
+
+/** Whether the region's last line is an empty item GitHub reads as more of
+ *  paragraph text: the list after it, past the region, starts under text. */
+export function endsUnderText(region: Region): boolean {
+  return readUnderText(region).textAtEnd;
+}
+
+function readUnderText(region: Region): { under: Set<Item>; textAtEnd: boolean } {
   const under = new Set<Item>();
   let textAbove = false;
   region.lines.forEach((line, i) => {
@@ -100,12 +123,12 @@ function startsUnderText(region: Region): Set<Item> {
       const inBlock = above !== undefined && above.containers.length >= parents.length && parents.every((container, depth) => above.containers[depth] === container);
       const besideText = inBlock && (above.leaf === "Paragraph" ? above.containers.length === parents.length : textAbove);
       if (!besideText) continue;
-      if (mark.list.items[0] === mark) under.add(mark);
+      if (!mark.list.startsBefore && mark.list.items[0] === mark) under.add(mark);
       continuesText = line.leaf === "blank";
     }
     textAbove = continuesText;
   });
-  return under;
+  return { under, textAtEnd: textAbove };
 }
 
 function emptyItems(region: Region): Set<Item> {
@@ -114,8 +137,13 @@ function emptyItems(region: Region): Set<Item> {
   return empty;
 }
 
-/** A list written `1. 1. 1.` goes on repeating its number. */
-function repeatsNumber(list: List | undefined): boolean {
+/** The number depends on the items of a list above the region. */
+const ABOVE = "above";
+
+/** A list written `1. 1. 1.` goes on repeating its number; unknown where
+ *  its first items stand above the region. */
+function repeatsNumber(list: List | undefined): boolean | typeof ABOVE {
+  if (list?.startsBefore) return ABOVE;
   if (!list || list.items.length < 2) return false;
   const first = numberOf(list.items[0]);
   return first !== null && first === numberOf(list.items[1]);
@@ -123,17 +151,20 @@ function repeatsNumber(list: List | undefined): boolean {
 
 /** A first item whose list's first items all went takes the list's start. */
 function startNumber(was: Was | undefined, kept: (item: Item) => boolean): number | null {
-  if (!was || was.index === 0) return null;
+  if (!was || was.index === 0 || was.list.startsBefore) return null;
   const before = was.list.items.slice(0, was.index);
   return before.some(kept) ? null : numberOf(before[0]);
 }
 
-function nextNumber(previous: Item, was: Was | undefined, first: List | undefined, repeats: boolean, previousKept: boolean): number | null {
+function nextNumber(previous: Item, was: Was | undefined, first: List | undefined, repeats: boolean | typeof ABOVE, previousKept: boolean): number | null | typeof ABOVE {
   const counted = numberOf(previous);
   if (counted === null) return null;
   if (!was || (was.list === first && was.countedOn)) return counted + 1;
-  if (was.list === first && was.repeated && repeats && previousKept) return counted;
+  const repeatsKept = was.list === first && was.repeated && previousKept;
   const takesListsWay = was.index === 0 || (was.list !== first && (was.countedOn || was.repeated));
+  if (!repeatsKept && !takesListsWay) return null;
+  if (repeats === ABOVE) return ABOVE;
+  if (repeatsKept && repeats) return counted;
   if (!takesListsWay) return null;
   return repeats ? counted : counted + 1;
 }

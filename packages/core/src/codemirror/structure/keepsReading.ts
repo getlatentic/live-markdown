@@ -11,45 +11,78 @@
 import type { ChangeSet, EditorState } from "@codemirror/state";
 
 import { mapSorted } from "./mapSorted";
-
-import type { Item, ModelLine } from "./model";
+import type { Item, ModelLine, Region } from "./model";
 import { readSpan } from "./read";
+import type { Grow, Lines } from "./window";
 
-/** Lines of a document, from `first` to `last`, numbered from 1. */
-export interface Lines {
-  first: number;
-  last: number;
-}
-
-export function keepsReading(before: EditorState, changes: ChangeSet, own: Lines): boolean {
+/** Whether every line of `window` outside `own` reads after `changes` as
+ *  it did. A change to the line at the window's edge, or to the line past
+ *  it, asks for a larger window: what it changes may go on. */
+export function keepsReading(before: EditorState, changes: ChangeSet, own: Lines, window: Lines): boolean | Grow {
   const after = before.update({ changes }).state;
   const lineAfter = (number: number, side: -1 | 1) => {
     const line = before.doc.line(number);
     return after.doc.lineAt(changes.mapPos(side < 0 ? line.from : line.to, side)).number;
   };
-  const ownAfter = {
-    first: lineAfter(own.first, -1),
-    last: lineAfter(own.last, 1),
-  };
-  const was = readSpan(before, own.first, own.last);
-  const is = readSpan(after, lineAfter(was.firstLine, -1), lineAfter(was.firstLine + was.count - 1, 1));
-  const ownItemsWas = itemsMarkedOn(was.lines, was.firstLine, own);
-  const ownItemsIs = itemsMarkedOn(is.lines, is.firstLine, ownAfter);
-  const ends = linesAfter(before, was.firstLine, was.count, changes);
-  const ownKeepsParagraph = is.lines.slice(ownAfter.first - is.firstLine, ownAfter.last - is.firstLine + 1).some((line) => line.leaf === "Paragraph");
+  const ownAfter = { first: lineAfter(own.first, -1), last: lineAfter(own.last, 1) };
+  const reach = { first: Math.max(1, window.first - 1), last: Math.min(before.doc.lines, window.last + 1) };
+  const was = readSpan(before, reach.first, reach.last);
+  const is = readSpan(after, lineAfter(reach.first, -1), lineAfter(reach.last, 1));
+  const lines = pairLines(before, after, changes, was, is);
+  const edge = changedEdge(before, after, lines, own, window);
+  if (edge) return edge;
+  const kept = keptLine(was, is, own, ownAfter);
   let inOwnParagraph = false;
-  return was.lines.every((line, i) => {
-    const number = was.firstLine + i;
+  return lines.every(({ number, line, now }) => {
     const isOwn = number >= own.first && number <= own.last;
     inOwnParagraph = isOwn ? line.leaf === "Paragraph" : inOwnParagraph && line.continuesParagraph;
-    if (isOwn) return true;
-    const afterNumber = after.doc.lineAt(ends[i]).number;
-    const now = is.lines[afterNumber - is.firstLine];
-    if (now === undefined) return false;
+    return isOwn || (now !== undefined && kept(line, now, inOwnParagraph));
+  });
+}
+
+interface Paired {
+  number: number;
+  line: ModelLine;
+  /** The line it is after the change. */
+  now: ModelLine | undefined;
+  nowNumber: number;
+}
+
+function pairLines(before: EditorState, after: EditorState, changes: ChangeSet, was: Region, is: Region): Paired[] {
+  const ends = linesAfter(before, was.firstLine, was.count, changes);
+  return was.lines.map((line, i) => {
+    const nowNumber = after.doc.lineAt(ends[i]).number;
+    return { number: was.firstLine + i, line, now: is.lines[nowNumber - is.firstLine], nowNumber };
+  });
+}
+
+/** The side of the window where the change writes again, or reads in any
+ *  way otherwise, the line at its edge or the line past it, outside `own`:
+ *  even a change the guard allows, as an empty item becoming text, changes
+ *  how the lines after it number. */
+function changedEdge(before: EditorState, after: EditorState, lines: Paired[], own: Lines, window: Lines): Grow | null {
+  const changed = ({ number, line, now, nowNumber }: Paired) =>
+    (number < own.first || number > own.last) && (now === undefined || before.doc.line(number).text !== after.doc.line(nowNumber).text || shapeOf(line) !== shapeOf(now));
+  const changedFrom = (from: number, to: number) => lines.some((paired) => paired.number >= from && paired.number <= to && changed(paired));
+  if (window.last < before.doc.lines && changedFrom(window.last, window.last + 1)) return { grow: "below" };
+  if (window.first > 1 && changedFrom(window.first - 1, window.first)) return { grow: "above" };
+  return null;
+}
+
+/** How a line reads, apart from which items are which. */
+const shapeOf = (line: ModelLine) => `${line.leaf}|${line.continuesParagraph}|${line.marks.size}|${line.containers.map((container) => container.kind).join()}`;
+
+/** Whether a line outside the key's own reads as it did: as before, or as
+ *  more of the paragraph of an own line, which goes where it goes. */
+function keptLine(was: Region, is: Region, own: Lines, ownAfter: Lines) {
+  const ownItemsWas = itemsMarkedOn(was, own);
+  const ownItemsIs = itemsMarkedOn(is, ownAfter);
+  const ownKeepsParagraph = is.lines.slice(ownAfter.first - is.firstLine, ownAfter.last - is.firstLine + 1).some((line) => line.leaf === "Paragraph");
+  return (line: ModelLine, now: ModelLine, inOwnParagraph: boolean) => {
     const stillTheParagraph = ownKeepsParagraph ? now.continuesParagraph : now.leaf === "Paragraph";
     const goesWithParagraph = inOwnParagraph && stillTheParagraph && textOf(now).endsWith(textOf(line));
     return goesWithParagraph || sameReading(line, ownItemsWas, now, ownItemsIs);
-  });
+  };
 }
 
 /** Where each of `count` lines from `first` ends after `changes`. A line
@@ -62,9 +95,9 @@ function linesAfter(state: EditorState, first: number, count: number, changes: C
   return lines.map((line, i) => (line.length > 0 ? ends[i] : starts[i]));
 }
 
-function itemsMarkedOn(lines: readonly ModelLine[], firstLine: number, own: Lines): Set<Item> {
+function itemsMarkedOn(region: Region, own: Lines): Set<Item> {
   const items = new Set<Item>();
-  for (let n = own.first; n <= own.last; n++) for (const item of lines[n - firstLine]?.marks ?? []) items.add(item);
+  for (let n = own.first; n <= own.last; n++) for (const item of region.lines[n - region.firstLine]?.marks ?? []) items.add(item);
   return items;
 }
 

@@ -10,6 +10,7 @@ import type { EditorState, Line } from "@codemirror/state";
 import { treeAt } from "../core/treeAt";
 import type { Edited } from "./enterInItem";
 import { settle } from "./settle";
+import { inGrowingWindow } from "./window";
 
 /** What the marker becomes: indentation, or nothing. */
 export type Unmark = "indent" | "remove";
@@ -25,7 +26,8 @@ export function backspaceAtItem(state: EditorState, line: Line, markFrom: number
   const edit = state.changes({ from: markFrom, to: markTo, insert });
   const caret = markFrom + insert.length;
   if (unmark === "indent" && !proseInItem(state.update({ changes: edit }).state, caret)) return null;
-  const settled = settle(state, edit, { first: line.number, last: line.number });
+  const own = { first: line.number, last: line.number };
+  const settled = inGrowingWindow(state, own, (window) => settle(state, edit, own, window));
   return settled ? { changes: settled.changes, caret: settled.then.mapPos(caret, 1) } : null;
 }
 

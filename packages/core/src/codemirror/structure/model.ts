@@ -10,7 +10,11 @@ export interface Quote {
 
 export interface List {
   readonly ordered: boolean;
+  /** Its items in the region, in order. */
   readonly items: Item[];
+  /** Items of it stand above the region, so its first item there is not
+   *  its first. */
+  readonly startsBefore: boolean;
 }
 
 export interface Item {

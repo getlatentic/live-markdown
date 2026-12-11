@@ -10,11 +10,12 @@ import { type ChangeSet, type EditorState, MapMode } from "@codemirror/state";
 
 import { restoreFormerItems } from "./formerItems";
 import { textStaysText } from "./textStaysText";
-import { keepsReading, type Lines } from "./keepsReading";
+import { keepsReading } from "./keepsReading";
 import type { Item, Region } from "./model";
-import { renumber, snapshot, type Was } from "./numbers";
+import { endsUnderText, renumber, snapshot, type Was } from "./numbers";
 import { printRegion } from "./print";
 import { readSpan } from "./read";
+import type { Grow, Lines } from "./window";
 
 export interface Settled {
   /** The edit and everything after it, from the document before the edit. */
@@ -23,10 +24,11 @@ export interface Settled {
   then: ChangeSet;
 }
 
-/** Settle `edit`, which acts on the lines `own` of `state`. Null when the
- *  result would change how another line reads. */
-export function settle(state: EditorState, edit: ChangeSet, own: Lines): Settled | null {
-  const before = readSpan(state, own.first, own.last);
+/** Settle `edit`, which acts on the lines `own` of `state`, reading the
+ *  lines `window`. Null when the result would change how another line
+ *  reads; a larger window where it reaches past this one. */
+export function settle(state: EditorState, edit: ChangeSet, own: Lines, window: Lines): Settled | Grow | null {
+  const before = readSpan(state, window.first, window.last);
   const was = snapshot(before);
   const edited = state.update({ changes: edit }).state;
   const escaped = textStaysText(edited, textMarkers(state, before, edit, own));
@@ -41,11 +43,14 @@ export function settle(state: EditorState, edit: ChangeSet, own: Lines): Settled
   const endAt = toFixed.mapPos(state.doc.line(before.firstLine + before.count - 1).to, 1);
   const region = readSpan(fixedState, fixedState.doc.lineAt(startAt).number, fixedState.doc.lineAt(endAt).number);
   const keptItems = new Set([...found.values()].map((entry) => entry.item));
-  renumber(region, (item) => (item.markAt === null ? undefined : found.get(item.markAt)), (item: Item) => keptItems.has(item));
+  if (!renumber(region, (item) => (item.markAt === null ? undefined : found.get(item.markAt)), (item: Item) => keptItems.has(item))) return { grow: "above" };
+  if (window.last < state.doc.lines && endsUnderText(region) !== endsUnderText(before)) return { grow: "below" };
   const numbered = fixedState.changes(printRegion(fixedState, region).changes);
   const then = fixes.compose(numbered);
   const changes = edit.compose(then);
-  return keepsReading(state, changes, own) ? { changes, then } : null;
+  const kept = keepsReading(state, changes, own, window);
+  if (kept === false) return null;
+  return kept === true ? { changes, then } : kept;
 }
 
 /** Where the lines of `region` outside `own` that read as text and start

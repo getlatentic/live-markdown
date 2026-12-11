@@ -32,9 +32,7 @@ change.
 
 ## The model
 
-A region is a run of whole lines: the top-level blocks around the lines a
-key touches, the lines between them, and the blocks next to them with no
-empty line between, since an edit can change how those read. `model.ts` holds the
+A region is a run of whole lines of the document. `model.ts` holds the
 types.
 
 | Field                | What it holds                                                    |
@@ -49,13 +47,15 @@ types.
 | `source`             | The line as it was read, or null for a line to write again.      |
 
 An item knows its list, its indent, its marker and the spaces after the
-marker. A list knows whether it is ordered, and its items in order.
+marker. A list knows whether it is ordered, its items in the region in
+order, and whether items of it stand above the region.
 
 ## Reading
 
-`read.ts` reads a region from the syntax tree, never from a regex over
-the text. The tree gives each line its containers and its marks. The text
-gives the spelling of each prefix. A tab in front of the text stands for
+`read.ts` reads a region. The syntax tree gives each line its containers
+and its marks. The text gives the spelling of each prefix. An item whose
+marker stands above the region is read from its marker's line alone, so
+a line reads the same in any region around it. A tab in front of the text stands for
 the columns up to the next stop of four. The reader counts it in columns,
 so a tab can give part of its columns to a quote and the rest to an item.
 
@@ -75,6 +75,18 @@ go. Every other line keeps its containers, so it keeps its column. Then it
 splits, prints and settles. `backspaceAtItem.ts` is Backspace at an item's text: its
 marker goes, or turns into spaces as wide, and the result settles.
 
+## The window
+
+A key reads a window of lines (`window.ts`): its own lines, the rest of
+the items marked on them, and the line with text on each side. An edit
+can reach further. The items after a new one count on, and a paragraph
+can take in the lines after it. When the edit changes the line at the
+window's edge or the line past it, the window grows on that side and the
+key runs again. It grows to the end of the list that line is in, or
+doubles where that is less. Numbering that depends on items above the
+window grows it the same way. The work follows what the edit changes,
+not the size of the document.
+
 ## Settling
 
 Every edit of the core ends in `settle.ts`. The parser, not the edit,
@@ -88,7 +100,8 @@ says what the edited lines are. Settling runs these steps:
    item (`textStaysText.ts`).
 4. Restore the former items that now read as text (`formerItems.ts`).
    The number becomes 1, or the marker comes in to three columns, or
-   both. The smallest change that makes an item again wins.
+   both, the first that makes an item again in that order. An empty item
+   under paragraph text takes the change that only inserts.
 5. Read the region again and number its ordered lists.
 6. Print it. Each line changes only the characters that differ, so a
    marker maps through the change.
@@ -96,9 +109,9 @@ says what the edited lines are. Settling runs these steps:
    on keeps its text, its kind of block, its quotes and its depth. An item
    stays an item of the same kind of list. Otherwise the key does nothing.
 
-`mapSorted.ts` maps the lines of a region in one pass. `mapPos` walks the
-change set from its start on every call, which costs the square of a
-long list.
+`keepsReading.ts` maps the ends of the region's lines with `mapSorted.ts`
+in one pass. `mapPos` walks the change set from its start on every call,
+which costs the square of a long region.
 
 ## Numbers
 

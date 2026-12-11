@@ -12,6 +12,7 @@ import { printRegion } from "./print";
 import { readSpan } from "./read";
 import { settle } from "./settle";
 import { splitItem } from "./splitItem";
+import { type Grow, inGrowingWindow, isGrow, type Lines } from "./window";
 
 export interface Edited {
   changes: ChangeSet;
@@ -21,21 +22,23 @@ export interface Edited {
 /** Null where no item is marked on the line at `from`, or where the split
  *  would change how another line reads. */
 export function enterInItem(state: EditorState, from: number, to: number, task: boolean): Edited | null {
-  const first = state.doc.lineAt(from).number;
-  const last = state.doc.lineAt(to).number;
-  const region = readSpan(state, first, last);
-  const index = first - region.firstLine;
+  const own = { first: state.doc.lineAt(from).number, last: state.doc.lineAt(to).number };
+  return inGrowingWindow(state, own, (window) => enterIn(state, from, to, task, own, window));
+}
+
+function enterIn(state: EditorState, from: number, to: number, task: boolean, own: Lines, window: Lines): Edited | Grow | null {
+  const region = readSpan(state, window.first, window.last);
+  const index = own.first - region.firstLine;
   const offset = offsetIn(state, region, from);
-  deleteSelection(region, index, last - region.firstLine, Math.max(0, offset), offsetIn(state, region, to));
+  deleteSelection(region, index, own.last - region.firstLine, Math.max(0, offset), offsetIn(state, region, to));
   const after = splitItem(region, index, Math.max(0, offset), task);
   if (after === null) return null;
   // A caret in the spaces after the marker leaves the spaces past it to
   // the text it moves, which starts the new item as typed.
   if (offset < 0) for (const added of region.lines[index + 1].marks) added.padding = Math.max(1, added.padding + offset);
   const printed = printRegion(state, region);
-  const edit = state.changes(printed.changes);
-  const settled = settle(state, edit, { first, last });
-  if (!settled) return null;
+  const settled = settle(state, state.changes(printed.changes), own, window);
+  if (settled === null || isGrow(settled)) return settled;
   const caret = printed.lineStarts[index + 1] + printed.texts[index + 1].length - after.length;
   return { changes: settled.changes, caret: settled.then.mapPos(caret, 1) };
 }

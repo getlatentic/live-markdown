@@ -1,8 +1,9 @@
 /**
- * Read the block a line stands in as a region of the model: the top-level
- * quote or list around it, line by line. The syntax tree says which
- * containers each line is in (spec I3); the text says how each line spells
- * their prefixes.
+ * Read lines of a document as a region of the model. The syntax tree says
+ * which containers each line is in (spec I3); the text says how each line
+ * spells their prefixes. An item whose marker stands above the lines is
+ * read from its marker's line alone, so reading costs what the lines do,
+ * not what the lists around them do.
  */
 
 import type { EditorState, Line } from "@codemirror/state";
@@ -10,7 +11,6 @@ import type { EditorState, Line } from "@codemirror/state";
 import { treeAt } from "../core/treeAt";
 import { type Container, type Item, type List, type ModelLine, type Quote, type Region, signature } from "./model";
 
-const CONTAINERS: ReadonlySet<string> = new Set(["Blockquote", "BulletList", "OrderedList", "ListItem"]);
 const PARAGRAPHS: ReadonlySet<string> = new Set(["Paragraph", "Task"]);
 /** The nodes whose children are blocks: a child that is no container is
  *  the leaf block its lines are in. */
@@ -23,103 +23,57 @@ interface Shape {
   /** Where each container's mark starts on a line: a quote's `>`, an item's marker. */
   marks: Map<Container, Map<number, { from: number; to: number }>>;
   continuesParagraph: boolean[];
+  /** The items whose markers stand above the region, outermost first,
+   *  each with the containers its marker's line stands in. */
+  above: { item: Item; node: Range; chain: Container[] }[];
 }
 
-/** The region of the top-level quote or list the line stands in, or null
- *  when it stands in none. */
-export function readRegion(state: EditorState, lineNumber: number): Region | null {
-  return topBlock(state, state.doc.line(lineNumber)) ? readSpan(state, lineNumber, lineNumber) : null;
-}
+type Range = { from: number; to: number };
 
-/** The region from the line `first` to the line `last`, widened to whole
- *  top-level blocks and to the blocks beside them with no empty line
- *  between: an edit can change how those read, as a paragraph takes in
- *  the lines after it. A line outside every quote and list stands in no
- *  container. */
+/** The lines `first` to `last`. */
 export function readSpan(state: EditorState, first: number, last: number): Region {
-  const { from, to } = widened(state, first, last);
-  const firstLine = state.doc.lineAt(from).number;
-  const count = state.doc.lineAt(to).number - firstLine + 1;
-  const shape = readShape(state, { from, to }, firstLine, count);
+  const range = { from: state.doc.line(first).from, to: state.doc.line(last).to };
+  const count = last - first + 1;
+  const shape = readShape(state, range, first, count);
+  for (const { node, chain } of shape.above) readMarkerLine(state, node, chain);
   const lines: ModelLine[] = [];
-  for (let i = 0; i < count; i++) lines.push(readLine(state.doc.line(firstLine + i), shape, i));
-  return { firstLine, count, lines };
+  for (let i = 0; i < count; i++) lines.push(readLine(state.doc.line(first + i), shape, i));
+  return { firstLine: first, count, lines };
 }
 
-function widened(state: EditorState, first: number, last: number): { from: number; to: number } {
-  const blockOf = (number: number) => {
-    const line = state.doc.line(number);
-    return topNode(state, line) ?? line;
-  };
-  let from = blockOf(first).from;
-  let to = blockOf(last).to;
-  for (let above = state.doc.lineAt(from).number - 1; above >= 1 && state.doc.line(above).text.trim() !== ""; above = state.doc.lineAt(from).number - 1) {
-    from = Math.min(from, blockOf(above).from);
-  }
-  for (let below = state.doc.lineAt(to).number + 1; below <= state.doc.lines && state.doc.line(below).text.trim() !== ""; below = state.doc.lineAt(to).number + 1) {
-    to = Math.max(to, blockOf(below).to);
-  }
-  return { from, to };
-}
-
-type Node = { name: string; from: number; to: number; parent: Node | null };
-
-/** The top-level block the line's first character is in; null on a line
- *  between blocks. */
-function topNode(state: EditorState, line: Line): Node | null {
-  const first = line.from + (/^\s*/.exec(line.text)?.[0].length ?? 0);
-  let node = treeAt(state, line.to).resolveInner(first, 1) as unknown as Node | null;
-  while (node?.parent && node.parent.name !== "Document") node = node.parent;
-  return node?.parent ? node : null;
-}
-
-function topBlock(state: EditorState, line: Line): Node | null {
-  const node = topNode(state, line);
-  return node && CONTAINERS.has(node.name) ? node : null;
-}
-
-function readShape(state: EditorState, top: { from: number; to: number }, firstLine: number, count: number): Shape {
+/** The containers, marks and leaves of the lines in `range`. A node that
+ *  reaches past the range counts for the lines inside it. */
+function readShape(state: EditorState, range: Range, firstLine: number, count: number): Shape {
   const shape: Shape = {
     containers: Array.from({ length: count }, () => []),
     leaves: new Array<string>(count).fill("blank"),
     marks: new Map(),
     continuesParagraph: new Array<boolean>(count).fill(false),
+    above: [],
   };
   const lineOf = (pos: number) => state.doc.lineAt(pos).number - firstLine;
+  const inRange = (from: number, to: number) => ({ start: Math.max(0, lineOf(from)), end: Math.min(count - 1, lineOf(to)) });
+  const quotesSeen = new Array<number>(count).fill(0);
   const open: Container[] = [];
   const lists: List[] = [];
   const stack: (Container | List | null)[] = [];
-  treeAt(state, top.to).iterate({
-    from: top.from,
-    to: top.to,
+  treeAt(state, range.to).iterate({
+    from: range.from,
+    to: range.to,
     enter: (node) => {
-      if (node.from < top.from || node.to > top.to) {
-        stack.push(null);
-        return;
-      }
-      let made: Container | List | null = null;
-      if (node.name === "Blockquote") made = { kind: "quote" } satisfies Quote;
-      else if (node.name === "BulletList" || node.name === "OrderedList") lists.push((made = { ordered: node.name === "OrderedList", items: [] }));
-      else if (node.name === "ListItem") {
-        const list = lists[lists.length - 1];
-        made = { kind: "item", list, indent: 0, marker: "", padding: 1, markAt: null } satisfies Item;
-        list.items.push(made);
-      } else if (node.name === "QuoteMark" || node.name === "ListMark") {
-        // A `>` on a further line of a quote is a child of the innermost
-        // block there: the k-th `>` on a line is the line's k-th quote's.
+      const made = containerOf(node, lists, range);
+      if (made && "kind" in made && made.kind === "item" && node.from < range.from) shape.above.push({ item: made, node: { from: node.from, to: node.to }, chain: [...open, made] });
+      if (node.name === "QuoteMark" || node.name === "ListMark") {
         const line = lineOf(node.from);
-        const owner = node.name === "ListMark" ? open[open.length - 1] : shape.containers[line].filter((container) => container.kind === "quote")[quotesMarked(shape, line)];
-        if (owner) markOn(shape, owner, line, node);
-        if (owner?.kind === "item" && owner.markAt === null) owner.markAt = node.from;
-      } else if (BLOCK_PARENTS.has(node.node.parent?.name ?? "")) {
-        const leaf = PARAGRAPHS.has(node.name) ? "Paragraph" : node.name;
-        for (let i = lineOf(node.from); i <= lineOf(node.to); i++) shape.leaves[i] = leaf;
-        if (leaf === "Paragraph") for (let i = lineOf(node.from) + 1; i <= lineOf(node.to); i++) shape.continuesParagraph[i] = true;
+        if (line >= 0 && line < count) markLine(shape, node, line, node.name === "ListMark" ? open[open.length - 1] : quoteOn(shape, line, quotesSeen));
+      } else if (!made && BLOCK_PARENTS.has(node.node.parent?.name ?? "")) {
+        markLeaf(shape, node.name, inRange(node.from, node.to), lineOf(node.from));
       }
       stack.push(made);
       if (made && "kind" in made) {
         open.push(made);
-        for (let i = lineOf(node.from); i <= lineOf(node.to); i++) shape.containers[i].push(made);
+        const { start, end } = inRange(node.from, node.to);
+        for (let i = start; i <= end; i++) shape.containers[i].push(made);
       }
     },
     leave: () => {
@@ -131,16 +85,69 @@ function readShape(state: EditorState, top: { from: number; to: number }, firstL
   return shape;
 }
 
-function quotesMarked(shape: Shape, line: number): number {
-  let count = 0;
-  for (const [container, at] of shape.marks) if (container.kind === "quote" && at.has(line)) count++;
-  return count;
+/** The quote, list or item `node` is, joined to the list it stands in. */
+function containerOf(node: { name: string; from: number }, lists: List[], range: Range): Container | List | null {
+  if (node.name === "Blockquote") return { kind: "quote" } satisfies Quote;
+  if (node.name === "BulletList" || node.name === "OrderedList") {
+    const list: List = { ordered: node.name === "OrderedList", items: [], startsBefore: node.from < range.from };
+    lists.push(list);
+    return list;
+  }
+  if (node.name !== "ListItem") return null;
+  const list = lists[lists.length - 1];
+  const item: Item = { kind: "item", list, indent: 0, marker: "", padding: 1, markAt: null };
+  list.items.push(item);
+  return item;
 }
 
-function markOn(shape: Shape, owner: Container, line: number, node: { from: number; to: number }): void {
+/** A `>` on a further line of a quote is a child of the innermost block
+ *  there: the k-th `>` on a line is the line's k-th quote's. */
+function quoteOn(shape: Shape, line: number, seen: number[]): Container | undefined {
+  let k = seen[line]++;
+  for (const container of shape.containers[line]) if (container.kind === "quote" && k-- === 0) return container;
+  return undefined;
+}
+
+function markLine(shape: Shape, node: Range, line: number, owner: Container | undefined): void {
+  if (!owner) return;
   if (!shape.marks.has(owner)) shape.marks.set(owner, new Map());
   const at = shape.marks.get(owner)!;
   if (!at.has(line)) at.set(line, { from: node.from, to: node.to });
+  if (owner.kind === "item" && owner.markAt === null) owner.markAt = node.from;
+}
+
+/** Lines `start` to `end` are part of the leaf block `name`, which starts
+ *  on the region's line `first`, above the region where negative. */
+function markLeaf(shape: Shape, name: string, { start, end }: { start: number; end: number }, first: number): void {
+  const leaf = PARAGRAPHS.has(name) ? "Paragraph" : name;
+  for (let i = start; i <= end; i++) {
+    shape.leaves[i] = leaf;
+    if (leaf === "Paragraph" && i > first) shape.continuesParagraph[i] = true;
+  }
+}
+
+/** Read the marker, indent and padding of the items in `chain` whose
+ *  markers stand on the first line of `item`, the last of them, which is
+ *  above the region. The line stands in the containers `chain`. */
+function readMarkerLine(state: EditorState, item: Range, chain: Container[]): void {
+  const line = state.doc.lineAt(item.from);
+  const shape: Shape = { containers: [chain], leaves: ["blank"], marks: new Map(), continuesParagraph: [false], above: [] };
+  const quotes = chain.filter((container) => container.kind === "quote");
+  const items = chain.filter((container) => container.kind === "item");
+  const itemStarts: number[] = [];
+  let quote = 0;
+  treeAt(state, line.to).iterate({
+    from: line.from,
+    to: line.to,
+    enter: (node) => {
+      if (node.name === "ListItem" && node.from <= item.from && node.to >= item.to) itemStarts.push(node.from);
+      if (node.from < line.from) return;
+      if (node.name === "QuoteMark") markLine(shape, node, 0, quotes[quote++]);
+      // The k-th item around this line is the chain's k-th item.
+      if (node.name === "ListMark") markLine(shape, node, 0, items[itemStarts.indexOf(node.node.parent!.from)]);
+    },
+  });
+  readLine(line, shape, 0);
 }
 
 /** A mark's place on its line, in columns. */
