@@ -314,7 +314,7 @@ export function numbersLeftBehind(state: EditorState, items: readonly { node: It
   for (const { node: item, textColumn, shift = 0, restShift = 0 } of items) {
     const after = itemAfter(item);
     const next = after ?? firstOfListAfter(item.parent);
-    if (!next || moved.has(markOf(next)) || markColumn(state, next) + (after ? restShift : 0) < textColumn) continue;
+    if (!next || moved.has(markOf(next)) || markColumn(state, next) + (after ? restShift : 0) < textColumn || endsBefore(state, item, next)) continue;
     const { before, joined } = restStart(state, item, next, { contentColumn: textColumn, shift }, (node) => itemNumber(state, node), 0);
     if (before === null) continue;
     // Joining a sub-list that repeats, they repeat its last number.
@@ -353,6 +353,13 @@ function countOn(state: EditorState, first: ItemNode, before: number, way: Way, 
     given.set(markOf(next), { item: next, number, pad });
     previous = own;
   }
+}
+
+/** `item` holds only its marker and an empty line stands between it and
+ *  `next`: an empty item ends there, so nothing after it stands in it. */
+export function endsBefore(state: EditorState, item: ItemNode, next: ItemNode): boolean {
+  const empty = item.firstChild?.nextSibling == null;
+  return empty && state.doc.lineAt(markOf(next)).number > state.doc.lineAt(markOf(item)).number + 1;
 }
 
 /** `first` and the item after it share a number. */

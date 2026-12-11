@@ -283,3 +283,18 @@ describe("an outdent across two parents with lists after them", () => {
     expect(outdented("- p\n  1. «b\n\n1. x\n2. w\n   1. c»\n3. y\n4. z")).toBe("- p\n1. «b\n\n2. x\n3. w\n4. c»\n5. y\n6. z");
   });
 });
+
+describe("the items after an outdented item at different columns", () => {
+  it("each move in to its text", () => {
+    expect(outdented("- a\n  1. ‸b\n   2. c\n  3. d")).toBe("- a\n1. ‸b\n   1. c\n   2. d");
+  });
+});
+
+describe("Enter on an empty sub-item before an empty line", () => {
+  // The empty item ends at the empty line, so the items after it are its
+  // siblings in the outer list.
+  it("counts the items after it on in the outer list", () => {
+    expect(outdented("1. a\n\n   1. ‸\n\n   2. c\n2. d", "Enter")).toBe("1. a\n\n2. ‸\n\n   3. c\n4. d");
+  });
+});
+

@@ -25,7 +25,7 @@ import type { Command, EditorView } from "@codemirror/view";
 import { ChangeMapper } from "../core/changeMapper";
 import { lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
-import { firstOfListAfter, type ItemNode, itemAfter, itemBefore, itemMarkedAt, itemNumber, markOf, numberAfterPrevious, numbersJoiningAfter, numbersLeftBehind } from "./itemNumbers";
+import { endsBefore, firstOfListAfter, type ItemNode, itemAfter, itemBefore, itemMarkedAt, itemNumber, markOf, numberAfterPrevious, numbersJoiningAfter, numbersLeftBehind } from "./itemNumbers";
 import { newItemNumbers } from "./newItemNumbers";
 import { shiftItemLines, shiftLines, TAB, textColumn, textMove } from "./itemLines";
 
@@ -292,17 +292,19 @@ function numbersJoining(state: EditorState, pos: number): ChangeSpec[] {
 /** The items after an outdented `item` in its list, which its marker,
  *  wider than its parent's, leaves left of its text at `column`, moved in
  *  to that column: they stay a level under it, as under a parent of any
- *  width. None move where it had no parent, whose level then stays, where
- *  the next item is empty, or where it is selected up to `selectedTo` and
- *  moves itself. How far they move, and the changes. */
+ *  width, each as far as it stands left of it. None move where it had no
+ *  parent, whose level then stays, where the next item is empty, where
+ *  `item` is empty and ends at an empty line before it, or where it is
+ *  selected up to `selectedTo` and moves itself. How far they move, and the changes. */
 function restKeptNested(state: EditorState, item: NodeLike, column: number, selectedTo: number): { changes: ChangeSpec[]; shift: number } {
   const first = itemAfter(item);
-  const shift = first ? column - markColumn(state, first) : 0;
   // An empty item cannot start a list under the moved item's text.
   const opensList = first !== null && first.firstChild?.nextSibling != null;
-  if (!first || !parentItem(item) || !opensList || shift <= 0 || markOf(first) <= selectedTo) return { changes: [], shift: 0 };
+  if (!first || !parentItem(item) || !opensList || markOf(first) <= selectedTo || endsBefore(state, item, first)) return { changes: [], shift: 0 };
   const changes: ChangeSpec[] = [];
   for (let next: ItemNode | null = first; next; next = itemAfter(next)) {
+    const shift = column - markColumn(state, next);
+    if (shift <= 0) continue;
     const markFrom = markOf(next);
     const line = state.doc.lineAt(markFrom);
     const markEnd = next.getChild("ListMark")!.to;
@@ -311,7 +313,7 @@ function restKeptNested(state: EditorState, item: NodeLike, column: number, sele
     const lines = { node: next, line, markFrom, textColumn: textColumn(line.text, markEnd - line.from) };
     changes.push(change, ...(moved.gap ? [moved.gap] : []), ...shiftItemLines(state, lines, moved.shift));
   }
-  return { changes, shift };
+  return { changes, shift: Math.max(0, column - markColumn(state, first)) };
 }
 
 /** The markers of the ordered items that follow indented items in their
