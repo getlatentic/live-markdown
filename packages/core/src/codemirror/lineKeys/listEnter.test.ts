@@ -247,6 +247,11 @@ describe("Enter in a list numbered with leading zeros", () => {
   it("pads a number that loses a digit to the list's width", () => {
     expect(pressing("08. a\n‸09. b\n10. c", "Backspace")).toBe("08. a\n    ‸b\n09. c");
   });
+
+  it("keeps them on Enter at an item's start under text", () => {
+    expect(entered("> q\n01. ‸a\n02. b\n03. c")).toBe("> q\n01.\n02. ‸a\n03. b\n04. c");
+    expect(entered("> q\n009. ‸a\n010. b")).toBe("> q\n009.\n010. ‸a\n011. b");
+  });
 });
 
 describe("Enter in an item written with tabs or a bare quote mark", () => {

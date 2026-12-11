@@ -15,7 +15,7 @@ import { digitsOf } from "../structure/markers";
 import { blockPrefixEnd, lineStructure, type LineStructure, paragraphContainerAbove } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { applyDeletion, deleteAfter, deleteBefore, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
-import { canCarry, type ItemNode, itemAfter, itemBefore, itemMarkedAt, itemNumber, markOf } from "../list/itemNumbers";
+import { canCarry, type ItemNode, itemAfter, itemBefore, itemMarkedAt, itemNumber, markOf, writtenNumber } from "../list/itemNumbers";
 import { numberedTaking } from "../list/renumberAfterEdit";
 import { indentListItem, outdentListItem } from "../list/listIndent";
 import { closingGapBreaksTable, tableStartingOn } from "../table/tableJoinGuard";
@@ -297,7 +297,7 @@ function numbersCountingOn(state: EditorState, first: ItemNode): ChangeSpec[] {
     if (!canCarry(state, item, counted + 1)) break;
     const mark = markOf(item);
     const digits = digitsOf(state.sliceDoc(mark, item.to)) ?? "";
-    changes.push({ from: mark, to: mark + digits.length, insert: String(counted + 1) });
+    changes.push({ from: mark, to: mark + digits.length, insert: writtenNumber(state, item, counted + 1) });
     counted += 1;
   }
   return changes;

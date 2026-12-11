@@ -8,7 +8,7 @@
 import { type ChangeSet, type ChangeSpec, type EditorState, MapMode } from "@codemirror/state";
 import { ChangeMapper } from "../core/changeMapper";
 import { PARAGRAPHS } from "../core/lineStructure";
-import { canCarry, columns, type ItemNode, itemBefore, itemMarkedAt, itemNumber, markOf, nextTextColumn, padFor } from "./itemNumbers";
+import { canCarry, columns, type ItemNode, itemBefore, itemMarkedAt, itemNumber, markOf, nextTextColumn, padFor, writtenNumber } from "./itemNumbers";
 import { inCode, type ItemScan, scanItems } from "./itemScan";
 
 const MARKER = /^(\d+)[.)]/;
@@ -200,7 +200,7 @@ class Walk {
     if (former && !restored && previous && this.keepsPlace(former, previous)) return;
     const target = this.numberFor(node, previous, repeated, former !== null && !restored ? former : null);
     if (current === null || target === null || target === current) return;
-    const change = renumbering(this.edited, pos, String(current).length, target, canCarry(this.edited, node, target));
+    const change = renumbering(this.edited, pos, digitsAt(this.edited, pos).length, writtenNumber(this.edited, node, target), canCarry(this.edited, node, target));
     if (!change) return;
     this.pending.push(...change);
     this.given.set(pos, target);
@@ -361,14 +361,19 @@ function repeatingLists(state: EditorState, items: readonly ItemNode[]): Set<num
   return repeating;
 }
 
-/** The changes that write `number` over the marker's `digits` at `pos`:
- *  with its width where it `fits`, or narrower with spaces after the marker
- *  that keep its text where it stands. Null where neither can. */
-function renumbering(state: EditorState, pos: number, digits: number, number: number, fits: boolean): ChangeSpec[] | null {
-  const pad = fits ? 0 : padFor(state, pos, number);
+/** The changes that write the number `written` over the marker's `digits`
+ *  at `pos`: with its width where it `fits`, or narrower with spaces after
+ *  the marker that keep its text where it stands. Null where neither can. */
+function renumbering(state: EditorState, pos: number, digits: number, written: string, fits: boolean): ChangeSpec[] | null {
+  const pad = fits ? 0 : padFor(state, pos, written);
   if (pad === null) return null;
   const spaces = pad > 0 ? [{ from: pos + digits + 1, insert: " ".repeat(pad) }] : [];
-  return [{ from: pos, to: pos + digits, insert: String(number) }, ...spaces];
+  return [{ from: pos, to: pos + digits, insert: written }, ...spaces];
+}
+
+/** The digits of the marker at `pos`. */
+function digitsAt(state: EditorState, pos: number): string {
+  return /^\d*/.exec(state.sliceDoc(pos, state.doc.lineAt(pos).to))![0];
 }
 
 /** The changes that number the marker at `pos`, which reads as text, 1,
@@ -381,7 +386,7 @@ function restoring(state: EditorState, pos: number): ChangeSpec[] | null {
   const marker = /^[.)][ \t]*/.exec(state.sliceDoc(pos + digits.length, line.to))![0];
   const next = nextTextColumn(state, line.number);
   const fits = digits.length === 1 || next === null || next < columns(state.sliceDoc(line.from, pos) + "1" + marker);
-  return renumbering(state, pos, digits.length, 1, fits);
+  return renumbering(state, pos, digits.length, "1", fits);
 }
 
 /** Whether `item`, which reads as an item, does only because it is

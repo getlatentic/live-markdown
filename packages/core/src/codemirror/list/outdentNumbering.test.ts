@@ -16,6 +16,10 @@ function outdented(doc: string, key = "Shift-Tab"): string {
 }
 
 describe("an outdented ordered item", () => {
+  it("takes its number with the leading zeros its list writes", () => {
+    expect(outdented("007. a\n     1. ‸b\n008. c")).toBe("007. a\n008. ‸b\n009. c");
+  });
+
   it("takes its number in a quoted list", () => {
     expect(outdented("> 1. a\n>    1. ‸b\n> 2. c")).toBe("> 1. a\n> 2. ‸b\n> 3. c");
   });

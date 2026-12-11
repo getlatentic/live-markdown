@@ -7,6 +7,7 @@ import { type ChangeSpec, countColumn, type EditorState } from "@codemirror/stat
 
 import { paragraphContainerAbove } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
+import { numberLike } from "../structure/markers";
 import { TAB } from "./itemLines";
 
 type Tree = ReturnType<typeof syntaxTree>;
@@ -118,6 +119,18 @@ const restStandsIn = (state: EditorState, item: ItemNode, textColumn: number): b
 };
 
 /** The number an ordered item's marker carries, or null for a bullet. */
+/** `number` as `item`'s list writes its numbers: with leading zeros to the
+ *  width of the item, or an item beside it, that has them. */
+export function writtenNumber(state: EditorState, item: ItemNode, number: number): string {
+  const spelled = [item, itemBefore(item), itemAfter(item)].map((node) => (node ? digitsOf(state, node) : "")).find((digits) => digits.length > 1 && digits.startsWith("0"));
+  return numberLike(number, spelled ?? "");
+}
+
+function digitsOf(state: EditorState, item: ItemNode): string {
+  const mark = markOf(item);
+  return NUMBER.exec(state.sliceDoc(mark, Math.min(item.to, mark + 10)))?.[0] ?? "";
+}
+
 export function itemNumber(state: EditorState, item: ItemNode): number | null {
   const mark = markOf(item);
   const digits = NUMBER.exec(state.sliceDoc(mark, Math.min(item.to, mark + 10)))?.[0];
@@ -144,7 +157,7 @@ function orderedItemAt(tree: Tree, pos: number): ItemNode | null {
  */
 export function numberAfterPrevious(state: EditorState, tree: Tree, markers: readonly number[]): ChangeSpec[] {
   const given = new Map<number, { item: ItemNode; number: number; pad: number }>();
-  const padding = (item: ItemNode, number: number) => (canCarry(state, item, number) ? 0 : padFor(state, markOf(item), number));
+  const padding = (item: ItemNode, number: number) => (canCarry(state, item, number) ? 0 : padFor(state, markOf(item), writtenNumber(state, item, number)));
   const current = (item: ItemNode) => given.get(item.from)?.number ?? itemNumber(state, item);
   const repeating = new Map<number, boolean>();
   const moved = new Set(markers);
@@ -201,7 +214,7 @@ export function canCarry(state: EditorState, item: ItemNode, number: number): bo
   const mark = markOf(item);
   const line = state.doc.lineAt(mark);
   const digits = NUMBER.exec(state.sliceDoc(mark, line.to))?.[0] ?? "";
-  const width = String(number).length;
+  const width = writtenNumber(state, item, number).length;
   if (width === digits.length) return true;
   const afterMarker = state.sliceDoc(mark + digits.length + 1, line.to);
   if (contentEnd(item) > line.to || /^[ ]*\t/.test(afterMarker)) return false;
@@ -235,26 +248,27 @@ function renumbered(state: EditorState, items: Iterable<{ item: ItemNode; number
   for (const { item, number, pad = 0 } of items) {
     const mark = markOf(item);
     const digits = NUMBER.exec(state.sliceDoc(mark, state.doc.lineAt(mark).to))?.[0] ?? "";
-    if (digits === String(number)) continue;
-    changes.push({ from: mark, to: mark + digits.length, insert: String(number) });
+    const written = writtenNumber(state, item, number);
+    if (digits === written) continue;
+    changes.push({ from: mark, to: mark + digits.length, insert: written });
     if (pad > 0) changes.push({ from: mark + digits.length + 1, insert: " ".repeat(pad) });
   }
   return changes;
 }
 
-/** The spaces to add after the marker at `mark` so that, with a narrower
- *  `number`, its text keeps its column; null when none do, or the gap
- *  would be too wide to be the marker's and read as code. */
-export function padFor(state: EditorState, mark: number, number: number): number | null {
+/** The spaces to add after the marker at `mark` so that, with the narrower
+ *  number `written`, its text keeps its column; null when none do, or the
+ *  gap would be too wide to be the marker's and read as code. */
+export function padFor(state: EditorState, mark: number, written: string): number | null {
   const line = state.doc.lineAt(mark);
   const digits = NUMBER.exec(state.sliceDoc(mark, line.to))?.[0] ?? "";
-  if (String(number).length >= digits.length) return null;
+  if (written.length >= digits.length) return null;
   const head = state.sliceDoc(line.from, mark);
   const delimiter = state.sliceDoc(mark + digits.length, mark + digits.length + 1);
   const gap = /^[ \t]*/.exec(state.sliceDoc(mark + digits.length + 1, line.to))![0];
   if (gap === "" || mark + digits.length + 1 + gap.length === line.to) return null;
   const textColumn = countColumn(head + digits + delimiter + gap, TAB);
-  const marker = head + String(number) + delimiter;
+  const marker = head + written + delimiter;
   for (let pad = 0; pad <= digits.length; pad++) {
     const column = countColumn(marker + " ".repeat(pad) + gap, TAB);
     if (column === textColumn) return column - countColumn(marker, TAB) <= 4 ? pad : null;
@@ -327,7 +341,7 @@ function countOn(state: EditorState, first: ItemNode, before: number, step: numb
       counted += was;
       number += by;
     }
-    const pad = canCarry(state, next, number) ? 0 : padFor(state, markOf(next), number);
+    const pad = canCarry(state, next, number) ? 0 : padFor(state, markOf(next), writtenNumber(state, next, number));
     if (pad === null) return;
     given.set(markOf(next), { item: next, number, pad });
   }
