@@ -12413,7 +12413,7 @@ Shift-Tab	nestedOrdered/nestedOrdered@blank	nestedOrdered + ordered, caret 1@bla
 Shift-Tab	nestedOrdered/nestedOrdered@blank loose	nestedOrdered + ordered, caret 1@blank	"- zero\n\n- one\n   1. two\n   1. ‸"	"- zero\n\n- one\n   1. two\n1. ‸"
 Shift-Tab	nestedOrdered/nestedOrdered@middle	nestedOrdered + ordered, caret 1@middle	"- one\n   1. two\n   1. word‸ text"	"- one\n   1. two\n1. word‸ text"
 Shift-Tab	nestedOrdered/nestedOrdered@middle loose	nestedOrdered + ordered, caret 1@middle	"- zero\n\n- one\n   1. two\n   1. word‸ text"	"- zero\n\n- one\n   1. two\n1. word‸ text"
-Shift-Tab	nestedOrdered/nestedOrdered@selection lines	ordered + ordered, caret 1@selection	"- one\n   1. «two\n   1. word» text"	"- one\n1. «two\n2. word» text"
+Shift-Tab	nestedOrdered/nestedOrdered@selection lines	ordered + ordered, caret 1@selection	"- one\n   1. «two\n   1. word» text"	"- one\n1. «two\n1. word» text"
 Shift-Tab	nestedOrdered/nestedOrdered@selection middle..end	nestedOrdered + ordered, caret 1@selection	"- one\n   1. two\n   1. word« text»"	"- one\n   1. two\n1. word« text»"
 Shift-Tab	nestedOrdered/nestedOrdered@selection start..end	nestedOrdered + ordered, caret 1@selection	"- one\n   1. two\n   1. «word text»"	"- one\n   1. two\n1. «word text»"
 Shift-Tab	nestedOrdered/nestedOrdered@selection start..middle	nestedOrdered + ordered, caret 1@selection	"- one\n   1. two\n   1. «word» text"	"- one\n   1. two\n1. «word» text"

@@ -155,12 +155,13 @@ function orderedItemAt(tree: Tree, pos: number): ItemNode | null {
  * below moves up. An item that
  * starts its list keeps its number, and so does one whose new width would
  * change the lines around it (`canCarry`), which ends the walk. Later items see the numbers
- * earlier ones were given, so changes never overlap. Items from one of
+ * earlier ones were given, so changes never overlap. `was` holds each
+ * moved item's number before the key, by marker. Items from one of
  * `joinStarts` on came from a list the move joined theirs to: they neither
  * tell whether its numbers repeat nor move up, and are numbered as that
  * list joins.
  */
-export function numberAfterPrevious(state: EditorState, tree: Tree, markers: readonly number[], joinStarts: ReadonlySet<number> = new Set()): ChangeSpec[] {
+export function numberAfterPrevious(state: EditorState, tree: Tree, markers: readonly number[], was: ReadonlyMap<number, number | null>, joinStarts: ReadonlySet<number> = new Set()): ChangeSpec[] {
   const given = new Map<number, { item: ItemNode; number: number; pad: number }>();
   const padding = (item: ItemNode, number: number) => (canCarry(state, item, number) ? 0 : padFor(state, markOf(item), writtenNumber(state, item, number)));
   const current = (item: ItemNode) => given.get(item.from)?.number ?? itemNumber(state, item);
@@ -175,7 +176,10 @@ export function numberAfterPrevious(state: EditorState, tree: Tree, markers: rea
     const twoBack = previous && itemBefore(previous);
     const before = previous ? current(previous) : null;
     const beforeThat = twoBack ? current(twoBack) : before;
-    const step = repeating.get(list.from) && beforeThat === before ? 0 : 1;
+    // In a list the moved items start, one keeps how it stood to the moved
+    // item before it; any other takes the list's way.
+    const ownList = previous && moved.has(markOf(previous)) && moved.has(markOf(firstItemOf(item)!));
+    const step = ownList ? (was.get(pos) === was.get(markOf(previous)) ? 0 : 1) : repeating.get(list.from) && beforeThat === before ? 0 : 1;
     let number = before === null ? current(item) : before + step;
     const pad = number === null || number > MAX_NUMBER ? null : padding(item, number);
     if (number === null || pad === null) continue;
@@ -318,8 +322,7 @@ export function numbersLeftBehind(state: EditorState, items: readonly { node: It
     const { before, joined } = restStart(state, item, next, { contentColumn: textColumn, shift }, (node) => itemNumber(state, node), 0);
     if (before === null) continue;
     // Joining a sub-list that repeats, they repeat its last number.
-    const subList = lastPart(item);
-    const repeats = joined && repeatsFrom(state, firstItemOf(lastPart(subList!)!));
+    const repeats = joined && repeatsFrom(state, firstItemOf(lastPart(lastPart(item)!)!));
     countOn(state, next, repeats ? before - 1 : before, repeats ? "repeat" : joined ? "count" : "keep", moved, given);
   }
   return renumbered(state, given.values());

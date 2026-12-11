@@ -298,3 +298,14 @@ describe("Enter on an empty sub-item before an empty line", () => {
   });
 });
 
+describe("moved items that repeated the item before them", () => {
+  // The item before them still stands there, so they repeat it still.
+  it("repeat it where every item of their list moved", () => {
+    expect(outdented("- q\n  1. «b\n  1. c»")).toBe("- q\n1. «b\n1. c»");
+    expect(outdented("- q\n  1. «b\n  1. c»\n1. d\n1. e")).toBe("- q\n1. «b\n1. c»\n1. d\n1. e");
+  });
+
+  it("count on where they counted", () => {
+    expect(outdented("- q\n  1. «b\n  2. c»")).toBe("- q\n1. «b\n2. c»");
+  });
+});

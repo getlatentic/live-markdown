@@ -185,6 +185,7 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   // digits Tab rewrites as `1`.
   const movedOrdered: number[] = [];
   const indentedOrdered: number[] = [];
+  const indentedFrom: number[] = [];
   // The ordered list after the one an outdented item leaves, which it joins.
   const joiningOrdered: number[] = [];
   const lastOutOf = new Map<number, { node: NodeLike; column: number }>();
@@ -210,7 +211,10 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
     changes.push(change, ...(gap ? [gap] : []), ...shiftItemLines(state, moved, shift));
     movedTo = item.node.to;
     const outdentedText = moved.textColumn + shift;
-    if (dir === "indent" && item.ordered && change.to !== undefined) indentedOrdered.push(change.to);
+    if (dir === "indent" && item.ordered && change.to !== undefined) {
+      indentedOrdered.push(change.to);
+      indentedFrom.push(item.markFrom);
+    }
     if (dir === "indent") indented.push(item.node as unknown as ItemNode);
     if (dir === "outdent" && item.ordered) movedOrdered.push(item.markFrom);
     const joining = dir === "outdent" && item.ordered ? listJoinedAfter(item.node) : null;
@@ -240,8 +244,12 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   const outdentedMarkers = [...new Set(movedOrdered)].map((pos) => mapper.mapPos(pos, 1));
   const indentedMarkers = indentedOrdered.map((digitsEnd) => mapper.mapPos(digitsEnd, -1) - 1);
   const markers = [...outdentedMarkers, ...indentedMarkers].sort((a, b) => a - b);
+  // Each moved item's number before the key; Tab writes them all 1.
+  const was = new Map<number, number | null>();
+  [...new Set(movedOrdered)].forEach((pos, i) => was.set(outdentedMarkers[i], numberAt(state, pos)));
+  indentedFrom.forEach((mark, i) => was.set(indentedMarkers[i], numberAt(state, mark)));
   const joinStarts = new Set(joiningOrdered.map((pos) => mapper.mapPos(pos, 1)));
-  const numbers = markers.length > 0 ? numberAfterPrevious(moved, treeAt(moved, markers[markers.length - 1]), markers, joinStarts) : [];
+  const numbers = markers.length > 0 ? numberAfterPrevious(moved, treeAt(moved, markers[markers.length - 1]), markers, was, joinStarts) : [];
   const numbered = moved.update({ changes: numbers, selection: caretAfterNumber(moved, numbers) });
   const fresh = firstMoved ? newItemNumbers(state, set.compose(numbered.changes), numbered.state, firstMoved) : [];
   const freshened = numbered.state.update({ changes: fresh });
@@ -271,6 +279,12 @@ function parentRestKeptUnder(state: EditorState, item: NodeLike, column: number,
   const quotes = (line.text.slice(0, markEnd - line.from).match(/>/g) ?? []).length;
   const run = { first: state.doc.lineAt(block.from).number, last: state.doc.lineAt(parent.to).number, quotes, textColumn: parentText };
   return column > parentText ? shiftLines(state, run, column - parentText) : [];
+}
+
+/** The number of the ordered marker at `mark`. */
+function numberAt(state: EditorState, mark: number): number | null {
+  const digits = /^\d+/.exec(state.sliceDoc(mark, state.doc.lineAt(mark).to));
+  return digits ? Number(digits[0]) : null;
 }
 
 /** The marker of the first item of the ordered list right after the list
