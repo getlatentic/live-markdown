@@ -82,6 +82,10 @@
 - **A key in a long list takes time in proportion to its length.** Finding
   the blocks an edit changed mapped each position through every change, so
   a key that renumbers a long list took time in the square of its length.
+  Numbering after the key read the tree once per line and parsed the note
+  again for each item it restored, which took 14 s in an item with 4,000
+  sub-lists; it reads the tree once per parse and parses at most three
+  times.
 - **Tab in a quote nests an item under the list above it** when the
   lists differ in kind, as it does outside a quote. It did nothing.
 - **Tab over several items moves them as one list.** An item after one

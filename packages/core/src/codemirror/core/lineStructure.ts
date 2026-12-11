@@ -223,7 +223,7 @@ export function afterQuoteMarks(line: Line): number {
 
 /** Text GitHub reads as a paragraph: a task's text and a link reference
  *  definition are one too. */
-const PARAGRAPHS = new Set(["Paragraph", "Task", "LinkReference"]);
+export const PARAGRAPHS: ReadonlySet<string> = new Set(["Paragraph", "Task", "LinkReference"]);
 
 /** The paragraph that ends on the line above `line`, if one does. */
 export function paragraphAbove(state: EditorState, line: Line): NodeLike | null {

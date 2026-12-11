@@ -3,6 +3,7 @@
 // that grows with the list, not with its square. ChangeDesc.mapPos and
 // ChangeDesc.length scan every section of their change set, so the test
 // adds up the sections each call scans.
+import { syntaxTree } from "@codemirror/language";
 import { ChangeDesc, EditorState } from "@codemirror/state";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -61,5 +62,45 @@ describe("numbering a long list after a key", () => {
     expect(lines[1]).toBe("2. item 0");
     expect(lines[2]).toBe("   1. item 1");
     expect(scanned).toBeLessThan(200 * ITEMS);
+  });
+});
+
+/** Runs `key` on `doc` and counts the state updates, tree walks and child
+ *  lookups by name it made. A lookup by name scans every child, so one per
+ *  line of a long item is a cost in the square of its length. */
+function counted(doc: string, key: Parameters<typeof press>[1]) {
+  const view = mount(doc);
+  const tree = syntaxTree(view.state);
+  const node = Object.getPrototypeOf(tree.topNode) as { getChild: (...args: unknown[]) => unknown };
+  const update = vi.spyOn(EditorState.prototype, "update");
+  const iterate = vi.spyOn(Object.getPrototypeOf(tree) as { iterate: (...args: unknown[]) => unknown }, "iterate");
+  const getChild = vi.spyOn(node, "getChild");
+  press(view, key);
+  const counts = { updates: update.mock.calls.length, iterates: iterate.mock.calls.length, lookups: getChild.mock.calls.length };
+  const text = view.state.doc.toString();
+  vi.restoreAllMocks();
+  unmount(view);
+  return { text, ...counts };
+}
+
+describe("numbering after a key in a long item", () => {
+  const body = (part: string) => Array.from({ length: ITEMS }, () => part).join("");
+
+  it("restores many sub-lists against a bounded number of parses", () => {
+    const { text, updates, iterates, lookups } = counted(`1. ‸a\n${body("\n   p\n   5. x")}`, "Backspace");
+    expect(text.startsWith("a\n\n   p\n   1. x\n   p\n   1. x\n")).toBe(true);
+    expect(updates).toBeLessThan(20);
+    expect(iterates).toBeLessThan(20);
+    expect(lookups).toBeLessThan(ITEMS);
+  });
+
+  it("walks a long item's sub-lists without a lookup per line", () => {
+    const tab = counted(`1. x\n2. ‸a\n${body("\n   p\n   5. x")}`, "Tab");
+    expect(tab.text.startsWith("1. x\n   1. a\n\n      p\n      5. x\n      p\n")).toBe(true);
+    const shiftTab = counted(`1. x\n   1. a\n   2. ‸\n${body("\n      p\n      5. x")}`, { key: "Tab", shift: true });
+    for (const { iterates, lookups } of [tab, shiftTab]) {
+      expect(iterates).toBeLessThan(20);
+      expect(lookups).toBeLessThan(ITEMS);
+    }
   });
 });

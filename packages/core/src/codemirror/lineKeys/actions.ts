@@ -273,7 +273,7 @@ function renumberBelow(state: EditorState, from: number, to: number, textColumn:
       number += 1;
       if (!canCarry(state, next, number)) break;
       const mark = markOf(next);
-      const digits = NUMBER.exec(state.sliceDoc(mark, next.to))?.[0] ?? "";
+      const digits = NUMBER.exec(state.sliceDoc(mark, mark + 10))?.[0] ?? "";
       given.set(mark, number);
       last = number;
       if (digits !== String(number)) changes.push({ from: mark, to: mark + digits.length, insert: String(number) });

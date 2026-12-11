@@ -29,8 +29,12 @@ export interface ItemNode {
 }
 
 /** Where an item's marker starts. The item can start before it, at an
- *  indent its list does not share. */
-export const markOf = (item: ItemNode): number => item.getChild("ListMark")?.from ?? item.from;
+ *  indent its list does not share. The marker is the item's first child;
+ *  `getChild` would scan every child of a long item. */
+export function markOf(item: ItemNode): number {
+  const first = item.firstChild;
+  return first?.name === "ListMark" ? first.from : (item.getChild("ListMark")?.from ?? item.from);
+}
 
 /** The item before `item` in its list. A quoted list holds the quote's
  *  marks between its items. */
@@ -55,7 +59,7 @@ function lastPart(node: ItemNode): ItemNode | null {
 }
 
 /** What follows an ordered item's number: `.` or `)`. */
-export const delimiterOf = (state: EditorState, item: ItemNode): string => state.sliceDoc(markOf(item), item.to).replace(NUMBER, "")[0] ?? "";
+export const delimiterOf = (state: EditorState, item: ItemNode): string => state.sliceDoc(markOf(item), Math.min(item.to, markOf(item) + 11)).replace(NUMBER, "")[0] ?? "";
 
 /**
  * The number the items after `item` count on from once `item` leaves their
@@ -114,7 +118,8 @@ export const restStandsIn = (state: EditorState, item: ItemNode, textColumn: num
 
 /** The number an ordered item's marker carries, or null for a bullet. */
 export function itemNumber(state: EditorState, item: ItemNode): number | null {
-  const digits = NUMBER.exec(state.sliceDoc(markOf(item), item.to))?.[0];
+  const mark = markOf(item);
+  const digits = NUMBER.exec(state.sliceDoc(mark, Math.min(item.to, mark + 10)))?.[0];
   return digits ? Number.parseInt(digits, 10) : null;
 }
 
