@@ -241,3 +241,13 @@ describe("Tab before an item that holds a quoted list", () => {
     expect(pressed("1. a\n2. ‸b\n3. c\n   > 3. x\n   > 3. y", false)).toBe("1. a\n   1. ‸b\n2. c\n   > 3. x\n   > 3. y");
   });
 });
+
+describe("Tab on an item whose code starts with a tab", () => {
+  // Past the item's text the tab is the code's own: its lines move in front
+  // of it, and the code reads as it did.
+  it("keeps the code's tab", () => {
+    expect(pressed("1. a\n2. ‸b\n   ```\n   \tx\n   ```", false)).toBe("1. a\n   1. ‸b\n      ```\n      \tx\n      ```");
+    expect(pressed("- a\n- ‸b\n  ```\n  \tx\n  ```", false)).toBe("- a\n  - ‸b\n    ```\n    \tx\n    ```");
+  });
+});
+

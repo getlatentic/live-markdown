@@ -92,7 +92,8 @@ export interface LineRun {
  * marks they stand in. A lazy line, written without those marks or left of
  * the text, continues its paragraph wherever it stands, and stays. An
  * indent of spaces changes at its end, so a caret in it keeps its place;
- * one with a tab is written again as spaces.
+ * one with a tab is written again as spaces. A code line's indent past the
+ * text is the code's own, and stays as written.
  */
 export function shiftLines(state: EditorState, run: LineRun, shift: number): ChangeSpec[] {
   if (shift === 0) return [];
@@ -102,7 +103,7 @@ export function shiftLines(state: EditorState, run: LineRun, shift: number): Cha
     const line = state.doc.line(n);
     const kept = prefix.exec(line.text)?.[0].length;
     if (kept === undefined || line.text.slice(kept).trim() === "") continue;
-    const indent = /^[ \t]*/.exec(line.text.slice(kept))![0];
+    const indent = containerIndent(state, line, kept, run.textColumn);
     const runFrom = line.from + kept;
     const runTo = runFrom + indent.length;
     const from = countColumn(line.text, TAB, kept);
@@ -119,6 +120,20 @@ export function shiftLines(state: EditorState, run: LineRun, shift: number): Cha
     if (gap) changes.push(gap);
   }
   return changes;
+}
+
+/** The indent of `line` after its first `kept` characters that moves:
+ *  all of it, but on a code line only up to `textColumn`, where the code
+ *  starts, when a character ends there. */
+function containerIndent(state: EditorState, line: Line, kept: number, textColumn: number): string {
+  const indent = /^[ \t]*/.exec(line.text.slice(kept))![0];
+  if (!indent.includes("\t")) return indent;
+  const node = treeAt(state, line.from + kept + indent.length).resolveInner(line.from + kept + indent.length, 1);
+  if (node.name !== "CodeText") return indent;
+  for (let i = 0; i <= indent.length; i++) {
+    if (countColumn(line.text, TAB, kept + i) === textColumn) return indent.slice(0, i);
+  }
+  return indent;
 }
 
 /** A tab after the list marker of a line moved by `shift` columns reaches
