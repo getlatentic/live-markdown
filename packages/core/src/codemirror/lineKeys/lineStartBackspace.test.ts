@@ -567,3 +567,11 @@ describe("A long run of empty items above the list a key numbers", () => {
     expect(out.endsWith(`   * b\n${run}   5. c`)).toBe(true);
   });
 });
+
+describe("Backspace that leaves an item past an empty bullet as text", () => {
+  // GitHub reads `*` under text as more of it, so `6. d` joins the text
+  // once `a` does: it takes 1, which starts a list there.
+  it("restores the item", () => {
+    expect(pressing("1. ‸a\nt\n*\n6. d", "Backspace")).toBe("‸a\nt\n*\n1. d");
+  });
+});

@@ -89,6 +89,9 @@
 - **An item after empty items under paragraph text starts its list at
   1.** GitHub reads an item whose first line is empty as more of the
   paragraph above it; the item after such a run counted on from it.
+- **Backspace restores an item past an empty bullet.** In `1. a⏎t⏎*⏎6. d`,
+  taking `1.` makes the lines below text, and `6. d` stayed text; it takes
+  1, which starts a list there.
 - **Tab in a quote nests an item under the list above it** when the
   lists differ in kind, as it does outside a quote. It did nothing.
 - **Tab over several items moves them as one list.** An item after one

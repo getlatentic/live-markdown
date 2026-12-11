@@ -29,7 +29,7 @@ type Scope = "all" | "new";
 /**
  * `changes`, which take `item`'s marker or empty it, with the ordered items
  * after it numbered as the edited document reads them, through its
- * outermost list and the ordered lists right after that. An item after
+ * outermost list and the lists right after that. An item after
  * another counts on from it, or repeats its number where both lists
  * repeated one. The first item of a list keeps its number, except where
  * the edit puts it right under paragraph text, where only 1 starts a list.
@@ -287,14 +287,15 @@ class Walk {
   }
 }
 
-/** The items of `item`'s outermost list and the ordered lists right after
- *  it, in document order, and where the last of those lists ends. */
+/** The items of `item`'s outermost list and the lists right after it, in
+ *  document order, and where the last of those lists ends. A bullet list
+ *  between can join the text above as an ordered one can. */
 function itemsAround(item: ItemNode): { items: ItemNode[]; end: number } {
   let outer: ItemNode = item.parent!;
   for (let node = outer.parent; node && (node.name === "ListItem" || node.name.endsWith("List")); node = node.parent) outer = node;
   const lists = [outer];
-  for (let next = outer.nextSibling; next && (next.name === "OrderedList" || next.name === "QuoteMark"); next = next.nextSibling) {
-    if (next.name === "OrderedList") lists.push(next);
+  for (let next = outer.nextSibling; next && (next.name.endsWith("List") || next.name === "QuoteMark"); next = next.nextSibling) {
+    if (next.name !== "QuoteMark") lists.push(next);
   }
   const items: ItemNode[] = [];
   for (const list of lists) collectItems(list, items);
