@@ -542,3 +542,18 @@ describe("A key whose restored item keeps a later item out of code", () => {
     expect(pressing("100. c\n5.‸\n   ex\n   10. hx\n\n        9. g", "Enter")).toBe("100. c\n\n‸\n   ex\n   1.  hx\n\n        9. g");
   });
 });
+
+describe("Backspace that leaves items GitHub reads as text under paragraph text", () => {
+  // An item whose first line is empty cannot interrupt a paragraph; the
+  // first item after such a run starts the list, at 1.
+  it("starts the list at the first item with text", () => {
+    expect(pressing("1. a\n   - ‸c\n   5.\n   6.\n   7. d\n   8. e", "Backspace")).toBe("1. a\n     ‸c\n   1.\n   1.\n   1. d\n   2. e");
+    expect(pressing("1. a\n   - ‸c\n   5.\n      t\n   6. d\n   7. e", "Backspace")).toBe("1. a\n     ‸c\n   1.\n      t\n   1. d\n   2. e");
+    expect(pressing("1. a\n   - ‸c\n   5.\n   6) d\n   7) e", "Backspace")).toBe("1. a\n     ‸c\n   1.\n   1) d\n   2) e");
+    expect(pressing("1. a\n   * ‸c\n   *\n   5. d\n   6. e", "Backspace")).toBe("1. a\n     ‸c\n   *\n   1. d\n   2. e");
+  });
+
+  it("leaves such a run the edit does not reach", () => {
+    expect(pressing("1. a\n2. ‸b\n3. c\n   text\n   5.\n   6. d", "Backspace")).toBe("1. a\n   ‸b\n2. c\n   text\n   5.\n   6. d");
+  });
+});

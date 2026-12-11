@@ -119,6 +119,9 @@ class Walk {
   private scan: ItemScan = { items: new Map(), code: [] };
   /** Whether a former stands in code. */
   formerInCode = false;
+  /** Where the text GitHub reads as one paragraph above each item, by
+   *  marker, starts; null where none does. */
+  private readonly textStarts = new Map<number, number | null>();
 
   constructor(
     base: EditorState,
@@ -179,7 +182,7 @@ class Walk {
     const current = itemNumber(this.edited, node);
     const restored = former !== null && this.restores.has(former.delimiter);
     if (restored && !needsOne(this.edited, node, previous)) this.unneeded.add(former.delimiter);
-    const target = this.numberFor(node, previous, repeated, (former?.first ?? false) && !restored);
+    const target = this.numberFor(node, previous, repeated, former !== null && !restored ? former : null);
     if (current === null || target === null || target === current) return;
     const change = renumbering(this.edited, pos, String(current).length, target, canCarry(this.edited, node, target));
     if (!change) return;
@@ -198,20 +201,50 @@ class Walk {
     if (change) this.toRestore.set(former.delimiter, change);
   }
 
-  /** The number `node` reads as in the edited document. Only 1 starts a
-   *  list right under paragraph text; a list that started there before the
-   *  edit, under a paragraph the edit left alone, is as it was. */
-  private numberFor(node: ItemNode, previous: ItemNode | null, repeated: boolean, wasFirst: boolean): number | null {
-    // GitHub reads an empty item that starts a list under paragraph text as
-    // more of the paragraph: the item after it starts the list there.
-    if (previous && isEmpty(previous) && !itemBefore(previous) && paragraphRightAbove(this.edited, previous)) return 1;
-    if (previous) {
-      const number = this.given.get(markOf(previous)) ?? itemNumber(this.edited, previous);
-      return number === null || repeated ? number : number + 1;
-    }
-    const paragraph = paragraphRightAbove(this.edited, node);
-    const startsAtOne = paragraph && (!wasFirst || this.editReaches(paragraph.from, markOf(node)));
-    return startsAtOne ? 1 : itemNumber(this.edited, node);
+  /**
+   * The number `node` reads as in the edited document. Only 1 starts a list
+   * under text GitHub reads as a paragraph, which takes in the items under
+   * it whose first line is empty. An item that stood there before the edit,
+   * `kept` in its place, under text the edit left alone, is as it was.
+   */
+  private numberFor(node: ItemNode, previous: ItemNode | null, repeated: boolean, kept: Former | null): number | null {
+    const text = this.textAbove(node);
+    const moved = kept === null || (previous ? false : !kept.first);
+    if (text !== null && (moved || this.editReaches(text, markOf(node)))) return 1;
+    if (!previous) return itemNumber(this.edited, node);
+    const number = this.given.get(markOf(previous)) ?? itemNumber(this.edited, previous);
+    return number === null || repeated ? number : number + 1;
+  }
+
+  /** Where the text GitHub reads as one paragraph right above `item`, in
+   *  the block it stands in, starts: paragraph text, with the items under
+   *  it that read as more of it. Null where `item` is not right under such
+   *  text. */
+  private textAbove(item: ItemNode): number | null {
+    const line = this.edited.doc.lineAt(markOf(item));
+    if (line.number === 1 || /^[\s>]*$/.test(this.edited.doc.line(line.number - 1).text)) return null;
+    const previous = itemBefore(item);
+    if (previous) return this.textOf(previous);
+    let block = item.parent!.prevSibling;
+    while (block?.name === "QuoteMark") block = block.prevSibling;
+    if (!block || this.edited.doc.lineAt(block.to).number !== line.number - 1) return null;
+    if (PARAGRAPHS.has(block.name)) return block.from;
+    let last = block.name.endsWith("List") ? block.lastChild : null;
+    while (last && last.name !== "ListItem") last = last.prevSibling;
+    return last ? this.textOf(last) : null;
+  }
+
+  /** Where the paragraph text `item` is more of starts: an item whose
+   *  first line is empty cannot interrupt a paragraph. Null where `item`
+   *  reads as an item to GitHub. */
+  private textOf(item: ItemNode): number | null {
+    const mark = markOf(item);
+    if (this.textStarts.has(mark)) return this.textStarts.get(mark)!;
+    const line = this.edited.doc.lineAt(mark);
+    const firstLineEmpty = /^\S*\s*$/.test(this.edited.sliceDoc(mark, line.to));
+    const start = firstLineEmpty ? this.textAbove(item) : null;
+    this.textStarts.set(mark, start);
+    return start;
   }
 
   /** Whether the original changes reach into `from`..`to` of `edited`. */

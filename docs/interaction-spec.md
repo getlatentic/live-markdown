@@ -125,10 +125,11 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
   the edited document reads them (`list/renumberAfterEdit.ts`): after an
   item they count on from it, a list the edit puts right under paragraph
   text starts at 1, and a former item that would read as text takes 1
-  where that keeps it an item. An empty item that starts a list under
-  paragraph text is more of the paragraph to GitHub, so the item after it
-  starts the list, at 1. Where the edit would turn an item after it into
-  code, the key does not take the marker.
+  where that keeps it an item. To GitHub an item whose first line is empty
+  is more of the paragraph text above it, so the first item with text
+  after such a run starts the list, at 1, where the edit reaches that
+  text. Where the edit would turn an item after it into code, the key does
+  not take the marker.
 - **8.6** Backspace, Delete, Enter, Tab, Shift-Tab and typed markers, with
   a caret or a selection, are decided in one place: `lineKeys/table.ts`
   names the action for each kind of line, line beside it and caret place.

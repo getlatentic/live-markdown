@@ -86,9 +86,9 @@
   again for each item it restored, which took 14 s in an item with 4,000
   sub-lists; it reads the tree once per parse and parses at most three
   times.
-- **An item after an empty item under paragraph text starts its list at
-  1.** GitHub reads the empty item as more of the paragraph; the item after
-  it counted on from it.
+- **An item after empty items under paragraph text starts its list at
+  1.** GitHub reads an item whose first line is empty as more of the
+  paragraph above it; the item after such a run counted on from it.
 - **Tab in a quote nests an item under the list above it** when the
   lists differ in kind, as it does outside a quote. It did nothing.
 - **Tab over several items moves them as one list.** An item after one
