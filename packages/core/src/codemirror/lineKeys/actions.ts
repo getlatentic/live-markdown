@@ -8,7 +8,7 @@ import { countColumn, EditorSelection, type ChangeSpec, type EditorState, type L
 import type { EditorView } from "@codemirror/view";
 
 import { fenceBackspaceGuard } from "../code/fenceDeleteGuards";
-import { lineStructure, type LineStructure, paragraphContainerAbove } from "../core/lineStructure";
+import { blockPrefixEnd, lineStructure, type LineStructure, paragraphContainerAbove } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { applyDeletion, deleteAfter, deleteBefore, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
 import { TAB } from "../list/itemLines";
@@ -480,6 +480,22 @@ function numbersCountingOn(state: EditorState, first: ItemNode): ChangeSpec[] {
   return changes;
 }
 
+/** A line of code splits into two lines of its block: the new line starts
+ *  as this one does up to its code, the code's own indent included, with
+ *  the markers of the items around it written as spaces. Spaces are code,
+ *  so none are dropped. A fence outside a quote is left to the fence's
+ *  keys and its language's indent. */
+const splitCode: Run = (view, { pos, to, line, structure }) => {
+  if (structure.inFence && !structure.quote) return false;
+  const { state } = view;
+  const prefixEnd = blockPrefixEnd(state, line);
+  const indentEnd = prefixEnd + (/^[ \t]*/.exec(state.sliceDoc(prefixEnd, line.to))?.[0].length ?? 0);
+  // Split in the indent, the line splits where its code starts: the new
+  // line takes the whole indent, the line above keeps what is before the caret.
+  const insert = state.lineBreak + containerPrefix(state, line.from, indentEnd);
+  return enter(view, { from: pos, to: pos < indentEnd ? Math.max(to, indentEnd) : to, insert }, pos + insert.length);
+};
+
 /** Splitting at a heading's start would keep the hashes on the empty line
  *  and turn the heading's text into body text. */
 const moveHeadingDown: Run = (view, { pos, line, structure }) => {
@@ -511,6 +527,7 @@ export const ACTIONS: Record<Action, Run> = {
   openLineAbove: (view, press) => openAbove(view, press, ""),
   leaveInnerList,
   moveHeadingDown,
+  splitCode,
   indentItem: (view) => indentListItem(view),
   outdentItem: (view) => outdentListItem(view),
   nothing: () => true,

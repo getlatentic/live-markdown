@@ -189,10 +189,14 @@ export function blockPrefixEnd(state: EditorState, line: Line): number {
  *  block the fence's column, for an indented one four columns before its
  *  code. Zero on a line in no code block. */
 export function codeContainerColumn(state: EditorState, line: Line): number {
-  let code: NodeLike | null = treeAt(state, line.from).resolve(line.from, 1) as unknown as NodeLike;
+  // The start of an indented block's first line, in a list item or a
+  // quote, is before the block: its end is in it.
+  let code: NodeLike | null = treeAt(state, line.to).resolve(line.to, -1) as unknown as NodeLike;
   while (code && code.name !== "FencedCode" && code.name !== "CodeBlock") code = code.parent;
   if (!code) return 0;
   const open = state.doc.lineAt(code.from);
+  // A fence's own indent is part of its opening line, not code's prefix.
+  if (code.name === "FencedCode" && open.number === line.number) return 0;
   return countColumn(open.text, TAB, code.from - open.from) - (code.name === "CodeBlock" ? INDENTED_CODE : 0);
 }
 

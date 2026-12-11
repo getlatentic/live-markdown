@@ -309,6 +309,11 @@
   than the window it did not measure a formula or diagram again once it
   rendered. Each line below was drawn lower than the editor placed it, by
   34 px under a formula and 42 px under a diagram.
+- **Enter in code keeps the line's indent and its quote.** In indented
+  code inside a list item or a quote, and in fenced code inside a quote,
+  the new line took the item's indent or lost its `>`, and left the
+  block. Delete joining a quote's line of indented code kept the line's
+  `>`, which made a quote inside the quote.
 
 ### Changed
 

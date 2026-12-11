@@ -49,6 +49,7 @@ export type Action =
   | "openItemAbove" // an empty item above, after an empty line
   | "openLineAbove" // an empty line above an item's further line
   | "moveHeadingDown" // an empty line above the heading
+  | "splitCode" // the new line is more of the code block, indented as this one
   // A typed marker
   | "replaceMarker" // the line takes the kind of the marker typed
   // Tab, Shift-Tab
@@ -177,7 +178,7 @@ export const TABLE: Record<LineKeyName, KeyTable> = {
     lazyQuote: quoted,
     indentedQuote: quoted,
     heading: { start: "moveHeadingDown", else: "newline" },
-    code: blockKeys,
+    code: { else: ["splitCode", "blockRule"] },
     fence: blockKeys,
     table: blockKeys,
     else: plain,
