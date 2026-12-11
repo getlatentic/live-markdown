@@ -62,7 +62,8 @@ export function settle(state: EditorState, edit: ChangeSet, own: Lines, window: 
   const endAt = toFixed.mapPos(state.doc.line(before.firstLine + before.count - 1).to, 1);
   const region = readSpan(fixedState, fixedState.doc.lineAt(startAt).number, fixedState.doc.lineAt(endAt).number);
   const keptItems = new Set([...found.values()].map((entry) => entry.item));
-  if (!renumber(region, (item) => (item.markAt === null ? undefined : found.get(item.markAt)), (item: Item) => keptItems.has(item))) return { grow: "above" };
+  const grow = renumber(region, (item) => (item.markAt === null ? undefined : found.get(item.markAt)), (item: Item) => keptItems.has(item));
+  if (grow) return { grow };
   if (window.last < state.doc.lines && endsUnderText(region) !== endsUnderText(before)) return { grow: "below" };
   const numbered = fixedState.changes(printRegion(fixedState, region).changes);
   const then = fixes.compose(numbered);

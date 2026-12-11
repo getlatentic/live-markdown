@@ -86,10 +86,10 @@ function readShape(state: EditorState, range: Range, firstLine: number, count: n
 }
 
 /** The quote, list or item `node` is, joined to the list it stands in. */
-function containerOf(node: { name: string; from: number }, lists: List[], range: Range): Container | List | null {
+function containerOf(node: { name: string; from: number; to: number }, lists: List[], range: Range): Container | List | null {
   if (node.name === "Blockquote") return { kind: "quote" } satisfies Quote;
   if (node.name === "BulletList" || node.name === "OrderedList") {
-    const list: List = { ordered: node.name === "OrderedList", items: [], startsBefore: node.from < range.from };
+    const list: List = { ordered: node.name === "OrderedList", items: [], startsBefore: node.from < range.from, endsAfter: node.to > range.to };
     lists.push(list);
     return list;
   }

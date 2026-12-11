@@ -15,6 +15,8 @@ export interface List {
   /** Items of it stand above the region, so its first item there is not
    *  its first. */
   readonly startsBefore: boolean;
+  /** Items of it stand below the region. */
+  readonly endsAfter: boolean;
 }
 
 export interface Item {

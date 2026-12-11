@@ -56,28 +56,35 @@ export function snapshot(region: Region): Map<number, Was> {
 }
 
 /** Number each ordered list of `region`. `wasOf` finds how an item stood
- *  before; `kept` says whether an item from before is still an item. False
- *  where a list's number depends on items above the region: its first item
- *  there is new to it. */
-export function renumber(region: Region, wasOf: (item: Item) => Was | undefined, kept: (item: Item) => boolean): boolean {
+ *  before; `kept` says whether an item from before is still an item. Null
+ *  when done; otherwise the side the region must grow on, where a list's
+ *  numbers depend on items above it or change items past it. */
+export function renumber(region: Region, wasOf: (item: Item) => Was | undefined, kept: (item: Item) => boolean): "above" | "below" | null {
   const lined = itemsWithFurtherLines(region);
   const under = startsUnderText(region);
   for (const list of listsOf(region)) {
     if (!list.ordered) continue;
-    if (list.startsBefore && !continuesFromAbove(wasOf(list.items[0]))) return false;
-    if (under.has(list.items[0]) && !wasOf(list.items[0])?.underText) {
-      numberFromOne(list, region, lined);
-      continue;
-    }
-    const first = wasOf(list.items[0])?.list;
-    const repeats = repeatsNumber(first);
-    for (const [index, item] of list.items.entries()) {
-      const number = index === 0 ? startNumber(wasOf(item), kept) : nextNumber(list.items[index - 1], wasOf(item), first, repeats, wasOf(list.items[index - 1]) !== undefined);
-      if (number === ABOVE) return false;
-      if (number !== null) setNumber(item, number, lined.has(item));
-    }
+    if (list.startsBefore && !continuesFromAbove(wasOf(list.items[0]))) return "above";
+    const fromOne = under.has(list.items[0]) && !wasOf(list.items[0])?.underText;
+    const changed = fromOne ? numberFromOne(list, region, lined) : countOn(list, wasOf, kept, lined);
+    if (changed === ABOVE) return "above";
+    // The items past the region count on from the ones it changed.
+    if ((fromOne || changed) && list.endsAfter) return "below";
   }
-  return true;
+  return null;
+}
+
+/** Number `list` against how its items stood. Whether a number changed. */
+function countOn(list: List, wasOf: (item: Item) => Was | undefined, kept: (item: Item) => boolean, lined: Set<Item>): boolean | typeof ABOVE {
+  const first = wasOf(list.items[0])?.list;
+  const repeats = repeatsNumber(first);
+  let changed = false;
+  for (const [index, item] of list.items.entries()) {
+    const number = index === 0 ? startNumber(wasOf(item), kept) : nextNumber(list.items[index - 1], wasOf(item), first, repeats, wasOf(list.items[index - 1]) !== undefined);
+    if (number === ABOVE) return ABOVE;
+    if (number !== null && setNumber(item, number, lined.has(item))) changed = true;
+  }
+  return changed;
 }
 
 /** The item was the first in the region of a list that starts above it,
@@ -88,13 +95,15 @@ function continuesFromAbove(was: Was | undefined): boolean {
 
 /** Number a list under paragraph text: its empty items up to the first
  *  with text take 1, that one starts the list at 1, and the rest count on. */
-function numberFromOne(list: List, region: Region, lined: Set<Item>): void {
+function numberFromOne(list: List, region: Region, lined: Set<Item>): boolean {
   const empty = emptyItems(region);
   let next = 1;
+  let changed = false;
   for (const item of list.items) {
-    setNumber(item, next, lined.has(item));
+    if (setNumber(item, next, lined.has(item))) changed = true;
     if (!empty.has(item) || next > 1) next = (numberOf(item) ?? next) + 1;
   }
+  return changed;
 }
 
 /** The first items of lists that stand right under paragraph text in the
@@ -168,17 +177,18 @@ function nextNumber(previous: Item, was: Was | undefined, first: List | undefine
 
 /** A number of another width moves the text, unless the item has further
  *  lines: those keep their column, and the spaces after the marker take up
- *  the difference, or the number stays. */
-function setNumber(item: Item, number: number, hasFurtherLines: boolean): void {
+ *  the difference, or the number stays. Whether the number changed. */
+function setNumber(item: Item, number: number, hasFurtherLines: boolean): boolean {
   const old = digitsOf(item.marker)!;
   const digits = String(number);
-  if (digits === old) return;
+  if (digits === old) return false;
   if (hasFurtherLines) {
     const padding = item.padding - (digits.length - old.length);
-    if (padding < 1 || padding > MAX_PADDING) return;
+    if (padding < 1 || padding > MAX_PADDING) return false;
     item.padding = padding;
   }
   item.marker = digits + item.marker.slice(old.length);
+  return true;
 }
 
 function itemsWithFurtherLines(region: Region): Set<Item> {
