@@ -107,7 +107,9 @@ says what the edited lines are. Settling runs these steps:
    marker maps through the change.
 7. Check the result (`keepsReading.ts`). Every line the key does not act
    on keeps its text, its kind of block, its quotes and its depth. An item
-   stays an item of the same kind of list. Otherwise the key does nothing.
+   stays an item of the same kind of list. Where the key deletes a
+   selection first, a line may instead read as the deletion alone leaves
+   it. Otherwise the key does nothing.
 
 `keepsReading.ts` maps the ends of the region's lines with `mapSorted.ts`
 in one pass. `mapPos` walks the change set from its start on every call,

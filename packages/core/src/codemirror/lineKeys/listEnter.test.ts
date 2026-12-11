@@ -189,6 +189,16 @@ describe("Enter over a selection across ordered items", () => {
   });
 });
 
+describe("Enter over a selection whose deletion changes the lines after it", () => {
+  // Deleting into a fence leaves its closing line opening one; deleting a
+  // heading's mark lets the line after it continue the text. The split
+  // keeps the lines as the deletion leaves them.
+  it("splits the item", () => {
+    expect(entered("- a«b\n\n```\nx»y\n```\npara")).toBe("- a\n- ‸y\n```\npara");
+    expect(entered(">\t1. - «#» h\n\t-a")).toBe(">   1. -\n>      - ‸h\n\t-a");
+  });
+});
+
 describe("Enter in a bullet item inside an ordered item", () => {
   it("leaves the ordered list's numbers alone", () => {
     expect(entered("1. a\n   - b‸\n2. c")).toBe("1. a\n   - b\n   - ‸\n2. c");

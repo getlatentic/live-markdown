@@ -10,7 +10,7 @@ import type { ChangeSet, EditorState } from "@codemirror/state";
 import type { Region } from "./model";
 import { printRegion } from "./print";
 import { readSpan } from "./read";
-import { settle } from "./settle";
+import { type Deletion, settle } from "./settle";
 import { splitItem } from "./splitItem";
 import { type Grow, inGrowingWindow, isGrow, type Lines } from "./window";
 
@@ -26,6 +26,13 @@ export function enterInItem(state: EditorState, from: number, to: number, task: 
   return inGrowingWindow(state, own, (window) => enterIn(state, from, to, task, own, window));
 }
 
+/** The selection from `from` to `to` deleted as text, where there is one. */
+function deletionOf(state: EditorState, from: number, to: number, own: Lines): Deletion | undefined {
+  if (from === to) return undefined;
+  const deleted = state.changes({ from, to });
+  return { state: state.update({ changes: deleted }).state, undo: deleted.invert(state.doc), joined: own.last - own.first };
+}
+
 function enterIn(state: EditorState, from: number, to: number, task: boolean, own: Lines, window: Lines): Edited | Grow | null {
   const region = readSpan(state, window.first, window.last);
   const index = own.first - region.firstLine;
@@ -37,7 +44,7 @@ function enterIn(state: EditorState, from: number, to: number, task: boolean, ow
   // the text it moves, which starts the new item as typed.
   if (offset < 0) for (const added of region.lines[index + 1].marks) added.padding = Math.max(1, added.padding + offset);
   const printed = printRegion(state, region);
-  const settled = settle(state, state.changes(printed.changes), own, window);
+  const settled = settle(state, state.changes(printed.changes), own, window, deletionOf(state, from, to, own));
   if (settled === null || isGrow(settled)) return settled;
   const caret = printed.lineStarts[index + 1] + printed.texts[index + 1].length - after.length;
   return { changes: settled.changes, caret: settled.then.mapPos(caret, 1) };

@@ -24,10 +24,22 @@ export interface Settled {
   then: ChangeSet;
 }
 
+/** A selection the key deletes first: the lines after it read as the
+ *  deletion leaves them, which the rest of the key need not undo. */
+export interface Deletion {
+  /** The document with the selection deleted. */
+  state: EditorState;
+  /** From that document back to the one the key acts on. */
+  undo: ChangeSet;
+  /** The lines of the key's own that the deletion joins into one. */
+  joined: number;
+}
+
 /** Settle `edit`, which acts on the lines `own` of `state`, reading the
  *  lines `window`. Null when the result would change how another line
- *  reads; a larger window where it reaches past this one. */
-export function settle(state: EditorState, edit: ChangeSet, own: Lines, window: Lines): Settled | Grow | null {
+ *  reads, both from `state` and from the document `deletion` leaves; a
+ *  larger window where it reaches past this one. */
+export function settle(state: EditorState, edit: ChangeSet, own: Lines, window: Lines, deletion?: Deletion): Settled | Grow | null {
   const before = readSpan(state, window.first, window.last);
   const was = snapshot(before);
   const edited = state.update({ changes: edit }).state;
@@ -48,7 +60,11 @@ export function settle(state: EditorState, edit: ChangeSet, own: Lines, window: 
   const numbered = fixedState.changes(printRegion(fixedState, region).changes);
   const then = fixes.compose(numbered);
   const changes = edit.compose(then);
-  const kept = keepsReading(state, changes, own, window);
+  let kept = keepsReading(state, changes, own, window);
+  if (kept === false && deletion) {
+    const lines = (range: Lines) => ({ first: range.first, last: range.last - deletion.joined });
+    kept = keepsReading(deletion.state, deletion.undo.compose(changes), lines(own), lines(window));
+  }
   if (kept === false) return null;
   return kept === true ? { changes, then } : kept;
 }
