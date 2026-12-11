@@ -533,3 +533,12 @@ describe("Backspace that leaves an empty item right under paragraph text", () =>
     expect(pressing("1. a\n   - ‸c\n   5. \n   6. d", "Backspace")).toBe("1. a\n     ‸c\n   1. \n   1. d");
   });
 });
+
+describe("A key whose restored item keeps a later item out of code", () => {
+  // Before `c` is restored, `2. y` past the empty line is code; once it is,
+  // `2. y` is in `c`'s sub-list. The key goes ahead.
+  it("takes the marker", () => {
+    expect(pressing("a\n\n10. ‸b\n11. c\n    1. x\n\n    2. y", "Backspace")).toBe("a\n\n‸b\n1.  c\n    1. x\n\n    2. y");
+    expect(pressing("100. c\n5.‸\n   ex\n   10. hx\n\n        9. g", "Enter")).toBe("100. c\n\n‸\n   ex\n   1.  hx\n\n        9. g");
+  });
+});

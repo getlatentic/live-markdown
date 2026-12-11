@@ -85,10 +85,11 @@ function walkAfter(state: EditorState, changes: ChangeSet, edited: EditorState, 
   let restores = new Map<number, ChangeSpec[]>();
   for (let round = 0; ; round++) {
     const walk = new Walk(edited, restores, before, edits, scope);
-    if (!walk.run(formers, span)) return null;
+    walk.run(formers, span);
     const restoring = round === 0 && walk.toRestore.size > 0;
     const dropping = round > 0 && walk.unneeded.size > 0;
-    if (!restoring && !dropping) return walk;
+    // A former can stand in code only until an item above it is restored.
+    if (!restoring && !dropping) return walk.formerInCode ? null : walk;
     restores = restoring ? walk.toRestore : new Map([...restores].filter(([at]) => !walk.unneeded.has(at)));
   }
 }
@@ -116,6 +117,8 @@ class Walk {
   readonly toRestore = new Map<number, ChangeSpec[]>();
   readonly unneeded = new Set<number>();
   private scan: ItemScan = { items: new Map(), code: [] };
+  /** Whether a former stands in code. */
+  formerInCode = false;
 
   constructor(
     base: EditorState,
@@ -137,9 +140,8 @@ class Walk {
     this.toEdited = new ChangeMapper(this.restoreSet);
   }
 
-  /** Number the items in `span`, which the restores leave where it starts;
-   *  false when a former stands in code. */
-  run(formers: readonly Former[], span: { from: number; to: number }): boolean {
+  /** Number the items in `span`, which the restores leave where it starts. */
+  run(formers: readonly Former[], span: { from: number; to: number }): void {
     const to = this.toEdited ? this.toEdited.mapPos(span.to, 1) : span.to;
     this.scan = scanItems(this.edited, span.from, to);
     const marks = [...this.scan.items.keys()];
@@ -148,11 +150,10 @@ class Walk {
       const pos = this.markerOf(former.delimiter);
       for (; next < marks.length && marks[next] < pos; next++) this.number(marks[next], null);
       if (marks[next] === pos) next++;
-      if (this.scope === "all" && inCode(this.scan, pos)) return false;
+      if (this.scope === "all" && inCode(this.scan, pos)) this.formerInCode = true;
       if (former.ordered) this.number(pos, former);
     }
     for (; next < marks.length; next++) this.number(marks[next], null);
-    return true;
   }
 
   /** Where the marker whose delimiter is at `delimiter` before the restores
