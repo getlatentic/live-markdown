@@ -187,6 +187,7 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   const indentedOrdered: number[] = [];
   // The ordered list after the one an outdented item leaves, which it joins.
   const joiningOrdered: number[] = [];
+  const lastOutOf = new Map<number, { node: NodeLike; column: number }>();
   const indented: ItemNode[] = [];
   const outdented: { node: NodeLike; textColumn: number; shift: number; restShift: number }[] = [];
   const firstLine = state.doc.lineAt(range.from).number;
@@ -216,10 +217,14 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
     if (joining !== null && !joiningOrdered.includes(joining)) joiningOrdered.push(joining);
     if (dir === "outdent") {
       const rest = restKeptNested(state, item.node, outdentedText, state.doc.line(lastLine).to);
-      changes.push(...rest.changes, ...parentRestKeptUnder(state, item.node, outdentedText, state.doc.line(lastLine).to));
+      changes.push(...rest.changes);
+      // The parent's later content goes under the last item moved out of it.
+      const parent = parentItem(item.node);
+      if (parent) lastOutOf.set(parent.from, { node: item.node, column: outdentedText });
       outdented.push({ node: item.node, textColumn: outdentedText, shift, restShift: rest.shift });
     }
   }
+  for (const { node, column } of lastOutOf.values()) changes.push(...parentRestKeptUnder(state, node, column, state.doc.line(lastLine).to));
   changes.push(...numbersLeftBehind(state, outdented));
   movedOrdered.push(...itemsLeftAfter(state, indented));
   // Still consume Tab inside a list when nothing moves (first item, or top-level

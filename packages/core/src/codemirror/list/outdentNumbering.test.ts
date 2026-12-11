@@ -258,6 +258,11 @@ describe("what stands in the parent after an outdented item with a wider marker"
     expect(outdented("- x\n  1. a\n  2. ‸y\n  3. c\n\n  para")).toBe("- x\n  1. a\n2. ‸y\n   1. c\n\n   para");
   });
 
+  it("moves in once under the last of several moved items", () => {
+    expect(outdented("- x\n  1. «a\n  2. b\n  3. c»\n\n  para")).toBe("- x\n1. «a\n2. b\n3. c»\n\n   para");
+    expect(outdented("- x\n  1. «a\n  2. b»\n  - c")).toBe("- x\n1. «a\n2. b»\n   - c");
+  });
+
   it("moves itself where the selection takes it", () => {
     expect(outdented("- x\n   1. «y\n  - c»")).toBe("- x\n1. «y\n- c»");
   });
