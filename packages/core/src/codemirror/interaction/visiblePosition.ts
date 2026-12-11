@@ -163,8 +163,14 @@ export function visibleCharAfter(
 export function previousVisiblePosition(view: EditorView, pos: number): number {
   if (pos <= 0) return 0;
   // `stood` is where the walk stands once past the hidden ranges it has met.
-  let stood = pos;
-  let p = pos - 1;
+  // On a quoted line, a caret where one arriving at the line lands is past
+  // its markers and the drawn spaces between them: the step goes to the
+  // line above.
+  const line = view.state.doc.lineAt(pos);
+  const afterQuote = view.state.sliceDoc(line.from, pos).includes(">") && pos === afterLineMarker(view, line.from);
+  let stood = afterQuote ? line.from : pos;
+  if (stood === 0) return afterLineMarker(view, 0);
+  let p = stood - 1;
   while (p > 0) {
     const inside = containingAtomic(view, p);
     // Drawn content is the one character this step passes.
@@ -218,7 +224,10 @@ function afterLineMarker(view: EditorView, pos: number): number {
     return atom && atom.to <= prefixEnd ? atom : null;
   };
   // A nested item's marker stands after its indent.
+  // The spaces between a line's quote marks, and after the last, are drawn,
+  // yet still the marks'.
+  const pastSpaces = (q: number) => q + /^[ \t]*/.exec(view.state.sliceDoc(q, prefixEnd))![0].length;
   let p = markerAt(indentEnd) ? indentEnd : pos;
-  for (let marker = markerAt(p); marker; marker = markerAt(p)) p = marker.to;
-  return p;
+  for (let marker = markerAt(p); marker; marker = markerAt(pastSpaces(p))) p = marker.to;
+  return p > pos ? pastSpaces(p) : p;
 }

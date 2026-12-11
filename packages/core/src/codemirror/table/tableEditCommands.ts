@@ -103,13 +103,12 @@ export function addColumnBefore(state: EditorState, pos: number): ChangeSpec | n
 }
 
 /** Remove column `col` of `row` with one of the pipes beside it, keeping the
- *  line a row of the table:
- *  - a row's only cell is blanked, since an empty line would end the table;
- *  - a two-cell row is rewritten as `|cell|`: one cell is a row only between
- *    two pipes. */
+ *  line a row of the table. One cell is a row only between two pipes, as GFM
+ *  reads it: an empty line, or a lone pipe, ends the table. So a row's only
+ *  cell is rewritten as `| |`, and a two-cell row as `|cell|`. */
 function removeCell(state: EditorState, row: TableRowGeometry, col: number): ChangeSpec {
   const cell = row.cells[col];
-  if (row.cells.length === 1) return { from: cell.from, to: cell.to, insert: " " };
+  if (row.cells.length === 1) return { from: row.from, to: row.to, insert: "| |" };
   if (row.cells.length === 2) {
     const kept = row.cells[1 - col];
     return { from: row.from, to: row.to, insert: `|${state.sliceDoc(kept.from, kept.to)}|` };

@@ -28,15 +28,18 @@
  * `firstChild.to .. lastChild.from`.
  */
 
-import { EditorSelection, type ChangeSpec } from "@codemirror/state";
+import { countColumn, EditorSelection, type ChangeSpec, type Line } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 
 import { fenceBackspaceGuard, fenceDeleteGuard } from "../code/fenceDeleteGuards";
 import { mathBackspaceGuard, mathDeleteGuard } from "../math/mathDeleteGuards";
-import { setArmedTable } from "../table/tableArmed";
+import { armedTable, setArmedTable } from "../table/tableArmed";
+import { editChangesTable } from "../table/tableExtent";
 import { tableField } from "../table/tableField";
+import { closingGapBreaksTable, hasText, joinedReadsAsRow, joinsHeader, readsAsRow, tableEndingOn, tableStartingOn, tableUnder } from "../table/tableJoinGuard";
 import { visibleCharAfter, visibleCharBefore } from "./visiblePosition";
-import { blockPrefixEnd } from "../core/lineStructure";
+import { blockPrefixEnd, codeContainerColumn, lineStructure } from "../core/lineStructure";
+import { numberedTaking } from "../list/renumberAfterEdit";
 import { treeAt } from "../core/treeAt";
 
 export { blockPrefixEnd };
@@ -166,6 +169,8 @@ function withEmptiedSpans(view: EditorView, ranges: readonly TextRange[]): TextR
 export function deleteVisible(view: EditorView, ranges: readonly TextRange[], direction: "backward" | "forward"): boolean {
   const deletions = withEmptiedSpans(view, ranges.filter((range) => range.from < range.to));
   if (deletions.length === 0) return true;
+  // Nothing goes that would change a table it does not take whole.
+  if (editChangesTable(view.state, deletions)) return true;
   const changes = view.state.changes(deletions.map((range): ChangeSpec => ({ ...range, insert: "" })));
   const nearest = direction === "backward" ? deletions[deletions.length - 1] : deletions[0];
   view.dispatch({
@@ -174,6 +179,17 @@ export function deleteVisible(view: EditorView, ranges: readonly TextRange[], di
     userEvent: `delete.${direction}`,
     scrollIntoView: true,
   });
+  return true;
+}
+
+/** Join the next line, whose item's marker the join takes, with the
+ *  ordered items after it numbered as the joined document reads them. */
+function joinTakingMarker(view: EditorView, from: number, to: number, markFrom: number): boolean {
+  const { state } = view;
+  if (editChangesTable(state, [{ from, to }])) return true;
+  // Taking it would turn an item after it into code: the key does nothing.
+  const changes = numberedTaking(state, { from, to }, markFrom);
+  if (changes) view.dispatch({ changes, selection: EditorSelection.cursor(from), userEvent: "delete.forward", scrollIntoView: true });
   return true;
 }
 
@@ -197,11 +213,17 @@ export function tableBefore(view: EditorView, pos: number): { from: number; to: 
   return found;
 }
 
-/** The table whose source starts just after `pos` (only whitespace between). */
+/** The table whose source starts just after `pos`: on its line past only
+ *  space, or at the start of the next line, past its indent and quote
+ *  marks. An empty line between is no table's. */
 function tableAfter(view: EditorView, pos: number): { from: number; to: number } | null {
-  const docLen = view.state.doc.length;
-  let p = pos;
-  while (p < docLen && /\s/.test(view.state.doc.sliceString(p, p + 1))) p++;
+  const { doc } = view.state;
+  const line = doc.lineAt(pos);
+  let p = pos + /^[ \t]*/.exec(doc.sliceString(pos, line.to))![0].length;
+  if (p === line.to && line.to < doc.length) {
+    const next = doc.lineAt(line.to + 1);
+    p = next.from + /^[ \t>]*/.exec(next.text)![0].length;
+  }
   let found: { from: number; to: number } | null = null;
   view.state.field(tableField, false)?.between(p, p, (from, to) => {
     if (from === p) {
@@ -215,9 +237,11 @@ function tableAfter(view: EditorView, pos: number): { from: number; to: number }
 /**
  * Two-press table delete (Zettlr-style). When the caret reaches a table from
  * the line below/above, the first press parks the caret at the table's `edge`
- * — a visible caret sitting just past the table, NOT a selection — and the
- * second press (caret now AT that edge) removes the whole table. Never edits
- * the hidden `| … |` source.
+ * — a visible caret sitting just past the table, NOT a selection — and arms
+ * it. The second press, the table still armed, removes the whole table. A
+ * caret that reached the edge some other way, by typing a row under the
+ * table or by moving there, arms it first. Never edits the hidden `| … |`
+ * source.
  */
 export function tableDeleteStep(
   view: EditorView,
@@ -225,7 +249,8 @@ export function tableDeleteStep(
   pos: number,
   edge: number,
 ): boolean {
-  if (pos === edge) {
+  const armed = armedTable(view.state);
+  if (pos === edge && armed?.from === table.from && armed.edge === (edge === table.to ? "end" : "start")) {
     return applyDeletion(view, table.from, table.to);
   }
   view.dispatch({
@@ -247,20 +272,64 @@ export function deleteBefore(view: EditorView, pos: number): boolean {
   // hidden marker, and never marker + char folded together (the caret can rest
   // on either side of a hidden closing `**`; both must delete just the char).
   const ch = visibleCharBefore(view, pos);
-  if (!ch) return true; // nothing visible before the caret (doc/line 1 start)
   const line = view.state.doc.lineAt(pos);
+  const { quoteTo, inFence, quoteAfterMarker } = lineStructure(view.state, line);
+  // A quote after a list marker is the innermost mark: it goes on its own.
+  if (quoteAfterMarker && pos > quoteAfterMarker.innermost && (!ch || ch.to <= quoteAfterMarker.to)) {
+    return applyDeletion(view, quoteAfterMarker.innermost, quoteAfterMarker.to);
+  }
+  if (!ch) return true; // nothing visible before the caret (doc/line 1 start)
   // The previous visible char is on an earlier line. This is a line-join, not
   // an inline delete: delete only the preceding newline + this line's block
   // prefix (a quote's `> `), leaving inline content and its hidden leading
   // markers (`**B**`) intact.
   // A drawn block ending at the caret is the character itself, not a join.
-  if (ch.to <= line.from && line.from > 0) {
+  // The space after a nested quote's mark is drawn, but it is still part
+  // of the line's quote marks, so a caret at their end is at the start.
+  // A `>` the parser reads as code or text is no quote mark.
+  // A fenced code line starts where its code does, past its container's
+  // indent. An indented block's indent is its own, as are a quoted line's
+  // spaces past its marks.
+  const startsAt = inFence ? blockPrefixEnd(view.state, line) : quoteTo;
+  const atStart = ch.to <= line.from || (startsAt !== null && ch.to <= startsAt);
+  if (inFence && !atStart) {
+    const split = splitTab(view, line, ch);
+    if (split) return split;
+  }
+  if (atStart && line.from > 0) {
     // Fence and `$$` lines are structure: crossing one walls, parks, or
     // collapses the block instead of merging text into it (§12.1–.2).
     if (fenceBackspaceGuard(view, pos) || mathBackspaceGuard(view, pos)) return true;
+    const above = view.state.doc.lineAt(line.from - 1);
+    // Text joined onto a table's last row is more of the row; across an
+    // empty line it stands under the table, where only a paragraph is a row.
+    const under = hasText(view.state, line) ? tableUnder(view.state, above) : null;
+    if (under && (tableEndingOn(view.state, above) || joinedReadsAsRow(view.state, line, true))) return tableDeleteStep(view, under, pos, under.to);
+    if (joinsHeader(view.state, above, line)) return true;
     return applyDeletion(view, line.from - 1, blockPrefixEnd(view.state, line));
   }
   return applyDeletion(view, ch.from, ch.to);
+}
+
+const TAB_SIZE = 4;
+
+/** Backspace over a tab in fenced code that spans the container's indent
+ *  and the code: the tab is written as the spaces it spanned, less one
+ *  column of code, so the line stays in its container. */
+function splitTab(view: EditorView, line: Line, ch: { from: number; to: number }): boolean {
+  if (view.state.sliceDoc(ch.from, ch.to) !== "\t") return false;
+  const start = countColumn(line.text, TAB_SIZE, ch.from - line.from);
+  const end = start + TAB_SIZE - (start % TAB_SIZE);
+  const container = codeContainerColumn(view.state, line);
+  if (start >= container || end <= container) return false;
+  const spaces = " ".repeat(end - start - 1);
+  view.dispatch({
+    changes: { from: ch.from, to: ch.to, insert: spaces },
+    selection: EditorSelection.cursor(ch.from + spaces.length),
+    scrollIntoView: true,
+    userEvent: "delete.backward",
+  });
+  return true;
 }
 
 /**
@@ -283,8 +352,27 @@ export function deleteAfter(view: EditorView, pos: number): boolean {
   // prefix, keeping inline markers on both sides.
   if (ch.from >= line.to && line.to < docLen) {
     if (fenceDeleteGuard(view, pos) || mathDeleteGuard(view, pos)) return true;
-    const next = view.state.doc.lineAt(line.to + 1);
-    return applyDeletion(view, line.to, blockPrefixEnd(view.state, next));
+    const { state } = view;
+    const next = state.doc.lineAt(line.to + 1);
+    const afterNext = next.number < state.doc.lines ? state.doc.line(next.number + 1) : null;
+    // Text joined onto a table's last row is more of the row. From the
+    // table's end the empty line goes and the next line moves up whole;
+    // from the empty line the next line's text joins it, without its marker.
+    const under = tableUnder(state, line);
+    if (under) {
+      const endsTable = tableEndingOn(state, line) !== null;
+      if (endsTable && hasText(state, next)) return true;
+      const lifted = endsTable ? afterNext : next;
+      const row = lifted && hasText(state, lifted) && (endsTable ? readsAsRow(state, lifted, under) : joinedReadsAsRow(state, lifted, true));
+      if (row) return true;
+    }
+    const tableBelowGap = afterNext && !hasText(state, next) ? tableStartingOn(state, afterNext) : null;
+    if (tableBelowGap && closingGapBreaksTable(state, line, tableBelowGap)) return true;
+    if (joinsHeader(state, line, next)) return true;
+    const end = blockPrefixEnd(state, next);
+    const taken = lineStructure(state, next).list;
+    if (taken && end === taken.markTo) return joinTakingMarker(view, line.to, end, taken.markFrom);
+    return applyDeletion(view, line.to, end);
   }
   return applyDeletion(view, ch.from, ch.to);
 }

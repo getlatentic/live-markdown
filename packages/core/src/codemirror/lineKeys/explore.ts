@@ -67,6 +67,9 @@ const ABOVE = [
   "> 1. one\n",
   "> - [ ] one\n",
   "- one\n   1. two\n",
+  "> - one\n>   - two\n",
+  "> 1. one\n>    1. two\n",
+  "> - one\n>   - [ ] two\n",
 ];
 
 /** The caret's line, as `[marker, text]`. */
@@ -97,6 +100,12 @@ const LINES: [string, string][] = [
   ["> - [ ] ", "word text"],
   ["   1. ", "word text"],
   ["   1. ", ""],
+  [">   - ", "word text"],
+  [">   - ", ""],
+  [">    1. ", "word text"],
+  [">    1. ", ""],
+  [">   - [ ] ", "word text"],
+  [">   - [ ] ", ""],
 ];
 
 const BELOW = ["", "\nafter", "\n- after", "\n## After", "\n\nafter", "\n> after", "\n```\ncode\n```"];
@@ -339,13 +348,20 @@ function documents(at: CaretAt, { beside, settings = SETTINGS }: Key, fixtures: 
 }
 
 const INDENTED = LINES.filter(([marker, text]) => marker.startsWith("  ") && text !== "");
+/** Items indented inside a quote: their indent follows the quote's mark. */
+const QUOTED_INDENTED = LINES.filter(([marker, text]) => marker.startsWith(">   ") && text !== "");
+/** `line` with the caret on the last space before its item's marker. */
+function beforeItemMarker([marker, text]: readonly [string, string]): string {
+  const at = marker.search(/[-*+\d]/) - 1;
+  return marker.slice(0, at) + CARET + marker.slice(at) + text;
+}
 
 /** Lines with the caret in front of their text: where deleting a line's
  *  first word leaves it, and where a step left of an indent puts it. */
 const IN_FRONT: Partial<Record<CaretAt, () => string[]>> = {
   margin: () => INDENTED.map(([marker, text]) => CARET + marker + text),
   indent: () => INDENTED.map(([marker, text]) => ` ${CARET}${marker.slice(1)}${text}`),
-  marker: () => [`> ${CARET} text`],
+  marker: () => [`> ${CARET} text`, ...QUOTED_INDENTED.map(beforeItemMarker)],
 };
 
 /** Each line under every line above, with the lines the key may look at. */

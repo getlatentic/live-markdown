@@ -3,6 +3,7 @@
  * with the same state built from nothing. Seeded, so a failure repeats.
  */
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
+import { editorDialect } from "../editorDialect";
 import { ensureSyntaxTree } from "@codemirror/language";
 import { EditorState, type Extension, type TransactionSpec } from "@codemirror/state";
 
@@ -180,7 +181,7 @@ export function randomEdit(state: EditorState, random: () => number): Transactio
 
 /** A state with the markdown grammar, parsed to its end. */
 export function parsedState(doc: string, extensions: Extension[]): EditorState {
-  return parsed(EditorState.create({ doc, extensions: [markdown({ base: markdownLanguage }), ...extensions] }));
+  return parsed(EditorState.create({ doc, extensions: [markdown({ base: markdownLanguage, extensions: [...editorDialect] }), ...extensions] }));
 }
 
 /**

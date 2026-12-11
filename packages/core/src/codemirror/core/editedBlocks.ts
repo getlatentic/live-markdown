@@ -12,7 +12,9 @@
  * changed.
  */
 import { type syntaxTree } from "@codemirror/language";
-import { type ChangeDesc, type ChangeSet, type Text } from "@codemirror/state";
+import { type ChangeSet, type Text } from "@codemirror/state";
+
+import { ChangeMapper } from "./changeMapper";
 
 type Tree = ReturnType<typeof syntaxTree>;
 type SyntaxNode = Tree["topNode"];
@@ -57,40 +59,109 @@ interface Level {
   after: SyntaxNode;
 }
 
-/** The last place at or above `pos` where both trees start the same kind of
- *  block inside `level`. `back` maps a place in the document after the edit
- *  to the one before it. */
-function sharedStartAbove(level: Level, back: ChangeDesc, pos: number): number {
-  for (let block = blockAbove(level.after, pos); block; block = block.prevSibling) {
-    if (blockStarting(level.before, back.mapPos(block.from, -1))?.name === block.name) return block.from;
-  }
-  return level.after.from;
-}
-
-/** The first place below `pos` where both trees start the same kind of
- *  block inside `level`, or the level's end when they never meet again. */
-function sharedStartBelow(level: Level, back: ChangeDesc, pos: number): number {
-  for (let block = level.after.childAfter(pos); block; block = block.nextSibling) {
-    if (block.from > pos && blockStarting(level.before, back.mapPos(block.from, 1))?.name === block.name) return block.from;
-  }
-  return level.after.to;
+/** The span an edit can have changed at one level, with the blocks
+ *  `levelInside` reads at its start, and whether a block strictly inside it
+ *  starts where a block of its kind starts in the tree before (null until a
+ *  second edit asks). */
+interface Found {
+  span: Span;
+  block: SyntaxNode | null;
+  next: SyntaxNode | null;
+  before: SyntaxNode | null;
+  sharedInside: boolean | null;
 }
 
 /**
- * The level below `level` to look in, when the span found at `level` is one
+ * One level's blocks in the trees before and after, read for every edit of
+ * one change. A change can hold thousands of edits among thousands of
+ * blocks, and finding each one's span would walk those blocks again: each
+ * walk keeps, for every block it passes, the shared start it found, and a
+ * later walk stops at a block it knows. An edit inside the last span found,
+ * where no block starts as it did before, has that span too. One edit
+ * reads only the blocks around it.
+ */
+class LevelReader {
+  private last: Found | null = null;
+  /** For each block a walk passed, by `key`, the shared start at or above
+   *  it, and the one below it; null where there is none. */
+  private readonly above = new Map<string, number | null>();
+  private readonly below = new Map<string, number | null>();
+
+  constructor(
+    readonly level: Level,
+    /** Maps a place after the edit to the one before it. */
+    private readonly back: ChangeMapper,
+  ) {}
+
+  /** The span at this level for an edit from `fromB` to `below`. */
+  find(fromB: number, below: number): Found {
+    const last = this.last;
+    if (last && fromB > last.span.from && below < last.span.to) {
+      last.sharedInside ??= this.sharedStartAbove(last.span.to - 1) > last.span.from || this.sharedStartBelow(last.span.from) < last.span.to;
+      if (!last.sharedInside) return last;
+    }
+    const span = { from: this.sharedStartAbove(fromB), to: this.sharedStartBelow(below) };
+    const block = blockStarting(this.level.after, span.from);
+    const before = block && blockStarting(this.level.before, this.back.mapPos(block.from, -1));
+    this.last = { span, block, next: block && nextBlock(block), before, sharedInside: null };
+    return this.last;
+  }
+
+  /** Whether a block of `block`'s kind starts where `block` does in the
+   *  tree before, `block`'s start mapped back to the side `assoc`. */
+  private shared(block: SyntaxNode, assoc: -1 | 1): boolean {
+    return blockStarting(this.level.before, this.back.mapPos(block.from, assoc))?.name === block.name;
+  }
+
+  /** The last place at or above `pos` where both trees start the same kind
+   *  of block. */
+  private sharedStartAbove(pos: number): number {
+    return this.walk(blockAbove(this.level.after, pos), -1, this.above) ?? this.level.after.from;
+  }
+
+  /** The first place below `pos` where both trees start the same kind of
+   *  block, or the level's end when they never meet again. */
+  private sharedStartBelow(pos: number): number {
+    let first = this.level.after.childAfter(pos);
+    while (first && first.from <= pos) first = first.nextSibling;
+    return this.walk(first, 1, this.below) ?? this.level.after.to;
+  }
+
+  /** The start of the first shared block from `first` on, up the level
+   *  for `dir` -1 and down it for 1, stopping at a block `known` has. */
+  private walk(first: SyntaxNode | null, dir: -1 | 1, known: Map<string, number | null>): number | null {
+    const passed: string[] = [];
+    let found: number | null = null;
+    for (let block = first; block; block = dir < 0 ? block.prevSibling : block.nextSibling) {
+      const key = `${block.from}:${block.to}:${block.type.id}`;
+      const answer = known.get(key);
+      if (answer !== undefined) {
+        found = answer;
+        break;
+      }
+      passed.push(key);
+      if (this.shared(block, dir)) {
+        found = block.from;
+        break;
+      }
+    }
+    for (const key of passed) known.set(key, found);
+    return found;
+  }
+}
+
+/**
+ * The level below to look in, when the span `found` at a level is one
  * block that holds blocks and the edit (from `fromB` to `below`) lies inside
  * it, under its first line. Everything above that line is the same text, so
  * the block opens the same way in both trees: its first line fixes what it
  * is (a list's marker, an item's indent). Inside it the same argument as at
  * the top level holds, between its own children.
  */
-function levelInside(level: Level, span: Span, back: ChangeDesc, doc: Text, fromB: number, below: number): Level | null {
-  const block = blockStarting(level.after, span.from);
+function levelInside({ span, block, next, before }: Found, doc: Text, fromB: number, below: number): Level | null {
   if (!block || !holdsBlocks(block.type) || below > block.to) return null;
-  const next = nextBlock(block);
   if (next && next.from < span.to) return null;
   if (fromB <= doc.lineAt(block.from).to) return null;
-  const before = blockStarting(level.before, back.mapPos(block.from, -1));
   return before && { before, after: block };
 }
 
@@ -104,7 +175,14 @@ export interface EditedBlocks {
 /** For each edit of `changes`, the part of `doc`, the document after them,
  *  it can have changed. `before` is the tree of the document before them. */
 export function editedBlocks(changes: ChangeSet, doc: Text, before: Tree, after: Tree): EditedBlocks[] {
-  const back = changes.invertedDesc;
+  const back = new ChangeMapper(changes.invertedDesc);
+  const readers = new Map<string, LevelReader>();
+  const reader = (level: Level) => {
+    const key = `${level.after.name}:${level.after.from}:${level.after.to}:${level.before.from}`;
+    let found = readers.get(key);
+    if (!found) readers.set(key, (found = new LevelReader(level, back)));
+    return found;
+  };
   const edited: EditedBlocks[] = [];
   changes.iterChangedRanges((_fromA, _toA, editFrom, toB) => {
     // From the line above the edit: the parser looks one line ahead, so a
@@ -117,8 +195,9 @@ export function editedBlocks(changes: ChangeSet, doc: Text, before: Tree, after:
     let level: Level | null = { before: before.topNode, after: after.topNode };
     let now: Span;
     do {
-      now = { from: sharedStartAbove(level, back, fromB), to: sharedStartBelow(level, back, below) };
-      level = levelInside(level, now, back, doc, fromB, below);
+      const found = reader(level).find(fromB, below);
+      now = found.span;
+      level = levelInside(found, doc, fromB, below);
     } while (level);
     edited.push({ now, old: { from: back.mapPos(now.from, -1), to: back.mapPos(now.to, 1) } });
   });

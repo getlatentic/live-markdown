@@ -1,0 +1,169 @@
+// @vitest-environment jsdom
+// The number an ordered item takes when Shift-Tab, or Enter on an empty
+// sub-item, moves it out a level, run through the editor's own bindings.
+import { describe, expect, it } from "vitest";
+
+import { marked, mount, press, unmount } from "../lineKeys/drive";
+
+function outdented(doc: string, key = "Shift-Tab"): string {
+  const view = mount(doc);
+  try {
+    press(view, key === "Enter" ? "Enter" : { key: "Tab", shift: true });
+    return marked(view);
+  } finally {
+    unmount(view);
+  }
+}
+
+describe("an outdented ordered item", () => {
+  it("takes its number in a quoted list", () => {
+    expect(outdented("> 1. a\n>    1. ‸b\n> 2. c")).toBe("> 1. a\n> 2. ‸b\n> 3. c");
+  });
+
+  it("takes its number where items are written further in than their list", () => {
+    expect(outdented(" 1. a\n    1. ‸b")).toBe(" 1. a\n 2. ‸b");
+    expect(outdented(">  1. a\n>     1. ‸b")).toBe(">  1. a\n>  2. ‸b");
+    // `9. c` is an item nested in `1. c` in the editor's dialect
+    // (`ItemsInLists`) and a further line of it on GitHub: either way it
+    // moves with the item.
+    expect(outdented("* b\n  «1. c\n     9. c»")).toBe("* b\n«1. c\n   9. c»");
+  });
+
+  it("takes the number after the item it lands under", () => {
+    expect(outdented("1. one\n2. two\n   1. ‸three")).toBe("1. one\n2. two\n3. ‸three");
+    expect(outdented("1) one\n   1) ‸two")).toBe("1) one\n2) ‸two");
+  });
+
+  it("takes it from Enter on an empty sub-item too", () => {
+    expect(outdented("1. one\n   1. ‸", "Enter")).toBe("1. one\n2. ‸");
+    expect(outdented("> 1. one\n>    1. ‸", "Enter")).toBe("> 1. one\n> 2. ‸");
+    expect(outdented("> - one\n>   - ‸", "Enter")).toBe("> - one\n> - ‸");
+    expect(outdented("> - one\n>\t- ‸", "Enter")).toBe("> - one\n> - ‸");
+    expect(outdented("> - one\n>\t- [ ] ‸", "Enter")).toBe("> - one\n> - [ ] ‸");
+    expect(outdented("- one\n\t- ‸two")).toBe("- one\n- ‸two");
+  });
+
+  it("moves the items below it up when they would repeat a number", () => {
+    expect(outdented("1. a\n   1. ‸b\n2. c\n3. d")).toBe("1. a\n2. ‸b\n3. c\n4. d");
+    expect(outdented("1. a\n   1. ‸b\n5. c")).toBe("1. a\n2. ‸b\n5. c");
+  });
+
+  it("keeps a widening number's caret and text", () => {
+    const nine = Array.from({ length: 9 }, (_, i) => `${i + 1}. i`).join("\n");
+    expect(outdented(`${nine}\n   1. wo‸rd`)).toBe(`${nine}\n10. wo‸rd`);
+  });
+
+  it("keeps its number where it starts a list of its own", () => {
+    expect(outdented("1. one\n   1) ‸two")).toBe("1. one\n1) ‸two");
+    expect(outdented("- one\n\n  4. ‸two")).toBe("- one\n\n4. ‸two");
+    expect(outdented("- one\n   1. «two\n1. word»")).toBe("- one\n1. «two\n2. word»");
+  });
+
+  it("keeps the number of a child that stays under its outdented parent", () => {
+    expect(outdented("1. a\n   1. «b\n      1. c»")).toBe("1. a\n2. «b\n   1. c»");
+  });
+
+  it("lands under the item whose text lines stand above it", () => {
+    expect(outdented("1. one\n   more\n   1. ‸two")).toBe("1. one\n   more\n2. ‸two");
+    expect(outdented("1. one\n\n   para\n\n   1. ‸two")).toBe("1. one\n\n   para\n\n2. ‸two");
+    expect(outdented("1. a\n   1. b\n      more\n      1. ‸c")).toBe("1. a\n   1. b\n      more\n   2. ‸c");
+  });
+
+  it("keeps its number where a new width would move its further lines", () => {
+    expect(outdented("9. a\n   1. «b\n      1. c»")).toBe("9. a\n1. «b\n   1. c»");
+    expect(outdented("8. a\n   1. ‸b\n9. c\n   1. d")).toBe("8. a\n9. ‸b\n9. c\n   1. d");
+    expect(outdented("99. a\n    1. ‸b\n\t- c")).toBe("99. a\n1. ‸b\n\t- c");
+    expect(outdented("9. a\n   1. ‸b\n   ```\n   \tx\n   ```")).toBe("9. a\n1. ‸b\n   ```\n   \tx\n   ```");
+  });
+
+  it("keeps its number where a tab follows the marker and the width would change", () => {
+    expect(outdented("8. a\n   1. ‸b\n9. \tc")).toBe("8. a\n9. ‸b\n9. \tc");
+  });
+
+  it("changes the width of a number on a line of its own", () => {
+    expect(outdented("8. a\n   1. ‸b\n9. c")).toBe("8. a\n9. ‸b\n10. c");
+  });
+
+  it("keeps its number where the next one would not be a list item", () => {
+    expect(outdented("999999999. a\n   1. ‸b")).toBe("999999999. a\n1. ‸b");
+  });
+
+  it("leaves the number of a selected line that does not move", () => {
+    expect(outdented("1. x\n5. «a\n   1. b»")).toBe("1. x\n5. «a\n6. b»");
+  });
+
+  it("lands under an item with a fenced block in it", () => {
+    expect(outdented("- a\n  - b\n\n    ```\n    - x\n    ```\n    - ‸c")).toBe("- a\n  - b\n\n    ```\n    - x\n    ```\n  - ‸c");
+  });
+
+  it("moves a selected line of code that looks like an item with its block", () => {
+    expect(outdented("- a\n  - «b\n\n    ```\n    - x\n    ```»")).toBe("- a\n- «b\n\n  ```\n  - x\n  ```»");
+  });
+
+  it("keeps a caret in the number at the number's end", () => {
+    expect(outdented("1. a\n   1‸0. b")).toBe("1. a\n2‸. b");
+  });
+
+  it("gives an item in a list numbered all 1. the number 1", () => {
+    const ones = "1. x\n".repeat(3);
+    expect(outdented(`${ones}   1. ‸b\n${ones.trimEnd()}`)).toBe(`${ones}1. ‸b\n${ones.trimEnd()}`);
+    expect(outdented("1. a\n   3. ‸b\n1. c")).toBe("1. a\n1. ‸b\n1. c");
+  });
+
+  it("numbers a moved run as it numbers one item", () => {
+    expect(outdented("1. a\n   1. «b\n   2. c»\n2. d")).toBe("1. a\n2. «b\n3. c»\n4. d");
+  });
+
+  it("pads a narrower number where the next line would join the item", () => {
+    expect(outdented("1. a\n   10. ‸b\n\n   text")).toBe("1. a\n2.  ‸b\n\n   text");
+    expect(outdented("1. a\n   10. ‸b\n3. c")).toBe("1. a\n2. ‸b\n3. c");
+  });
+
+  it("counts on where the numbers stop repeating above the item", () => {
+    expect(outdented("1. a\n1. b\n2. c\n   1. ‸d\n3. e")).toBe("1. a\n1. b\n2. c\n3. ‸d\n4. e");
+    expect(outdented("3. a\n3. b\n4. c\n   1. ‸x\n5. d")).toBe("3. a\n3. b\n4. c\n5. ‸x\n6. d");
+    expect(outdented("1. a\n1. b\n5. c\n   1. ‸x\n1. d")).toBe("1. a\n1. b\n5. c\n6. ‸x\n1. d");
+  });
+});
+
+describe("the items an outdented item leaves behind", () => {
+  // They follow it at its old column, so they begin a list under it, which
+  // starts where theirs did: a list past 1 under text is text on GitHub.
+  it("number from their list's start", () => {
+    expect(outdented("1. a\n   1. ‸b\n   2. c\n2. d")).toBe("1. a\n2. ‸b\n   1. c\n3. d");
+    expect(outdented("1. a\n   1. x\n   2. ‸b\n   3. c")).toBe("1. a\n   1. x\n2. ‸b\n   1. c");
+    expect(outdented("1. a\n   1. b\n      1. ‸c\n         more\n      2. d\n   2. e\n2. f")).toBe(
+      "1. a\n   1. b\n   2. ‸c\n      more\n      1. d\n   3. e\n2. f",
+    );
+  });
+});
+
+describe("the items an outdented item with a sub-list leaves behind", () => {
+  // They stand where its sub-list now does, so they join it when they are
+  // of its kind, and begin a list of their own when they are not.
+  it("count on from its sub-list", () => {
+    expect(outdented("1. a\n   1. ‸b\n      1. x\n   2. c")).toBe("1. a\n2. ‸b\n   1. x\n   2. c");
+    expect(outdented("1. a\n   1. ‸b\n      1. x\n      2. y\n   2. c\n   3. d")).toBe("1. a\n2. ‸b\n   1. x\n   2. y\n   3. c\n   4. d");
+    expect(outdented("> 1. a\n>    1. ‸b\n>       1. x\n>    2. c")).toBe("> 1. a\n> 2. ‸b\n>    1. x\n>    2. c");
+  });
+
+  it("number from their list's start beside a sub-list of another kind", () => {
+    expect(outdented("1. a\n   1. ‸b\n      - x\n   2. c")).toBe("1. a\n2. ‸b\n   - x\n   1. c");
+    expect(outdented("1. a\n   1. ‸b\n      1) x\n   2. c")).toBe("1. a\n2. ‸b\n   1) x\n   1. c");
+  });
+});
+
+describe("the items an outdented item stands left of once it moves", () => {
+  // A wider marker takes the moved item's text past them, so they are its
+  // siblings, numbered on from it as the items below an outdent are.
+  it("count on from the moved item", () => {
+    expect(outdented("- a\n  1. ‸b\n     5. x\n  2. c\n  3. d")).toBe("- a\n1. ‸b\n   5. x\n  2. c\n  3. d");
+  });
+});
+
+describe("the items an outdent leaves beside the moved item, with the list going on", () => {
+  it("count on, and the list after them too", () => {
+    expect(outdented("9. a\n   1. x\n   10. ‸b\n   11. c\n10. d")).toBe("9. a\n   1. x\n10. ‸b\n   11. c\n12. d");
+    expect(outdented("9. a\n   1. x\n   10. ‸b\n   1. c\n10. d")).toBe("9. a\n   1. x\n10. ‸b\n   11. c\n12. d");
+  });
+});

@@ -71,11 +71,11 @@ describe("table structural commands", () => {
     );
   });
 
-  it("deleteColumn keeps an escaped backslash's pipe as a boundary", () => {
-    // `a \\| b`: the backslash is escaped, so the pipe after it is real and
-    // the header has three cells.
-    const doc = "| a \\\\| b | c |\n|---|---|---|\n| 1 | 2 | 3 |";
-    expect(run(doc, "c", deleteColumn)).toBe("| a \\\\| b |\n|---|---|\n| 1 | 2 |");
+  it("deleteColumn keeps a pipe after an escaped backslash inside its cell", () => {
+    // GFM splits the cells before reading escapes, so `\\|` is an escaped
+    // pipe there too, and the header has two cells.
+    const doc = "| a \\\\| b | c |\n|---|---|\n| 1 | 2 |";
+    expect(run(doc, "c", deleteColumn)).toBe("| a \\\\| b |\n|---|\n| 1 |");
   });
 
   it("deleteColumn keeps an escaped pipe inside its cell", () => {
@@ -107,12 +107,19 @@ describe("table structural commands", () => {
   });
 
   it("deleteColumn blanks a short row's only cell instead of deleting the row", () => {
-    // Removing the line would end the table there and turn the rows below into prose.
-    expect(run("| a | b |\n|---|---|\n| x\n| y | z |", "a", deleteColumn)).toBe("| b |\n|---|\n| \n| z |");
+    // Removing the line, or leaving a lone pipe, would end the table there
+    // and turn the rows below into prose.
+    expect(run("| a | b |\n|---|---|\n| x\n| y | z |", "a", deleteColumn)).toBe("| b |\n|---|\n| |\n| z |");
+  });
+
+  it("deleteColumn deletes the cell of a row written without pipes", () => {
+    // GFM reads `x` as a row of the table, with one cell, under `a`.
+    expect(run("| a | b |\n|---|---|\nx\n| y | z |", "a", deleteColumn)).toBe("| b |\n|---|\n| |\n| z |");
   });
 
   it("deleteColumn leaves every row a row of the same table", () => {
     const docs = [
+      "| a | b |\n|---|---|\nx\n| y | z |",
       "a | b\n--|--\n1 | 2",
       "a | b | c\n--|--|--\n1 | 2 | 3",
       "| a | b |\n|---|---|\n| x\n| y | z |",

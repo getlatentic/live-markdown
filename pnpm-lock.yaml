@@ -6,6 +6,7 @@ settings:
 
 overrides:
   '@lezer/highlight': npm:@latentic/lezer-highlight@^1.0.1
+  '@lezer/markdown': npm:@latentic/lezer-markdown@^1.0.0
 
 importers:
 
@@ -38,8 +39,8 @@ importers:
         specifier: npm:@latentic/lezer-highlight@^1.0.1
         version: '@latentic/lezer-highlight@1.0.1'
       '@lezer/markdown':
-        specifier: ^1.7.2
-        version: 1.7.2
+        specifier: npm:@latentic/lezer-markdown@^1.0.0
+        version: '@latentic/lezer-markdown@1.0.0'
       dompurify:
         specifier: ^3.4.12
         version: 3.4.14
@@ -724,6 +725,9 @@ packages:
   '@latentic/lezer-highlight@1.0.1':
     resolution: {integrity: sha512-3abyzNhiwiXoH7ZuQI21BDBZNbXSE6JyE+YFSEQSILHjem4m/AiBJufiI+i4Xvz/blSFNXf4mQ/w43zio8dcog==}
 
+  '@latentic/lezer-markdown@1.0.0':
+    resolution: {integrity: sha512-i+enSKCsq85VFoIM4CJqqNBD32uvieiVdg+9+LMzJx3v6Ne+T9zPY4kbVru8X4zya+1h11A4RHaaFiKzDsYKlg==}
+
   '@lezer/common@1.5.7':
     resolution: {integrity: sha512-3+3PN+M/3xSjrlQz8/wBPOl+JYGJ+G37ZszHfnhphFwj41qPUPxsz4WEic3ZyVpL23rX1qefaGqz0lA7jGUqwg==}
 
@@ -750,9 +754,6 @@ packages:
 
   '@lezer/lr@1.4.10':
     resolution: {integrity: sha512-rnCpTIBafOx4mRp43xOxDJbFipJm/c0cia/V5TiGlhmMa+wsSdoGmUN3w5Bqrks/09Q/D4tNAmWaT8p6NRi77A==}
-
-  '@lezer/markdown@1.7.2':
-    resolution: {integrity: sha512-iTkYvoVcKt3WkeL7qUDyXHONZEwLio4wj8KTNi2dnjQEXBZKMV63BpQrPqfsM+OkvuRbiSTAcycYAsQzLhRNoQ==}
 
   '@lezer/php@1.0.5':
     resolution: {integrity: sha512-W7asp9DhM6q0W6DYNwIkLSKOvxlXRrif+UXBMxzsJUuqmhE7oVU+gS3THO4S/Puh7Xzgm858UNaFi6dxTP8dJA==}
@@ -2240,7 +2241,7 @@ snapshots:
       '@codemirror/state': 6.7.1
       '@codemirror/view': 6.43.9
       '@lezer/common': 1.5.7
-      '@lezer/markdown': 1.7.2
+      '@lezer/markdown': '@latentic/lezer-markdown@1.0.0'
 
   '@codemirror/lang-php@6.0.2':
     dependencies:
@@ -2581,6 +2582,11 @@ snapshots:
     dependencies:
       '@lezer/common': 1.5.7
 
+  '@latentic/lezer-markdown@1.0.0':
+    dependencies:
+      '@lezer/common': 1.5.7
+      '@lezer/highlight': '@latentic/lezer-highlight@1.0.1'
+
   '@lezer/common@1.5.7': {}
 
   '@lezer/cpp@1.1.6':
@@ -2628,11 +2634,6 @@ snapshots:
   '@lezer/lr@1.4.10':
     dependencies:
       '@lezer/common': 1.5.7
-
-  '@lezer/markdown@1.7.2':
-    dependencies:
-      '@lezer/common': 1.5.7
-      '@lezer/highlight': '@latentic/lezer-highlight@1.0.1'
 
   '@lezer/php@1.0.5':
     dependencies:

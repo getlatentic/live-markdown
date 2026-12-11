@@ -3,7 +3,7 @@
 // own bindings. The full table is in model/line-keys.tsv.
 import { describe, expect, it } from "vitest";
 
-import { marked, mount, press, type, unmount } from "./drive";
+import { marked, mount, press, pressing, type, unmount } from "./drive";
 
 function after(doc: string, act: (view: ReturnType<typeof mount>) => void): string {
   const view = mount(doc);
@@ -48,7 +48,7 @@ describe("Enter at the start of an item's second line", () => {
 
 describe("Enter at the start of an item directly under a paragraph", () => {
   it.each([
-    ["a number", "text\n1. ‸one", "text\n\n1.\n1. ‸one"],
+    ["a number", "text\n1. ‸one", "text\n\n1.\n2. ‸one"],
     ["a bullet", "text\n- ‸one", "text\n\n-\n- ‸one"],
   ])("keeps %s a list item", (_name, doc, opened) => {
     expect(enter(doc)).toBe(opened);
@@ -124,7 +124,7 @@ describe("Enter in a numbered list", () => {
   });
 
   it("opens an item above a nested one after an empty line, where it reads as an item", () => {
-    expect(enter("- one\n   1. ‸two")).toBe("- one\n\n   1.\n   1. ‸two");
+    expect(enter("- one\n   1. ‸two")).toBe("- one\n\n   1.\n   2. ‸two");
   });
 });
 
@@ -197,5 +197,23 @@ describe("Backspace at the start of a line directly under a table", () => {
     ["a list item", "- ‸word"],
   ])("puts the caret at the table and leaves %s whole", (_name, line) => {
     expect(backspace(`${table}\n${line}`)).toBe(`${table}‸\n${line.replace("‸", "")}`);
+  });
+});
+
+describe("a marker typed in an empty item of another kind", () => {
+  // Half typed, the marker reads as an empty item inside the line's own.
+  it("replaces the line's marker", () => {
+    expect(typed("1. ‸", "- ")).toBe("- ‸");
+    expect(typed("- ‸", "1. ")).toBe("1. ‸");
+    expect(typed("> - ‸", "1. ")).toBe("> 1. ‸");
+    expect(typed("x\n\n1. ‸", "* ")).toBe("x\n\n* ‸");
+  });
+});
+
+describe("Backspace at the text of an ordered item between two others", () => {
+  // Its text joins the item above; the items below count on from that one.
+  it("numbers the items below on", () => {
+    expect(pressing("1. a\n2. ‸b\n3. c", "Backspace")).toBe("1. a\n   ‸b\n2. c");
+    expect(pressing("- x\n  1. a\n  2. ‸b\n  3. c", "Backspace")).toBe("- x\n  1. a\n     ‸b\n  2. c");
   });
 });

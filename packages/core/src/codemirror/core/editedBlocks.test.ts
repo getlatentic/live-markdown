@@ -110,3 +110,19 @@ function depths(set: RangeSet<Depth>): string[] {
   for (const cursor = set.iter(); cursor.value; cursor.next()) found.push(`${cursor.from}-${cursor.to} at ${cursor.value.depth}`);
   return found;
 }
+
+describe("one change with an edit in each of many blocks", () => {
+  // Taking the heading line off each paragraph leaves no block start shared
+  // above any edit: each edit's span reaches back to the note's start. The
+  // blocks are read once for all the edits, not once for each.
+  const steps = (groups: number) => {
+    const before = parsedState("# h\np\n\n".repeat(groups), []);
+    const changes = before.changes(Array.from({ length: groups }, (_, i) => ({ from: i * 7, to: i * 7 + 4 })));
+    const after = parsed(before.update({ changes }).state);
+    return measureReads(() => editedBlocks(changes, after.doc, syntaxTree(before), syntaxTree(after))).treeSteps;
+  };
+
+  it("reads the blocks in proportion to their number", () => {
+    expect(steps(4000)).toBeLessThan(steps(400) * 10 * 2);
+  });
+});

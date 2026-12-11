@@ -2,8 +2,173 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Markdown is parsed with `@latentic/lezer-markdown`**, a fork of
+  `@lezer/markdown` that reparses only the text around an edit and parses
+  links, emphasis and inline HTML in linear time. With the editor's grammar,
+  a key in a 1 MB paragraph with a link, emphasis and code on every line
+  takes about 1 ms, where `@lezer/markdown` 1.7.2 took 1.5 s.
+- **Lists start where CommonMark says.** An empty item, or an ordered item
+  numbered past 1, starts a list after a list of the other kind, a quote or
+  a table. It was text continuing the line above, or a table row.
+- **A sub-list of the other kind stays a list while you type it.** Tab on
+  an empty item gives `- one⏎  1. ` or `1. one⏎   - `, which were text
+  under the parent's line.
+- Other parses follow CommonMark where `@lezer/markdown` did not; the
+  fork's changelog lists them.
+
 ### Fixed
 
+- **Tab over several ordered items numbers them as one list.** Each was
+  written `1.`, so the file read `1. b⏎1. c` where the editor drew 1 and
+  2, and an item joining a sub-list above kept its number. The items after
+  them count on from the item before them, all of them; they kept their
+  numbers. Tab on the only item of a list between two ordered lists
+  counts the list after on.
+- **Enter at the start of an item opens one above it where it is needed.**
+  An empty line goes above it only where it would read as more of the
+  paragraph above, one in the same quote or item, a task's text and a
+  link reference definition included, and in a quote keeps its
+  `>`; the quote split in two. In `- 1. a` the new item stands inside the
+  outer one. The item moved down, and those counting up after it, count
+  on; a list that repeats one number keeps it.
+- **Enter in a task after a list marker carries that marker as spaces.**
+  `1. - [ ] a` split into two outer items.
+- **Tab and Shift-Tab keep the items under a moved child with a tab after
+  its marker.** Moved, the tab reached another stop and the child's text
+  column with it; it is written as the spaces it spanned. A tab in code or
+  text keeps its place.
+- **Backspace at an ordered item's text, under the item above, counts the
+  items below on from that item.** They kept their numbers, so
+  `1. a⏎2. b⏎3. c` read `3. c` where GitHub shows 2. A list that repeats
+  one number keeps it, and a narrower number keeps the text in place.
+- **An ordered list after a bullet that Backspace or Shift-Tab moves
+  counts from 1 under the bullet's text.** It kept its start, so
+  `- - f⏎  3. g` left `3. g` as text.
+- **Backspace at the first item of an ordered list numbers the items
+  after it from 1.** `1. a⏎2. b` became `a⏎2. b`, one paragraph.
+- **Backspace on an empty item counts its ordered sub-list on from the
+  list it joins.** The sub-list kept its numbers, which GitHub reads as
+  a continuation of the list above. It repeats a number only where that
+  list does.
+- **A sub-list counts as joined only while it stays a list.** Backspace
+  at `10. a` over `    1. x` and `11. b` counted on from `x`, which the
+  key turns into text, so `2. b` read as text too.
+- **Backspace or Enter on an empty ordered item counts the items after
+  it on** from the item before. They stay in the list past the emptied
+  line, and kept numbers GitHub does not show.
+- **Enter in an item whose number widens leaves a sub-list that is now
+  text alone.** Four columns past the outer marker it is the new item's
+  text, and Enter rewrote its numbers.
+- **A quoted item numbers as an unquoted one.** The check that a new
+  width keeps the lines around an item read the next line's indent before
+  its quote marks, and the quote's marks as more of the item.
+- **The items after a marker a key takes are numbered as the edited note
+  reads them.** Backspace or Enter that takes an item's marker or empties
+  it applies the edit, then counts each item on from the one before it,
+  starts a list the edit puts under paragraph text at 1, and gives `1.` to
+  a former item that would otherwise read as text. A key that would turn
+  an item after it into code does not take the marker.
+- **Shift-Tab numbers an item the move makes out of text.** A line that
+  read as text under the moved item and becomes an item after the move
+  kept its old number.
+- **Tab moves an item's lazy text with it.** A continuation line left of
+  the item's text stayed where it was, so the lines after it split off
+  into a list of their own.
+- **Tab and Shift-Tab pad a narrower number as Backspace does.** Where a
+  new width would move the lines under an item, spaces after the marker
+  keep them in place. The number and those after it kept their values.
+- **A key in a long list takes time in proportion to its length.** Finding
+  the blocks an edit changed mapped each position through every change, so
+  a key that renumbers a long list took time in the square of its length.
+  Numbering after the key read the tree once per line and parsed the note
+  again for each item it restored, which took 14 s in an item with 4,000
+  sub-lists; it reads the tree once per parse and parses at most three
+  times.
+- **An item after empty items under paragraph text starts its list at
+  1.** GitHub reads an item whose first line is empty as more of the
+  paragraph above it; the item after such a run counted on from it.
+- **Backspace restores an item past an empty bullet.** In `1. a⏎t⏎*⏎6. d`,
+  taking `1.` makes the lines below text, and `6. d` stayed text; it takes
+  1, which starts a list there.
+- **Delete that joins an item onto the line above counts the items after
+  it on.** `1. a‸⏎- b⏎1. c` gave `1. ab⏎1. c`.
+- **Enter on an empty item does nothing where leaving would make code.**
+  In `1. ‸⏎      3. f` the item under it would become an indented code
+  block; Enter gave the key to the next binding, which took the marker.
+- **A key keeps the numbers of lists it does not reach.** An item after
+  the item it stood after, which keeps its number, keeps its own:
+  Backspace at `1. a` in `1. a⏎⏎1) y⏎7) z` rewrote `7)` as `2)`.
+- **Delete that joins a quoted item onto the text above numbers the list
+  after the quote.** `p‸⏎> 2. r⏎2. m⏎3. n` left `2. m` as text.
+- **A change with an edit in each of thousands of blocks is read once.**
+  Taking the heading line off 4,000 paragraphs in one change spent 5.5 s
+  finding what each edit changed; it takes 23 ms.
+- **Tab in a quote nests an item under the list above it** when the
+  lists differ in kind, as it does outside a quote. It did nothing.
+- **Tab over several items moves them as one list.** An item after one
+  that nested under the list above went to that item's old column, so
+  `- e⏎- f` under `2. d` split into two lists.
+- **An outdented ordered item is numbered after the item it lands under.**
+  Shift-Tab, or Enter on an empty sub-item, kept the number the item had as
+  a sub-item, so the file read `1. one⏎1. two` where the editor drew 1 and
+  2. The items below move up while each has a number no higher than the
+  one before it. In a list numbered all `1.`, the item takes 1 and the rest
+  stay. An item keeps its number where a new width would move the lines
+  around it: its further lines, a line below it, or a tab after its marker.
+  The items it leaves behind join its sub-list when they are of its kind,
+  and otherwise number from the start of their list, or from 1 right under
+  its text; a list that repeats one number keeps repeating it unless it
+  joins the item's sub-list. A list of the other delimiter right after the
+  item is left behind too, and a narrower number keeps an item's text in
+  place with spaces after its marker, or with the tab after it. Items its
+  wider marker leaves left of its text are its siblings and count on from
+  it, and the list after them counts on from them.
+- **Enter on an empty sub-item in a quote moves it out a level**, as it does
+  outside a quote. It left the list.
+- **Enter in an ordered list moves the numbers below up in a quote, and
+  where items are written further in than their list.** It left a
+  duplicate number there.
+- **Enter over a selection across ordered items numbers the items below
+  from the new item.** It wrote a stray digit into the text. A sub-list
+  that loses its first items numbers the rest from its own start, or on
+  from the carried item's sub-list when they join it, as the same Enter
+  numbers it. Items that join the new item's list count on from it, and
+  the list after them counts on from them. Where the selection deletes the
+  end of that sub-list, the rest number from their own list's start. The
+  sub-list of the item the selection ends in counts on from the new item
+  when it follows it and joins the split list. In `1. > 1. a`, the outer
+  list counts on from the new item. Items left of the split item's marker
+  join the list of the outer item they stand beside and count on from it.
+  In a quote, the sub-list joins as it does outside one.
+- **Enter in a bullet sub-item leaves the ordered list around it alone.**
+  It raised the next item's number.
+- **Shift-Tab, and Enter on an empty sub-item, move out an item indented
+  with a tab.** They did nothing.
+- **Enter over a selection that ends at the next item's marker keeps one
+  marker**, and the numbers of every list it shortens count on. A wider
+  number that would move an item's further lines is left as it was.
+- **Tab and Shift-Tab move an item with its further paragraphs, its code
+  and the items under it.** Only its first line moved, so a paragraph could
+  turn into code. With a tab after the marker, the lines move as far as the
+  item's text does, and a tab that would turn the text into code, or code
+  into text, is written as the spaces it spanned.
+- **Tab nests an item under the text of the item above**, counted from
+  where a quote's content starts. After `-   a`, or in a quote written
+  `>- a` or `>\t- a`, the item stayed a sibling. In a quote inside a list
+  item, `- > - a`, it counts from the quote's marks, past the list marker.
+- **An item moved out from two or more levels deep lands one level out**
+  when the item above it holds more text, a quote, a table or a fenced
+  block. Shift-Tab and Enter on an empty sub-item sent it to the margin.
+- **Shift-Tab over a fenced block leaves its code as it is.** Code lines
+  that look like list items lost their indent.
+- **`$x$` in code far down a long note is code.** Math was read before the
+  parse reached that part of the note, as if all of it were prose, and was
+  not read again as the parse went on, so it showed as math until an edit
+  near it. Math is now read as the parse reaches each line, and
+  `mathExtension` drives the parse to the end of the note itself, as the
+  editor surface does.
 - **Undo after unbold no longer breaks the editor.** Bold, italic and code
   toggles edit only their markers, so undo and redo bring back the text and
   the selection, in the direction it was made. Unbold, undo, redo used to
@@ -14,7 +179,81 @@
   and Backspace or Delete removes it whole.
 - **Column commands find the right cells.** Deleting or adding a column reads
   the cells from the parser, so escaped pipes and tables without outer pipes
-  keep their columns, and an edge column gets the pipe it needs.
+  keep their columns, and an edge column gets the pipe it needs. A row left
+  with no cell is written `| |`, which GFM still reads as a row, and a row
+  written without pipes loses its cell like any other.
+- **A row written without pipes between rows with pipes is drawn**, as GFM
+  reads it. The table covered it and did not draw it. Lines after the last
+  row with pipes stay text, so a line typed under a table stays editable.
+- **Backspace at the start of a line under a table parks at the table.** It
+  joined the line to the last row.
+- **The header of a table in a quote or a list item is part of the table.**
+  It read as text, so Backspace from the line above edited its source.
+- **Backspace at the start of a table only closes an empty line above it**,
+  or an empty line of its quote.
+  It joined an indented header to the text above, or took the indent from
+  a quoted one, and either way the table was gone. A caret in front of an
+  indented table's indent is at its start too.
+- **No key joins a line into a table, or a table into a line.** Backspace
+  and Delete stop at a table's first and last rows, at an empty quote line
+  under a quoted table, and above a quoted table. Deleting a selection does
+  nothing where it would join text onto a row, stand it under a table as a
+  row, cut into a table, or bring text, or a list marker or quote that
+  takes it in, up to a header.
+- **Backspace at the start of a line in a nested quote joins it to the
+  line above**, as in a quote one deep, past hidden inline marks too. It
+  deleted the space after the last `>`.
+- **Backspace and Delete join the lines of code in a quote or a list
+  item** as outside one. The lower line's quote marks and indent went into
+  the code, and Backspace at the start of a list item's fenced code line
+  deleted a space and broke the fence. Backspace over a tab that spans the
+  item's indent and the code takes one column of code. Delete in front of
+  an opening fence steps into the code, at its first character in a quote
+  or list item; it made the first code line the info string.
+- **Backspace at the start of `- > a` takes the quote**, the innermost
+  mark, as it takes the marker in `> - a`, by Word-Backspace too and with
+  no space after `>`. Delete from the line above takes both. Backspace
+  deleted a hidden space or the list marker, and Delete left `>` as text.
+- **The innermost item that starts a line owns it.** In `- > - a` and
+  `- - a`, Backspace takes the inner marker and Enter continues the inner
+  list; they took the outer marker and opened an outer item. In
+  `1. > 1. a`, Enter over a selection splits the quoted item. Tab and
+  Shift-Tab move the line with its outer item, and Enter on an empty inner
+  item, as in `- - `, leaves the inner list, after an empty line under
+  text. Backspace at the inner item's text takes its marker and keeps the
+  lines under the parent in place; the items after it count from 1 under
+  that text, as after Enter on an empty inner item. A marker typed in an
+  empty item still replaces the item's marker.
+- **The caret arrives at the text of a line with nested quote marks**, as
+  in `> > a`, `- > a` and `1. > > a`, and ArrowLeft from there goes to
+  the line above, on a line written `> >` without its last space too, and
+  past a list marker after the marks, as in `> > - a`. It stopped between
+  a mark and its space.
+- **Backspace at a heading after an empty quote line closes that line**,
+  as after an empty line. It joined the heading to the quote as text.
+- **Delete above an empty line and a table closes the empty line** when
+  the text above is a paragraph or heading beside the table. It parked at
+  the table, and the next Delete took the table. Text in another quote or
+  list item keeps the empty line, as it would take the header in.
+- **Text joined onto the empty line under a table in a quote or a list
+  item stays off the table.** The empty line keeps its `>` or indent, so
+  the text landed in the table's container as a row.
+- **Backspace and Delete keep text that would read as a row off a table.**
+  Across the empty line under a table, or from it, paragraph text and a
+  link reference stop at the table, as GitHub reads them as rows; a rule,
+  heading, list, quote, HTML block or comment is its own block and joins.
+  A header written after a list marker is a header to the guard too.
+- **No deletion changes a table it does not take whole.** Each one is
+  tried, and the tables beside it read again: one that would gain a row,
+  lose its header or be cut apart does nothing. Closing the gap under a
+  quoted or list-item table, a selection ending on that gap, and Backspace
+  in `- > | a |` turned text into rows or broke the table. Backspace on an
+  empty quote line under a table parks at the table. Removing a marker,
+  closing a gap and joining a heading are checked too: a heading joined
+  onto a rule under a table became a row.
+- **A table goes only on the press after the one that armed it.** A row
+  typed under a table left the caret at its end, and one Backspace took the
+  whole table.
 - **The code-block toggle changes only the block the caret is in.** On prose
   between two code blocks it fences that prose; it no longer merges the two
   blocks.

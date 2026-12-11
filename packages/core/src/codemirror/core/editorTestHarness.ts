@@ -11,6 +11,7 @@
  */
 
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
+import { editorDialect } from "../editorDialect";
 import { ensureSyntaxTree, syntaxTree } from "@codemirror/language";
 import { EditorSelection, EditorState, type Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
@@ -49,7 +50,7 @@ export function makeEditor(doc: string, caret = 0, extra: Extension[] = []): Edi
   const state = EditorState.create({
     doc,
     selection: EditorSelection.cursor(caret),
-    extensions: [markdown({ base: markdownLanguage }), markdownDecorationsPlugin, ...extra],
+    extensions: [markdown({ base: markdownLanguage, extensions: [...editorDialect] }), markdownDecorationsPlugin, ...extra],
   });
   // The commands under test read the plugin's atomic/hidden ranges, which are
   // derived from the Lezer tree — so a tree that is not finished makes a guard

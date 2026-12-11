@@ -4,7 +4,7 @@
  * where in the line the caret is — and the table names the action for it.
  */
 
-import { Prec } from "@codemirror/state";
+import { type EditorState, type Line, Prec } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 
 import { lineStructure, type LineStructure } from "../core/lineStructure";
@@ -12,6 +12,7 @@ import { lineBreakSite } from "../interaction/flankingGuard";
 import { tableBefore } from "../interaction/visibleDelete";
 import { visibleCharBefore } from "../interaction/visiblePosition";
 import { openNumberRange } from "../list/numberEditing";
+import { startsTable } from "../table/tableJoinGuard";
 import { ACTIONS, type Press } from "./actions";
 import { hostCaretAt, hostLine, lineKeyRulesFacet, namedKindOfLine, runHostRules } from "./hostRules";
 import { caretAt, kindOfLine, type CaretAt, type LineKind } from "./lineKind";
@@ -24,10 +25,18 @@ import { actionsFor, type LineKeyName } from "./table";
  */
 function backspaceAt(view: EditorView, { pos, line, structure }: Press, kind: LineKind): CaretAt {
   if (openNumberRange(view.state)) return "number";
-  // A table is one drawn block: its end is the only place beside it.
-  if (kind === "table") return tableBefore(view, pos)?.to === pos ? "end" : "middle";
+  // A table is one drawn block: the caret is before it, after it, or among
+  // the source of a table it does not stand beside.
+  if (kind === "table") {
+    if (tableBefore(view, pos)?.to === pos) return "end";
+    return startsTable(view.state, pos) ? "start" : "middle";
+  }
   const textStart = (structure.list ?? structure.heading)?.markTo ?? structure.contentFrom;
   const before = visibleCharBefore(view, pos);
+  // A quote after the list marker is the line's innermost mark, taken by
+  // the rule for the caret in the line, not the list's.
+  const quote = structure.quoteAfterMarker;
+  if (quote && pos > quote.innermost && (!before || before.to <= quote.to)) return "middle";
   if (before && before.to > textStart) return pos === line.to ? "end" : "middle";
   return view.state.sliceDoc(textStart, line.to).trim() === "" ? "blank" : "start";
 }
@@ -95,7 +104,7 @@ export const typedMarkers = EditorView.inputHandler.of((view, from, to, text) =>
   if (text !== " " || from !== to) return false;
   const { state } = view;
   const line = state.doc.lineAt(from);
-  const structure = lineStructure(state, line);
+  const structure = ownStructure(state, line, from);
   const own = structure.list ?? structure.heading;
   const kind = markedAs(structure);
   if (!own || !kind || from <= own.markTo) return false;
@@ -103,6 +112,18 @@ export const typedMarkers = EditorView.inputHandler.of((view, from, to, text) =>
   const key = TYPED.find(([marker]) => marker.test(typed))?.[1];
   return key ? run(view, key, { pos: from, to, line, structure, typed }, kind, "start") : false;
 });
+
+/** The structure of `line` before the marker typed up to `typedTo`. Half
+ *  typed after the line's own marker, `-` or `1.` reads as an empty item
+ *  inside it; the line's own is the item around it. */
+function ownStructure(state: EditorState, line: Line, typedTo: number): LineStructure {
+  const structure = lineStructure(state, line);
+  const list = structure.list;
+  if (!list || list.markTo < typedTo || list.markFrom === line.from) return structure;
+  const before = state.update({ changes: { from: list.markFrom, to: typedTo } }).state;
+  const outer = lineStructure(before, before.doc.lineAt(line.from));
+  return outer.list && outer.list.markTo <= list.markFrom ? outer : structure;
+}
 
 /** Enter, Tab and Shift-Tab by the table, ahead of every other binding.
  *  Backspace and Delete are bound in `deleteNormalizerKeymap`. */

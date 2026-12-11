@@ -7,7 +7,7 @@
  * CommonMark parse the result as a real sublist; a naive two-space indent
  * mis-nests ordered items. A freshly nested ordered item is renumbered to `1`
  * so its sublist renders from one (the decoration plugin renumbers the rest by
- * position).
+ * position); an outdented one is numbered after the item it lands under.
  *
  * Items, their siblings and their parents come from the syntax tree, so a code
  * block inside an item, inline code at the caret, or a quote around the list
@@ -19,21 +19,24 @@
  * behaviour rather than hijacking focus or inserting a stray indent.
  */
 
-import type { ChangeSpec, EditorState, Line } from "@codemirror/state";
+import { type ChangeSpec, countColumn, EditorSelection, type EditorState, type Line } from "@codemirror/state";
 import type { Command, EditorView } from "@codemirror/view";
 
+import { ChangeMapper } from "../core/changeMapper";
 import { lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
+import { type ItemNode, itemAfter, itemNumber, numberAfterPrevious, numbersLeftBehind, restBeside } from "./itemNumbers";
+import { newItemNumbers } from "./renumberAfterEdit";
+import { shiftItemLines, TAB, textColumn, textMove } from "./itemLines";
 
-type NodeLike = {
-  readonly name: string;
-  readonly from: number;
-  readonly to: number;
+/** The parts of a syntax node the list commands read. */
+type NodeLike = ItemNode & {
   readonly parent: NodeLike | null;
   readonly prevSibling: NodeLike | null;
   readonly lastChild: NodeLike | null;
   getChild(type: string): NodeLike | null;
 };
+
 
 /** A list item starting on a line: its node, and where its marker stands. */
 interface Item {
@@ -43,32 +46,33 @@ interface Item {
   ordered: boolean;
 }
 
-/** The list item `line` starts, or null when the line starts none (prose, a
- *  further line of an item, code). */
+/** The outermost list item `line` starts, or null when the line starts
+ *  none (prose, a further line of an item, code). In `- - a` the line
+ *  moves with the outer item, which holds the inner one. */
 function itemOn(state: EditorState, line: Line): Item | null {
   const structure = lineStructure(state, line);
   if (structure.inCode || !structure.list) return null;
-  const markFrom = structure.list.markFrom;
-  for (let node: NodeLike | null = treeAt(state, markFrom).resolveInner(markFrom, 1) as unknown as NodeLike; node; node = node.parent) {
+  let found: NodeLike | null = null;
+  for (let node: NodeLike | null = treeAt(state, structure.list.markFrom).resolveInner(structure.list.markFrom, 1); node; node = node.parent) {
     // A top-level item's node can start at the line's indent, before its
-    // marker: the item is the one whose marker this is.
-    if (node.name === "ListItem" && node.getChild("ListMark")?.from === markFrom) {
-      return { node, line, markFrom, ordered: structure.list.kind === "ordered" };
-    }
+    // marker: an item is the line's when its marker is on the line.
+    const mark = node.name === "ListItem" ? node.getChild("ListMark") : null;
+    if (mark && mark.from >= line.from && mark.from <= structure.list.markFrom) found = node;
   }
-  return null;
+  if (!found) return null;
+  const markFrom = found.getChild("ListMark")!.from;
+  return { node: found, line, markFrom, ordered: found.parent?.name === "OrderedList" };
 }
 
-/** The column where an item's content starts: its marker and one space. */
-function contentColumn(state: EditorState, item: NodeLike): number {
-  const to = item.getChild("ListMark")?.to ?? item.from;
-  return to + 1 - state.doc.lineAt(to).from;
+/** The column `pos` stands at on its line. */
+function columnAt(state: EditorState, pos: number): number {
+  const line = state.doc.lineAt(pos);
+  return countColumn(line.text, TAB, pos - line.from);
 }
 
 /** The column of an item's marker on its line. */
 function markColumn(state: EditorState, item: NodeLike): number {
-  const from = item.getChild("ListMark")?.from ?? item.from;
-  return from - state.doc.lineAt(from).from;
+  return columnAt(state, item.getChild("ListMark")?.from ?? item.from);
 }
 
 const LISTS = new Set(["BulletList", "OrderedList"]);
@@ -80,7 +84,8 @@ function previousItem(node: NodeLike): NodeLike | null {
   for (let sibling = node.prevSibling; sibling; sibling = sibling.prevSibling) {
     if (sibling.name === "ListItem") return sibling;
   }
-  const before = node.parent?.prevSibling ?? null;
+  let before = node.parent?.prevSibling ?? null;
+  while (before?.name === "QuoteMark") before = before.prevSibling;
   return before && LISTS.has(before.name) && before.lastChild?.name === "ListItem" ? before.lastChild : null;
 }
 
@@ -90,31 +95,84 @@ function parentItem(node: NodeLike): NodeLike | null {
   return outer?.name === "ListItem" ? outer : null;
 }
 
-function indentChange(state: EditorState, item: Item): ChangeSpec | null {
+/** A change to the indent and number in front of an item's marker. */
+type MarkerChange = { from: number; to?: number; insert?: string };
+
+/** Where, in `line`, the marks of the quotes `item` stands in end: the
+ *  line's start for an item in no quote. A list marker may stand in front
+ *  of them, as in `- > - a`. */
+function quoteMarksEnd(state: EditorState, item: NodeLike, line: Line): number {
+  let depth = 0;
+  for (let node = item.parent; node; node = node.parent) if (node.name === "Blockquote") depth += 1;
+  let end = line.from;
+  let seen = 0;
+  treeAt(state, line.from).iterate({
+    from: line.from,
+    to: line.to,
+    enter: (node) => {
+      if (node.name !== "QuoteMark" || node.from < line.from || seen === depth) return;
+      seen += 1;
+      end = node.to;
+    },
+  });
+  return end - line.from;
+}
+
+/** The column the quote's content starts at in `text`, whose quote marks
+ *  end at `marksEnd`. A mark takes one column after it as its own, a column
+ *  of a tab included. */
+function quoteContentColumn(text: string, marksEnd: number): number {
+  if (marksEnd === 0) return 0;
+  const next = text[marksEnd];
+  return countColumn(text, TAB, marksEnd) + (next === " " || next === "\t" ? 1 : 0);
+}
+
+/** The column `item`'s text starts at, counted from its quote's content. */
+function textColumnInQuote(state: EditorState, item: NodeLike): number {
+  const markEnd = item.getChild("ListMark")?.to ?? item.from;
+  const line = state.doc.lineAt(markEnd);
+  return textColumn(line.text, markEnd - line.from) - quoteContentColumn(line.text, quoteMarksEnd(state, item, line));
+}
+
+/** `placed` holds the marker column each item indented before this one
+ *  lands at: an item after one of them lands beside it. */
+function indentChange(state: EditorState, item: Item, placed: Map<number, number>): MarkerChange | null {
   const sibling = previousItem(item.node);
   if (!sibling) return null; // first item at its level — can't nest
-  const column = item.markFrom - item.line.from;
-  const target = contentColumn(state, sibling);
-  if (target <= column) return null;
-  const spaces = " ".repeat(target - column);
+  const target = placed.get(sibling.from) ?? textColumnInQuote(state, sibling);
+  placed.set(item.node.from, target);
+  const marksEnd = quoteMarksEnd(state, item.node, item.line);
+  const before = item.line.text.slice(0, item.markFrom - item.line.from);
+  const after = item.line.text.slice(item.markFrom - item.line.from);
+  // Where the marker stands, from the quote's content, once `added` is in.
+  const standsAt = (added: string) => countColumn(before + added + after, TAB, before.length + added.length) - quoteContentColumn(before + added + after, marksEnd);
+  if (standsAt("") >= target) return null;
+  let spaces = " ".repeat(target - standsAt(""));
+  // After a mark written without its space, the first space is the mark's.
+  if (standsAt(spaces) < target) spaces += " ";
   if (!item.ordered) return { from: item.markFrom, insert: spaces };
-  // Rewrite the indent and the leading number together so the new sublist
-  // starts at `1`; the plugin renumbers any siblings by position.
+  // Rewrite the indent and the leading number together so a new sublist
+  // starts at `1`; the moved items are then numbered where they landed.
   const digits = /^\d+/.exec(state.sliceDoc(item.markFrom, item.line.to))?.[0] ?? "";
   return { from: item.markFrom, to: item.markFrom + digits.length, insert: `${spaces}1` };
 }
 
-function outdentChange(state: EditorState, item: Item): ChangeSpec | null {
+function outdentChange(state: EditorState, item: Item): MarkerChange | null {
   const parent = parentItem(item.node);
-  const column = item.markFrom - item.line.from;
   // Out of the parent item to its own marker's column; at the top level, back
   // to where the line's container (a quote, or the margin) starts.
   const quote = lineStructure(state, item.line).quote;
-  const target = parent ? markColumn(state, parent) : quote ? quote.markTo - item.line.from : 0;
+  const target = parent ? markColumn(state, parent) : quote ? columnAt(state, quote.markTo) : 0;
+  const column = columnAt(state, item.markFrom);
   if (target >= column) return null;
-  const spacesFrom = item.markFrom - (column - target);
-  const removable = state.sliceDoc(spacesFrom, item.markFrom);
-  return removable.trim() === "" ? { from: spacesFrom, to: item.markFrom } : null;
+  const before = state.sliceDoc(item.line.from, item.markFrom);
+  const spacesFrom = item.line.from + before.trimEnd().length;
+  const kept = columnAt(state, spacesFrom);
+  if (kept > target) return null;
+  // Spaces alone: take the ones nearest the marker, so a caret among the
+  // rest stays put. A tab spans columns, so the indent is written again.
+  if (!before.slice(spacesFrom - item.line.from).includes("\t")) return { from: item.markFrom - (column - target), to: item.markFrom };
+  return { from: spacesFrom, to: item.markFrom, insert: " ".repeat(target - kept) };
 }
 
 function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean {
@@ -123,23 +181,120 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   if (!itemOn(state, state.doc.lineAt(range.from))) return false;
 
   const changes: ChangeSpec[] = [];
+  // The moved ordered items' markers, and those of indented items, whose
+  // digits Tab rewrites as `1`.
+  const movedOrdered: number[] = [];
+  const indentedOrdered: number[] = [];
+  const indented: ItemNode[] = [];
+  const outdented: { node: NodeLike; textColumn: number; shift: number }[] = [];
   const firstLine = state.doc.lineAt(range.from).number;
   const lastLine = state.doc.lineAt(range.to).number;
+  // An item moves with everything in it, so an item inside one that moves
+  // is not moved again.
+  let movedTo = -1;
+  let firstMoved: ItemNode | null = null;
+  const placed = new Map<number, number>();
   for (let n = firstLine; n <= lastLine; n++) {
     const item = itemOn(state, state.doc.line(n));
-    const change = item && (dir === "indent" ? indentChange(state, item) : outdentChange(state, item));
-    if (change) changes.push(change);
+    if (!item || item.markFrom < movedTo) continue;
+    const change = dir === "indent" ? indentChange(state, item, placed) : outdentChange(state, item);
+    if (!change) continue;
+    firstMoved ??= item.node as unknown as ItemNode;
+    const markEnd = item.node.getChild("ListMark")?.to ?? item.markFrom;
+    const lineText = { from: item.line.from, text: item.line.text };
+    const moved = { ...item, textColumn: textColumn(item.line.text, markEnd - item.line.from) };
+    const { shift, gap } = textMove(lineText, markEnd, change);
+    changes.push(change, ...(gap ? [gap] : []), ...shiftItemLines(state, moved, shift));
+    movedTo = item.node.to;
+    const outdentedText = moved.textColumn + shift;
+    if (dir === "indent" && item.ordered && change.to !== undefined) indentedOrdered.push(change.to);
+    if (dir === "indent") indented.push(item.node as unknown as ItemNode);
+    if (dir === "outdent" && item.ordered) movedOrdered.push(item.markFrom, ...restBeside(state, item.node, outdentedText));
+    if (dir === "outdent") outdented.push({ node: item.node, textColumn: outdentedText, shift });
   }
+  changes.push(...numbersLeftBehind(state, outdented));
+  movedOrdered.push(...itemsLeftAfter(state, indented));
   // Still consume Tab inside a list when nothing moves (first item, or top-level
   // outdent), so it never drops a literal tab into the list.
   if (changes.length === 0) return true;
 
-  view.dispatch({
-    changes,
-    scrollIntoView: true,
-    userEvent: dir === "indent" ? "input.indent" : "delete.dedent",
-  });
+  const userEvent = dir === "indent" ? "input.indent" : "delete.dedent";
+  // Number the moved items in the document they were moved into, then the
+  // items the move made out of text.
+  const set = state.changes(changes);
+  const moved = state.update({ changes: set }).state;
+  const mapper = new ChangeMapper(set);
+  const outdentedMarkers = [...new Set(movedOrdered)].map((pos) => mapper.mapPos(pos, 1));
+  const indentedMarkers = indentedOrdered.map((digitsEnd) => mapper.mapPos(digitsEnd, -1) - 1);
+  const markers = [...outdentedMarkers, ...indentedMarkers].sort((a, b) => a - b);
+  const numbers = markers.length > 0 ? numberAfterPrevious(moved, treeAt(moved, markers[markers.length - 1]), markers) : [];
+  const numbered = moved.update({ changes: numbers, selection: caretAfterNumber(moved, numbers) });
+  const fresh = firstMoved ? newItemNumbers(state, set.compose(numbered.changes), numbered.state, firstMoved) : [];
+  view.dispatch(
+    { changes, scrollIntoView: true, userEvent },
+    { changes: numbers, selection: numbered.selection, sequential: true },
+    { changes: fresh, sequential: true },
+  );
   return true;
+}
+
+/** The markers of the ordered items that follow indented items in their
+ *  list and stay: they count on from the item before the indented ones.
+ *  A list whose every item is indented leaves the lists either side to
+ *  join, and the one after counts on. In a list that repeats one number,
+ *  they keep it. */
+function itemsLeftAfter(state: EditorState, indented: readonly ItemNode[]): number[] {
+  const moved = new Set(indented.map((item) => item.from));
+  const markers: number[] = [];
+  for (const item of indented) {
+    if (item.parent?.name === "OrderedList") markers.push(...countingOn(state, item, itemAfter(item), moved));
+    const list = item.parent;
+    if (!list || listItems(list).some((other) => !moved.has(other.from))) continue;
+    const after = listAfter(list);
+    if (after) markers.push(...countingOn(state, null, after.firstChild, moved));
+  }
+  return markers;
+}
+
+/** The markers of `first` and the items after it that count on from
+ *  `before`, up to a moved item or a repeated number. */
+function countingOn(state: EditorState, before: ItemNode | null, first: ItemNode | null, moved: ReadonlySet<number>): number[] {
+  const markers: number[] = [];
+  let last = before;
+  for (let next = first; next && !moved.has(next.from); next = itemAfter(next)) {
+    const mark = next.getChild("ListMark");
+    if (next.name !== "ListItem" || !mark || (last && itemNumber(state, next) === itemNumber(state, last))) break;
+    markers.push(mark.from);
+    last = next;
+  }
+  return markers;
+}
+
+function listItems(list: ItemNode): ItemNode[] {
+  const items: ItemNode[] = [];
+  for (let child = list.firstChild; child; child = child.nextSibling) if (child.name === "ListItem") items.push(child);
+  return items;
+}
+
+/** The ordered list directly after `list`, past its quote's marks. */
+function listAfter(list: ItemNode): ItemNode | null {
+  let next = list.nextSibling;
+  while (next && next.name === "QuoteMark") next = next.nextSibling;
+  return next?.name === "OrderedList" ? next : null;
+}
+
+/** A caret inside a number that `numbers` rewrites stays at the number's
+ *  end; mapped through the change it would fall to the line's start. */
+function caretAfterNumber(state: EditorState, numbers: readonly ChangeSpec[]): EditorSelection | undefined {
+  const caret = state.selection.main;
+  if (!caret.empty || state.selection.ranges.length > 1) return undefined;
+  const set = state.changes(numbers);
+  for (const change of numbers as { from: number; to?: number; insert?: string }[]) {
+    if (change.to !== undefined && caret.head > change.from && caret.head < change.to && change.insert !== undefined) {
+      return EditorSelection.single(set.mapPos(change.from, -1) + change.insert.length);
+    }
+  }
+  return undefined;
 }
 
 export const indentListItem: Command = (view) => changeListIndent(view, "indent");

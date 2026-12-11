@@ -27,11 +27,12 @@ describe("modelAt", () => {
 describe("table geometry from the parser", () => {
   afterEach(destroyEditors);
 
-  it("pipes leaves out an escaped pipe and keeps the one after an escaped backslash", () => {
-    const doc = "| x \\| y | a \\\\| b |\n|---|---|---|\n| 1 | 2 | 3 |";
+  it("pipes leaves out an escaped pipe, and one after an escaped backslash", () => {
+    // GFM splits the cells before reading escapes, so `\\|` is escaped too.
+    const doc = "| x \\| y | a \\\\| b |\n|---|---|\n| 1 | 2 |";
     const view = makeEditor(doc, 0);
     const header = view.state.doc.line(1);
-    expect(pipes(view.state, header).map((p) => p - header.from)).toEqual([0, 9, 15, 19]);
+    expect(pipes(view.state, header).map((p) => p - header.from)).toEqual([0, 9, 19]);
   });
 
   it.each([

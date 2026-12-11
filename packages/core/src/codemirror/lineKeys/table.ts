@@ -54,6 +54,7 @@ export type Action =
   // Tab, Shift-Tab
   | "indentItem"
   | "outdentItem"
+  | "leaveInnerList" // an empty item after its parent's marker loses its marker
   | "nothing" // the key is taken and changes nothing
   // Not a line key here.
   | "typeText" // the typed character is text
@@ -73,8 +74,8 @@ const isAnswer = <A>(cell: Cell<A>): cell is Answer<A> => typeof cell === "strin
 const all = <A extends string>(kinds: LineKind[], action: Answer<A>): Partial<Record<LineKind, Answer<A>>> =>
   Object.fromEntries(kinds.map((kind) => [kind, action])) as Partial<Record<LineKind, Answer<A>>>;
 
-const TASKS: LineKind[] = ["task", "nestedTask", "quotedTask"];
-const ITEMS: LineKind[] = ["bullet", "ordered", "nested", "nestedOrdered", "quotedItem", "quotedOrdered", ...TASKS];
+const TASKS: LineKind[] = ["task", "nestedTask", "quotedTask", "quotedNestedTask"];
+const ITEMS: LineKind[] = ["bullet", "ordered", "nested", "nestedOrdered", "quotedItem", "quotedOrdered", "quotedNested", "quotedNestedOrdered", ...TASKS];
 
 /** Lines an item's text can stay under once its marker is gone. */
 const IN_A_LIST: LineKind[] = [...ITEMS, "continuation", "lazy", "gap"];
@@ -92,7 +93,7 @@ const itemBackspace: Row = {
   else: "deleteBefore",
 };
 
-const headingBackspace: Cell<Action> = { none: "removeMarker", fence: "parkAtFence", ...AFTER_TABLE, ...all(EMPTY, "closeGapAbove"), else: "joinHeadingAbove" };
+const headingBackspace: Cell<Action> = { none: "removeMarker", fence: "parkAtFence", ...AFTER_TABLE, ...all([...EMPTY, "emptyQuote"], "closeGapAbove"), else: "joinHeadingAbove" };
 
 /** Text with nothing in front of it on its line: only space stands between
  *  the caret and a table above. */
@@ -150,20 +151,26 @@ export const TABLE: Record<LineKeyName, KeyTable> = {
     continuation: { start: "removeIndent", else: "deleteBefore" },
     paragraph: textBackspace,
     indented: textBackspace,
+    quote: textBackspace,
     tableGap: { else: "parkAtTable" },
-    // `end` is the end of the table; anywhere else is inside its source.
-    table: { end: "parkAtTable", else: "deleteBefore" },
+    // Joined up, an empty quote line would bring the lines after it under
+    // the table.
+    emptyQuote: { else: { table: "parkAtTable", else: "deleteBefore" } },
+    // `start` is before the table's source and `end` is after it; a table
+    // is one block, so Backspace before it only closes an empty line above,
+    // or an empty line of its quote.
+    table: { start: { ...all([...EMPTY, "emptyQuote"], "closeGapAbove"), else: "nothing" }, end: "parkAtTable", else: "deleteBefore" },
     else: { else: "deleteBefore" },
   })),
   Delete: onSelection("deleteSelection", { else: { else: "deleteAfter" } }),
   Enter: {
     ...rows(ITEMS, itemEnter),
     ...rows(TASKS, { ...itemEnter, start: "splitTask" }),
-    nested: { ...itemEnter, blank: "outdentItem" },
+    ...rows(["nested", "quotedNested"], { ...itemEnter, blank: ["leaveInnerList", "outdentItem"] }),
     // An empty numbered item directly under the text of the item it is
     // nested in reads as that text, so it stands after an empty line.
-    nestedOrdered: { ...itemEnter, start: "openItemAbove", blank: "outdentItem" },
-    nestedTask: { ...itemEnter, start: "splitTask", blank: "outdentItem" },
+    ...rows(["nestedOrdered", "quotedNestedOrdered"], { ...itemEnter, start: "openItemAbove", blank: ["leaveInnerList", "outdentItem"] }),
+    ...rows(["nestedTask", "quotedNestedTask"], { ...itemEnter, start: "splitTask", blank: ["leaveInnerList", "outdentItem"] }),
     continuation: { start: "openLineAbove", else: "newline" },
     quote: quoted,
     emptyQuote: quoted,

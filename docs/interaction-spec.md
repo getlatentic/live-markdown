@@ -120,6 +120,17 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
   continues the item above (LibreOffice convention). The next press removes
   that indentation, the one after joins the lines. Where the indented line
   would not parse as part of an item, 8.2a applies.
+- **8.2e** When a key takes an item's marker or empties the item (8.2a,
+  8.2d, Enter on an empty item, Delete that joins an item onto the line
+  above), the ordered items after it are numbered as the edited document
+  reads them (`list/renumberAfterEdit.ts`): after an
+  item they count on from it, a list the edit puts right under paragraph
+  text starts at 1, and a former item that would read as text takes 1
+  where that keeps it an item. To GitHub an item whose first line is empty
+  is more of the paragraph text above it, so the first item with text
+  after such a run starts the list, at 1, where the edit reaches that
+  text. Where the edit would turn an item after it into code, the key does
+  not take the marker.
 - **8.6** Backspace, Delete, Enter, Tab, Shift-Tab and typed markers, with
   a caret or a selection, are decided in one place: `lineKeys/table.ts`
   names the action for each kind of line, line beside it and caret place.

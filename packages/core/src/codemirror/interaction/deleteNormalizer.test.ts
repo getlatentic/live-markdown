@@ -123,7 +123,8 @@ describe("line joins keep text the parser does not call a marker", () => {
   });
 
   it("backspace on a line continuing a quote joins without eating the number", () => {
-    const doc = "> a\n2. b";
+    // `2.` cannot break into a paragraph, so the line continues the quote's.
+    const doc = "> a\n> 2. b";
     const view = makeEditor(doc, doc.indexOf("2."));
     visibleBackspace(view);
     expect(text(view)).toBe("> a2. b");
@@ -222,15 +223,21 @@ describe("delete-normalizer — two-step table delete (never edits hidden source
     expect(armedTable(view.state)).toBeNull(); // the edit disarmed
   });
 
-  it("Delete above a table parks + arms its start edge (mirror of Backspace)", () => {
+  // The empty line above a table keeps nothing apart: GFM reads a header
+  // under a paragraph as a table. So Delete closes it, and only then parks.
+  it("Delete above a table closes the empty line, then parks + arms its start edge", () => {
     const doc = "para\n\n| A | B |\n| --- | --- |\n| 1 | 2 |";
+    const closed = "para\n| A | B |\n| --- | --- |\n| 1 | 2 |";
     const view = makeEditor(doc, "para".length, [tableField, armedTableField]); // caret at end of "para"
     visibleDeleteForward(view);
-    expect(text(view)).toBe(doc);
+    expect(text(view)).toBe(closed);
+    expect(armedTable(view.state)).toBeNull();
+    visibleDeleteForward(view);
+    expect(text(view)).toBe(closed);
     const sel = view.state.selection.main;
     expect(sel.empty).toBe(true);
-    expect(sel.head).toBe(doc.indexOf("| A")); // caret parked just before the table
-    expect(armedTable(view.state)).toEqual({ from: doc.indexOf("| A"), edge: "start" });
+    expect(sel.head).toBe(closed.indexOf("| A")); // caret parked just before the table
+    expect(armedTable(view.state)).toEqual({ from: closed.indexOf("| A"), edge: "start" });
   });
 });
 

@@ -8,7 +8,7 @@
  * identified.
  */
 
-import type { EditorState, Line } from "@codemirror/state";
+import { countColumn, type EditorState, type Line } from "@codemirror/state";
 import { treeAt } from "./treeAt";
 
 export interface LineListInfo {
@@ -26,12 +26,20 @@ export interface LineStructure {
    * the fence lines themselves) — structure commands must not rewrite code.
    * Inline code inside a paragraph does not count: the line is still prose. */
   inCode: boolean;
+  /** The code is fenced, the fence lines included. */
+  inFence: boolean;
   /** ATX heading when the line is one, with its mark range (hashes +
    * following space). */
   heading: { level: number; markFrom: number; markTo: number } | null;
   list: LineListInfo | null;
   /** Outermost blockquote marker starting this line (`> `), when present. */
   quote: { markFrom: number; markTo: number } | null;
+  /** Where this line's quote markers end, the space after the innermost
+   * one included; null on a line with none. */
+  quoteTo: number | null;
+  /** Quote marks written after the line's list marker, as in `- > a`: where
+   * the innermost one starts, and where they end with its space. */
+  quoteAfterMarker: { innermost: number; to: number } | null;
   /** Where this line's own content starts — after indentation and any
    * blockquote markers. A fresh line-type marker belongs here, so indented
    * and quoted lines keep their prefix. */
@@ -39,6 +47,8 @@ export interface LineStructure {
 }
 
 const HEADING = /^ATXHeading(\d)$/;
+const TAB = 4;
+const INDENTED_CODE = 4;
 
 /** The slice of Lezer's SyntaxNode these lookups touch. */
 type NodeLike = {
@@ -62,9 +72,12 @@ function firstNonWhitespace(state: EditorState, from: number, to: number): numbe
 export function lineStructure(state: EditorState, line: Line): LineStructure {
   const result: LineStructure = {
     inCode: false,
+    inFence: false,
     heading: null,
     list: null,
     quote: null,
+    quoteTo: null,
+    quoteAfterMarker: null,
     contentFrom: firstNonWhitespace(state, line.from, line.to),
   };
 
@@ -78,15 +91,17 @@ export function lineStructure(state: EditorState, line: Line): LineStructure {
       markFrom: node.from,
       markTo: withMarkerSpace(state, node.to, line.to),
     };
+    result.quoteTo = withMarkerSpace(state, node.to, line.to);
     result.contentFrom = firstNonWhitespace(state, node.to, line.to);
     node = tree.resolveInner(result.contentFrom, 1) as unknown as NodeLike;
   }
 
   // Every structural fact about the resolve point is one of its ancestors.
-  for (let cur: NodeLike | null = node; cur; cur = cur.parent) {
+  for (let cur: NodeLike | null = pastMarks(state, tree, node, line); cur; cur = cur.parent) {
     const name = cur.name;
     if (name === "FencedCode" || name === "CodeBlock") {
       result.inCode = true;
+      result.inFence ||= name === "FencedCode";
       continue;
     }
     const heading = HEADING.exec(name);
@@ -115,7 +130,37 @@ export function lineStructure(state: EditorState, line: Line): LineStructure {
       };
     }
   }
+  if (result.list) result.quoteAfterMarker = quoteMarksFrom(state, result.list.markTo, line);
   return result;
+}
+
+const LINE_MARKS = new Set(["ListMark", "TaskMarker", "QuoteMark"]);
+
+/** The last of the list, task and quote marks that start the line, one
+ *  after another, so the innermost item starting on the line is an
+ *  ancestor: in `- > - a`, the inner item's. What follows the marks, text,
+ *  code or a fence, is not entered. */
+function pastMarks(state: EditorState, tree: ReturnType<typeof treeAt>, node: NodeLike, line: Line): NodeLike {
+  let last = node;
+  while (LINE_MARKS.has(last.name)) {
+    const next = tree.resolveInner(firstNonWhitespace(state, last.to, line.to), 1) as unknown as NodeLike;
+    if (!LINE_MARKS.has(next.name) || next.from <= last.from || next.to > line.to) break;
+    last = next;
+  }
+  return last;
+}
+
+/** The quote marks starting at `from`, spaces between them allowed. */
+function quoteMarksFrom(state: EditorState, from: number, line: Line): { innermost: number; to: number } | null {
+  const tree = treeAt(state, from);
+  let found: { innermost: number; to: number } | null = null;
+  for (let pos = from; ; ) {
+    while (pos < line.to && /[ \t]/.test(state.sliceDoc(pos, pos + 1))) pos += 1;
+    const node = tree.resolve(pos, 1);
+    if (node.name !== "QuoteMark" || node.from !== pos) return found;
+    pos = withMarkerSpace(state, node.to, line.to);
+    found = { innermost: node.from, to: pos };
+  }
 }
 
 /**
@@ -128,19 +173,69 @@ export function lineStructure(state: EditorState, line: Line): LineStructure {
  *
  * The prefix is what the parser says starts the line, not what looks like a
  * marker: `2. foo` continuing a paragraph is paragraph text, and `- b` in an
- * indented code block is code. A line with no marker keeps its spaces.
+ * indented code block is code, past the quote marks of a quote it is in. A
+ * line with no marker keeps its spaces.
  */
 export function blockPrefixEnd(state: EditorState, line: Line): number {
   const structure = lineStructure(state, line);
-  if (structure.inCode) return line.from;
+  if (structure.inCode) return codePrefixEnd(state, line);
+  if (structure.quoteAfterMarker) return structure.quoteAfterMarker.to;
   const marker = structure.list?.markTo ?? structure.heading?.markTo;
   if (marker !== undefined) return marker;
-  return structure.quote ? afterQuoteMarks(line) : line.from;
+  return structure.quoteTo ?? line.from;
+}
+
+/** The column a code line's container content starts at: for a fenced
+ *  block the fence's column, for an indented one four columns before its
+ *  code. Zero on a line in no code block. */
+export function codeContainerColumn(state: EditorState, line: Line): number {
+  let code: NodeLike | null = treeAt(state, line.from).resolve(line.from, 1) as unknown as NodeLike;
+  while (code && code.name !== "FencedCode" && code.name !== "CodeBlock") code = code.parent;
+  if (!code) return 0;
+  const open = state.doc.lineAt(code.from);
+  return countColumn(open.text, TAB, code.from - open.from) - (code.name === "CodeBlock" ? INDENTED_CODE : 0);
+}
+
+/** Where a code line's container prefix ends: its quote marks and the
+ *  indent up to the column its container's content starts at. In a fenced
+ *  block that is the fence's column. An indented block's own four columns
+ *  are its code, as they are outside a container. */
+function codePrefixEnd(state: EditorState, line: Line): number {
+  const tree = treeAt(state, line.from);
+  const codeColumn = codeContainerColumn(state, line);
+  let pos = line.from;
+  for (let column = 0; pos < line.to && column < codeColumn; pos += 1) {
+    const char = line.text[pos - line.from];
+    if (char === "\t") column += TAB - (column % TAB);
+    else if (char === " " || (char === ">" && tree.resolve(pos, 1).name === "QuoteMark")) column += 1;
+    else break;
+    if (column > codeColumn) break;
+  }
+  return pos;
 }
 
 /** Past the line's quote marks, each `>` with at most one space after it: a
  *  further space is the text's own. The parser has said the line is quoted,
  *  so the marks are the line's leading `>`s. */
-function afterQuoteMarks(line: Line): number {
+export function afterQuoteMarks(line: Line): number {
   return line.from + (/^(?:[ \t]*> ?)+/.exec(line.text)?.[0].length ?? 0);
+}
+
+/** Text GitHub reads as a paragraph: a task's text and a link reference
+ *  definition are one too. */
+export const PARAGRAPHS: ReadonlySet<string> = new Set(["Paragraph", "Task", "LinkReference"]);
+
+/** The paragraph that ends on the line above `line`, if one does. */
+export function paragraphAbove(state: EditorState, line: Line): NodeLike | null {
+  if (line.number === 1) return null;
+  const above = state.doc.line(line.number - 1);
+  let node: NodeLike | null = treeAt(state, above.to).resolveInner(above.to, -1) as unknown as NodeLike;
+  while (node && !PARAGRAPHS.has(node.name)) node = node.parent;
+  return node;
+}
+
+/** The block a paragraph ending on the line above `line` stands in: the
+ *  document, a quote or a list item. Null when no paragraph ends there. */
+export function paragraphContainerAbove(state: EditorState, line: Line): { name: string; from: number; to: number } | null {
+  return paragraphAbove(state, line)?.parent ?? null;
 }
