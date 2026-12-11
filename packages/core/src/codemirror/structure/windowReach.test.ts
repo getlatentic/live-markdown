@@ -27,3 +27,28 @@ describe("a key in a sub-list of a long ordered list", () => {
     expect(readsAsMuch(large, small), `${JSON.stringify(large)} vs ${JSON.stringify(small)}`).toBe(true);
   });
 });
+
+function readsInRepeatingList(items: number, key: string, at: string): ReturnType<typeof measureReads> {
+  const lines = Array.from({ length: items }, (_, i) => `1. item ${String(i).padStart(5, "0")}`);
+  const view = mount(lines.join("\n").replace("1. item 00100", at));
+  try {
+    return measureReads(() => press(view, key));
+  } finally {
+    unmount(view);
+  }
+}
+
+// Its items past the key repeat the number as before: nothing past the
+// key's lines changes.
+describe("a key in a long list written with one number", () => {
+  it.each([
+    ["Enter", "1. item 00100‸"],
+    ["Enter", "1. ‸item 00100"],
+    ["Backspace", "1. ‸item 00100"],
+  ])("reads as much on %s whatever the list's length", (key, at) => {
+    const small = readsInRepeatingList(500, key, at);
+    const large = readsInRepeatingList(5_000, key, at);
+    expect(readsAsMuch(large, small), `${JSON.stringify(large)} vs ${JSON.stringify(small)}`).toBe(true);
+  });
+});
+

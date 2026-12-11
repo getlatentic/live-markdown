@@ -68,8 +68,9 @@ export function renumber(region: Region, wasOf: (item: Item) => Was | undefined,
     const fromOne = under.has(list.items[0]) && !wasOf(list.items[0])?.underText;
     const changed = fromOne ? numberFromOne(list, region, lined) : countOn(list, wasOf, kept, lined);
     if (changed === ABOVE) return "above";
-    // The items past the region count on from the ones it changed.
-    if ((fromOne || changed) && list.endsAfter) return "below";
+    // The items past the region count on from the ones it changed; in a
+    // list written with one number, they repeat it as before.
+    if ((fromOne || (changed && oneNumber(list) !== true)) && list.endsAfter) return "below";
   }
   return null;
 }
@@ -120,7 +121,8 @@ function startsUnderText(region: Region): Set<Item> {
  *  paragraph text. */
 export function numbersPastChange(before: Region, after: Region, wasOf: (item: Item) => Was | undefined, kept: (item: Item) => boolean): boolean {
   if (readUnderText(before).textAtEnd !== readUnderText(after).textAtEnd) return true;
-  const goesOn = (list: List) => list.ordered && list.endsAfter;
+  // A list written with one number repeats it past the region as before.
+  const goesOn = (list: List) => list.ordered && list.endsAfter && oneNumber(list) !== true;
   if (listsOf(before).some((list) => goesOn(list) && !list.items.every(kept))) return true;
   // Items from several lists before, or new ones, in one list now.
   return listsOf(after).some((list) => goesOn(list) && new Set(list.items.map((item) => wasOf(item)?.list)).size > 1);
