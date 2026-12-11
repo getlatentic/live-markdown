@@ -42,7 +42,7 @@ function inList(state: EditorState, own: Lines): boolean {
   return [own.first, own.last].some((number) => {
     const line = state.doc.line(number);
     for (let node = treeAt(state, line.to).resolveInner(line.to, -1); ; node = node.parent!) {
-      if (node.name === "ListItem") return true;
+      if (node.name === "ListItem" || node.name === "OrderedList" || node.name === "BulletList") return true;
       if (!node.parent) return false;
     }
   });

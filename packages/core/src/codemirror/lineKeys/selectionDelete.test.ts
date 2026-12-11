@@ -44,4 +44,10 @@ describe("Backspace or Delete over a selection across ordered items", () => {
   it("keeps an item it leaves under text an item", () => {
     expect(pressing("text«\n\n1. a\n»2. b\n3. c", "Backspace")).toBe("text‸2. b\n1. c");
   });
+
+  // The selection ends on the empty line between loose items: the list
+  // after it, now under the paragraph, starts at 1 to stay a list.
+  it("numbers a loose list it leaves under text", () => {
+    expect(pressing("p«\n\n1. a\n2. b\n»\n3. c\n4. d\n", "Backspace")).toBe("p‸\n1. c\n2. d\n");
+  });
 });
