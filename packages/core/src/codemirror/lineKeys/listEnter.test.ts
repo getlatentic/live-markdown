@@ -420,12 +420,19 @@ describe("Enter over a selection that joins a list written with one number", () 
   });
 });
 
+describe("Enter in a list whose first items share a number", () => {
+  // The first two items say how a list numbers, wherever its items stand.
+  it("repeats the number before the new item", () => {
+    expect(entered("1. a\n1. b\n2. c\n2. d‸")).toBe("1. a\n1. b\n2. c\n2. d\n2. ‸");
+  });
+});
+
 describe("Enter in a counting list with a number written twice", () => {
-  it("counts on", () => {
-    expect(entered("1. a\n1. b\n2. c\n2. d‸")).toBe("1. a\n1. b\n2. c\n2. d\n3. ‸");
+  it("counts on, and the items that repeated the one before repeat the new one", () => {
+    expect(entered("1. top\n   1. a\n   2. b\n   2. ‸c\n   2. d")).toBe("1. top\n   1. a\n   2. b\n   3.\n   3. ‸c\n   3. d");
     expect(entered("1. a\n2. b\n2. c‸")).toBe("1. a\n2. b\n2. c\n3. ‸");
-    expect(entered("1. a\n2. b‸\n2. c")).toBe("1. a\n2. b\n3. ‸\n2. c");
-    expect(entered("1. a\n‸2. b\n2. c\n3. d")).toBe("1. a\n2.\n3. ‸b\n2. c\n3. d");
+    expect(entered("1. a\n2. b‸\n2. c")).toBe("1. a\n2. b\n3. ‸\n3. c");
+    expect(entered("1. a\n‸2. b\n2. c\n3. d")).toBe("1. a\n2.\n3. ‸b\n3. c\n4. d");
   });
 });
 

@@ -67,24 +67,24 @@ export function renumber(region: Region, wasOf: (item: Item) => Was | undefined,
     if (list.startsBefore && !continuesFromAbove(wasOf(list.items[0]))) return "above";
     const fromOne = under.has(list.items[0]) && !wasOf(list.items[0])?.underText;
     const changed = fromOne ? numberFromOne(list, region, lined) : countOn(list, wasOf, kept, lined);
-    if (changed === ABOVE) return "above";
     // The items past the region count on from the ones it changed; in a
     // list written with one number, they repeat it as before.
-    if ((fromOne || (changed && !repeatsHere(list))) && list.endsAfter) return "below";
+    const pastRepeats = repeatsThroughout(list) && !joinsLists(list, wasOf);
+    if ((fromOne || (changed && !pastRepeats)) && list.endsAfter) return "below";
   }
   return null;
 }
 
 /** Number `list` against how its items stood. Whether a number changed. */
-function countOn(list: List, wasOf: (item: Item) => Was | undefined, kept: (item: Item) => boolean, lined: Set<Item>): boolean | typeof ABOVE {
+function countOn(list: List, wasOf: (item: Item) => Was | undefined, kept: (item: Item) => boolean, lined: Set<Item>): boolean {
   // The list as it stood: a new item ahead of its items has no past.
   const first = list.items.map(wasOf).find((was) => was !== undefined)?.list;
   const repeats = first?.opensRepeating ?? false;
   let changed = false;
   for (const [index, item] of list.items.entries()) {
     const was = wasOf(item);
-    const number = index === 0 ? startNumber(was, kept) : was === undefined ? newNumber(list.items, index, wasOf, oneNumber(first)) : nextNumber(list.items[index - 1], was, first, repeats, wasOf(list.items[index - 1]) !== undefined);
-    if (number === ABOVE) return ABOVE;
+    const previous = list.items[index - 1];
+    const number = index === 0 ? startNumber(was, kept) : was === undefined ? newNumber(previous, repeats) : nextNumber(previous, was, first, repeats, wasOf(previous));
     if (number !== null && setNumber(item, number, lined.has(item), spellingOf(list))) changed = true;
   }
   return changed;
@@ -122,10 +122,12 @@ function startsUnderText(region: Region): Set<Item> {
 export function numbersPastChange(before: Region, after: Region, wasOf: (item: Item) => Was | undefined, kept: (item: Item) => boolean): boolean {
   if (readUnderText(before).textAtEnd !== readUnderText(after).textAtEnd) return true;
   // A list written with one number repeats it past the region as before.
-  const goesOn = (list: List) => list.ordered && list.endsAfter && !repeatsHere(list);
-  if (listsOf(before).some((list) => goesOn(list) && !list.items.every(kept))) return true;
-  // Items from several lists before, or new ones, in one list now.
-  return listsOf(after).some((list) => goesOn(list) && new Set(list.items.map((item) => wasOf(item)?.list)).size > 1);
+  const goesOn = (list: List) => list.ordered && list.endsAfter;
+  if (listsOf(before).some((list) => goesOn(list) && !list.items.every(kept) && !repeatsThroughout(list))) return true;
+  // Items from several lists before in one list now, or new ones where
+  // its items past the region do not repeat one number.
+  const hasNew = (list: List) => list.items.some((item) => wasOf(item) === undefined);
+  return listsOf(after).some((list) => goesOn(list) && (joinsLists(list, wasOf) || (hasNew(list) && !repeatsThroughout(list))));
 }
 
 function readUnderText(region: Region): { under: Set<Item>; textAtEnd: boolean } {
@@ -153,9 +155,6 @@ function emptyItems(region: Region): Set<Item> {
   return empty;
 }
 
-/** The number depends on the items of a list above the region. */
-const ABOVE = "above";
-
 /** A first item whose list's first items all went takes the list's start. */
 function startNumber(was: Was | undefined, kept: (item: Item) => boolean): number | null {
   if (!was || was.index === 0 || was.list.startsBefore) return null;
@@ -165,35 +164,34 @@ function startNumber(was: Was | undefined, kept: (item: Item) => boolean): numbe
 
 /** `list` opens with a repeated number and repeats it throughout the
  *  region: its items past the region repeat it as before. */
-function repeatsHere(list: List): boolean {
+function repeatsThroughout(list: List): boolean {
   return list.opensRepeating && new Set(list.items.map(numberOf)).size === 1;
 }
 
-/** Every item of `list` has one number, as in `1. 1. 1.`; unknown where
- *  it starts above the region. */
-function oneNumber(list: List | undefined): boolean | typeof ABOVE {
-  if (list?.startsBefore) return ABOVE;
-  const numbers = new Set(list?.items.map(numberOf));
-  return (list?.items.length ?? 0) > 1 && numbers.size === 1;
+/** Items of `list` stood in more than one list before. */
+function joinsLists(list: List, wasOf: (item: Item) => Was | undefined): boolean {
+  return new Set(list.items.map((item) => wasOf(item)?.list).filter((was) => was !== undefined)).size > 1;
 }
 
-/** A new item in a list written `1. 1.` repeats the number of the items
- *  before it, or around it, where they stood in that list and share one,
- *  and otherwise counts on. */
-function newNumber(items: readonly Item[], index: number, wasOf: (item: Item) => Was | undefined, repeats: boolean | typeof ABOVE): number | null | typeof ABOVE {
-  const previous = items[index - 1];
+/** A new item repeats the number before it in a list that opens with a
+ *  repeated number, as `1. 1.`, and otherwise counts on. */
+function newNumber(previous: Item, repeats: boolean): number | null {
   const counted = numberOf(previous);
   if (counted === null) return null;
-  const list = wasOf(previous)?.list;
-  const other = [items[index + 1], items[index - 2]].find((item) => item !== undefined && list !== undefined && wasOf(item)?.list === list);
-  if (other === undefined || numberOf(other) !== counted) return counted + 1;
-  return repeats === ABOVE ? ABOVE : repeats ? counted : counted + 1;
+  return repeats ? counted : counted + 1;
 }
 
-function nextNumber(previous: Item, was: Was, first: List | undefined, repeats: boolean, previousKept: boolean): number | null {
+/** An item from before keeps how it stood to the item before it: it counts
+ *  on from it, or repeats the number of the item that still stands before
+ *  it, or of a new one there. One that joined the list, or became its
+ *  second, takes the list's way. */
+function nextNumber(previous: Item, was: Was, first: List | undefined, repeats: boolean, previousWas: Was | undefined): number | null {
   const counted = numberOf(previous);
   if (counted === null) return null;
   if (was.list === first && was.countedOn) return counted + 1;
+  const stillBefore = previousWas === undefined || (previousWas.list === was.list && previousWas.index === was.index - 1);
+  if (was.list === first && was.repeated && stillBefore) return counted;
+  const previousKept = previousWas !== undefined;
   const repeatsKept = was.list === first && was.repeated && previousKept;
   const takesListsWay = was.index === 0 || (was.list !== first && (was.countedOn || was.repeated));
   if (!repeatsKept && !takesListsWay) return null;

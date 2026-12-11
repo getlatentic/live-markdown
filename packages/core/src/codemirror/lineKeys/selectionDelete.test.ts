@@ -74,4 +74,11 @@ describe("Backspace or Delete over a selection across ordered items", () => {
     expect(pressing("1. a\n2. b\n\nx‸\n\n5. c\n6. d", "Backspace")).toBe("1. a\n2. b\n\n‸\n\n3. c\n4. d");
     expect(pressing("1. a\n1. b\n\n«para»\n\n2. c\n2. d", "Backspace")).toBe("1. a\n1. b\n\n‸\n\n1. c\n1. d");
   });
+
+  // The joining items take the way of the list they join, as its first
+  // two items write it.
+  it("numbers a list it joins to one written with one number as that one", () => {
+    expect(pressing("1. a\n1. b\n1. c\n\n«text»\n\n1. x\n2. y\n3. z", "Backspace")).toBe("1. a\n1. b\n1. c\n\n‸\n\n1. x\n1. y\n1. z");
+    expect(pressing("1. a\n1. b\n1. c\n\n«text»\n\n5. x\n6. y\n7. z", "Backspace")).toBe("1. a\n1. b\n1. c\n\n‸\n\n1. x\n1. y\n1. z");
+  });
 });

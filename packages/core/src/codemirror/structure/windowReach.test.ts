@@ -1,17 +1,27 @@
 // @vitest-environment jsdom
 // The core reads around the key's lines, not the lists around them: a key
 // in a sub-list of a long list reads as much whatever the list's length.
+import { forceParsing, syntaxTree } from "@codemirror/language";
+import type { EditorView } from "@codemirror/view";
 import { describe, expect, it } from "vitest";
 
 import { measureReads, readsAsMuch } from "../core/workCounters";
 import { mount, press, unmount } from "../lineKeys/drive";
+
+/** What `key` reads in `view`, from a tree that covers the document, as
+ *  an open note's does once its parse has caught up. */
+function readsOfKey(view: EditorView, key: string): ReturnType<typeof measureReads> {
+  forceParsing(view, view.state.doc.length, 1e9);
+  if (syntaxTree(view.state).length < view.state.doc.length) throw new Error("the tree does not cover the document");
+  return measureReads(() => press(view, key));
+}
 
 function readsFor(items: number, key: string, caret: (doc: string) => string): ReturnType<typeof measureReads> {
   // Numbers of one width at every length, so the lines read match.
   const after = Array.from({ length: items }, (_, i) => `${i + 10_001}. item`).join("\n");
   const view = mount(caret(`10000. x\n       1. a\n       2. b\n       3. c\n${after}`));
   try {
-    return measureReads(() => press(view, key));
+    return readsOfKey(view, key);
   } finally {
     unmount(view);
   }
@@ -28,11 +38,15 @@ describe("a key in a sub-list of a long ordered list", () => {
   });
 });
 
-function readsInRepeatingList(items: number, key: string, at: string): ReturnType<typeof measureReads> {
-  const lines = Array.from({ length: items }, (_, i) => `1. item ${String(i).padStart(5, "0")}`);
-  const view = mount(lines.join("\n").replace("1. item 00100", at));
+/** `at(n)` marks the caret on the item named `n`, here the 100th, or with
+ *  `fromEnd` the 50th from the list's end. */
+function readsInRepeatingList(items: number, key: string, at: (name: string) => string, fromEnd = false): ReturnType<typeof measureReads> {
+  const name = (i: number) => `item ${String(i).padStart(5, "0")}`;
+  const lines = Array.from({ length: items }, (_, i) => `1. ${name(i)}`);
+  const target = name(fromEnd ? items - 50 : 100);
+  const view = mount(lines.join("\n").replace(`1. ${target}`, at(target)));
   try {
-    return measureReads(() => press(view, key));
+    return readsOfKey(view, key);
   } finally {
     unmount(view);
   }
@@ -42,13 +56,17 @@ function readsInRepeatingList(items: number, key: string, at: string): ReturnTyp
 // key's lines changes.
 describe("a key in a long list written with one number", () => {
   it.each([
-    ["Enter", "1. item 00100‸"],
-    ["Enter", "1. ‸item 00100"],
-    ["Backspace", "1. ‸item 00100"],
-  ])("reads as much on %s whatever the list's length", (key, at) => {
-    const small = readsInRepeatingList(500, key, at);
-    const large = readsInRepeatingList(5_000, key, at);
-    expect(readsAsMuch(large, small), `${JSON.stringify(large)} vs ${JSON.stringify(small)}`).toBe(true);
+    ["Enter", (name: string) => `1. ${name}‸`, false],
+    ["Enter", (name: string) => `1. ‸${name}`, false],
+    ["Backspace", (name: string) => `1. ‸${name}`, false],
+    ["Enter", (name: string) => `1. ‸${name}`, true],
+    ["Enter", (name: string) => `1. ${name}‸`, true],
+  ])("reads as much on %s whatever the list's length", (key, at, fromEnd) => {
+    const small = readsInRepeatingList(500, key, at, fromEnd);
+    const large = readsInRepeatingList(5_000, key, at, fromEnd);
+    // Lines measure the core's window. Near the list's end, drawing each
+    // item's number walks the items before it, which tree steps would count.
+    expect(large.linesRead, `${JSON.stringify(large)} vs ${JSON.stringify(small)}`).toBeLessThanOrEqual(small.linesRead);
   });
 });
 
@@ -56,7 +74,7 @@ function readsJoiningLists(items: number, written: (i: number) => string): Retur
   const list = (from: number, length: number) => Array.from({ length }, (_, i) => `${written(from + i)}. item`).join("\n");
   const view = mount(`${list(10_000, items)}\n\n«para\nmore»\n\n${list(20_000, 200)}`);
   try {
-    return measureReads(() => press(view, "Backspace"));
+    return readsOfKey(view, "Backspace");
   } finally {
     unmount(view);
   }
