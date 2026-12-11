@@ -557,3 +557,13 @@ describe("Backspace that leaves items GitHub reads as text under paragraph text"
     expect(pressing("1. a\n2. ‸b\n3. c\n   text\n   5.\n   6. d", "Backspace")).toBe("1. a\n   ‸b\n2. c\n   text\n   5.\n   6. d");
   });
 });
+
+describe("A long run of empty items above the list a key numbers", () => {
+  // Each empty item reads as more of the text above it; the run is read
+  // without a call per item.
+  it("is read whatever its length", () => {
+    const run = "   *\n".repeat(6000);
+    const out = pressing(`1. x\n2. ‸a\n   * b\n${run}   5. c`, "Backspace");
+    expect(out.endsWith(`   * b\n${run}   5. c`)).toBe(true);
+  });
+});

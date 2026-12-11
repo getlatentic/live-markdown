@@ -221,29 +221,50 @@ class Walk {
    *  it that read as more of it. Null where `item` is not right under such
    *  text. */
   private textAbove(item: ItemNode): number | null {
+    const above = this.blockAbove(item);
+    return typeof above === "number" || above === null ? above : this.textOf(above);
+  }
+
+  /** What stands right above `item` in its block: where paragraph text
+   *  there starts, the item there, or null. */
+  private blockAbove(item: ItemNode): number | ItemNode | null {
     const line = this.edited.doc.lineAt(markOf(item));
     if (line.number === 1 || /^[\s>]*$/.test(this.edited.doc.line(line.number - 1).text)) return null;
     const previous = itemBefore(item);
-    if (previous) return this.textOf(previous);
+    if (previous) return previous;
     let block = item.parent!.prevSibling;
     while (block?.name === "QuoteMark") block = block.prevSibling;
     if (!block || this.edited.doc.lineAt(block.to).number !== line.number - 1) return null;
     if (PARAGRAPHS.has(block.name)) return block.from;
     let last = block.name.endsWith("List") ? block.lastChild : null;
     while (last && last.name !== "ListItem") last = last.prevSibling;
-    return last ? this.textOf(last) : null;
+    return last;
   }
 
   /** Where the paragraph text `item` is more of starts: an item whose
    *  first line is empty cannot interrupt a paragraph. Null where `item`
-   *  reads as an item to GitHub. */
+   *  reads as an item to GitHub. A run of empty items is read upward in
+   *  one pass, and each of them keeps the answer. */
   private textOf(item: ItemNode): number | null {
-    const mark = markOf(item);
-    if (this.textStarts.has(mark)) return this.textStarts.get(mark)!;
-    const line = this.edited.doc.lineAt(mark);
-    const firstLineEmpty = /^\S*\s*$/.test(this.edited.sliceDoc(mark, line.to));
-    const start = firstLineEmpty ? this.textAbove(item) : null;
-    this.textStarts.set(mark, start);
+    const run: number[] = [];
+    let start: number | null = null;
+    for (let at: ItemNode | null = item; at; ) {
+      const mark = markOf(at);
+      const known = this.textStarts.get(mark);
+      if (known !== undefined) {
+        start = known;
+        break;
+      }
+      run.push(mark);
+      if (!/^\S*\s*$/.test(this.edited.sliceDoc(mark, this.edited.doc.lineAt(mark).to))) break;
+      const above = this.blockAbove(at);
+      if (above === null || typeof above === "number") {
+        start = above;
+        break;
+      }
+      at = above;
+    }
+    for (const mark of run) this.textStarts.set(mark, start);
     return start;
   }
 
