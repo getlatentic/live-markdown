@@ -37,6 +37,8 @@
 - **A number that grows a digit moves an item's further lines with its
   text.** Enter above `9. b⏎   more` gives `10. b⏎    more`; it left two
   items numbered 9.
+- **A list written all `1.` stays that way.** Enter in `1. a⏎1. b` gives
+  the new item `1.`; at the end of an item it gave `2.`.
 - **Backspace at a quoted item's text after an empty quote line** turns
   the marker into indentation where the text then stays in the item
   above, as it does after an empty line outside a quote. It removed the

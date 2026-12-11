@@ -76,11 +76,13 @@ export function renumber(region: Region, wasOf: (item: Item) => Was | undefined,
 
 /** Number `list` against how its items stood. Whether a number changed. */
 function countOn(list: List, wasOf: (item: Item) => Was | undefined, kept: (item: Item) => boolean, lined: Set<Item>): boolean | typeof ABOVE {
-  const first = wasOf(list.items[0])?.list;
+  // The list as it stood: a new item ahead of its items has no past.
+  const first = list.items.map(wasOf).find((was) => was !== undefined)?.list;
   const repeats = repeatsNumber(first);
   let changed = false;
   for (const [index, item] of list.items.entries()) {
-    const number = index === 0 ? startNumber(wasOf(item), kept) : nextNumber(list.items[index - 1], wasOf(item), first, repeats, wasOf(list.items[index - 1]) !== undefined);
+    const was = wasOf(item);
+    const number = index === 0 ? startNumber(was, kept) : was === undefined ? newNumber(list.items, index, wasOf) : nextNumber(list.items[index - 1], was, first, repeats, wasOf(list.items[index - 1]) !== undefined);
     if (number === ABOVE) return ABOVE;
     if (number !== null && setNumber(item, number, lined.has(item), spellingOf(list))) changed = true;
   }
@@ -168,10 +170,22 @@ function startNumber(was: Was | undefined, kept: (item: Item) => boolean): numbe
   return before.some(kept) ? null : numberOf(before[0]);
 }
 
-function nextNumber(previous: Item, was: Was | undefined, first: List | undefined, repeats: boolean | typeof ABOVE, previousKept: boolean): number | null | typeof ABOVE {
+/** A new item repeats the number of the items around it where they stood
+ *  in one list and share one, as in a list written `1. 1.`, and otherwise
+ *  counts on. */
+function newNumber(items: readonly Item[], index: number, wasOf: (item: Item) => Was | undefined): number | null {
+  const previous = items[index - 1];
   const counted = numberOf(previous);
   if (counted === null) return null;
-  if (!was || (was.list === first && was.countedOn)) return counted + 1;
+  const other = items[index + 1] ?? items[index - 2];
+  const oneList = other !== undefined && wasOf(other) !== undefined && wasOf(other)?.list === wasOf(previous)?.list;
+  return oneList && numberOf(other) === counted ? counted : counted + 1;
+}
+
+function nextNumber(previous: Item, was: Was, first: List | undefined, repeats: boolean | typeof ABOVE, previousKept: boolean): number | null | typeof ABOVE {
+  const counted = numberOf(previous);
+  if (counted === null) return null;
+  if (was.list === first && was.countedOn) return counted + 1;
   const repeatsKept = was.list === first && was.repeated && previousKept;
   const takesListsWay = was.index === 0 || (was.list !== first && (was.countedOn || was.repeated));
   if (!repeatsKept && !takesListsWay) return null;
