@@ -591,6 +591,14 @@ describe("Enter on an empty item whose leaving would turn the item under it into
   });
 });
 
+describe("Delete that joins a quoted item onto the text above it", () => {
+  // The join takes the quote too: the list after the quote reads as more
+  // of the joined text unless it starts at 1.
+  it("restores the list after the quote", () => {
+    expect(pressing("p‸\n> 2. r\n2. m\n3. n", "Delete")).toBe("p‸r\n1. m\n2. n");
+  });
+});
+
 describe("A key that reaches a list only by walking past it", () => {
   // An item whose item above is the one it had, numbered as it was, keeps
   // its number: the key did not reach that list.

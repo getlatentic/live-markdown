@@ -313,13 +313,18 @@ class Walk {
 
 /** The items of `item`'s outermost list and the lists right after it, in
  *  document order, and where the last of those lists ends. A bullet list
- *  between can join the text above as an ordered one can. */
+ *  between can join the text above as an ordered one can; where the lists
+ *  end a quote, the lists right after the quote are next. */
 function itemsAround(item: ItemNode): { items: ItemNode[]; end: number } {
   let outer: ItemNode = item.parent!;
   for (let node = outer.parent; node && (node.name === "ListItem" || node.name.endsWith("List")); node = node.parent) outer = node;
   const lists = [outer];
-  for (let next = outer.nextSibling; next && (next.name.endsWith("List") || next.name === "QuoteMark"); next = next.nextSibling) {
-    if (next.name !== "QuoteMark") lists.push(next);
+  for (let block: ItemNode | null = outer; block; ) {
+    let next: ItemNode | null = block.nextSibling;
+    for (; next && (next.name.endsWith("List") || next.name === "QuoteMark"); next = next.nextSibling) {
+      if (next.name !== "QuoteMark") lists.push(next);
+    }
+    block = !next && block.parent?.name === "Blockquote" ? block.parent : null;
   }
   const items: ItemNode[] = [];
   for (const list of lists) collectItems(list, items);

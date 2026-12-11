@@ -100,6 +100,8 @@
 - **A key keeps the numbers of lists it does not reach.** An item after
   the item it stood after, which keeps its number, keeps its own:
   Backspace at `1. a` in `1. a⏎⏎1) y⏎7) z` rewrote `7)` as `2)`.
+- **Delete that joins a quoted item onto the text above numbers the list
+  after the quote.** `p‸⏎> 2. r⏎2. m⏎3. n` left `2. m` as text.
 - **A change with an edit in each of thousands of blocks is read once.**
   Taking the heading line off 4,000 paragraphs in one change spent 5.5 s
   finding what each edit changed; it takes 23 ms.
