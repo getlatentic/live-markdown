@@ -213,6 +213,15 @@ describe("Enter at the end of an item whose further lines start after an empty l
   });
 });
 
+describe("Enter over a selection that ends in the next line's prefix", () => {
+  // What follows the selection goes to the new item as written, its quote
+  // mark too.
+  it("carries the prefix past the selection's end", () => {
+    expect(entered("- a«b\n»> r")).toBe("- a\n- ‸> r");
+    expect(entered("- a«b\n> »r")).toBe("- a\n- ‸r");
+  });
+});
+
 describe("Enter over a selection that joins a list to one that repeats its number", () => {
   // The joining items repeat the number as the list does, all of them.
   it("numbers the items past the selection", () => {

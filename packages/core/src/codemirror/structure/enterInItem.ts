@@ -32,7 +32,7 @@ function enterIn(state: EditorState, from: number, to: number, task: boolean, ow
   const region = readSpan(state, window.first, window.last);
   const index = own.first - region.firstLine;
   const offset = offsetIn(state, region, from);
-  deleteSelection(region, index, own.last - region.firstLine, Math.max(0, offset), offsetIn(state, region, to));
+  deleteSelection(region, index, own.last - region.firstLine, Math.max(0, offset), restAfter(state, region, to, own));
   const split = splitItem(region, index, Math.max(0, offset), task);
   if (split === null) return null;
   const { after, made } = split;
@@ -46,12 +46,21 @@ function enterIn(state: EditorState, from: number, to: number, task: boolean, ow
   return { changes: settled.changes, caret: settled.then.mapPos(caret, 1) };
 }
 
-/** Join the text before `fromAt` on line `fromIndex` to the text after
- *  `toAt` on line `toIndex`, and drop the lines between. */
-function deleteSelection(region: Region, fromIndex: number, toIndex: number, fromAt: number, toAt: number): void {
+/** What follows the selection's end `to` on its line: the line's text past
+ *  it, or, where the selection ends a line below in its prefix, the line as
+ *  written from there, a quote mark in it too. */
+function restAfter(state: EditorState, region: Region, to: number, own: Lines): string {
+  const at = offsetIn(state, region, to);
+  const end = region.lines[own.last - region.firstLine];
+  if (at >= 0) return end.text.slice(at);
+  return own.last > own.first ? state.sliceDoc(to, state.doc.lineAt(to).to) : end.text;
+}
+
+/** Join the text before `fromAt` on line `fromIndex` to `rest`, and drop
+ *  the lines between. */
+function deleteSelection(region: Region, fromIndex: number, toIndex: number, fromAt: number, rest: string): void {
   const start = region.lines[fromIndex];
-  const end = region.lines[toIndex];
-  const text = start.text.slice(0, fromAt) + end.text.slice(Math.max(0, toAt));
+  const text = start.text.slice(0, fromAt) + rest;
   if (fromIndex === toIndex && text === start.text) return;
   region.lines.splice(fromIndex + 1, toIndex - fromIndex);
   region.lines[fromIndex] = { ...start, text };
