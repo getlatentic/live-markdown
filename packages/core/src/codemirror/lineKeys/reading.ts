@@ -27,6 +27,8 @@ export interface ReadLine {
   /** For each container, `>` for a quote or the item's id. */
   readonly path: readonly (">" | number)[];
   readonly leaf: Leaf;
+  /** The line its block starts on, from 1; 0 for an empty line. */
+  readonly block: number;
 }
 
 export interface Reading {
@@ -55,13 +57,14 @@ class LineReader {
   readonly itemOnLine = new Map<number, ReadItem>();
 
   constructor(count: number) {
-    this.lines = Array.from({ length: count }, () => ({ path: [], leaf: "blank" }));
+    this.lines = Array.from({ length: count }, () => ({ path: [], leaf: "blank", block: 0 }));
   }
 
   /** Lines `from` to `to`, from 1, are part of `leaf` inside `path`. */
   private mark(node: Node, path: Path, leaf: Leaf): void {
     const [[from], [to]] = node.sourcepos;
-    for (let n = from; n <= Math.min(to, this.lines.length); n++) this.lines[n - 1] = { path, leaf };
+    const block = leaf === "blank" ? 0 : from;
+    for (let n = from; n <= Math.min(to, this.lines.length); n++) this.lines[n - 1] = { path, leaf, block };
   }
 
   /** A container's own empty lines stand in it until a block claims them. */

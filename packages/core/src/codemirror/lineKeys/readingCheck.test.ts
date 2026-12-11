@@ -24,6 +24,9 @@ describe("A key that changes how a line it does not act on reads", () => {
   it.each([
     ["a sub-list left as code", "1. a\n   - ‸b\n   - c", { key: "Tab", shift: true }, []],
     ["a quote's item that keeps its list", "> 1. a‸\n> 2. b", "Enter", []],
+    ["an item that keeps a number it did not count on to", "1. a‸\n9. b", "Enter", []],
+    ["a line that goes on with the paragraph the key moves", "> quoted\n- ‸word text\nafter", "Backspace", []],
+    ["an empty item that becomes more of the text above it", "1. a\n   - ‸c\n   5. \n   6. d", "Backspace", []],
   ] as const)("passes %s", (_name, doc, key, expected) => {
     expect(check(doc, key).violations).toEqual(expected);
   });
@@ -33,6 +36,10 @@ describe("A key that changes how a line it does not act on reads", () => {
     const set = ChangeSet.of(changes, before.length);
     return { before, after: set.apply(Text.of(before.split("\n"))).toString(), changes: set, own, moves: false, onFence: false };
   };
+
+  it("passes a line of the paragraph whose text the key takes", () => {
+    expect(readingViolations(run("> - [ ] \nafter", { from: 2, to: 8 }, { from: 1, to: 1 }))).toEqual([]);
+  });
 
   it.each([
     ["text it deletes below its line", run("a\nb\nc", { from: 1, to: 5 }, { from: 1, to: 2 }), "lost"],

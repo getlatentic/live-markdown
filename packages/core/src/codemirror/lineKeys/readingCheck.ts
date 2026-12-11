@@ -47,10 +47,28 @@ export function readingViolations(run: KeyRun): Violation[] {
   const ownAfter = ownAfterLines(run, pairs);
   const after = withoutItemsOn(read(run.after), (line) => ownAfter.has(line));
   const found: Violation[] = [];
-  for (const pair of pairs) found.push(...lineViolations(run, before, after, pair));
-  found.push(...splitLists(run, before, after, pairs));
-  found.push(...numbersNotCountingOn(run, before, after, pairs));
+  const ownParagraphs = paragraphsOf(before.reading, (line) => line >= run.own.from && line <= run.own.to);
+  const ownParagraphsAfter = paragraphsOf(after.reading, (line) => ownAfter.has(line));
+  for (const pair of pairs) {
+    const now = after.reading.lines[pair.afterLine - 1];
+    const stillTheParagraph = ownParagraphsAfter.size > 0 ? ownParagraphsAfter.has(now.block) : now.leaf === "paragraph";
+    const withParagraph = ownParagraphs.has(before.reading.lines[pair.line - 1].block) && stillTheParagraph;
+    found.push(...lineViolations(run, before.reading, after.reading, pair, before.moved.has(pair.line), withParagraph));
+  }
+  found.push(...splitLists(run, before.reading, after.reading, pairs));
+  found.push(...numbersNotCountingOn(run, before.reading, after.reading, pairs));
   return found;
+}
+
+/** The paragraphs that `own` lines are part of, by the line each starts on.
+ *  A line of one goes where the key moves the paragraph, as paragraph
+ *  text: on its own where the key takes all of the paragraph's other text. */
+function paragraphsOf(reading: Reading, own: (line: number) => boolean): Set<number> {
+  const blocks = new Set<number>();
+  reading.lines.forEach((line, i) => {
+    if (own(i + 1) && line.leaf === "paragraph") blocks.add(line.block);
+  });
+  return blocks;
 }
 
 /** The lines of `after` no line outside the key's own became. */
@@ -62,13 +80,16 @@ function ownAfterLines(run: KeyRun, pairs: readonly Pair[]): Set<number> {
 }
 
 /** The reading with the items whose markers stand on `own` lines left out
- *  of every line's path: the key makes and removes those, and what is in
- *  them moves in or out with them. */
-function withoutItemsOn(reading: Reading, own: (line: number) => boolean): Reading {
+ *  of every line's path: the key makes and removes those. The lines that
+ *  stood in them are `moved`: they move in or out with them, to any depth. */
+function withoutItemsOn(reading: Reading, own: (line: number) => boolean): { reading: Reading; moved: Set<number> } {
   const gone = new Set([...reading.items.values()].filter((item) => own(item.line)).map((item) => item.id));
-  if (gone.size === 0) return reading;
+  const moved = new Set<number>();
+  reading.lines.forEach((line, i) => {
+    if (line.path.some((part) => part !== ">" && gone.has(part))) moved.add(i + 1);
+  });
   const lines = reading.lines.map((line) => ({ ...line, path: line.path.filter((part) => part === ">" || !gone.has(part)) }));
-  return { ...reading, lines };
+  return { reading: { ...reading, lines }, moved };
 }
 
 /** Each line outside the key's own, with the line it is after the key. */
@@ -77,7 +98,10 @@ function pairedLines(run: KeyRun): Pair[] {
   const pairs: Pair[] = [];
   let from = 0;
   for (let n = 1; n <= lines.length; n++) {
-    if (n < run.own.from || n > run.own.to) pairs.push({ line: n, afterLine: lineAt(run.after, run.changes.mapPos(from, 1)) });
+    // A line written again keeps its end at its own end; an empty line has
+    // only its start, which stays in front of what is put before it.
+    const at = lines[n - 1].length > 0 ? run.changes.mapPos(from + lines[n - 1].length, -1) : run.changes.mapPos(from, 1);
+    if (n < run.own.from || n > run.own.to) pairs.push({ line: n, afterLine: lineAt(run.after, at) });
     from += lines[n - 1].length + 1;
   }
   return pairs;
@@ -98,7 +122,7 @@ function lineAt(doc: string, pos: number): number {
 const quotes = (path: readonly (">" | number)[]): number => path.filter((part) => part === ">").length;
 const items = (path: readonly (">" | number)[]): number => path.length - quotes(path);
 
-function lineViolations(run: KeyRun, before: Reading, after: Reading, { line, afterLine }: Pair): Violation[] {
+function lineViolations(run: KeyRun, before: Reading, after: Reading, { line, afterLine }: Pair, moved = false, withParagraph = false): Violation[] {
   const was = before.lines[line - 1];
   const is = after.lines[afterLine - 1];
   const found: Violation[] = [];
@@ -108,12 +132,14 @@ function lineViolations(run: KeyRun, before: Reading, after: Reading, { line, af
   if (run.onFence) return found;
   if (was.leaf !== "blank") {
     if (was.leaf !== is.leaf) say("kind", `${was.leaf} became ${is.leaf}`);
-    if (quotes(was.path) !== quotes(is.path)) say("quotes", `${quotes(was.path)} quotes became ${quotes(is.path)}`);
-    if (!run.moves && items(was.path) !== items(is.path)) say("depth", `${items(was.path)} items deep became ${items(is.path)}`);
+    if (!withParagraph && quotes(was.path) !== quotes(is.path)) say("quotes", `${quotes(was.path)} quotes became ${quotes(is.path)}`);
+    if (!run.moves && !moved && !withParagraph && items(was.path) !== items(is.path)) say("depth", `${items(was.path)} items deep became ${items(is.path)}`);
   }
   const item = before.itemOnLine.get(line);
   const now = after.itemOnLine.get(afterLine);
-  if (item && !now) say("item", "an item became text");
+  // An empty item right under paragraph text is more of that text.
+  const emptyUnderText = text === "" && is.leaf === "paragraph";
+  if (item && !now && !emptyUnderText) say("item", "an item became text");
   if (!item && now && was.leaf !== "blank") say("item", "text became an item");
   if (item && now && (item.ordered !== now.ordered || item.delimiter !== now.delimiter)) say("item", "an item changed its kind of list");
   if (item?.number != null && now?.number != null && !shownNumberFollows(item, now) && sameFirstItem(before, after, item, now, run)) {
@@ -187,14 +213,15 @@ function numbersNotCountingOn(run: KeyRun, before: Reading, after: Reading, pair
   return found;
 }
 
-/** The item keeps the number it had, after the item it had before it,
- *  which kept its own. */
+/** The item keeps the number it had: after the item it had before it,
+ *  which kept its own, or after any item when it did not count on before. */
 function keptPlace(run: KeyRun, before: Reading, beforeLineOf: ReadonlyMap<number, number>, line: number, previous: ReadItem, n: number, p: number): boolean {
   const was = before.itemOnLine.get(line);
-  const previousLine = beforeLineOf.get(previous.line);
-  if (!was || previousLine === undefined || was.index === 0) return false;
+  if (!was || was.index === 0 || writtenNumber(run.before, was) !== n) return false;
   const wasPrevious = [...before.items.values()].find((other) => other.list === was.list && other.index === was.index - 1);
-  return wasPrevious?.line === previousLine && writtenNumber(run.before, was) === n && writtenNumber(run.before, wasPrevious) === p;
+  const wasP = wasPrevious ? writtenNumber(run.before, wasPrevious) : null;
+  if (wasP !== null && n !== wasP + 1 && n !== wasP) return true;
+  return wasPrevious?.line === beforeLineOf.get(previous.line) && wasP === p;
 }
 
 /** The digits written at the item's marker. */
