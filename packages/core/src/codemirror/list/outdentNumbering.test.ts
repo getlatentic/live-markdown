@@ -127,8 +127,9 @@ describe("an outdented ordered item", () => {
     expect(outdented("1. a\n   1. «b\n   2. c»\n2. d")).toBe("1. a\n2. «b\n3. c»\n4. d");
   });
 
+  // What stood in the parent after the item moves in under its text.
   it("pads a narrower number where the next line would join the item", () => {
-    expect(outdented("1. a\n   10. ‸b\n\n   text")).toBe("1. a\n2.  ‸b\n\n   text");
+    expect(outdented("1. a\n   10. ‸b\n\n   text")).toBe("1. a\n2.  ‸b\n\n    text");
     expect(outdented("1. a\n   10. ‸b\n3. c")).toBe("1. a\n2. ‸b\n3. c");
   });
 
@@ -239,6 +240,24 @@ describe("the items kept under an outdented item, and a list it comes to follow"
     expect(outdented("- x\n  1. a\n  1. ‸\n  5. c\n  5. d\n  6. e", "Enter")).toBe("- x\n  1. a\n1. ‸\n   1. c\n   1. d\n   2. e");
     expect(outdented("- x\n  1. a\n  2. ‸y\n5. z\n5. w\n6. v")).toBe("- x\n  1. a\n2. ‸y\n2. z\n2. w\n3. v");
     expect(outdented("- x\n  1. «y\n  2. c»\n4. z\n4. w\n5. v")).toBe("- x\n1. «y\n2. c»\n2. z\n2. w\n3. v");
+  });
+});
+
+describe("what stands in the parent after an outdented item with a wider marker", () => {
+  // As under a parent of any width, it becomes the moved item's.
+  it("stays under the moved item", () => {
+    expect(outdented("- x\n  1. ‸y\n  - c")).toBe("- x\n1. ‸y\n   - c");
+    expect(outdented("- x\n  1. ‸y\n\n  para\n  more")).toBe("- x\n1. ‸y\n\n   para\n   more");
+    expect(outdented("- x\n  1. ‸y\n  ```\n  code\n  ```")).toBe("- x\n1. ‸y\n   ```\n   code\n   ```");
+    expect(outdented("- x\n  1. a\n  2. ‸y\n  3. c\n\n  para")).toBe("- x\n  1. a\n2. ‸y\n   1. c\n\n   para");
+  });
+
+  it("moves itself where the selection takes it", () => {
+    expect(outdented("- x\n   1. «y\n  - c»")).toBe("- x\n1. «y\n- c»");
+  });
+
+  it("stays where it is under a parent no narrower", () => {
+    expect(outdented("- x\n  - ‸y\n\n  para")).toBe("- x\n- ‸y\n\n  para");
   });
 });
 

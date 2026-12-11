@@ -70,20 +70,35 @@ export interface MovedItem {
   readonly textColumn: number;
 }
 
-/**
- * Changes that move every further line of `item` by `shift` columns, after
- * the quote marks the item stands in. A lazy line, written without those
- * marks or left of the item's text, continues its paragraph wherever it
- * stands, and stays. An indent of spaces changes at its end, so a caret in
- * it keeps its place; one with a tab is written again as spaces.
- */
+/** Changes that move every further line of `item` by `shift` columns, as
+ *  `shiftLines` moves them. */
 export function shiftItemLines(state: EditorState, item: MovedItem, shift: number): ChangeSpec[] {
-  if (shift === 0) return [];
   const quotes = (state.sliceDoc(item.line.from, item.markFrom).match(/>/g) ?? []).length;
-  const prefix = new RegExp(`^(?:[ \\t]*>){${quotes}}`);
-  const changes: ChangeSpec[] = [];
   const last = state.doc.lineAt(item.node.to).number;
-  for (let n = item.line.number + 1; n <= last; n++) {
+  return shiftLines(state, { first: item.line.number + 1, last, quotes, textColumn: item.textColumn }, shift);
+}
+
+/** Lines `first` to `last` of a block's content, inside `quotes` quote
+ *  marks, whose text starts at `textColumn`. */
+export interface LineRun {
+  readonly first: number;
+  readonly last: number;
+  readonly quotes: number;
+  readonly textColumn: number;
+}
+
+/**
+ * Changes that move the lines of `run` by `shift` columns, after the quote
+ * marks they stand in. A lazy line, written without those marks or left of
+ * the text, continues its paragraph wherever it stands, and stays. An
+ * indent of spaces changes at its end, so a caret in it keeps its place;
+ * one with a tab is written again as spaces.
+ */
+export function shiftLines(state: EditorState, run: LineRun, shift: number): ChangeSpec[] {
+  if (shift === 0) return [];
+  const prefix = new RegExp(`^(?:[ \\t]*>){${run.quotes}}`);
+  const changes: ChangeSpec[] = [];
+  for (let n = run.first; n <= run.last; n++) {
     const line = state.doc.line(n);
     const kept = prefix.exec(line.text)?.[0].length;
     if (kept === undefined || line.text.slice(kept).trim() === "") continue;
@@ -94,9 +109,9 @@ export function shiftItemLines(state: EditorState, item: MovedItem, shift: numbe
     const now = countColumn(line.text, TAB, kept + indent.length);
     // Left of the text, a line is lazy text of the item. Moved in, it goes
     // to the item's text, or the list it moves into would take it.
-    const lazy = now < item.textColumn;
+    const lazy = now < run.textColumn;
     if (lazy && shift < 0) continue;
-    const column = lazy ? item.textColumn + shift : now + shift;
+    const column = lazy ? run.textColumn + shift : now + shift;
     if (indent.includes("\t")) changes.push({ from: runFrom, to: runTo, insert: " ".repeat(column - from) });
     else if (column > now) changes.push({ from: runTo, insert: " ".repeat(column - now) });
     else changes.push({ from: runTo + column - now, to: runTo });

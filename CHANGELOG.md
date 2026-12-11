@@ -46,6 +46,9 @@
   its marker is wider than its parent's. In `- x⏎  1. a⏎  1. y⏎  1. c`,
   Shift-Tab on `y` keeps `c` under it as `   1. c`; `c` left `x`'s list
   and read as `2. c` beside `y`.
+- **Shift-Tab keeps what follows in the parent under the moved item**
+  where its marker is wider than the parent's. In `- x⏎  1. y⏎  - c`,
+  Shift-Tab on `y` gives `1. y⏎   - c`; `- c` left `x` for the top level.
 - **A list that an outdented item comes to follow counts on from it.**
   Shift-Tab on `y` in `- x⏎  1. a⏎  2. y⏎4. z` gives `2. y⏎3. z`; `z`
   kept `4.`.

@@ -27,7 +27,7 @@ import { lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { firstOfListAfter, type ItemNode, itemAfter, itemBefore, itemMarkedAt, itemNumber, markOf, numberAfterPrevious, numbersJoiningAfter, numbersLeftBehind } from "./itemNumbers";
 import { newItemNumbers } from "./newItemNumbers";
-import { shiftItemLines, TAB, textColumn, textMove } from "./itemLines";
+import { shiftItemLines, shiftLines, TAB, textColumn, textMove } from "./itemLines";
 
 /** The parts of a syntax node the list commands read. */
 type NodeLike = ItemNode & {
@@ -216,7 +216,7 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
     if (joining !== null && !joiningOrdered.includes(joining)) joiningOrdered.push(joining);
     if (dir === "outdent") {
       const rest = restKeptNested(state, item.node, outdentedText, state.doc.line(lastLine).to);
-      changes.push(...rest.changes);
+      changes.push(...rest.changes, ...parentRestKeptUnder(state, item.node, outdentedText, state.doc.line(lastLine).to));
       outdented.push({ node: item.node, textColumn: outdentedText, shift, restShift: rest.shift });
     }
   }
@@ -249,6 +249,23 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
     { changes: joined, sequential: true },
   );
   return true;
+}
+
+/** The lines after an outdented `item`'s list in its parent, moved in by
+ *  as far as its marker takes its text, now at `column`, past the
+ *  parent's: they become the moved item's, as under a parent of any width.
+ *  None move where they start in the selection up to `selectedTo`. */
+function parentRestKeptUnder(state: EditorState, item: NodeLike, column: number, selectedTo: number): ChangeSpec[] {
+  const parent = parentItem(item);
+  let block = item.parent?.nextSibling ?? null;
+  while (block?.name === "QuoteMark") block = block.nextSibling;
+  if (!parent || !block || block.from <= selectedTo) return [];
+  const markEnd = parent.getChild("ListMark")!.to;
+  const line = state.doc.lineAt(markEnd);
+  const parentText = textColumn(line.text, markEnd - line.from);
+  const quotes = (line.text.slice(0, markEnd - line.from).match(/>/g) ?? []).length;
+  const run = { first: state.doc.lineAt(block.from).number, last: state.doc.lineAt(parent.to).number, quotes, textColumn: parentText };
+  return column > parentText ? shiftLines(state, run, column - parentText) : [];
 }
 
 /** The marker of the first item of the ordered list right after the list
