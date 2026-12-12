@@ -366,13 +366,14 @@ function itemsLeftAfter(state: EditorState, indented: readonly ItemNode[]): numb
 }
 
 /** The markers of `first` and the items after it that count on from
- *  `before`, up to a moved item or a repeated number. */
+ *  `before`, each one more than the one before it, up to a moved item. */
 function countingOn(state: EditorState, before: ItemNode | null, first: ItemNode | null, moved: ReadonlySet<number>): number[] {
   const markers: number[] = [];
   let last = before;
   for (let next = first; next && !moved.has(next.from); next = itemAfter(next)) {
     const mark = next.getChild("ListMark");
-    if (next.name !== "ListItem" || !mark || (last && itemNumber(state, next) === itemNumber(state, last))) break;
+    const number = itemNumber(state, next);
+    if (next.name !== "ListItem" || !mark || (last && (number === null || number !== (itemNumber(state, last) ?? NaN) + 1))) break;
     markers.push(mark.from);
     last = next;
   }

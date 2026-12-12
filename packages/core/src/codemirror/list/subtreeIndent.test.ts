@@ -301,3 +301,9 @@ describe("a moved item whose code starts on its marker line past a tab", () => {
   });
 });
 
+describe("Tab before an item that never counted on", () => {
+  // Only items that counted on from the moved one move up.
+  it("leaves its number", () => {
+    expect(pressed("1. a\n2. b‸\n5. c", false)).toBe("1. a\n   1. b‸\n5. c");
+  });
+});
