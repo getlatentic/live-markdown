@@ -352,3 +352,11 @@ describe("Shift-Tab at the margin on an item before its list's last", () => {
   });
 });
 
+describe("Shift-Tab on an item ending in a sub-list, the parent's content after", () => {
+  // The content comes under the moved item's text, short of its sub-list's.
+  it("keeps the content out of the sub-list", () => {
+    expect(pressing("- a\n  1) - x‸\n\n    p", SHIFT_TAB)).toBe("- a\n1) - x‸\n\n    p");
+    expect(pressing("- a\n  1) - x‸\n    * c", SHIFT_TAB)).toBe("- a\n1) - x‸\n    * c");
+  });
+});
+

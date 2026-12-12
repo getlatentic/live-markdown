@@ -7,7 +7,7 @@ import { type ChangeSpec, countColumn, type EditorState, type Line } from "@code
 
 import { treeAt } from "../core/treeAt";
 
-import { type ItemNode, itemAfter, markOf } from "./itemNumbers";
+import { type ItemNode, itemAfter, lastPart, markOf } from "./itemNumbers";
 import { type LineRun, shiftItemLines, shiftLines, TAB, textColumn, textMove } from "./itemLines";
 import { markColumn, type NodeLike, parentItem } from "./listNodes";
 import { endsBefore } from "./outdentNumbers";
@@ -67,8 +67,9 @@ function indentTo(line: Line, markFrom: number, column: number): { from: number;
  *  None move where they start in the selection up to `selectedTo`, or
  *  after items after it that it did not `gain`, which keep them, or past
  *  the empty line that ends an empty `item`, unless it gained the items
- *  after it, which carry it past that line. The changes, and how far
- *  the lines move. */
+ *  after it, which carry it past that line. They stop short of the text
+ *  of a sub-list the item ends with. The changes, and how far the lines
+ *  move. */
 export function parentRestKeptUnder(state: EditorState, item: NodeLike, column: number, gained: boolean, selectedTo: number): { changes: ChangeSpec[]; shift: number } {
   const parent = parentItem(item);
   let block = item.parent?.nextSibling ?? null;
@@ -84,7 +85,31 @@ export function parentRestKeptUnder(state: EditorState, item: NodeLike, column: 
   // Left of the parent's text, they move left with it: a code's spaces
   // past the moved item's text would be more code.
   if (column === parentText) return { changes: [], shift: 0 };
-  return { changes: shiftLines(state, run, column - parentText), shift: column - parentText };
+  const shift = Math.min(column - parentText, subTextAfter(state, item as ItemNode, column) - 1 - textStart(state, block.from));
+  return { changes: shiftLines(state, run, shift), shift };
+}
+
+/** The column the text of the last item of `item`'s closing sub-list
+ *  starts at once `item`'s text moves to `column`: content after it left
+ *  of that column stays out of the sub-list. Infinity without one. */
+function subTextAfter(state: EditorState, item: ItemNode, column: number): number {
+  const list = lastPart(item);
+  const sub = list?.name === "BulletList" || list?.name === "OrderedList" ? lastPart(list) : null;
+  if (sub?.name !== "ListItem") return Infinity;
+  return column + itemText(state, sub) - itemText(state, item);
+}
+
+/** The column an item's text starts at, past its marker. */
+function itemText(state: EditorState, item: ItemNode): number {
+  const markEnd = item.getChild("ListMark")!.to;
+  const line = state.doc.lineAt(markEnd);
+  return textColumn(line.text, markEnd - line.from);
+}
+
+/** The column the text of the line at `pos` starts at, past its prefix. */
+function textStart(state: EditorState, pos: number): number {
+  const line = state.doc.lineAt(pos);
+  return countColumn(line.text, TAB, /^[ \t>]*/.exec(line.text)![0].length);
 }
 
 /** The parent's later content an empty item ends before, which falls out
