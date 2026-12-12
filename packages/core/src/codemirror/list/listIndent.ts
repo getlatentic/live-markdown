@@ -151,11 +151,16 @@ function movedText(state: EditorState, item: Item, markEnd: number, change: Mark
   const move = textMove({ from: item.line.from, text: item.line.text }, markEnd, change);
   if (!atMargin) return move;
   const oldText = textColumn(item.line.text, markEnd - item.line.from);
-  if (state.sliceDoc(markEnd, item.line.to).trim() === "") return joinsEmptyItem(state, item.node.parent?.to ?? item.node.to, oldText + move.shift, !itemAfter(item.node as unknown as ItemNode)) ? null : move;
+  if (state.sliceDoc(markEnd, item.line.to).trim() === "") return joinsEmptyItem(state, item.node.parent?.to ?? item.node.to, oldText + move.shift, !itemAfter(item.node as unknown as ItemNode), quotesBefore(state, item)) ? null : move;
   const line = { markEnd, markEndColumn: columnAt(state, markEnd) + move.markShift, textColumn: oldText + move.shift };
   const kept = spaceKeepingOut(state, item.node.parent?.to ?? item.node.to, line, oldText);
   if (kept === "blocked") return null;
   return kept ? { ...move, shift: kept.shift, gap: kept.change } : move;
+}
+
+/** How many quote marks stand in front of `item`'s marker. */
+function quotesBefore(state: EditorState, item: Item): number {
+  return (state.sliceDoc(item.line.from, item.markFrom).match(/>/g) ?? []).length;
 }
 
 function outdentChange(state: EditorState, item: Item): MarkerChange | null {
@@ -206,7 +211,7 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
     const change = dir === "indent" ? indentChange(state, item, placed) : outdentChange(state, item);
     if (!change) continue;
     const listEnd = item.node.parent?.to ?? item.node.to;
-    if (dir === "indent" && !itemAfter(item.node as unknown as ItemNode) && joinsAfterList(state, listEnd, placed.get(item.node.from)!)) continue;
+    if (dir === "indent" && !itemAfter(item.node as unknown as ItemNode) && joinsAfterList(state, listEnd, placed.get(item.node.from)!, quotesBefore(state, item))) continue;
     // An item it goes under that stays ends a fence its end closed.
     const under = dir === "indent" ? previousItem(item.node) : null;
     if (under && !placed.has(under.from) && !fenced.has(under.from)) changes.push(...fenceEndingItem(state, under));

@@ -206,3 +206,17 @@ describe("Tab nesting a list's last item under an item of the list before", () =
   });
 });
 
+describe("a line past a quoted list's quote, as an item of it moves", () => {
+  // Past the quote's end, a line can never join an item inside it.
+  it("lets a margin item move", () => {
+    expect(pressing(">  - ‸\n>  - b\n\n    code", SHIFT_TAB)).toBe("> - ‸\n>  - b\n\n    code");
+    expect(pressing(">  - a‸\n\n       code", SHIFT_TAB)).toBe("> - a‸\n\n       code");
+    expect(pressing(">  - a‸\n\n    code", SHIFT_TAB)).toBe("> - a‸\n\n    code");
+  });
+
+  it("lets Tab nest the last item", () => {
+    expect(pressing("> - a\n> - b‸\n\n  x", "Tab")).toBe("> - a\n>   - b‸\n\n  x");
+    expect(pressing("- q\n  > - a\n  > - b‸\n\n  x", "Tab")).toBe("- q\n  > - a\n  >   - b‸\n\n  x");
+  });
+});
+

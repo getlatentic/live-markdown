@@ -28,9 +28,9 @@ export interface MarkerLine {
  * already, so the item stays.
  */
 export function spaceKeepingOut(state: EditorState, listEnd: number, line: MarkerLine, oldText: number): { change: LineChange; shift: number } | "blocked" | null {
-  const after = columnAfter(state, listEnd);
-  if (after === null || after < line.textColumn) return null;
   const marked = state.doc.lineAt(line.markEnd);
+  const after = columnAfter(state, listEnd, quotesIn(marked.text.slice(0, line.markEnd - marked.from)));
+  if (after === null || after < line.textColumn) return null;
   const end = line.markEnd - marked.from;
   const space = /^[ \t]*/.exec(marked.text.slice(end))![0];
   // Code on the marker line starts one past the marker, whatever the space.
@@ -40,39 +40,45 @@ export function spaceKeepingOut(state: EditorState, listEnd: number, line: Marke
   return { change: { from: line.markEnd, to: line.markEnd + space.length, insert: " ".repeat(spaces) }, shift: after + 1 - oldText };
 }
 
-/** The column the text of the first non-blank line after `pos`'s line
- *  starts at, or null at the end of the document. */
-function columnAfter(state: EditorState, pos: number): number | null {
+/** The first line with text after `pos`'s line, inside `quotes` quotes:
+ *  the columns its quotes' content and its text start at. Null at the end
+ *  of the document or past the end of those quotes, where no line joins an
+ *  item in them. */
+function lineAfter(state: EditorState, pos: number, quotes: number): { content: number; text: number } | null {
   for (let n = state.doc.lineAt(pos).number + 1; n <= state.doc.lines; n++) {
     const text = state.doc.line(n).text;
-    if (text.trim() === "") continue;
-    return countColumn(text, TAB, /^[ \t]*/.exec(text)![0].length);
+    const prefix = new RegExp(`^(?:[ \\t]*>[ \\t]?){${quotes}}`).exec(text)?.[0];
+    if (prefix === undefined) return null;
+    const indent = /^[ \t]*/.exec(text.slice(prefix.length))![0];
+    if (prefix.length + indent.length === text.length) continue;
+    return { content: countColumn(text, TAB, prefix.length), text: countColumn(text, TAB, prefix.length + indent.length) };
   }
   return null;
 }
+
+/** The column the text of the first line with text after `pos`'s line
+ *  starts at, inside `quotes` quotes (`lineAfter`). */
+const columnAfter = (state: EditorState, pos: number, quotes: number) => lineAfter(state, pos, quotes)?.text ?? null;
+
+/** How many quote marks stand in `prefix`, the text before a marker. */
+const quotesIn = (prefix: string) => (prefix.match(/>/g) ?? []).length;
 
 /** Whether the first line with text after the list ending at `listEnd`,
  *  outside it, would join an empty item whose text moves to `newText`:
  *  past its marker alone, no space keeps it out. An empty line right
  *  after the item ends it where it is the list's `last` item. */
-export function joinsEmptyItem(state: EditorState, listEnd: number, newText: number, last: boolean): boolean {
+export function joinsEmptyItem(state: EditorState, listEnd: number, newText: number, last: boolean, quotes: number): boolean {
   const next = state.doc.lineAt(listEnd).number + 1;
-  if (next > state.doc.lines || (last && state.doc.line(next).text.trim() === "")) return false;
-  const after = columnAfter(state, listEnd);
+  if (next > state.doc.lines || (last && /^[\s>]*$/.test(state.doc.line(next).text))) return false;
+  const after = columnAfter(state, listEnd, quotes);
   return after !== null && after >= newText;
 }
 
-/** Whether the first line with text after the list ending at `listEnd`
- *  stands at `column` or past it, counted from its quote's content: under
- *  the text of an item it now follows, it would join that item. */
-export function joinsAfterList(state: EditorState, listEnd: number, column: number): boolean {
-  for (let n = state.doc.lineAt(listEnd).number + 1; n <= state.doc.lines; n++) {
-    const text = state.doc.line(n).text;
-    const quotes = /^(?:[ \t]*>[ \t]?)*/.exec(text)![0];
-    if (text.slice(quotes.length).trim() === "") continue;
-    const indent = /^[ \t]*/.exec(text.slice(quotes.length))![0];
-    return countColumn(text, TAB, quotes.length + indent.length) - countColumn(text, TAB, quotes.length) >= column;
-  }
-  return false;
+/** Whether the first line with text after the list ending at `listEnd`,
+ *  inside its `quotes` quotes, stands at `column` or past it, counted from
+ *  their content: under the text of an item it now follows, it would join
+ *  that item. */
+export function joinsAfterList(state: EditorState, listEnd: number, column: number, quotes: number): boolean {
+  const after = lineAfter(state, listEnd, quotes);
+  return after !== null && after.text - after.content >= column;
 }
-
