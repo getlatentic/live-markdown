@@ -6,11 +6,13 @@
  * markers stand on the key's own lines are left out of the depth, as the
  * key acts on them. A line that continues the paragraph of an own line
  * goes where that paragraph goes: it keeps its text and stays paragraph
- * text, on its own where the key takes the rest of the paragraph.
+ * text, on its own where the key takes the rest of the paragraph. The
+ * key's own lines turn into no code.
  */
 
 import type { ChangeSet, EditorState } from "@codemirror/state";
 
+import { treeAt } from "../core/treeAt";
 import { mapSorted } from "./mapSorted";
 import { pastMarker } from "./markers";
 import type { Item, ModelLine, Region } from "./model";
@@ -33,6 +35,9 @@ export function keepsReading(before: EditorState, changes: ChangeSet, own: Lines
   const lines = pairLines(before, after, changes, was, is);
   const edge = changedEdge(before, after, lines, own, window);
   if (edge) return edge;
+  // The key's own lines become no code: an empty line it leaves under an
+  // unclosed fence would be more of that code.
+  if (codeLinesIn(after, ownAfter) > codeLinesIn(before, own)) return false;
   const kept = keptLine(was, is, own, ownAfter, codeOf(was), codeOf(is));
   let inOwnParagraph = false;
   return lines.every(({ number, line, now }) => {
@@ -133,6 +138,23 @@ function codeOf(region: Region): CodeText {
     code.set(line, fence ? line.text.trim() : line.text.slice(Math.min(indent, fenceIndent)));
   }
   return code;
+}
+
+type TreeNode = ReturnType<ReturnType<typeof treeAt>["resolveInner"]>;
+
+/** How many of `lines` are a code block's content, an empty line in it
+ *  too, not a fence's own line. */
+function codeLinesIn(state: EditorState, lines: Lines): number {
+  let count = 0;
+  for (let n = lines.first; n <= lines.last; n++) {
+    const line = state.doc.line(n);
+    let node: TreeNode | null = treeAt(state, line.from).resolveInner(line.from, 1);
+    while (node && node.name !== "FencedCode" && node.name !== "CodeBlock") node = node.parent;
+    if (!node) continue;
+    const marks = node.getChildren("CodeMark");
+    if (!marks.some((mark) => mark.from >= line.from && mark.to <= line.to)) count++;
+  }
+  return count;
 }
 
 /** The kind of block, as far as it shows: a heading of any level is a heading. */

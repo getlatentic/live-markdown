@@ -47,3 +47,13 @@ describe("Delete joining an item whose fence moves with its text", () => {
   });
 });
 
+describe("Enter leaving a list under an unclosed fence's item", () => {
+  // The line it leaves empty would be more of that fence's code: the key
+  // does nothing.
+  it("keeps the code", () => {
+    const doc = "- ```\n2. ‸\n 007. c";
+    expect(codes(pressing(doc, "Enter"))).toEqual(codes(doc));
+    expect(pressing(doc, "Enter")).toBe(doc);
+  });
+});
+
