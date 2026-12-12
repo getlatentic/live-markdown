@@ -118,3 +118,10 @@ describe("Tab under an item whose fence a sub-item holds", () => {
     expect(pressing("- a\n  - ```\n    code\n- ‸b", "Tab")).toBe("- a\n  - ```\n    code\n  - ‸b");
   });
 });
+
+describe("a margin code item with a tab after its marker", () => {
+  it("stays where no space keeps the next line out", () => {
+    expectCodeKept("   -\t   co‸de\n\n    x", SHIFT_TAB);
+  });
+});
+
