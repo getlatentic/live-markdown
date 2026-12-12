@@ -252,3 +252,13 @@ describe("Shift-Tab on an item ending in a quote, the parent's quote right after
   });
 });
 
+describe("Shift-Tab on a code item before an empty sibling", () => {
+  // Past code, an empty item can start a list under the item's text.
+  it("keeps the sibling an item", () => {
+    const doc = "9.     code\n    007.     code‸\n    3.";
+    expectItemsKept(doc, SHIFT_TAB);
+    expectCodeKept(doc, SHIFT_TAB);
+    expect(pressing(doc, SHIFT_TAB)).toBe("9.     code\n10.     code‸\n    7.");
+  });
+});
+

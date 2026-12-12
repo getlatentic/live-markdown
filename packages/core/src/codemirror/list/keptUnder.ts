@@ -16,14 +16,15 @@ import { endsBefore } from "./outdentNumbers";
  *  `column` where they stand left of it, or four or more past it, where
  *  they would be its paragraph's text: they stay a level under it, as
  *  under a parent of any width. None move where it had no
- *  parent, whose level then stays, where the next item opens empty, where
+ *  parent, whose level then stays, where the next item opens empty right
+ *  after a paragraph, where
  *  `item` is empty and ends at an empty line before it, or where it is
  *  selected up to `selectedTo` and moves itself. How far they move, and the changes. */
 export function restKeptNested(state: EditorState, item: NodeLike, column: number, selectedTo: number): { changes: ChangeSpec[]; shift: number } {
   const first = itemAfter(item);
-  // An item that opens empty cannot start a list under the moved item's text.
+  // An item that opens empty cannot interrupt the moved item's paragraph.
   const content = first?.firstChild?.nextSibling;
-  const opensList = first !== null && content != null && state.doc.lineAt(content.from).number === state.doc.lineAt(markOf(first)).number;
+  const opensList = first !== null && ((content != null && state.doc.lineAt(content.from).number === state.doc.lineAt(markOf(first)).number) || !afterParagraph(state, markOf(first)));
   if (!first || !parentItem(item) || !opensList || markOf(first) <= selectedTo || endsBefore(state, item, markOf(first))) return { changes: [], shift: 0 };
   const changes: ChangeSpec[] = [];
   for (let next: ItemNode | null = first; next; next = itemAfter(next)) {
@@ -38,6 +39,17 @@ export function restKeptNested(state: EditorState, item: NodeLike, column: numbe
     changes.push(change, ...(moved.gap ? [moved.gap] : []), ...shiftItemLines(state, lines, moved.shift, moved.markShift));
   }
   return { changes, shift: Math.max(0, column - markColumn(state, first)) };
+}
+
+/** The line before the one `pos` is on ends a paragraph. */
+function afterParagraph(state: EditorState, pos: number): boolean {
+  const line = state.doc.lineAt(pos);
+  if (line.number === 1) return false;
+  const before = state.doc.line(line.number - 1);
+  for (let node: NodeLike | null = treeAt(state, before.to).resolveInner(before.to, -1); node; node = node.parent) {
+    if (node.name === "Paragraph") return true;
+  }
+  return false;
 }
 
 /** The indent in front of the marker at `markFrom` written as spaces up to
