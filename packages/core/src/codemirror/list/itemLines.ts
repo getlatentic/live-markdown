@@ -104,25 +104,11 @@ export function shiftItemLines(state: EditorState, item: MovedItem, shift: numbe
   const last = state.doc.lineAt(item.node.to).number;
   const line = state.doc.line(item.line.number);
   const markEnd = item.markFrom - line.from + (MARKER.exec(line.text.slice(item.markFrom - line.from))?.[0].length ?? 0);
-  // Measured on the line as it stands, which `textColumn` may not describe.
-  const paragraphColumn = item.textColumn + paragraphColumnOf(line.text, markEnd) - textColumn(line.text, markEnd);
-  return shiftLines(state, { first: item.line.number + 1, last, quotes, paragraphColumn, textColumn: item.textColumn }, shift, markShift, into);
+  const markerOffset = item.textColumn - textColumn(line.text, markEnd);
+  return shiftLines(state, { first: item.line.number + 1, last, quotes, markerOffset, textColumn: item.textColumn }, shift, markShift, into);
 }
 
 const MARKER = /^(?:[-+*]|\d{1,9}[.)])/;
-
-/** The column the paragraph on a marker line starts at, past the marker
- *  ending at `markEnd` and any further markers the line opens, as in
- *  `- 1. text`: a lazy line continues that paragraph. */
-export function paragraphColumnOf(text: string, markEnd: number): number {
-  let end = markEnd;
-  for (;;) {
-    const start = end + /^[ \t]*/.exec(text.slice(end))![0].length;
-    const inner = /^(?:[-+*]|\d{1,9}[.)])(?=[ \t]+\S)/.exec(text.slice(start));
-    if (start === end || !inner || textColumn(text, end) !== countColumn(text, TAB, start)) return textColumn(text, end);
-    end = start + inner[0].length;
-  }
-}
 
 /** Lines `first` to `last` of a block's content, inside `quotes` quote
  *  marks, whose text starts at `textColumn`. */
@@ -130,9 +116,10 @@ export interface LineRun {
   readonly first: number;
   readonly last: number;
   readonly quotes: number;
-  /** The columns its item's text, and the paragraph on its marker line,
-   *  start at before the move: `paragraphColumnOf`. */
-  readonly paragraphColumn: number;
+  /** How far its item's text stood before the move from where its marker
+   *  line, the line before the run, shows it: a paragraph that line opens
+   *  is measured with it. */
+  readonly markerOffset: number;
   readonly textColumn: number;
 }
 
@@ -169,7 +156,7 @@ export function fenceEndingItem(state: EditorState, item: { from: number; to: nu
   if (!mark) return [];
   const line = state.doc.lineAt(mark.from);
   const quotes = (line.text.slice(0, mark.from - line.from).match(/>/g) ?? []).length;
-  const run = { first: line.number + 1, last: state.doc.lineAt(item.to).number, quotes, paragraphColumn: paragraphColumnOf(line.text, mark.to - line.from), textColumn: textColumn(line.text, mark.to - line.from) };
+  const run = { first: line.number + 1, last: state.doc.lineAt(item.to).number, quotes, markerOffset: 0, textColumn: textColumn(line.text, mark.to - line.from) };
   return fenceClosed(state, run, 0, item.from);
 }
 
@@ -221,7 +208,7 @@ function lineMoved(state: EditorState, line: Line, kept: number, run: LineRun, m
   const now = countColumn(line.text, TAB, kept + indent.length);
   const lazy = now < run.textColumn;
   if (!lazy && shift === 0) return [];
-  const column = lazy ? lazyColumn(state, line.text.slice(kept + indent.length), now, run, move) : now + shift;
+  const column = lazy ? lazyColumn(state, line.text.slice(kept + indent.length), now, run, paragraphColumn(state, runTo, run), move) : now + shift;
   if (column === null || column === now) return [];
   let change: LineChange;
   if (indent.includes("\t")) change = { from: runFrom, to: runTo, insert: " ".repeat(column - from) };
@@ -231,9 +218,20 @@ function lineMoved(state: EditorState, line: Line, kept: number, run: LineRun, m
   return gap ? [change, gap] : [change];
 }
 
+/** The column the paragraph the lazy line at `pos` continues starts at,
+ *  before the move: the item's own, or a sub-item's above it. */
+function paragraphColumn(state: EditorState, pos: number, run: LineRun): number {
+  let node: CodeNode | null = treeAt(state, pos).resolveInner(pos, 1);
+  while (node && node.name !== "Paragraph") node = node.parent;
+  if (!node) return run.textColumn;
+  const start = state.doc.lineAt(node.from);
+  const offset = start.number === run.first - 1 ? run.markerOffset : 0;
+  return countColumn(start.text, TAB, node.from - start.from) + offset;
+}
+
 /**
  * Where a lazy line of a moving item goes: left of the item's text it
- * continues the paragraph on its marker line. Text that could start a
+ * continues a paragraph that starts above it. Text that could start a
  * block, such as a list marker or a fence, goes four past that paragraph's
  * text, where only the paragraph takes it, wherever the item moves in, or
  * the text comes to stand at it moving out. Other text stays moving out
@@ -241,10 +239,10 @@ function lineMoved(state: EditorState, line: Line, kept: number, run: LineRun, m
  * moves into would take it; where a tab keeps the text in place, as far
  * as the marker.
  */
-function lazyColumn(state: EditorState, text: string, now: number, run: LineRun, { shift, markShift, into }: RunMove): number | null {
+function lazyColumn(state: EditorState, text: string, now: number, run: LineRun, paragraph: number, { shift, markShift, into }: RunMove): number | null {
   const movesIn = into || Math.max(shift, markShift) > 0;
   const column = !movesIn ? now : shift === 0 ? now + markShift : run.textColumn + shift;
-  if (startsBlock(state, text) && (movesIn || now >= run.textColumn + shift)) return Math.max(column, run.paragraphColumn + shift + 4);
+  if (startsBlock(state, text) && (movesIn || now >= run.textColumn + shift)) return Math.max(column, paragraph + shift + 4);
   return movesIn ? column : null;
 }
 

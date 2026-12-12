@@ -231,3 +231,12 @@ describe("Shift-Tab out of a parent that ends its list", () => {
   });
 });
 
+describe("a lazy line of a sub-item, as the item around it moves", () => {
+  // It continues the sub-item's paragraph, so it goes past that text.
+  it("stays that paragraph's text", () => {
+    expectItemsKept("   007. a\n\n  10. b‸\n      1.  c\n    1. d", "Tab");
+    expectItemsKept("   - ‸\n     1. b\n    - \tc", "Enter");
+    expectCodeKept("   - ‸\n     1. b\n    - \tc", "Enter");
+  });
+});
+
