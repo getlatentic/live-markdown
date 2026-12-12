@@ -91,6 +91,13 @@ describe("a list of the parent's moved under the item's text", () => {
   });
 });
 
+describe("Tab into an item whose text opens a fence its end closes", () => {
+  it("closes the fence before the moved item", () => {
+    expectItemsKept("9. ```\n- a‸", "Tab");
+    expectCodeKept("9. ```\n- a‸", "Tab");
+  });
+});
+
 describe("an item's own lazy line that could start a block, as its text moves left", () => {
   it("stays its paragraph", () => {
     expectItemsKept("  1)  a‸\n     - b", SHIFT_TAB);

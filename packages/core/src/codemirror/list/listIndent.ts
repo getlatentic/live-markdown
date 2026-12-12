@@ -29,7 +29,7 @@ import { type Before, type ItemNode, itemAfter, itemBefore, itemMarkedAt, markOf
 import { endsBefore, firstOfListAfter, furtherLinesUnderText, numbersJoiningAfter, numbersLeftBehind, numbersUnderText } from "./outdentNumbers";
 import { itemsLeftAfter } from "./indentNumbers";
 import { newItemNumbers } from "./newItemNumbers";
-import { shiftItemLines, shiftLines, TAB, textColumn, type TextMove, textMove } from "./itemLines";
+import { fenceEndingItem, shiftItemLines, shiftLines, TAB, textColumn, type TextMove, textMove } from "./itemLines";
 import { spaceKeepingOut } from "./keptOutside";
 
 /** The parts of a syntax node the list commands read. */
@@ -217,11 +217,16 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   let movedTo = -1;
   let firstMoved: ItemNode | null = null;
   const placed = new Map<number, number>();
+  const fenced = new Set<number>();
   for (let n = firstLine; n <= lastLine; n++) {
     const item = itemOn(state, state.doc.line(n));
     if (!item || item.markFrom < movedTo) continue;
     const change = dir === "indent" ? indentChange(state, item, placed) : outdentChange(state, item);
     if (!change) continue;
+    // An item it goes under that stays ends a fence its end closed.
+    const under = dir === "indent" ? previousItem(item.node) : null;
+    if (under && !placed.has(under.from) && !fenced.has(under.from)) changes.push(...fenceEndingItem(state, under));
+    if (under) fenced.add(under.from);
     firstMoved ??= item.node as unknown as ItemNode;
     const markEnd = item.node.getChild("ListMark")?.to ?? item.markFrom;
     const moved = { ...item, textColumn: textColumn(item.line.text, markEnd - item.line.from) };

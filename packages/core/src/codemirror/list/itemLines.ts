@@ -142,6 +142,17 @@ export function shiftLines(state: EditorState, run: LineRun, shift: number, mark
   return changes;
 }
 
+/** The closing fence for a fence that ends `item` without one, which its
+ *  end closes: items indented in under it would otherwise join the code. */
+export function fenceEndingItem(state: EditorState, item: { from: number; to: number; getChild(name: string): { from: number; to: number } | null }): ChangeSpec[] {
+  const mark = item.getChild("ListMark");
+  if (!mark) return [];
+  const line = state.doc.lineAt(mark.from);
+  const quotes = (line.text.slice(0, mark.from - line.from).match(/>/g) ?? []).length;
+  const run = { first: line.number + 1, last: state.doc.lineAt(item.to).number, quotes, markColumn: countColumn(line.text, TAB, mark.from - line.from), textColumn: textColumn(line.text, mark.to - line.from) };
+  return fenceClosed(state, run, 0);
+}
+
 /** A fence that ends the run without its closing fence, which the run's
  *  end closed: moved left, the lines after it would join it, so it is
  *  closed where it ends, at its opening fence's new column. It may open on
