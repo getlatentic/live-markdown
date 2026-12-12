@@ -4,6 +4,7 @@
  * item's text, so a marker that moves takes them all the same way.
  */
 
+import { language } from "@codemirror/language";
 import { type ChangeSpec, countColumn, type EditorState, type Line } from "@codemirror/state";
 
 import { treeAt } from "../core/treeAt";
@@ -45,7 +46,8 @@ const spanAt = (text: string, end: number, length: number): number => countColum
  * moves by what the marker's move does to that stop. Where the space
  * spans five columns or more, before or after, the text is code read from
  * one past the marker, or would become code: `gap` writes the space as the
- * spaces it spanned, and the text moves with the marker.
+ * spaces it spanned, past which code keeps its own text (`spacesFor`), and
+ * the text moves with the marker.
  * How far the marker moves, too.
  */
 export function textMove(line: LineText, markEnd: number, change: LineChange): { shift: number; markShift: number; gap: LineChange | null } {
@@ -59,7 +61,24 @@ export function textMove(line: LineText, markEnd: number, change: LineChange): {
   if (!space.includes("\t") || onlySpace || (before <= 4 && after <= 4)) {
     return { shift: textColumn(moved.text, moved.end) - textColumn(line.text, end), markShift, gap: null };
   }
-  return { shift: markShift, markShift, gap: { from: markEnd, to: markEnd + space.length, insert: " ".repeat(before) } };
+  // Code after the marker starts five columns past its end.
+  const code = before > 4 ? countColumn(line.text, TAB, end) + 5 : null;
+  return { shift: markShift, markShift, gap: { from: markEnd, to: markEnd + space.length, insert: spacesFor(line.text, end, end + space.length, code) } };
+}
+
+/**
+ * The whitespace of `text` from `from` to `to` written as the spaces it
+ * spans, with `shift` more, up to `code`, the column a code's own text
+ * starts at: past it, a tab across that column leaves its spaces to the
+ * code, and the rest stays as written, so the code reads the same.
+ */
+export function spacesFor(text: string, from: number, to: number, code: number | null, shift = 0): string {
+  const column = (i: number) => countColumn(text, TAB, i);
+  if (code === null || column(to) <= code) return " ".repeat(column(to) - column(from) + shift);
+  let i = from;
+  while (column(i + 1) <= code) i++;
+  const across = column(i) < code ? column(i + 1) - code : 0;
+  return " ".repeat(code - column(from) + shift + across) + text.slice(across > 0 ? i + 1 : i, to);
 }
 
 /** The slice of an item the move reads: its node's end, its first line,
@@ -76,7 +95,8 @@ export interface MovedItem {
 export function shiftItemLines(state: EditorState, item: MovedItem, shift: number, markShift = shift): ChangeSpec[] {
   const quotes = (state.sliceDoc(item.line.from, item.markFrom).match(/>/g) ?? []).length;
   const last = state.doc.lineAt(item.node.to).number;
-  return shiftLines(state, { first: item.line.number + 1, last, quotes, textColumn: item.textColumn }, shift, markShift);
+  const markColumn = countColumn(state.sliceDoc(item.line.from, item.markFrom), TAB);
+  return shiftLines(state, { first: item.line.number + 1, last, quotes, markColumn, textColumn: item.textColumn }, shift, markShift);
 }
 
 /** Lines `first` to `last` of a block's content, inside `quotes` quote
@@ -85,6 +105,8 @@ export interface LineRun {
   readonly first: number;
   readonly last: number;
   readonly quotes: number;
+  /** The columns its item's marker and text start at, before the move. */
+  readonly markColumn: number;
   readonly textColumn: number;
 }
 
@@ -107,28 +129,7 @@ export function shiftLines(state: EditorState, run: LineRun, shift: number, mark
     const line = state.doc.line(n);
     const kept = prefix.exec(line.text)?.[0].length;
     if (kept === undefined || line.text.slice(kept).trim() === "") continue;
-    const indent = /^[ \t]*/.exec(line.text.slice(kept))![0];
-    const code = shift === 0 ? null : codeLineMoved(state, line, kept, indent, shift);
-    if (code) {
-      changes.push(code);
-      continue;
-    }
-    const runFrom = line.from + kept;
-    const runTo = runFrom + indent.length;
-    const from = countColumn(line.text, TAB, kept);
-    const now = countColumn(line.text, TAB, kept + indent.length);
-    // Left of the text, a line is lazy text of the item. Moved in, it goes
-    // to the item's text, or the list it moves into would take it. Where a
-    // tab keeps the text in place, it moves as far as the marker, so it
-    // stands to the containers around it as it did and stays lazy text.
-    const lazy = now < run.textColumn;
-    if (lazy ? Math.max(shift, markShift) <= 0 : shift === 0) continue;
-    const column = !lazy ? now + shift : shift === 0 ? now + markShift : run.textColumn + shift;
-    if (indent.includes("\t")) changes.push({ from: runFrom, to: runTo, insert: " ".repeat(column - from) });
-    else if (column > now) changes.push({ from: runTo, insert: " ".repeat(column - now) });
-    else changes.push({ from: runTo + column - now, to: runTo });
-    const gap = tabAfterMarker(state, line, runTo - line.from, shift);
-    if (gap) changes.push(gap);
+    changes.push(...lineMoved(state, line, kept, run, shift, markShift));
   }
   if (shift < 0 || markShift < 0) changes.push(...fenceClosed(state, run, shift));
   return changes;
@@ -156,6 +157,53 @@ function fenceClosed(state: EditorState, run: LineRun, shift: number): ChangeSpe
   return [{ from: last.to, insert: `\n${prefix}${indent}${state.sliceDoc(open.from, open.to)}` }];
 }
 
+/** One line of `run`, moved past its first `kept` characters: see
+ *  `shiftLines`. */
+function lineMoved(state: EditorState, line: Line, kept: number, run: LineRun, shift: number, markShift: number): ChangeSpec[] {
+  const indent = /^[ \t]*/.exec(line.text.slice(kept))![0];
+  const code = shift === 0 ? null : codeLineMoved(state, line, kept, indent, shift);
+  if (code) return [code];
+  const runFrom = line.from + kept;
+  const runTo = runFrom + indent.length;
+  const from = countColumn(line.text, TAB, kept);
+  const now = countColumn(line.text, TAB, kept + indent.length);
+  const lazy = now < run.textColumn;
+  if (lazy ? Math.max(shift, markShift) <= 0 : shift === 0) return [];
+  const column = lazy ? lazyColumn(state, line.text.slice(kept + indent.length), now, run, shift, markShift) : now + shift;
+  let change: LineChange;
+  if (indent.includes("\t")) change = { from: runFrom, to: runTo, insert: " ".repeat(column - from) };
+  else if (column > now) change = { from: runTo, insert: " ".repeat(column - now) };
+  else change = { from: runTo + column - now, to: runTo };
+  const gap = markerGap(state, line, runTo, change, column - now);
+  return gap ? [change, gap] : [change];
+}
+
+/**
+ * Where a lazy line of an item moving in goes: left of the item's text it
+ * continues the item's paragraph. It goes to the text, or the list the item
+ * moves into would take it; where a tab keeps the text in place, as far as
+ * the marker. Text that could start a block, such as a list marker or a
+ * fence, goes at least four columns past the marker, where nothing around
+ * the item reads it as a block, while that is left of the text; otherwise
+ * four past the text, where the item's paragraph takes it.
+ */
+function lazyColumn(state: EditorState, text: string, now: number, run: LineRun, shift: number, markShift: number): number {
+  const column = shift === 0 ? now + markShift : run.textColumn + shift;
+  if (!startsBlock(state, text)) return column;
+  const textAt = run.textColumn + shift;
+  const clear = Math.max(column, run.markColumn + markShift + 4);
+  return clear < textAt ? clear : Math.max(column, textAt + 4);
+}
+
+/** `text` on the line after a paragraph would start a block of its own. */
+function startsBlock(state: EditorState, text: string): boolean {
+  const parser = state.facet(language)?.parser;
+  if (!parser) return true;
+  const doc = `p\n${text}`;
+  const first = parser.parse(doc).topNode.firstChild;
+  return !(first?.name === "Paragraph" && first.to === doc.length && first.nextSibling === null);
+}
+
 /**
  * A code line whose indent holds a tab, moved by `shift` columns: the
  * indent up to where its code starts is written as spaces, a tab across
@@ -167,12 +215,7 @@ function codeLineMoved(state: EditorState, line: Line, kept: number, indent: str
   const text = indent.includes("\t") ? treeAt(state, at).resolveInner(at, 1) : null;
   const start = text?.name === "CodeText" && text.parent ? codeColumn(state, text.parent) : null;
   if (start === null || countColumn(line.text, TAB, kept + indent.length) <= start) return null;
-  const column = (i: number) => countColumn(line.text, TAB, kept + i);
-  let i = 0;
-  while (column(i + 1) <= start) i++;
-  const across = column(i) < start ? column(i + 1) - start : 0;
-  const own = " ".repeat(across) + indent.slice(across > 0 ? i + 1 : i);
-  return { from: line.from + kept, to: at, insert: " ".repeat(start + shift - column(0)) + own };
+  return { from: line.from + kept, to: at, insert: spacesFor(line.text, kept, kept + indent.length, start, shift) };
 }
 
 /** The slice of a code block's node the move reads. */
@@ -201,17 +244,16 @@ function codeColumn(state: EditorState, code: CodeNode): number | null {
   return textColumn(marked.text, mark.to - marked.from) + 4;
 }
 
-/** A tab after the list marker of a line moved by `shift` columns reaches
- *  another stop, and with it the item's text column would move: it is
- *  written as the spaces it spanned. Code and text keep their tabs. */
-function tabAfterMarker(state: EditorState, line: Line, markAt: number, shift: number): ChangeSpec | null {
-  const node = treeAt(state, line.from + markAt).resolveInner(line.from + markAt, 1);
-  if (node.name !== "ListMark" || node.from !== line.from + markAt) return null;
+/** A marker at `markFrom` of a line whose indent `change` moves by
+ *  `shift` columns: the space after it rewritten where a tab in it would
+ *  take its text another way than its lines go, as `textMove` writes it,
+ *  or as the spaces it spans. Null for a line with no marker there. */
+function markerGap(state: EditorState, line: Line, markFrom: number, change: LineChange, shift: number): ChangeSpec | null {
+  const node = treeAt(state, markFrom).resolveInner(markFrom, 1);
+  if (node.name !== "ListMark" || node.from !== markFrom) return null;
+  const moved = textMove(line, node.to, change);
+  if (moved.gap || moved.shift === shift) return moved.gap;
   const end = node.to - line.from;
   const space = /^[ \t]*/.exec(line.text.slice(end))![0];
-  if (!space.includes("\t")) return null;
-  const spanned = countColumn(line.text, TAB, end + space.length) - countColumn(line.text, TAB, end);
-  const moved = " ".repeat(countColumn(line.text, TAB, end) + shift) + space;
-  if (countColumn(moved, TAB, moved.length) - countColumn(line.text, TAB, end) - shift === spanned) return null;
-  return { from: line.from + end, to: line.from + end + space.length, insert: " ".repeat(spanned) };
+  return { from: node.to, to: node.to + space.length, insert: spacesFor(line.text, end, end + space.length, null) };
 }

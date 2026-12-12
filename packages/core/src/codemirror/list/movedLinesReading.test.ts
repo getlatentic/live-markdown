@@ -1,0 +1,53 @@
+// @vitest-environment jsdom
+// Tab and Shift-Tab move an item's lines; they must not change what those
+// lines are. Each case compares how commonmark.js reads the document before
+// and after the key: the text of every code block, and how many list items
+// there are, which a line turned into an item or text would change.
+import { HtmlRenderer, Parser } from "commonmark";
+import { describe, expect, it } from "vitest";
+
+import { pressing } from "../lineKeys/drive";
+
+const SHIFT_TAB = { key: "Tab", shift: true } as const;
+
+function html(doc: string): string {
+  return new HtmlRenderer().render(new Parser().parse(doc.replace(/[‸«»]/g, "")));
+}
+
+const codes = (doc: string) => [...html(doc).matchAll(/<code>([\s\S]*?)<\/code>/g)].map((m) => m[1]);
+const items = (doc: string) => (html(doc).match(/<li[ >]/g) ?? []).length;
+
+function expectCodeKept(doc: string, key: Parameters<typeof pressing>[1]) {
+  expect(codes(pressing(doc, key))).toEqual(codes(doc));
+}
+
+function expectItemsKept(doc: string, key: Parameters<typeof pressing>[1]) {
+  expect(items(pressing(doc, key))).toBe(items(doc));
+}
+
+describe("code after a marker's tab, as its item moves", () => {
+  it("keeps a tab that is the code's own", () => {
+    expectCodeKept("- a\n    1.\t\t\tcode‸", SHIFT_TAB);
+  });
+
+  it("keeps it in a sub-item the move carries", () => {
+    expectCodeKept("- a\n- b‸\n  - \t\tcode", "Tab");
+    expectCodeKept("* \n   1.\t‸\n  - \t\tcode", SHIFT_TAB);
+  });
+});
+
+describe("a number of another width over a tab after the marker", () => {
+  it("keeps text as text and code as code", () => {
+    const doc = "9. a\n   1. \tb‸\n      cont";
+    expect(codes(pressing(doc, SHIFT_TAB))).toEqual([]);
+    expectCodeKept("10. \tcode\n- ‸\n  cont\n  cont\n2. \t\tcode\n\t   x", "Tab");
+  });
+});
+
+describe("lazy text that could start a block, as its item moves in", () => {
+  it("stays text", () => {
+    expectItemsKept("007. \n  2.\tx‸\n\t1.\tb", "Tab");
+    expectItemsKept("- p\n\n10.  a‸\n    * b", "Tab");
+    expectItemsKept("10. a\n  2.\tx‸\n\t- b", "Tab");
+  });
+});

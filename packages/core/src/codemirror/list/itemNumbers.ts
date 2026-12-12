@@ -7,7 +7,7 @@ import { type ChangeSpec, countColumn, type EditorState } from "@codemirror/stat
 
 import { treeAt } from "../core/treeAt";
 import { numberLike } from "../structure/markers";
-import { shiftItemLines, TAB, textColumn } from "./itemLines";
+import { shiftItemLines, TAB, textColumn, textMove } from "./itemLines";
 
 type Tree = ReturnType<typeof syntaxTree>;
 
@@ -170,7 +170,7 @@ function numbersRepeat(state: EditorState, list: ItemNode, moved: ReadonlySet<nu
 /**
  * How `item` makes room for `number`: in its width, as `canCarry` allows,
  * or narrower with `pad` spaces for the dropped digits. Otherwise its text
- * moves with the marker, and its further `lines` move as far. Null where
+ * moves as `textMove` moves it, and its further `lines` move as far. Null where
  * it has no further lines to move: its new width would change how the
  * line after it reads.
  */
@@ -182,11 +182,12 @@ function roomFor(state: EditorState, item: ItemNode, number: number): { pad: num
   if (pad !== null) return { pad, lines: [] };
   const line = state.doc.lineAt(mark);
   if (contentEnd(item) <= line.to) return null;
-  const markEnd = mark + digitsOf(state, item).length + 1 - line.from;
-  const was = textColumn(line.text, markEnd);
-  const rewritten = line.text.slice(0, mark - line.from) + written + line.text.slice(markEnd - 1);
-  const shift = textColumn(rewritten, markEnd + written.length - digitsOf(state, item).length) - was;
-  return { pad: 0, lines: shiftItemLines(state, { node: item, line, markFrom: mark, textColumn: was }, shift) };
+  const digits = digitsOf(state, item).length;
+  const markEnd = mark + digits + 1;
+  const was = textColumn(line.text, markEnd - line.from);
+  const { shift, gap } = textMove(line, markEnd, { from: mark, to: mark + digits, insert: written });
+  const lines = shiftItemLines(state, { node: item, line, markFrom: mark, textColumn: was }, shift);
+  return { pad: 0, lines: gap ? [gap, ...lines] : lines };
 }
 
 /** The column `text` reaches, with tab stops every four columns. */

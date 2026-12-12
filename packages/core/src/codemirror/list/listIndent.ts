@@ -289,7 +289,8 @@ function parentRestKeptUnder(state: EditorState, item: NodeLike, column: number,
   const line = state.doc.lineAt(markEnd);
   const parentText = textColumn(line.text, markEnd - line.from);
   const quotes = (line.text.slice(0, markEnd - line.from).match(/>/g) ?? []).length;
-  const run = { first: state.doc.lineAt(block.from).number, last: state.doc.lineAt(parent.to).number, quotes, textColumn: parentText };
+  const markColumn = countColumn(line.text.slice(0, parent.getChild("ListMark")!.from - line.from), TAB);
+  const run = { first: state.doc.lineAt(block.from).number, last: state.doc.lineAt(parent.to).number, quotes, markColumn, textColumn: parentText };
   return column > parentText ? shiftLines(state, run, column - parentText) : [];
 }
 
