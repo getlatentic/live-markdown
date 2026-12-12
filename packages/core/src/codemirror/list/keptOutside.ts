@@ -22,14 +22,19 @@ export interface MarkerLine {
  * rewritten so its text starts past the first line after the list, where the move would take
  * the text to that line or past it: the change and how far the text moves.
  * Null where no line needs it; `blocked` where the space would have to
- * pass four columns, which would make the text code, so the item stays.
+ * pass four columns, which would make the text code, or the text is code
+ * already, so the item stays.
  */
 export function spaceKeepingOut(state: EditorState, listEnd: number, line: MarkerLine, oldText: number): { change: LineChange; shift: number } | "blocked" | null {
   const after = columnAfter(state, listEnd);
   if (after === null || after < line.textColumn || after >= oldText) return null;
+  const marked = state.doc.lineAt(line.markEnd);
+  const end = line.markEnd - marked.from;
+  const space = /^[ \t]*/.exec(marked.text.slice(end))![0];
+  // Code on the marker line starts one past the marker, whatever the space.
+  if (countColumn(marked.text, TAB, end + space.length) - countColumn(marked.text, TAB, end) > 4) return "blocked";
   const spaces = after + 1 - line.markEndColumn;
   if (spaces > 4) return "blocked";
-  const space = /^[ \t]*/.exec(state.sliceDoc(line.markEnd, state.doc.lineAt(line.markEnd).to))![0];
   return { change: { from: line.markEnd, to: line.markEnd + space.length, insert: " ".repeat(spaces) }, shift: after + 1 - oldText };
 }
 

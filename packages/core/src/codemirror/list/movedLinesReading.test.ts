@@ -75,3 +75,12 @@ describe("a line after the item that its moved text would reach", () => {
     expectItemsKept(" - a‸\n  - b", SHIFT_TAB);
   });
 });
+
+describe("an item's own code at the margin, before a line its text would reach", () => {
+  // Code on the marker line starts one past the marker; no space after it
+  // can keep the line out and the code code, so the item stays.
+  it("stays code", () => {
+    expectCodeKept("  1.     # h‸\n   x", SHIFT_TAB);
+    expectCodeKept("  7.     b‸\n    c", SHIFT_TAB);
+  });
+});
