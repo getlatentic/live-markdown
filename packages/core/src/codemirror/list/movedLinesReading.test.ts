@@ -85,6 +85,12 @@ describe("an item's own code at the margin, before a line its text would reach",
   });
 });
 
+describe("a list of the parent's moved under the item's text", () => {
+  it("stays a list", () => {
+    expectItemsKept("- a\n  1. b‸\n  7) c", SHIFT_TAB);
+  });
+});
+
 describe("an item's own lazy line that could start a block, as its text moves left", () => {
   it("stays its paragraph", () => {
     expectItemsKept("  1)  a‸\n     - b", SHIFT_TAB);

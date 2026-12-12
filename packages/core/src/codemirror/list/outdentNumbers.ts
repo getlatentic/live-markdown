@@ -86,6 +86,16 @@ export function numbersLeftBehind(state: EditorState, items: readonly { node: It
   return { changes: renumbered(state, given.values()), marks: [...given.keys()] };
 }
 
+/** The numbers of an ordered list from `first` that the parent's later
+ *  content brings right under an outdented item's text: past 1 it would
+ *  read as that text, so it counts from 1. The changes, and the markers of
+ *  the items they number. */
+export function numbersUnderText(state: EditorState, first: ItemNode, moved: ReadonlySet<number>): { changes: ChangeSpec[]; marks: number[] } {
+  const given = new Map<number, Numbered>();
+  countOn(state, first, 0, "keep", first, moved, given);
+  return { changes: renumbered(state, given.values()), marks: [...given.keys()] };
+}
+
 /**
  * The further lines of each renumbered item moved to its text. The move
  * put them under its text as its old number left it, in `placed`; its new

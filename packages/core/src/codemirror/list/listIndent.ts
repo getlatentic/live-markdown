@@ -23,10 +23,10 @@ import { type ChangeSpec, countColumn, EditorSelection, type EditorState, type L
 import type { Command, EditorView } from "@codemirror/view";
 
 import { ChangeMapper } from "../core/changeMapper";
-import { lineStructure } from "../core/lineStructure";
+import { lineStructure, paragraphContainerAbove } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { type Before, type ItemNode, itemAfter, itemBefore, itemMarkedAt, markOf, numberAfterPrevious } from "./itemNumbers";
-import { endsBefore, firstOfListAfter, furtherLinesUnderText, numbersJoiningAfter, numbersLeftBehind } from "./outdentNumbers";
+import { endsBefore, firstOfListAfter, furtherLinesUnderText, numbersJoiningAfter, numbersLeftBehind, numbersUnderText } from "./outdentNumbers";
 import { itemsLeftAfter } from "./indentNumbers";
 import { newItemNumbers } from "./newItemNumbers";
 import { shiftItemLines, shiftLines, TAB, textColumn, type TextMove, textMove } from "./itemLines";
@@ -248,10 +248,21 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
       outdented.push({ node: item.node, textColumn: outdentedText, shift, restShift: rest.shift });
     }
   }
-  for (const { node, column, gained } of lastOutOf.values()) changes.push(...parentRestKeptUnder(state, node, column, gained, state.doc.line(lastLine).to));
+  const listsUnderText: ItemNode[] = [];
+  for (const { node, column, gained } of lastOutOf.values()) {
+    const rest = parentRestKeptUnder(state, node, column, gained, state.doc.line(lastLine).to);
+    changes.push(...rest.changes);
+    if (rest.listUnderText) listsUnderText.push(rest.listUnderText);
+  }
   const moves = state.changes(changes);
   const leftBehind = numbersLeftBehind(state, outdented);
   changes.push(...leftBehind.changes);
+  const outdentedMarks = new Set(outdented.map(({ node }) => markOf(node)));
+  for (const first of listsUnderText) {
+    const numbers = numbersUnderText(state, first, outdentedMarks);
+    changes.push(...numbers.changes);
+    leftBehind.marks.push(...numbers.marks);
+  }
   movedOrdered.push(...itemsLeftAfter(state, indented));
   // Still consume Tab inside a list when nothing moves (first item, or top-level
   // outdent), so it never drops a literal tab into the list.
@@ -303,19 +314,22 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
  *  parent's: they become the moved item's, as under a parent of any width.
  *  None move where they start in the selection up to `selectedTo`, or
  *  past the empty line that ends an empty `item`, unless it `gained` the
- *  items after it, which carry it past that line. */
-function parentRestKeptUnder(state: EditorState, item: NodeLike, column: number, gained: boolean, selectedTo: number): ChangeSpec[] {
+ *  items after it, which carry it past that line. An ordered list they
+ *  bring right under its text is given too, to count from 1. */
+function parentRestKeptUnder(state: EditorState, item: NodeLike, column: number, gained: boolean, selectedTo: number): { changes: ChangeSpec[]; listUnderText: ItemNode | null } {
   const parent = parentItem(item);
   let block = item.parent?.nextSibling ?? null;
   while (block?.name === "QuoteMark") block = block.nextSibling;
-  if (!parent || !block || block.from <= selectedTo || (!gained && endsBefore(state, item, block.from))) return [];
+  if (!parent || !block || block.from <= selectedTo || (!gained && endsBefore(state, item, block.from))) return { changes: [], listUnderText: null };
   const markEnd = parent.getChild("ListMark")!.to;
   const line = state.doc.lineAt(markEnd);
   const parentText = textColumn(line.text, markEnd - line.from);
   const quotes = (line.text.slice(0, markEnd - line.from).match(/>/g) ?? []).length;
   const markColumn = countColumn(line.text.slice(0, parent.getChild("ListMark")!.from - line.from), TAB);
   const run = { first: state.doc.lineAt(block.from).number, last: state.doc.lineAt(parent.to).number, quotes, markColumn, textColumn: parentText };
-  return column > parentText ? shiftLines(state, run, column - parentText) : [];
+  if (column <= parentText) return { changes: [], listUnderText: null };
+  const underText = block.name === "OrderedList" && paragraphContainerAbove(state, state.doc.lineAt(block.from))?.from === item.from;
+  return { changes: shiftLines(state, run, column - parentText), listUnderText: underText ? firstOfListAfter(item.parent as ItemNode | null) : null };
 }
 
 /** The number of the ordered marker at `mark`. */

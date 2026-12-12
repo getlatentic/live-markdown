@@ -393,3 +393,10 @@ describe("Shift-Tab on an item that stays in its list", () => {
   });
 });
 
+describe("a list of the parent's that Shift-Tab moves right under the item's text", () => {
+  // Past 1 it would read as the item's text.
+  it("counts from 1", () => {
+    expect(outdented("- a\n  1. b‸\n  7) c")).toBe("- a\n1. b‸\n   1) c");
+  });
+});
+
