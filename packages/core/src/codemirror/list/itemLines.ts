@@ -124,7 +124,27 @@ export function shiftLines(state: EditorState, run: LineRun, shift: number): Cha
     const gap = tabAfterMarker(state, line, runTo - line.from, shift);
     if (gap) changes.push(gap);
   }
+  if (shift < 0) changes.push(...fenceClosed(state, run, shift));
   return changes;
+}
+
+/** A fence that ends the run without its closing fence, which the run's
+ *  end closed: moved left, the lines after it would join it, so it is
+ *  closed where it ends, at its opening fence's new column. */
+function fenceClosed(state: EditorState, run: LineRun, shift: number): ChangeSpec[] {
+  if (run.last >= state.doc.lines) return [];
+  const last = state.doc.line(run.last);
+  let fence: CodeNode | null = treeAt(state, last.to).resolveInner(last.to, -1);
+  while (fence && fence.name !== "FencedCode") fence = fence.parent;
+  const open = fence?.firstChild;
+  const close = fence?.lastChild;
+  const opened = open && state.doc.lineAt(open.from);
+  const closed = close?.name === "CodeMark" && close.from !== open?.from;
+  if (!fence || !open || !opened || closed || opened.number < run.first || state.doc.lineAt(fence.to).number !== run.last) return [];
+  const prefix = new RegExp(`^(?:[ \\t]*>){${run.quotes}}`).exec(opened.text)?.[0] ?? "";
+  const column = countColumn(opened.text, TAB, open.from - opened.from) + shift;
+  const indent = " ".repeat(Math.max(0, column - countColumn(prefix, TAB, prefix.length)));
+  return [{ from: last.to, insert: `\n${prefix}${indent}${state.sliceDoc(open.from, open.to)}` }];
 }
 
 /**
@@ -147,8 +167,15 @@ function codeLineMoved(state: EditorState, line: Line, kept: number, indent: str
 }
 
 /** The slice of a code block's node the move reads. */
-type CodeNode = { readonly name: string; readonly from: number; readonly parent: ItemLike | null };
-type ItemLike = { readonly name: string; readonly parent: ItemLike | null; getChild(name: string): { from: number; to: number } | null };
+type CodeNode = {
+  readonly name: string;
+  readonly from: number;
+  readonly to: number;
+  readonly parent: CodeNode | null;
+  readonly firstChild: { readonly name: string; readonly from: number; readonly to: number } | null;
+  readonly lastChild: { readonly name: string; readonly from: number; readonly to: number } | null;
+  getChild(name: string): { from: number; to: number } | null;
+};
 
 /** The column `code`'s lines start at: its fence's, or four past the text
  *  of the item an indented block stands in. Null for one in no item. */

@@ -257,3 +257,12 @@ describe("a moved item whose code is indented with a tab", () => {
     expect(pressed("9. a\n   1. b‸\n   2. c\n   \t```\n   \tx\n   \t```", true)).toBe("9. a\n10. b‸\n    1. c\n     ```\n     x\n     ```");
   });
 });
+
+describe("Shift-Tab on an item whose fence its end closed", () => {
+  // Moved left, the fence would take the lines after the item: it is
+  // closed where it ended, and they read as they did.
+  it("closes the fence", () => {
+    expect(pressed("- a\n  - ‸b\n    ```\n   x\n    ```", true)).toBe("- a\n- ‸b\n  ```\n  ```\n   x\n    ```");
+  });
+});
+
