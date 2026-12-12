@@ -151,7 +151,7 @@ function movedText(state: EditorState, item: Item, markEnd: number, change: Mark
   const move = textMove({ from: item.line.from, text: item.line.text }, markEnd, change);
   if (!atMargin) return move;
   const oldText = textColumn(item.line.text, markEnd - item.line.from);
-  if (state.sliceDoc(markEnd, item.line.to).trim() === "") return joinsEmptyItem(state, item.node.parent?.to ?? item.node.to, oldText + move.shift, oldText) ? null : move;
+  if (state.sliceDoc(markEnd, item.line.to).trim() === "") return joinsEmptyItem(state, item.node.parent?.to ?? item.node.to, oldText + move.shift, !itemAfter(item.node as unknown as ItemNode)) ? null : move;
   const line = { markEnd, markEndColumn: columnAt(state, markEnd) + move.markShift, textColumn: oldText + move.shift };
   const kept = spaceKeepingOut(state, item.node.parent?.to ?? item.node.to, line, oldText);
   if (kept === "blocked") return null;

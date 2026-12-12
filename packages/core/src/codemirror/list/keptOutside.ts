@@ -1,7 +1,7 @@
 /**
  * Shift-Tab at the margin moves an item's text left. The items after it go
- * under it; a line after its list that stood left of its text, outside it,
- * would then fall under the text and join the item, so the space after the
+ * under it; a line after its list, outside it wherever it stands, would
+ * then fall under the text and join the item, so the space after the
  * marker widens to keep it out. An empty item has no space to widen. Tab
  * nesting a list's last item under an item of the list before brings the
  * line after its list under that item's text just as well.
@@ -29,7 +29,7 @@ export interface MarkerLine {
  */
 export function spaceKeepingOut(state: EditorState, listEnd: number, line: MarkerLine, oldText: number): { change: LineChange; shift: number } | "blocked" | null {
   const after = columnAfter(state, listEnd);
-  if (after === null || after < line.textColumn || after >= oldText) return null;
+  if (after === null || after < line.textColumn) return null;
   const marked = state.doc.lineAt(line.markEnd);
   const end = line.markEnd - marked.from;
   const space = /^[ \t]*/.exec(marked.text.slice(end))![0];
@@ -51,16 +51,15 @@ function columnAfter(state: EditorState, pos: number): number | null {
   return null;
 }
 
-/** Whether the line right after an empty item ending its list at
- *  `listEnd` stood left of its text, at `oldText`, and would join it at
- *  `newText`: past its marker alone, no space keeps it out. */
-export function joinsEmptyItem(state: EditorState, listEnd: number, newText: number, oldText: number): boolean {
+/** Whether the first line with text after the list ending at `listEnd`,
+ *  outside it, would join an empty item whose text moves to `newText`:
+ *  past its marker alone, no space keeps it out. An empty line right
+ *  after the item ends it where it is the list's `last` item. */
+export function joinsEmptyItem(state: EditorState, listEnd: number, newText: number, last: boolean): boolean {
   const next = state.doc.lineAt(listEnd).number + 1;
-  if (next > state.doc.lines) return false;
-  const text = state.doc.line(next).text;
-  if (text.trim() === "") return false;
-  const column = countColumn(text, TAB, /^[ \t]*/.exec(text)![0].length);
-  return column >= newText && column < oldText;
+  if (next > state.doc.lines || (last && state.doc.line(next).text.trim() === "")) return false;
+  const after = columnAfter(state, listEnd);
+  return after !== null && after >= newText;
 }
 
 /** Whether the first line with text after the list ending at `listEnd`

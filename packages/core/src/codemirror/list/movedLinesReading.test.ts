@@ -161,6 +161,12 @@ describe("Shift-Tab on an empty item, the lines after it left behind", () => {
   // A line right under an empty item at the margin would join it once its
   // text moves left, and no space after an empty marker keeps it out: the
   // item stays.
+  it("stays at the margin over code its list's last empty item ends before", () => {
+    const doc = "    1. \tcode\n  7. ‸\n   10.    \n      2.    \tcode";
+    expectCodeKept(doc, SHIFT_TAB);
+    expectItemsKept(doc, SHIFT_TAB);
+  });
+
   it("stays at the margin over a line that would join it", () => {
     for (const doc of ["  3.‸\n    - a", "   9.‸\n\ta"]) expect(pressing(doc, SHIFT_TAB), doc).toBe(doc);
   });
