@@ -49,6 +49,12 @@ describe("fenceAutoClose — Enter on a just-typed fence (#91)", () => {
     expect(quoted.state.selection.main.head).toBe("> 1. ```\n>    ".length);
   });
 
+  it("lines the closer up with an opener past a tab", () => {
+    const view = makeEditor("-\t```\n    in", 5);
+    expect(fenceAutoClose(view)).toBe(true);
+    expect(text(view)).toBe("-\t```\n    \n    ```\n    in");
+  });
+
   it("keeps what is typed in the block in the item", () => {
     const view = makeEditor("1. a\n\n   ~~~\n2. b", "1. a\n\n   ~~~".length);
     expect(fenceAutoClose(view)).toBe(true);

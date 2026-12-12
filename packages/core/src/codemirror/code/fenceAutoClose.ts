@@ -49,9 +49,11 @@ export type FenceNode = {
 
 /** Continuation prefix for a line inserted inside the same containers as
  * `line` up to `contentStart`: quote marks carry over, everything else
- * becomes plain indent. */
+ * becomes plain indent, a tab as the columns it spans. */
 function containerPrefix(text: string): string {
-  return [...text].map((c) => (c === ">" ? ">" : " ")).join("");
+  let prefix = "";
+  for (const char of text) prefix += char === ">" ? ">" : char === "\t" ? " ".repeat(4 - (prefix.length % 4)) : " ";
+  return prefix;
 }
 
 const FENCE_RUN = /```|~~~/;
