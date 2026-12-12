@@ -6,7 +6,7 @@
 import type { ChangeSpec, EditorState } from "@codemirror/state";
 
 import { type ItemNode, itemAfter, markOf } from "./itemNumbers";
-import { shiftItemLines, shiftLines, textColumn, textMove } from "./itemLines";
+import { paragraphColumnOf, shiftItemLines, shiftLines, textColumn, textMove } from "./itemLines";
 import { markColumn, type NodeLike, parentItem } from "./listNodes";
 import { endsBefore } from "./outdentNumbers";
 
@@ -54,7 +54,7 @@ export function parentRestKeptUnder(state: EditorState, item: NodeLike, column: 
   const line = state.doc.lineAt(markEnd);
   const parentText = textColumn(line.text, markEnd - line.from);
   const quotes = (line.text.slice(0, markEnd - line.from).match(/>/g) ?? []).length;
-  const run = { first: state.doc.lineAt(block.from).number, last: state.doc.lineAt(parent.to).number, quotes, markColumn: markColumn(state, parent), textColumn: parentText };
+  const run = { first: state.doc.lineAt(block.from).number, last: state.doc.lineAt(parent.to).number, quotes, paragraphColumn: paragraphColumnOf(line.text, markEnd - line.from), textColumn: parentText };
   if (column <= parentText) return { changes: [], shift: 0 };
   return { changes: shiftLines(state, run, column - parentText), shift: column - parentText };
 }

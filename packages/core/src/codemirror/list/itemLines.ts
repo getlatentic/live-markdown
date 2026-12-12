@@ -99,11 +99,29 @@ export interface MovedItem {
 
 /** Changes that move every further line of `item` by `shift` columns, its
  *  marker having moved `markShift`, as `shiftLines` moves them. */
-export function shiftItemLines(state: EditorState, item: MovedItem, shift: number, markShift = shift): ChangeSpec[] {
+export function shiftItemLines(state: EditorState, item: MovedItem, shift: number, markShift = shift, into = false): ChangeSpec[] {
   const quotes = (state.sliceDoc(item.line.from, item.markFrom).match(/>/g) ?? []).length;
   const last = state.doc.lineAt(item.node.to).number;
-  const markColumn = countColumn(state.sliceDoc(item.line.from, item.markFrom), TAB);
-  return shiftLines(state, { first: item.line.number + 1, last, quotes, markColumn, textColumn: item.textColumn }, shift, markShift);
+  const line = state.doc.line(item.line.number);
+  const markEnd = item.markFrom - line.from + (MARKER.exec(line.text.slice(item.markFrom - line.from))?.[0].length ?? 0);
+  // Measured on the line as it stands, which `textColumn` may not describe.
+  const paragraphColumn = item.textColumn + paragraphColumnOf(line.text, markEnd) - textColumn(line.text, markEnd);
+  return shiftLines(state, { first: item.line.number + 1, last, quotes, paragraphColumn, textColumn: item.textColumn }, shift, markShift, into);
+}
+
+const MARKER = /^(?:[-+*]|\d{1,9}[.)])/;
+
+/** The column the paragraph on a marker line starts at, past the marker
+ *  ending at `markEnd` and any further markers the line opens, as in
+ *  `- 1. text`: a lazy line continues that paragraph. */
+export function paragraphColumnOf(text: string, markEnd: number): number {
+  let end = markEnd;
+  for (;;) {
+    const start = end + /^[ \t]*/.exec(text.slice(end))![0].length;
+    const inner = /^(?:[-+*]|\d{1,9}[.)])(?=[ \t]+\S)/.exec(text.slice(start));
+    if (start === end || !inner || textColumn(text, end) !== countColumn(text, TAB, start)) return textColumn(text, end);
+    end = start + inner[0].length;
+  }
 }
 
 /** Lines `first` to `last` of a block's content, inside `quotes` quote
@@ -112,8 +130,9 @@ export interface LineRun {
   readonly first: number;
   readonly last: number;
   readonly quotes: number;
-  /** The columns its item's marker and text start at, before the move. */
-  readonly markColumn: number;
+  /** The columns its item's text, and the paragraph on its marker line,
+   *  start at before the move: `paragraphColumnOf`. */
+  readonly paragraphColumn: number;
   readonly textColumn: number;
 }
 
@@ -128,15 +147,15 @@ export interface LineRun {
  * one with a tab is written again as spaces, and a code line keeps its
  * code's text (`codeLineMoved`).
  */
-export function shiftLines(state: EditorState, run: LineRun, shift: number, markShift = shift): ChangeSpec[] {
-  if (shift === 0 && markShift === 0) return [];
+export function shiftLines(state: EditorState, run: LineRun, shift: number, markShift = shift, into = false): ChangeSpec[] {
+  if (shift === 0 && markShift === 0 && !into) return [];
   const prefix = new RegExp(`^(?:[ \\t]*>){${run.quotes}}`);
   const changes: ChangeSpec[] = [];
   for (let n = run.first; n <= run.last; n++) {
     const line = state.doc.line(n);
     const kept = prefix.exec(line.text)?.[0].length;
     if (kept === undefined || line.text.slice(kept).trim() === "") continue;
-    changes.push(...lineMoved(state, line, kept, run, shift, markShift));
+    changes.push(...lineMoved(state, line, kept, run, { shift, markShift, into }));
   }
   if (shift < 0 || markShift < 0) changes.push(...fenceClosed(state, run, shift));
   return changes;
@@ -150,7 +169,7 @@ export function fenceEndingItem(state: EditorState, item: { from: number; to: nu
   if (!mark) return [];
   const line = state.doc.lineAt(mark.from);
   const quotes = (line.text.slice(0, mark.from - line.from).match(/>/g) ?? []).length;
-  const run = { first: line.number + 1, last: state.doc.lineAt(item.to).number, quotes, markColumn: countColumn(line.text, TAB, mark.from - line.from), textColumn: textColumn(line.text, mark.to - line.from) };
+  const run = { first: line.number + 1, last: state.doc.lineAt(item.to).number, quotes, paragraphColumn: paragraphColumnOf(line.text, mark.to - line.from), textColumn: textColumn(line.text, mark.to - line.from) };
   return fenceClosed(state, run, 0, item.from);
 }
 
@@ -183,7 +202,16 @@ const LIST_MARKER = /^(?:[-+*]|\d{1,9}[.)])(?:[ \t]|$)/;
 
 /** One line of `run`, moved past its first `kept` characters: see
  *  `shiftLines`. */
-function lineMoved(state: EditorState, line: Line, kept: number, run: LineRun, shift: number, markShift: number): ChangeSpec[] {
+/** How far a run moves: its text `shift`, its marker `markShift`, and
+ *  whether the item moves `into` an item before it. */
+interface RunMove {
+  readonly shift: number;
+  readonly markShift: number;
+  readonly into: boolean;
+}
+
+function lineMoved(state: EditorState, line: Line, kept: number, run: LineRun, move: RunMove): ChangeSpec[] {
+  const { shift } = move;
   const indent = /^[ \t]*/.exec(line.text.slice(kept))![0];
   const code = shift === 0 ? null : codeLineMoved(state, line, kept, indent, shift);
   if (code) return [code];
@@ -193,8 +221,8 @@ function lineMoved(state: EditorState, line: Line, kept: number, run: LineRun, s
   const now = countColumn(line.text, TAB, kept + indent.length);
   const lazy = now < run.textColumn;
   if (!lazy && shift === 0) return [];
-  const column = lazy ? lazyColumn(state, line.text.slice(kept + indent.length), now, run, shift, markShift) : now + shift;
-  if (column === null) return [];
+  const column = lazy ? lazyColumn(state, line.text.slice(kept + indent.length), now, run, move) : now + shift;
+  if (column === null || column === now) return [];
   let change: LineChange;
   if (indent.includes("\t")) change = { from: runFrom, to: runTo, insert: " ".repeat(column - from) };
   else if (column > now) change = { from: runTo, insert: " ".repeat(column - now) };
@@ -205,22 +233,19 @@ function lineMoved(state: EditorState, line: Line, kept: number, run: LineRun, s
 
 /**
  * Where a lazy line of a moving item goes: left of the item's text it
- * continues the item's paragraph. Moving out, it stays (null), unless the
- * text comes to stand at it and it could start a block, such as a list
- * marker or a fence: then four past the text, where the paragraph takes
- * it. Moving in, it goes to the text, or the list the item moves into
- * would take it; where a tab keeps the text in place, as far as the
- * marker. Text that could start a block goes at least four columns past
- * the marker, where nothing around the item reads it as a block, while
- * that is left of the text; otherwise four past the text.
+ * continues the paragraph on its marker line. Text that could start a
+ * block, such as a list marker or a fence, goes four past that paragraph's
+ * text, where only the paragraph takes it, wherever the item moves in, or
+ * the text comes to stand at it moving out. Other text stays moving out
+ * (null); moving in it goes to the item's text, or the list the item
+ * moves into would take it; where a tab keeps the text in place, as far
+ * as the marker.
  */
-function lazyColumn(state: EditorState, text: string, now: number, run: LineRun, shift: number, markShift: number): number | null {
-  const textAt = run.textColumn + shift;
-  if (Math.max(shift, markShift) <= 0) return now >= textAt && startsBlock(state, text) ? textAt + 4 : null;
-  const column = shift === 0 ? now + markShift : textAt;
-  if (!startsBlock(state, text)) return column;
-  const clear = Math.max(column, run.markColumn + markShift + 4);
-  return clear < textAt ? clear : Math.max(column, textAt + 4);
+function lazyColumn(state: EditorState, text: string, now: number, run: LineRun, { shift, markShift, into }: RunMove): number | null {
+  const movesIn = into || Math.max(shift, markShift) > 0;
+  const column = !movesIn ? now : shift === 0 ? now + markShift : run.textColumn + shift;
+  if (startsBlock(state, text) && (movesIn || now >= run.textColumn + shift)) return Math.max(column, run.paragraphColumn + shift + 4);
+  return movesIn ? column : null;
 }
 
 /** `text` could start a block of its own: a list marker, which a list

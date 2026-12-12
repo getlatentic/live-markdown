@@ -119,6 +119,20 @@ describe("Tab under an item whose fence a sub-item holds", () => {
   });
 });
 
+describe("a lazy line of an item whose text opens a list", () => {
+  // It continues the inner item's paragraph: four past that item's text.
+  it("stays text", () => {
+    expectItemsKept("1. a\n  2. - ‸x\n\t3) y", "Tab");
+  });
+});
+
+describe("a lazy line as Tab nests an item whose number narrows", () => {
+  it("stays text", () => {
+    expectItemsKept(" 2. z\n‸  007. c\n    1. x", "Tab");
+    expectItemsKept(" 1) x\n  007. ‸- x\n    -     code", "Tab");
+  });
+});
+
 describe("a margin code item with a tab after its marker", () => {
   it("stays where no space keeps the next line out", () => {
     expectCodeKept("   -\t   co‸de\n\n    x", SHIFT_TAB);

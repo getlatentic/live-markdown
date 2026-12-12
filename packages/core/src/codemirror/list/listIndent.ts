@@ -214,7 +214,7 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
     const text = movedText(state, item, markEnd, change, dir === "outdent" && !parentItem(item.node));
     if (!text) continue;
     const { shift, markShift, gap } = text;
-    changes.push(change, ...(gap ? [gap] : []), ...shiftItemLines(state, moved, shift, markShift));
+    changes.push(change, ...(gap ? [gap] : []), ...shiftItemLines(state, moved, shift, markShift, dir === "indent"));
     movedTo = item.node.to;
     const outdentedText = moved.textColumn + shift;
     if (dir === "indent" && item.ordered && change.to !== undefined) {

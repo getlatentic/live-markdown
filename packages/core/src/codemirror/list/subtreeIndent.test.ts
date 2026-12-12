@@ -290,9 +290,10 @@ describe("Tab on an item with a tab that takes up a narrower number over code", 
 });
 
 describe("an item moved in whose tab takes up the move, with lazy lines", () => {
-  // Its lazy lines move as far as its marker, so they stay its paragraph.
+  // Its lazy lines move as far as its marker, so they stay its paragraph;
+  // a fence goes four past the text, where only the paragraph takes it.
   it("moves them with its marker", () => {
-    expect(pressed("- p\n  1. ‸y\n  10.\tc\n      ```\n      code\n  - w", true)).toBe("- p\n1. ‸y\n   1.\tc\n       ```\n       code\n   - w");
+    expect(pressed("- p\n  1. ‸y\n  10.\tc\n      ```\n      code\n  - w", true)).toBe("- p\n1. ‸y\n   1.\tc\n            ```\n       code\n   - w");
   });
 });
 
