@@ -55,3 +55,11 @@ describe("lazy text that could start a block, as its item moves in", () => {
     expectItemsKept("007. a\n   2.\tc‸\n    5. x", "Tab");
   });
 });
+
+describe("a fence the move closes", () => {
+  it("closes where the code ends, not as code of its own", () => {
+    expectCodeKept("  1. b‸\n   10.    ```\n99. x", SHIFT_TAB);
+    expectCodeKept("   3. a\n  007. \t```‸\n      x", SHIFT_TAB);
+  });
+
+});
