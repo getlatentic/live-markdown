@@ -41,11 +41,19 @@ describe("fenceAutoClose — Enter on a just-typed fence (#91)", () => {
     // the opener, in the item.
     const view = makeEditor("- ```\n        q", 5);
     expect(fenceAutoClose(view)).toBe(true);
-    expect(text(view)).toBe("- ```\n\n  ```\n        q");
+    expect(text(view)).toBe("- ```\n  \n  ```\n        q");
+    expect(view.state.selection.main.head).toBe("- ```\n  ".length);
     const quoted = makeEditor("> 1. ```", 8);
     expect(fenceAutoClose(quoted)).toBe(true);
-    expect(text(quoted)).toBe("> 1. ```\n>\n>    ```");
-    expect(quoted.state.selection.main.head).toBe("> 1. ```\n>".length);
+    expect(text(quoted)).toBe("> 1. ```\n>    \n>    ```");
+    expect(quoted.state.selection.main.head).toBe("> 1. ```\n>    ".length);
+  });
+
+  it("keeps what is typed in the block in the item", () => {
+    const view = makeEditor("1. a\n\n   ~~~\n2. b", "1. a\n\n   ~~~".length);
+    expect(fenceAutoClose(view)).toBe(true);
+    view.dispatch(view.state.replaceSelection("x"));
+    expect(text(view)).toBe("1. a\n\n   ~~~\n   x\n   ~~~\n2. b");
   });
 
   it("declines on an already-closed fence's opening line", () => {

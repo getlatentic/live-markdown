@@ -264,12 +264,11 @@ export const fenceAutoClose: Command = (view) => {
 
   const fence = state.sliceDoc(open.from, open.to);
   // Quote marks carry over; a list marker becomes indent, so the closer
-  // stands under the opener in the same item.
+  // and what is typed in the block stand under the opener in the same item.
   const indent = containerPrefix(state.sliceDoc(line.from, open.from));
-  const body = indent.trimEnd();
   view.dispatch({
-    changes: { from: line.to, insert: `${state.lineBreak}${body}${state.lineBreak}${indent}${fence}` },
-    selection: EditorSelection.cursor(line.to + state.lineBreak.length + body.length),
+    changes: { from: line.to, insert: `${state.lineBreak}${indent}${state.lineBreak}${indent}${fence}` },
+    selection: EditorSelection.cursor(line.to + state.lineBreak.length + indent.length),
     scrollIntoView: true,
     userEvent: "input",
   });
