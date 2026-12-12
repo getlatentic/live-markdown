@@ -172,6 +172,15 @@ describe("Shift-Tab on an empty item, the lines after it left behind", () => {
     expect(pressing("- a\n  *‸\n\n      code", SHIFT_TAB)).toBe("- a\n*‸\n\n    code");
   });
 
+  // It falls into the parent's container, wherever the parent's marker
+  // stands in it.
+  it("keeps its reading under an indented parent", () => {
+    expectCodeKept(" - a\n   * ‸\n\n         code", SHIFT_TAB);
+    expect(html(pressing("  10. \n       10. ‸\n\n         p", "Enter"))).toContain("<p>p</p>");
+    expectCodeKept("- g\n  - a\n    * ‸\n\n          code", SHIFT_TAB);
+    expectCodeKept("> - a\n>   * ‸\n>\n>       code", SHIFT_TAB);
+  });
+
   it("moves where nothing follows it", () => {
     expect(pressing("  3.‸\n\n    code", SHIFT_TAB)).toBe("3.‸\n\n    code");
     expect(pressing("- a\n  *‸", SHIFT_TAB)).toBe("- a\n*‸");

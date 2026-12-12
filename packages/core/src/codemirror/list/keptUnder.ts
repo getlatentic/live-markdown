@@ -63,7 +63,7 @@ export function parentRestKeptUnder(state: EditorState, item: NodeLike, column: 
   const parentText = textColumn(line.text, markEnd - line.from);
   const quotes = (line.text.slice(0, markEnd - line.from).match(/>/g) ?? []).length;
   const run = { first: state.doc.lineAt(block.from).number, last: state.doc.lineAt(parent.to).number, quotes, paragraphColumn: paragraphColumnOf(line.text, markEnd - line.from), textColumn: parentText };
-  if (!gained && endsBefore(state, item, block.from)) return { changes: leftOutside(state, run, markColumn(state, parent)), shift: 0 };
+  if (!gained && endsBefore(state, item, block.from)) return { changes: leftOutside(state, run, containerColumn(state, parent)), shift: 0 };
   // Left of the parent's text, they move left with it: a code's spaces
   // past the moved item's text would be more code.
   if (column === parentText) return { changes: [], shift: 0 };
@@ -71,14 +71,28 @@ export function parentRestKeptUnder(state: EditorState, item: NodeLike, column: 
 }
 
 /** The parent's later content an empty item ends before, which falls out
- *  of the parent to where its marker, at `outer`, stands: moved left as
- *  far, where a line of it would otherwise be code there or code read
- *  from another column. */
+ *  of the parent into its container, whose content starts at `outer`:
+ *  moved left as far, where a line of it would otherwise be code there or
+ *  code read from another column. */
 function leftOutside(state: EditorState, run: LineRun, outer: number): ChangeSpec[] {
   for (let n = run.first; n <= run.last; n++) {
     const text = state.doc.line(n).text;
     if (text.trim() !== "" && countColumn(text, TAB, /^[ \t>]*/.exec(text)![0].length) >= outer + 4) return shiftLines(state, run, outer - run.textColumn);
   }
   return [];
+}
+
+/** The column where the content of the container `item` stands in starts:
+ *  the text of the item it is in, past a quote's marks, or the margin. */
+function containerColumn(state: EditorState, item: NodeLike): number {
+  const outer = parentItem(item);
+  if (outer) {
+    const mark = outer.getChild("ListMark")!;
+    const line = state.doc.lineAt(mark.to);
+    return textColumn(line.text, mark.to - line.from);
+  }
+  const line = state.doc.lineAt(markOf(item as ItemNode));
+  const quotes = /^(?:[ \t]*>[ \t]?)*/.exec(line.text.slice(0, markOf(item as ItemNode) - line.from))![0];
+  return countColumn(quotes, TAB, quotes.length);
 }
 
