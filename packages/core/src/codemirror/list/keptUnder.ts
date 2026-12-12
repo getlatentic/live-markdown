@@ -110,19 +110,18 @@ function containerColumn(state: EditorState, item: NodeLike): number {
   return countColumn(quotes, TAB, quotes.length);
 }
 
-/** The parent's content right after `item`'s list opens a quote, and that
- *  list ends inside a quote of its own: under the outdented item's text
- *  the two would read as one quote. */
+/** The parent's content right after `item`'s list opens a quote, and
+ *  `item` ends that list inside a quote of its own text: under the
+ *  outdented item's text the two would read as one quote. A quote of a
+ *  sibling, or of a sub-item, stays a level deeper. */
 export function quoteMeetsParentQuote(state: EditorState, item: NodeLike): boolean {
   const list = item.parent;
   let block = list?.nextSibling ?? null;
   while (block?.name === "QuoteMark") block = block.nextSibling;
-  if (!list || !parentItem(item) || block?.name !== "Blockquote") return false;
+  if (!list || !parentItem(item) || block?.name !== "Blockquote" || itemAfter(item as ItemNode)) return false;
   const end = state.doc.lineAt(list.to);
   if (state.doc.lineAt(block.from).number !== end.number + 1) return false;
-  for (let node: NodeLike | null = treeAt(state, end.to).resolveInner(end.to, -1); node && node.from >= list.from; node = node.parent) {
-    if (node.name === "Blockquote") return true;
-  }
-  return false;
+  let node: NodeLike | null = treeAt(state, end.to).resolveInner(end.to, -1);
+  while (node && node.parent && node.parent.from !== item.from) node = node.parent;
+  return node?.name === "Blockquote" && node.parent?.name === "ListItem";
 }
-

@@ -250,6 +250,12 @@ describe("Shift-Tab on an item ending in a quote, the parent's quote right after
   it("moves past an empty line between them", () => {
     expect(pressing("- x\n  - > q‸\n\n  > b", SHIFT_TAB)).toBe("- x\n- > q‸\n\n  > b");
   });
+
+  // A quote a sibling ends with stays a level deeper, under the sibling.
+  it("moves where the quote is a sibling's", () => {
+    expect(pressing("- a\n  - b‸\n  - c\n    > q\n  > p", SHIFT_TAB)).toBe("- a\n- b‸\n  - c\n    > q\n  > p");
+    expect(pressing("- x\n  - y‸\n    - > q\n  > b", SHIFT_TAB)).toBe("- x\n- y‸\n  - > q\n  > b");
+  });
 });
 
 describe("Shift-Tab on a code item before an empty sibling", () => {
