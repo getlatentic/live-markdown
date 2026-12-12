@@ -408,3 +408,16 @@ describe("Shift-Tab where the parent's next item falls under the moved item's te
   });
 });
 
+describe("Shift-Tab before items that did not count on", () => {
+  // Only an item that counted on from the one before it counts on now;
+  // any other keeps its number.
+  it("leaves their numbers", () => {
+    expect(outdented("9. a\n   1. ‸b\n0. c\n2. d")).toBe("9. a\n10. ‸b\n0. c\n2. d");
+    expect(outdented("9. a\n   1. ‸b\n   2. x\n5. c\n7. d")).toBe("9. a\n10. ‸b\n    1. x\n5. c\n7. d");
+  });
+
+  it("counts on those that did", () => {
+    expect(outdented("9. a\n   1. ‸b\n10. c\n11. d\n15. e")).toBe("9. a\n10. ‸b\n11. c\n12. d\n15. e");
+  });
+});
+

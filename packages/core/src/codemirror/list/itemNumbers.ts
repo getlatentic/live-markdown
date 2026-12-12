@@ -118,8 +118,8 @@ function orderedItemAt(tree: Tree, pos: number): ItemNode | null {
 
 /**
  * Number each item at `markers` after the item before it in its list, and
- * move up the items below it while each has a number no higher than the
- * one before it. In a list whose first numbers repeat, as one written all
+ * move up the items below it while each counted on from the item before
+ * it and has a number no higher than the one before it now. In a list whose first numbers repeat, as one written all
  * `1.`, an item under a repeated number takes it, and only an exact repeat
  * below moves up. An item that
  * starts its list keeps its number, and so does one that has no room for
@@ -129,9 +129,10 @@ function orderedItemAt(tree: Tree, pos: number): ItemNode | null {
  * items around it then. Items from one of
  * `joinStarts` on came from a list the move joined theirs to: they neither
  * tell whether its numbers repeat nor move up, and are numbered as that
- * list joins.
+ * list joins. `countedOn` tells whether an item counted on from the item
+ * before it before the key.
  */
-export function numberAfterPrevious(state: EditorState, tree: Tree, markers: readonly number[], was: ReadonlyMap<number, Before>, joinStarts: ReadonlySet<number> = new Set()): ChangeSpec[] {
+export function numberAfterPrevious(state: EditorState, tree: Tree, markers: readonly number[], was: ReadonlyMap<number, Before>, countedOn: (item: ItemNode) => boolean, joinStarts: ReadonlySet<number> = new Set()): ChangeSpec[] {
   const given = new Map<number, { item: ItemNode; number: number; pad: number; lines: ChangeSpec[] }>();
   const current = (item: ItemNode) => given.get(item.from)?.number ?? itemNumber(state, item);
   const repeating = new Map<number, boolean>();
@@ -155,7 +156,7 @@ export function numberAfterPrevious(state: EditorState, tree: Tree, markers: rea
     const keptNext = number === itemNumber(state, item) && itemAfter(item) !== null && was.get(pos)?.next === markOf(itemAfter(item)!);
     for (let next = itemAfter(item); step > 0 && !keptNext && next && !joinStarts.has(markOf(next)) && number < MAX_NUMBER; next = itemAfter(next)) {
       const own = current(next);
-      const moves = repeating.get(list.from) ? own === number : own !== null && own <= number;
+      const moves = repeating.get(list.from) ? own === number : own !== null && own <= number && countedOn(next);
       const nextRoom = moves ? roomFor(state, next, number + 1) : null;
       if (nextRoom === null) break;
       number += 1;
