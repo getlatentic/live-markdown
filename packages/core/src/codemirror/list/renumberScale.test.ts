@@ -4,7 +4,7 @@
 // ChangeDesc.length scan every section of their change set, so the test
 // adds up the sections each call scans.
 import { syntaxTree } from "@codemirror/language";
-import { ChangeDesc, EditorState } from "@codemirror/state";
+import { ChangeDesc, EditorState, Text } from "@codemirror/state";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { mount, press, unmount } from "../lineKeys/drive";
@@ -129,3 +129,21 @@ describe("numbering after a key in a long item", () => {
     }
   });
 });
+
+describe("Shift-Tab over a long selected list at the margin", () => {
+  // The lines past the selection are read once, not once per item.
+  it("reads the list's lines in time that grows with the list", () => {
+    const doc = `«${list(() => " -").join("\n")}»`;
+    const view = mount(doc);
+    const line = vi.spyOn(Text.prototype, "line");
+    press(view, { key: "Tab", shift: true });
+    const reads = line.mock.calls.length;
+    const lines = view.state.doc.toString().split("\n");
+    vi.restoreAllMocks();
+    unmount(view);
+    expect(lines[0]).toBe("- item 0");
+    expect(lines[ITEMS - 1]).toBe(`- item ${ITEMS - 1}`);
+    expect(reads).toBeLessThan(100 * ITEMS);
+  });
+});
+

@@ -85,21 +85,23 @@ export function joinsAfterList(state: EditorState, listEnd: number, column: numb
   return after !== null && after.text - after.content >= column;
 }
 
-/** Whether a line of the items from `from` to `listEnd`, which come under
- *  a margin item's text at `newText` where they stand, is a lazy line that
- *  could start a block left of four past that text: there it would start
- *  one. */
-export function lazyBlockUnder(state: EditorState, from: number, listEnd: number, newText: number): boolean {
-  if (from >= listEnd) return false;
+/** The leftmost column of a lazy line that could start a block among
+ *  the lines from `from` to `listEnd`, items that come under a margin
+ *  item's text where they stand: less than four past that text, it would
+ *  start one there. Infinity where there is none. */
+export function lazyBlockColumn(state: EditorState, from: number, listEnd: number): number {
+  let leftmost = Infinity;
+  if (from >= listEnd) return leftmost;
   for (let n = state.doc.lineAt(from).number; n <= state.doc.lineAt(listEnd).number; n++) {
     const line = state.doc.line(n);
     const indent = /^[ \t>]*/.exec(line.text)![0];
-    if (indent.length === line.length || countColumn(line.text, TAB, indent.length) >= newText + 4) continue;
+    const column = countColumn(line.text, TAB, indent.length);
+    if (indent.length === line.length || column >= leftmost) continue;
     let node: TreeNode | null = treeAt(state, line.from + indent.length).resolveInner(line.from + indent.length, 1);
     while (node && node.name !== "Paragraph") node = node.parent;
-    if (node && node.from < line.from && startsBlock(state, line.text.slice(indent.length))) return true;
+    if (node && node.from < line.from && startsBlock(state, line.text.slice(indent.length))) leftmost = column;
   }
-  return false;
+  return leftmost;
 }
 
 type TreeNode = ReturnType<ReturnType<typeof treeAt>["resolveInner"]>;
