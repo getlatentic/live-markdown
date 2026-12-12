@@ -282,3 +282,13 @@ describe("Shift-Tab at the margin over siblings with a lazy marker line", () => 
   });
 });
 
+describe("Shift-Tab where the siblings after the item stay", () => {
+  // The parent's later content follows those siblings, not the moved item:
+  // it stays where it stands.
+  it("leaves the parent's content", () => {
+    const doc = "- a\n  1.   text‸\n  10.\t\n        x\n  - c";
+    expectItemsKept(doc, SHIFT_TAB);
+    expect(pressing(doc, SHIFT_TAB)).toBe("- a\n1.   text‸\n  10.\t\n        x\n  - c");
+  });
+});
+

@@ -19,13 +19,14 @@ import { endsBefore } from "./outdentNumbers";
  *  parent, whose level then stays, where the next item opens empty right
  *  after a paragraph, where
  *  `item` is empty and ends at an empty line before it, or where it is
- *  selected up to `selectedTo` and moves itself. How far they move, and the changes. */
-export function restKeptNested(state: EditorState, item: NodeLike, column: number, selectedTo: number): { changes: ChangeSpec[]; shift: number } {
+ *  selected up to `selectedTo` and moves itself. How far they move, the
+ *  changes, and whether they are `taken` under it. */
+export function restKeptNested(state: EditorState, item: NodeLike, column: number, selectedTo: number): { changes: ChangeSpec[]; shift: number; taken: boolean } {
   const first = itemAfter(item);
   // An item that opens empty cannot interrupt the moved item's paragraph.
   const content = first?.firstChild?.nextSibling;
   const opensList = first !== null && ((content != null && state.doc.lineAt(content.from).number === state.doc.lineAt(markOf(first)).number) || !afterParagraph(state, markOf(first)));
-  if (!first || !parentItem(item) || !opensList || markOf(first) <= selectedTo || endsBefore(state, item, markOf(first))) return { changes: [], shift: 0 };
+  if (!first || !parentItem(item) || !opensList || markOf(first) <= selectedTo || endsBefore(state, item, markOf(first))) return { changes: [], shift: 0, taken: false };
   const changes: ChangeSpec[] = [];
   for (let next: ItemNode | null = first; next; next = itemAfter(next)) {
     const shift = column - markColumn(state, next);
@@ -38,7 +39,7 @@ export function restKeptNested(state: EditorState, item: NodeLike, column: numbe
     const lines = { node: next, line, markFrom, textColumn: textColumn(line.text, markEnd - line.from) };
     changes.push(change, ...(moved.gap ? [moved.gap] : []), ...shiftItemLines(state, lines, moved.shift, moved.markShift));
   }
-  return { changes, shift: Math.max(0, column - markColumn(state, first)) };
+  return { changes, shift: Math.max(0, column - markColumn(state, first)), taken: true };
 }
 
 /** The line before the one `pos` is on ends a paragraph. */
@@ -64,14 +65,16 @@ function indentTo(line: Line, markFrom: number, column: number): { from: number;
  *  as far as its marker takes its text, now at `column`, past the
  *  parent's: they become the moved item's, as under a parent of any width.
  *  None move where they start in the selection up to `selectedTo`, or
- *  past the empty line that ends an empty `item`, unless it `gained` the
- *  items after it, which carry it past that line. The changes, and how far
+ *  after items after it that it did not `gain`, which keep them, or past
+ *  the empty line that ends an empty `item`, unless it gained the items
+ *  after it, which carry it past that line. The changes, and how far
  *  the lines move. */
 export function parentRestKeptUnder(state: EditorState, item: NodeLike, column: number, gained: boolean, selectedTo: number): { changes: ChangeSpec[]; shift: number } {
   const parent = parentItem(item);
   let block = item.parent?.nextSibling ?? null;
   while (block?.name === "QuoteMark") block = block.nextSibling;
-  if (!parent || !block || block.from <= selectedTo) return { changes: [], shift: 0 };
+  // Items after it that stay where they stand keep the content after them.
+  if (!parent || !block || block.from <= selectedTo || (!gained && itemAfter(item as ItemNode))) return { changes: [], shift: 0 };
   const markEnd = parent.getChild("ListMark")!.to;
   const line = state.doc.lineAt(markEnd);
   const parentText = textColumn(line.text, markEnd - line.from);

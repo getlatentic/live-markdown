@@ -259,7 +259,7 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
       changes.push(...rest.changes);
       // The parent's later content goes under the last item moved out of it.
       const parent = parentItem(item.node);
-      if (parent) lastOutOf.set(parent.from, { node: item.node, column: outdentedText, gained: rest.changes.length > 0 });
+      if (parent) lastOutOf.set(parent.from, { node: item.node, column: outdentedText, gained: rest.taken });
       outdented.push({ node: item.node, textColumn: outdentedText, shift, restShift: rest.shift, laterShift: 0 });
     }
   }
