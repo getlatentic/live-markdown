@@ -304,6 +304,7 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   }
   const moves = state.changes(changes);
   const leftBehind = numbersLeftBehind(state, outdented);
+  if (leftBehind === "blocked") return true;
   changes.push(...leftBehind.changes);
   movedOrdered.push(...itemsLeftAfter(state, indented));
   // Still consume Tab inside a list when nothing moves (first item, or top-level

@@ -370,10 +370,32 @@ describe("Shift-Tab over a selection whose later sibling carries the line after"
 });
 
 describe("Shift-Tab leaving a sibling under the moved item's paragraph", () => {
-  // The sibling starts a list under paragraph text: it takes 1.
-  it("numbers it from 1", () => {
-    const doc = "-  d2\n\n   100) f1‸\n   101)   b2\ntail";
-    expectItemsKept(doc, SHIFT_TAB);
+  // The sibling must start its list at 1 there; where it cannot take 1 as
+  // it stands, the key does nothing.
+  it("does nothing where the sibling cannot take 1", () => {
+    for (const doc of [
+      "-  d2\n\n   100) f1‸\n   101)   b2\ntail",
+      "- d2\n\n  100) a‸\n  101) \tb",
+      "- d2\n\n  1000) a‸\n  1001) \tb",
+      "1. d2\n\n   1000) a0‸\n   1001) \t1. y1",
+      "- d2\n\n   1000) a‸\n   1001)   b\n   1002) \tc",
+    ]) expect(pressing(doc, SHIFT_TAB), doc).toBe(doc);
   });
 });
 
+describe("Shift-Tab numbering a list joined after the item", () => {
+  // A number of another width keeps what the item's further lines read.
+  it("keeps the joined items' further lines", () => {
+    for (const doc of [
+      "- a\n\n  9. b‸\n1. c\n\n   more",
+      "- a\n\n  9. b‸\n1. c\n   - d",
+      "- a\n\n  1. b‸\n10000.   c\n\n         more",
+      "- a\n\n  1. b‸\n10000.   c\n         - s",
+      "- a\n\n  1. b‸\n1000.   c\n\n            code",
+      " 2)  d2\n\n      9‸9. a0\n      100.   a3\n           ```3\ntail",
+    ]) {
+      expectCodeKept(doc, SHIFT_TAB);
+      expectItemsKept(doc, SHIFT_TAB);
+    }
+  });
+});

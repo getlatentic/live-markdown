@@ -3,11 +3,11 @@
  * comes to follow the item it moves.
  */
 
-import type { ChangeSpec, EditorState } from "@codemirror/state";
+import { type ChangeSpec, countColumn, type EditorState } from "@codemirror/state";
 
 import { paragraphContainerAbove } from "../core/lineStructure";
-import { canCarry, firstItemOf, type ItemNode, itemAfter, itemMarkedAt, itemNumber, lastPart, markColumn, markOf, NUMBER, padFor, renumbered, textFollowsNumber, writtenNumber } from "./itemNumbers";
-import { shiftItemLines, textColumn } from "./itemLines";
+import { canCarry, firstItemOf, type ItemNode, itemAfter, itemMarkedAt, itemNumber, lastPart, markColumn, markOf, NUMBER, padFor, renumbered, writtenNumber } from "./itemNumbers";
+import { shiftItemLines, TAB, textColumn } from "./itemLines";
 
 /** What follows an ordered item's number: `.` or `)`. */
 const delimiterOf = (state: EditorState, item: ItemNode): string => state.sliceDoc(markOf(item), Math.min(item.to, markOf(item) + 11)).replace(NUMBER, "")[0] ?? "";
@@ -79,9 +79,10 @@ export function firstOfListAfter(list: ItemNode | null): ItemNode | null {
  * `countOn` numbers them; a list that repeats one number keeps repeating
  * it unless it joins the item's sub-list. Beside it they are its siblings,
  * which the numbering after the move counts on. The changes, and the
- * markers of the items they number.
+ * markers of the items they number; `blocked` where a list the move puts
+ * right after an item's text cannot start at 1, and the key does nothing.
  */
-export function numbersLeftBehind(state: EditorState, items: readonly { node: ItemNode; textColumn: number; shift?: number; restShift?: number; laterShift?: number }[]): { changes: ChangeSpec[]; marks: number[] } {
+export function numbersLeftBehind(state: EditorState, items: readonly { node: ItemNode; textColumn: number; shift?: number; restShift?: number; laterShift?: number }[]): { changes: ChangeSpec[]; marks: number[] } | "blocked" {
   const moved = new Set(items.map(({ node }) => markOf(node)));
   const given = new Map<number, Numbered>();
   for (const { node: item, textColumn, shift = 0, restShift = 0, laterShift = 0 } of items) {
@@ -94,7 +95,11 @@ export function numbersLeftBehind(state: EditorState, items: readonly { node: It
     // They join the moved item's sub-list, or start a list of their own.
     const listFirst = joined ? firstItemOf(lastPart(lastPart(item)!)!) : next;
     const repeats = joined && repeatsFrom(state, listFirst);
-    countOn(state, next, repeats ? before - 1 : before, repeats ? "repeat" : joined ? "count" : "keep", listFirst, moved, given);
+    const way = repeats ? "repeat" : joined ? "count" : "keep";
+    const numbered = countOn(state, next, repeats ? before - 1 : before, way, listFirst, moved, given, after ? restShift : laterShift);
+    // Right after the moved item's text a list starting past 1 reads as
+    // that text: where its numbers cannot be written, the item stays.
+    if (!numbered && before === 0 && !joined) return "blocked";
   }
   return { changes: renumbered(state, given.values()), marks: [...given.keys()] };
 }
@@ -140,25 +145,41 @@ type Way = "count" | "repeat" | "keep";
  * they go. It stops at a moved item, at one that neither counted on nor
  * repeated, which keeps its number, and where an item cannot take its
  * number: with its width, or narrower with spaces in place of the dropped
- * digits. Items that keep their relations stop at one whose number stays:
- * the rest keep theirs.
+ * digits, keeping its padding where its line moves by `shift`.
+ * Items that keep their relations stop at one whose number stays: the
+ * rest keep theirs. False where it stopped at an item that could not take
+ * its number.
  */
-function countOn(state: EditorState, first: ItemNode, before: number, way: Way, listFirst: ItemNode | null, moved: ReadonlySet<number>, given: Map<number, Numbered>): void {
+function countOn(state: EditorState, first: ItemNode, before: number, way: Way, listFirst: ItemNode | null, moved: ReadonlySet<number>, given: Map<number, Numbered>, shift = 0): boolean {
   let number = before + 1;
   let previous: number | null = null;
   for (let next: ItemNode | null = first; next && !moved.has(markOf(next)); next = itemAfter(next)) {
     const own = itemNumber(state, next);
-    if (own === null || (previous !== null && own !== previous && own !== previous + 1)) return;
+    if (own === null || (previous !== null && own !== previous && own !== previous + 1)) return true;
     if (previous !== null && (way === "count" || (way === "keep" && own === previous + 1))) number += 1;
-    if (number === own && way === "keep") return;
-    // Where no spaces keep its text, the text moves with the number, and
-    // its further lines follow it (`furtherLinesUnderText`).
+    if (number === own && way === "keep") return true;
     const written = writtenNumber(state, next, number, listFirst);
-    const pad = canCarry(state, next, number, listFirst) ? 0 : (padFor(state, markOf(next), written) ?? (textFollowsNumber(state, next, written) ? 0 : null));
-    if (pad === null) return;
+    const pad = canCarry(state, next, number, listFirst) ? 0 : padFor(state, markOf(next), written);
+    if (pad === null || !gapStaysPadding(state, next, written, pad, shift)) return false;
     given.set(markOf(next), { item: next, number, pad, first: listFirst });
     previous = own;
   }
+  return true;
+}
+
+/** The space after `item`'s marker, with `pad` more, stays the marker's
+ *  padding once its number is `written` and its line moved by `shift`:
+ *  four columns at most, past which its text would be code. A tab there
+ *  spans the columns its new place gives it. */
+function gapStaysPadding(state: EditorState, item: ItemNode, written: string, pad: number, shift: number): boolean {
+  const mark = markOf(item);
+  const line = state.doc.lineAt(mark);
+  const rest = state.sliceDoc(mark, line.to);
+  const marker = /^\d*[.)]/.exec(rest)?.[0] ?? "";
+  const gap = /^[ \t]*/.exec(rest.slice(marker.length))![0];
+  if (gap.length === rest.length - marker.length) return true;
+  const markEnd = countColumn(line.text, TAB, mark - line.from) + shift + written.length + 1;
+  return countColumn(" ".repeat(markEnd + pad) + gap, TAB) - markEnd <= 4;
 }
 
 /** `item` holds only its marker and an empty line stands between it and
