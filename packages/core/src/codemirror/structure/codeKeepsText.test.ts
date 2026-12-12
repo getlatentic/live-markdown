@@ -37,3 +37,13 @@ describe("an empty item's further code, as Backspace or Enter takes the item awa
   });
 });
 
+describe("Delete joining an item whose fence moves with its text", () => {
+  // A fence's lines lose its own indent, so the code reads the same.
+  it("joins", () => {
+    const doc = "- a‸\n-  b\n   ```\n   x\n   ```";
+    const out = pressing(doc, "Delete");
+    expect(out).toBe("- a‸ b\n   ```\n   x\n   ```");
+    expect(codes(out)).toEqual(codes(doc));
+  });
+});
+

@@ -1,8 +1,8 @@
 /**
  * The guard on every edit the core makes: each line the key does not act
  * on reads as it did. Its kind of block, its quotes, how deep in items it
- * stands, whether it starts an item, and its text stay, a code line's to
- * the space. Items whose
+ * stands, whether it starts an item, and its text stay, a code line's
+ * code to the space. Items whose
  * markers stand on the key's own lines are left out of the depth, as the
  * key acts on them. A line that continues the paragraph of an own line
  * goes where that paragraph goes: it keeps its text and stays paragraph
@@ -33,7 +33,7 @@ export function keepsReading(before: EditorState, changes: ChangeSet, own: Lines
   const lines = pairLines(before, after, changes, was, is);
   const edge = changedEdge(before, after, lines, own, window);
   if (edge) return edge;
-  const kept = keptLine(was, is, own, ownAfter);
+  const kept = keptLine(was, is, own, ownAfter, codeOf(was), codeOf(is));
   let inOwnParagraph = false;
   return lines.every(({ number, line, now }) => {
     const isOwn = number >= own.first && number <= own.last;
@@ -76,14 +76,14 @@ const shapeOf = (line: ModelLine) => `${line.leaf}|${line.continuesParagraph}|${
 
 /** Whether a line outside the key's own reads as it did: as before, or as
  *  more of the paragraph of an own line, which goes where it goes. */
-function keptLine(was: Region, is: Region, own: Lines, ownAfter: Lines) {
+function keptLine(was: Region, is: Region, own: Lines, ownAfter: Lines, codeWas: CodeText, codeIs: CodeText) {
   const ownItemsWas = itemsMarkedOn(was, own);
   const ownItemsIs = itemsMarkedOn(is, ownAfter);
   const ownKeepsParagraph = is.lines.slice(ownAfter.first - is.firstLine, ownAfter.last - is.firstLine + 1).some((line) => line.leaf === "Paragraph");
   return (line: ModelLine, now: ModelLine, inOwnParagraph: boolean) => {
     const stillTheParagraph = ownKeepsParagraph ? now.continuesParagraph : now.leaf === "Paragraph";
     const goesWithParagraph = inOwnParagraph && stillTheParagraph && pastMarker(now.text).endsWith(pastMarker(line.text));
-    return goesWithParagraph || sameReading(line, ownItemsWas, now, ownItemsIs);
+    return goesWithParagraph || (sameReading(line, ownItemsWas, now, ownItemsIs) && codeWas.get(line) === codeIs.get(now));
   };
 }
 
@@ -112,10 +112,27 @@ function sameReading(was: ModelLine, ownWas: ReadonlySet<Item>, is: ModelLine, o
   if (!emptyItemToText && (wasItem ? !isItem || !sameKind(wasItem, isItem) : isItem && was.leaf !== "blank")) return false;
   if (was.leaf === "blank") return true;
   if (kindOf(was.leaf) !== kindOf(is.leaf) || quotes(was) !== quotes(is)) return false;
-  // Code reads its text as written: its spaces are code too.
-  if (kindOf(was.leaf) === "code" && was.text !== is.text) return false;
   // A line in an item the key acts on moves in or out with it.
   return was.containers.some((container) => ownWas.has(container as Item)) || depth(was, ownWas) === depth(is, ownIs);
+}
+
+/** The code each code line of a region holds: its spaces are code too,
+ *  past four columns in an indented block and past its opening fence's
+ *  indent in a fence. A fence's own lines hold their fence. */
+type CodeText = ReadonlyMap<ModelLine, string>;
+
+function codeOf(region: Region): CodeText {
+  const code = new Map<ModelLine, string>();
+  let fenceIndent = 0;
+  for (const line of region.lines) {
+    const indent = /^ */.exec(line.text)![0].length;
+    if (line.leaf === "CodeBlock") code.set(line, line.text.slice(Math.min(indent, 4)));
+    if (line.leaf !== "FencedCode") continue;
+    if (line.startsLeaf) fenceIndent = indent;
+    const fence = line.startsLeaf || (line.endsLeaf && /^ *(`{3,}|~{3,})\s*$/.test(line.text));
+    code.set(line, fence ? line.text.trim() : line.text.slice(Math.min(indent, fenceIndent)));
+  }
+  return code;
 }
 
 /** The kind of block, as far as it shows: a heading of any level is a heading. */
