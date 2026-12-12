@@ -6,7 +6,8 @@
 import type { ChangeSpec, EditorState } from "@codemirror/state";
 
 import { paragraphContainerAbove } from "../core/lineStructure";
-import { canCarry, firstItemOf, type ItemNode, itemAfter, itemNumber, lastPart, markColumn, markOf, NUMBER, padFor, renumbered, writtenNumber } from "./itemNumbers";
+import { canCarry, firstItemOf, type ItemNode, itemAfter, itemMarkedAt, itemNumber, lastPart, markColumn, markOf, NUMBER, padFor, renumbered, writtenNumber } from "./itemNumbers";
+import { shiftItemLines, textColumn } from "./itemLines";
 
 /** What follows an ordered item's number: `.` or `)`. */
 const delimiterOf = (state: EditorState, item: ItemNode): string => state.sliceDoc(markOf(item), Math.min(item.to, markOf(item) + 11)).replace(NUMBER, "")[0] ?? "";
@@ -64,9 +65,10 @@ export function firstOfListAfter(list: ItemNode | null): ItemNode | null {
  * on as `numberBeforeRest` says, or from 1 right under its text, as
  * `countOn` numbers them; a list that repeats one number keeps repeating
  * it unless it joins the item's sub-list. Beside it they are its siblings,
- * which the numbering after the move counts on.
+ * which the numbering after the move counts on. The changes, and the
+ * markers of the items they number.
  */
-export function numbersLeftBehind(state: EditorState, items: readonly { node: ItemNode; textColumn: number; shift?: number; restShift?: number }[]): ChangeSpec[] {
+export function numbersLeftBehind(state: EditorState, items: readonly { node: ItemNode; textColumn: number; shift?: number; restShift?: number }[]): { changes: ChangeSpec[]; marks: number[] } {
   const moved = new Set(items.map(({ node }) => markOf(node)));
   const given = new Map<number, Numbered>();
   for (const { node: item, textColumn, shift = 0, restShift = 0 } of items) {
@@ -81,7 +83,34 @@ export function numbersLeftBehind(state: EditorState, items: readonly { node: It
     const repeats = joined && repeatsFrom(state, listFirst);
     countOn(state, next, repeats ? before - 1 : before, repeats ? "repeat" : joined ? "count" : "keep", listFirst, moved, given);
   }
-  return renumbered(state, given.values());
+  return { changes: renumbered(state, given.values()), marks: [...given.keys()] };
+}
+
+/**
+ * The further lines of each renumbered item moved to its text. The move
+ * put them under its text as its old number left it, in `placed`; its new
+ * number, in `numbered`, can leave its text at another column, past a tab
+ * after the marker or where no spaces could keep it. Each item is given by
+ * its marker in both.
+ */
+export function furtherLinesUnderText(placed: EditorState, numbered: EditorState, items: readonly { placedMark: number; numberedMark: number }[]): ChangeSpec[] {
+  const changes: ChangeSpec[] = [];
+  for (const { placedMark, numberedMark } of items) {
+    const was = textColumnAt(placed, placedMark);
+    const item = itemMarkedAt(numbered, numberedMark);
+    if (!item) continue;
+    const line = numbered.doc.lineAt(numberedMark);
+    const moved = { node: item, line, markFrom: numberedMark, textColumn: was };
+    changes.push(...shiftItemLines(numbered, moved, textColumnAt(numbered, numberedMark) - was));
+  }
+  return changes;
+}
+
+/** The column the text of the ordered item marked at `mark` starts at. */
+function textColumnAt(state: EditorState, mark: number): number {
+  const line = state.doc.lineAt(mark);
+  const digits = NUMBER.exec(state.sliceDoc(mark, line.to))?.[0] ?? "";
+  return textColumn(line.text, mark + digits.length + 1 - line.from);
 }
 
 /** An item's new number, the spaces after it that keep its text, and the

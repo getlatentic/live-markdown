@@ -342,6 +342,14 @@ describe("the parent's later content after an empty item an empty line ends", ()
   });
 });
 
+describe("the items kept under an outdented item, moved across a tab stop", () => {
+  // Numbered where they then stand, their text and further lines keep
+  // reading as they did.
+  it("keep their further lines in them", () => {
+    expect(outdented("- p\n\n  99.\tx‸\n  101.\ty\n\n        more y")).toBe("- p\n\n99.\tx‸\n    1.\ty\n\n        more y");
+  });
+});
+
 describe("an item with a tab after its marker that a wider number leaves in place", () => {
   // The tab takes up the digit, so the item takes its number and the walk
   // goes on past it.

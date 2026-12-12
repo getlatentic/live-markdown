@@ -26,7 +26,7 @@ import { ChangeMapper } from "../core/changeMapper";
 import { lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { type ItemNode, itemAfter, itemBefore, itemMarkedAt, itemNumber, markOf, numberAfterPrevious } from "./itemNumbers";
-import { endsBefore, firstOfListAfter, numbersJoiningAfter, numbersLeftBehind } from "./outdentNumbers";
+import { endsBefore, firstOfListAfter, furtherLinesUnderText, numbersJoiningAfter, numbersLeftBehind } from "./outdentNumbers";
 import { newItemNumbers } from "./newItemNumbers";
 import { shiftItemLines, shiftLines, TAB, textColumn, textMove } from "./itemLines";
 
@@ -230,7 +230,9 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
     }
   }
   for (const { node, column } of lastOutOf.values()) changes.push(...parentRestKeptUnder(state, node, column, state.doc.line(lastLine).to));
-  changes.push(...numbersLeftBehind(state, outdented));
+  const moves = state.changes(changes);
+  const leftBehind = numbersLeftBehind(state, outdented);
+  changes.push(...leftBehind.changes);
   movedOrdered.push(...itemsLeftAfter(state, indented));
   // Still consume Tab inside a list when nothing moves (first item, or top-level
   // outdent), so it never drops a literal tab into the list.
@@ -239,8 +241,14 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   const userEvent = dir === "indent" ? "input.indent" : "delete.dedent";
   // Number the moved items in the document they were moved into, then the
   // items the move made out of text.
-  const set = state.changes(changes);
-  const moved = state.update({ changes: set }).state;
+  const shifted = state.update({ changes });
+  const toPlaced = new ChangeMapper(moves);
+  const toNumbered = new ChangeMapper(shifted.changes);
+  const keptItems = leftBehind.marks.map((mark) => ({ placedMark: toPlaced.mapPos(mark, 1), numberedMark: toNumbered.mapPos(mark, 1) }));
+  const underText = furtherLinesUnderText(state.update({ changes: moves }).state, shifted.state, keptItems);
+  const kept = shifted.state.update({ changes: underText });
+  const set = shifted.changes.compose(kept.changes);
+  const moved = kept.state;
   const mapper = new ChangeMapper(set);
   const outdentedMarkers = [...new Set(movedOrdered)].map((pos) => mapper.mapPos(pos, 1));
   const indentedMarkers = indentedOrdered.map((digitsEnd) => mapper.mapPos(digitsEnd, -1) - 1);
@@ -258,6 +266,7 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   const joined = joiningOrdered.flatMap((pos) => numbersJoining(freshened.state, toFreshened.mapPos(pos, 1)));
   view.dispatch(
     { changes, scrollIntoView: true, userEvent },
+    { changes: underText, sequential: true },
     { changes: numbers, selection: numbered.selection, sequential: true },
     { changes: fresh, sequential: true },
     { changes: joined, sequential: true },
