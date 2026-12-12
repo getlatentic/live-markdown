@@ -317,13 +317,14 @@ function numbersJoining(state: EditorState, pos: number): ChangeSpec[] {
  *  wider than its parent's, leaves left of its text at `column`, moved in
  *  to that column: they stay a level under it, as under a parent of any
  *  width, each as far as it stands left of it. None move where it had no
- *  parent, whose level then stays, where the next item is empty, where
+ *  parent, whose level then stays, where the next item opens empty, where
  *  `item` is empty and ends at an empty line before it, or where it is
  *  selected up to `selectedTo` and moves itself. How far they move, and the changes. */
 function restKeptNested(state: EditorState, item: NodeLike, column: number, selectedTo: number): { changes: ChangeSpec[]; shift: number } {
   const first = itemAfter(item);
-  // An empty item cannot start a list under the moved item's text.
-  const opensList = first !== null && first.firstChild?.nextSibling != null;
+  // An item that opens empty cannot start a list under the moved item's text.
+  const content = first?.firstChild?.nextSibling;
+  const opensList = first !== null && content != null && state.doc.lineAt(content.from).number === state.doc.lineAt(markOf(first)).number;
   if (!first || !parentItem(item) || !opensList || markOf(first) <= selectedTo || endsBefore(state, item, markOf(first))) return { changes: [], shift: 0 };
   const changes: ChangeSpec[] = [];
   for (let next: ItemNode | null = first; next; next = itemAfter(next)) {

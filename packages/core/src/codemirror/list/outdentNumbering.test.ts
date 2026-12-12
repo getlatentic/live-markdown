@@ -359,3 +359,9 @@ describe("an item with a tab after its marker that a wider number leaves in plac
   });
 });
 
+describe("an item after an outdented one that opens with an empty line", () => {
+  // It cannot interrupt the moved item's text, so it stays its sibling.
+  it("stays beside it", () => {
+    expect(outdented("- x\n  1. ‸y\n  2.\n     text")).toBe("- x\n1. ‸y\n  2.\n     text");
+  });
+});
