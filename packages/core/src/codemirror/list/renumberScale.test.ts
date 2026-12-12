@@ -65,6 +65,17 @@ describe("numbering a long list after a key", () => {
   });
 });
 
+describe("Tab over a long selected list", () => {
+  // Whether every item of a list moved is read once per list, not once per item.
+  it("steps through each list once", () => {
+    const items = list((i) => `${i + 1}.`);
+    const doc = `0. top\n«${items.join("\n")}»`;
+    const { text, steps } = counted(doc, "Tab");
+    expect(text.split("\n")[1]).toBe("   1. item 0");
+    expect(steps).toBeLessThan(200 * ITEMS);
+  });
+});
+
 /** Runs `key` on `doc` and counts the state updates, tree walks, child
  *  lookups by name and steps between siblings it made. A lookup by name
  *  scans every child, so one per line of a long item is a cost in the

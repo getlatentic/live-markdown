@@ -350,10 +350,14 @@ function restKeptNested(state: EditorState, item: NodeLike, column: number, sele
 function itemsLeftAfter(state: EditorState, indented: readonly ItemNode[]): number[] {
   const moved = new Set(indented.map((item) => item.from));
   const markers: number[] = [];
+  // Each list is read once: whether all its items moved.
+  const seen = new Set<number>();
   for (const item of indented) {
     if (item.parent?.name === "OrderedList") markers.push(...countingOn(state, item, itemAfter(item), moved));
     const list = item.parent;
-    if (!list || listItems(list).some((other) => !moved.has(other.from))) continue;
+    if (!list || seen.has(list.from)) continue;
+    seen.add(list.from);
+    if (listItems(list).some((other) => !moved.has(other.from))) continue;
     const after = listAfter(list);
     if (after) markers.push(...countingOn(state, null, after.firstChild, moved));
   }
