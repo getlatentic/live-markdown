@@ -46,19 +46,20 @@ const spanAt = (text: string, end: number, length: number): number => countColum
  * take the space after the marker to five columns or more, or back under
  * five, and so turn the text into code or code into text, `gap` writes
  * the space as the spaces it spanned and the text moves with the marker.
+ * How far the marker moves, too.
  */
-export function textMove(line: LineText, markEnd: number, change: LineChange): { shift: number; gap: LineChange | null } {
+export function textMove(line: LineText, markEnd: number, change: LineChange): { shift: number; markShift: number; gap: LineChange | null } {
   const end = markEnd - line.from;
   const moved = changedLine(line, markEnd, change);
+  const markShift = countColumn(moved.text, TAB, moved.end) - countColumn(line.text, TAB, end);
   const space = /^[ \t]*/.exec(line.text.slice(end))![0];
   const before = spanAt(line.text, end, space.length);
   const after = spanAt(moved.text, moved.end, space.length);
   const onlySpace = end + space.length === line.text.length;
   if (!space.includes("\t") || onlySpace || before > 4 === after > 4) {
-    return { shift: textColumn(moved.text, moved.end) - textColumn(line.text, end), gap: null };
+    return { shift: textColumn(moved.text, moved.end) - textColumn(line.text, end), markShift, gap: null };
   }
-  const shift = countColumn(moved.text, TAB, moved.end) - countColumn(line.text, TAB, end);
-  return { shift, gap: { from: markEnd, to: markEnd + space.length, insert: " ".repeat(before) } };
+  return { shift: markShift, markShift, gap: { from: markEnd, to: markEnd + space.length, insert: " ".repeat(before) } };
 }
 
 /** The slice of an item the move reads: its node's end, its first line,
@@ -70,12 +71,12 @@ export interface MovedItem {
   readonly textColumn: number;
 }
 
-/** Changes that move every further line of `item` by `shift` columns, as
- *  `shiftLines` moves them. */
-export function shiftItemLines(state: EditorState, item: MovedItem, shift: number): ChangeSpec[] {
+/** Changes that move every further line of `item` by `shift` columns, its
+ *  marker having moved `markShift`, as `shiftLines` moves them. */
+export function shiftItemLines(state: EditorState, item: MovedItem, shift: number, markShift = shift): ChangeSpec[] {
   const quotes = (state.sliceDoc(item.line.from, item.markFrom).match(/>/g) ?? []).length;
   const last = state.doc.lineAt(item.node.to).number;
-  return shiftLines(state, { first: item.line.number + 1, last, quotes, textColumn: item.textColumn }, shift);
+  return shiftLines(state, { first: item.line.number + 1, last, quotes, textColumn: item.textColumn }, shift, markShift);
 }
 
 /** Lines `first` to `last` of a block's content, inside `quotes` quote
@@ -89,14 +90,17 @@ export interface LineRun {
 
 /**
  * Changes that move the lines of `run` by `shift` columns, after the quote
- * marks they stand in. A lazy line, written without those marks or left of
- * the text, continues its paragraph wherever it stands, and stays. An
+ * marks they stand in, its item's marker having moved `markShift`. A lazy
+ * line, written without those marks or left of the text, continues its
+ * paragraph: it stays as the item moves out, and moves in with the item.
+ * Moving out, a
+ * fence the run's end closed is closed where it ends (`fenceClosed`). An
  * indent of spaces changes at its end, so a caret in it keeps its place;
  * one with a tab is written again as spaces, and a code line keeps its
  * code's text (`codeLineMoved`).
  */
-export function shiftLines(state: EditorState, run: LineRun, shift: number): ChangeSpec[] {
-  if (shift === 0) return [];
+export function shiftLines(state: EditorState, run: LineRun, shift: number, markShift = shift): ChangeSpec[] {
+  if (shift === 0 && markShift === 0) return [];
   const prefix = new RegExp(`^(?:[ \\t]*>){${run.quotes}}`);
   const changes: ChangeSpec[] = [];
   for (let n = run.first; n <= run.last; n++) {
@@ -104,7 +108,7 @@ export function shiftLines(state: EditorState, run: LineRun, shift: number): Cha
     const kept = prefix.exec(line.text)?.[0].length;
     if (kept === undefined || line.text.slice(kept).trim() === "") continue;
     const indent = /^[ \t]*/.exec(line.text.slice(kept))![0];
-    const code = codeLineMoved(state, line, kept, indent, shift);
+    const code = shift === 0 ? null : codeLineMoved(state, line, kept, indent, shift);
     if (code) {
       changes.push(code);
       continue;
@@ -114,17 +118,19 @@ export function shiftLines(state: EditorState, run: LineRun, shift: number): Cha
     const from = countColumn(line.text, TAB, kept);
     const now = countColumn(line.text, TAB, kept + indent.length);
     // Left of the text, a line is lazy text of the item. Moved in, it goes
-    // to the item's text, or the list it moves into would take it.
+    // to the item's text, or the list it moves into would take it. Where a
+    // tab keeps the text in place, it moves as far as the marker, so it
+    // stands to the containers around it as it did and stays lazy text.
     const lazy = now < run.textColumn;
-    if (lazy && shift < 0) continue;
-    const column = lazy ? run.textColumn + shift : now + shift;
+    if (lazy ? Math.max(shift, markShift) <= 0 : shift === 0) continue;
+    const column = !lazy ? now + shift : shift === 0 ? now + markShift : run.textColumn + shift;
     if (indent.includes("\t")) changes.push({ from: runFrom, to: runTo, insert: " ".repeat(column - from) });
     else if (column > now) changes.push({ from: runTo, insert: " ".repeat(column - now) });
     else changes.push({ from: runTo + column - now, to: runTo });
     const gap = tabAfterMarker(state, line, runTo - line.from, shift);
     if (gap) changes.push(gap);
   }
-  if (shift < 0) changes.push(...fenceClosed(state, run, shift));
+  if (shift < 0 || markShift < 0) changes.push(...fenceClosed(state, run, shift));
   return changes;
 }
 

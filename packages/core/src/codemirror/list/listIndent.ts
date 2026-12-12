@@ -208,8 +208,8 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
     const markEnd = item.node.getChild("ListMark")?.to ?? item.markFrom;
     const lineText = { from: item.line.from, text: item.line.text };
     const moved = { ...item, textColumn: textColumn(item.line.text, markEnd - item.line.from) };
-    const { shift, gap } = textMove(lineText, markEnd, change);
-    changes.push(change, ...(gap ? [gap] : []), ...shiftItemLines(state, moved, shift));
+    const { shift, markShift, gap } = textMove(lineText, markEnd, change);
+    changes.push(change, ...(gap ? [gap] : []), ...shiftItemLines(state, moved, shift, markShift));
     movedTo = item.node.to;
     const outdentedText = moved.textColumn + shift;
     if (dir === "indent" && item.ordered && change.to !== undefined) {
@@ -336,7 +336,7 @@ function restKeptNested(state: EditorState, item: NodeLike, column: number, sele
     const change = { from: markFrom, insert: " ".repeat(shift) };
     const moved = textMove({ from: line.from, text: line.text }, markEnd, change);
     const lines = { node: next, line, markFrom, textColumn: textColumn(line.text, markEnd - line.from) };
-    changes.push(change, ...(moved.gap ? [moved.gap] : []), ...shiftItemLines(state, lines, moved.shift));
+    changes.push(change, ...(moved.gap ? [moved.gap] : []), ...shiftItemLines(state, lines, moved.shift, moved.markShift));
   }
   return { changes, shift: Math.max(0, column - markColumn(state, first)) };
 }

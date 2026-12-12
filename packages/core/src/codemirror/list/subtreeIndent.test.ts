@@ -269,6 +269,10 @@ describe("Shift-Tab on an item whose fence its end closed", () => {
     expect(pressed("- a\n  - ‸```\n    code\n  more", true)).toBe("- a\n- ‸```\n  code\n  ```\n  more");
   });
 
+  it("closes one where a tab keeps the item's text and the items after move in", () => {
+    expect(pressed("- x\n  -\t‸y\n    ```\n    code\n  - c", true)).toBe("- x\n-\t‸y\n    ```\n    code\n    ```\n    - c");
+  });
+
   it("leaves one that a quote in the item closes", () => {
     expect(pressed("- a\n  - x‸\n    > ~~~\n    > code\n  - y", true)).toBe("- a\n- x‸\n  > ~~~\n  > code\n  - y");
   });
@@ -279,3 +283,11 @@ describe("Tab on an item with a tab that takes up a narrower number over code", 
     expect(pressed("8. a\n9. ‸b\n10.\t\tcode", false)).toBe("8. a\n   1. ‸b\n10.\t\tcode");
   });
 });
+
+describe("an item moved in whose tab takes up the move, with lazy lines", () => {
+  // Its lazy lines move as far as its marker, so they stay its paragraph.
+  it("moves them with its marker", () => {
+    expect(pressed("- p\n  1. ‸y\n  10.\tc\n      ```\n      code\n  - w", true)).toBe("- p\n1. ‸y\n   1.\tc\n       ```\n       code\n   - w");
+  });
+});
+
