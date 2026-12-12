@@ -5,11 +5,10 @@
 
 import type { ChangeSpec, EditorState } from "@codemirror/state";
 
-import { paragraphContainerAbove } from "../core/lineStructure";
 import { type ItemNode, itemAfter, markOf } from "./itemNumbers";
 import { shiftItemLines, shiftLines, textColumn, textMove } from "./itemLines";
 import { markColumn, type NodeLike, parentItem } from "./listNodes";
-import { endsBefore, firstOfListAfter } from "./outdentNumbers";
+import { endsBefore } from "./outdentNumbers";
 
 /** The items after an outdented `item` in its list, which its marker,
  *  wider than its parent's, leaves left of its text at `column`, moved in
@@ -44,19 +43,18 @@ export function restKeptNested(state: EditorState, item: NodeLike, column: numbe
  *  parent's: they become the moved item's, as under a parent of any width.
  *  None move where they start in the selection up to `selectedTo`, or
  *  past the empty line that ends an empty `item`, unless it `gained` the
- *  items after it, which carry it past that line. An ordered list they
- *  bring right under its text is given too, to count from 1. */
-export function parentRestKeptUnder(state: EditorState, item: NodeLike, column: number, gained: boolean, selectedTo: number): { changes: ChangeSpec[]; listUnderText: ItemNode | null } {
+ *  items after it, which carry it past that line. The changes, and how far
+ *  the lines move. */
+export function parentRestKeptUnder(state: EditorState, item: NodeLike, column: number, gained: boolean, selectedTo: number): { changes: ChangeSpec[]; shift: number } {
   const parent = parentItem(item);
   let block = item.parent?.nextSibling ?? null;
   while (block?.name === "QuoteMark") block = block.nextSibling;
-  if (!parent || !block || block.from <= selectedTo || (!gained && endsBefore(state, item, block.from))) return { changes: [], listUnderText: null };
+  if (!parent || !block || block.from <= selectedTo || (!gained && endsBefore(state, item, block.from))) return { changes: [], shift: 0 };
   const markEnd = parent.getChild("ListMark")!.to;
   const line = state.doc.lineAt(markEnd);
   const parentText = textColumn(line.text, markEnd - line.from);
   const quotes = (line.text.slice(0, markEnd - line.from).match(/>/g) ?? []).length;
   const run = { first: state.doc.lineAt(block.from).number, last: state.doc.lineAt(parent.to).number, quotes, markColumn: markColumn(state, parent), textColumn: parentText };
-  if (column <= parentText) return { changes: [], listUnderText: null };
-  const underText = block.name === "OrderedList" && paragraphContainerAbove(state, state.doc.lineAt(block.from))?.from === item.from;
-  return { changes: shiftLines(state, run, column - parentText), listUnderText: underText ? firstOfListAfter(item.parent as ItemNode | null) : null };
+  if (column <= parentText) return { changes: [], shift: 0 };
+  return { changes: shiftLines(state, run, column - parentText), shift: column - parentText };
 }

@@ -26,7 +26,7 @@ import { ChangeMapper } from "../core/changeMapper";
 import { lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { type Before, type ItemNode, itemAfter, itemBefore, itemMarkedAt, markOf, numberAfterPrevious } from "./itemNumbers";
-import { firstOfListAfter, furtherLinesUnderText, numbersJoiningAfter, numbersLeftBehind, numbersUnderText } from "./outdentNumbers";
+import { firstOfListAfter, furtherLinesUnderText, numbersJoiningAfter, numbersLeftBehind } from "./outdentNumbers";
 import { itemsLeftAfter } from "./indentNumbers";
 import { newItemNumbers } from "./newItemNumbers";
 import { fenceEndingItem, shiftItemLines, TAB, textColumn, type TextMove, textMove } from "./itemLines";
@@ -190,7 +190,7 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   const joiningOrdered: number[] = [];
   const lastOutOf = new Map<number, { node: NodeLike; column: number; gained: boolean }>();
   const indented: ItemNode[] = [];
-  const outdented: { node: NodeLike; textColumn: number; shift: number; restShift: number }[] = [];
+  const outdented: { node: NodeLike; textColumn: number; shift: number; restShift: number; laterShift: number }[] = [];
   const firstLine = state.doc.lineAt(range.from).number;
   const lastLine = state.doc.lineAt(range.to).number;
   // An item moves with everything in it, so an item inside one that moves
@@ -231,24 +231,18 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
       // The parent's later content goes under the last item moved out of it.
       const parent = parentItem(item.node);
       if (parent) lastOutOf.set(parent.from, { node: item.node, column: outdentedText, gained: rest.changes.length > 0 });
-      outdented.push({ node: item.node, textColumn: outdentedText, shift, restShift: rest.shift });
+      outdented.push({ node: item.node, textColumn: outdentedText, shift, restShift: rest.shift, laterShift: 0 });
     }
   }
-  const listsUnderText: ItemNode[] = [];
   for (const { node, column, gained } of lastOutOf.values()) {
     const rest = parentRestKeptUnder(state, node, column, gained, state.doc.line(lastLine).to);
     changes.push(...rest.changes);
-    if (rest.listUnderText) listsUnderText.push(rest.listUnderText);
+    const entry = outdented.find((moved) => moved.node.from === node.from);
+    if (entry) entry.laterShift = rest.shift;
   }
   const moves = state.changes(changes);
   const leftBehind = numbersLeftBehind(state, outdented);
   changes.push(...leftBehind.changes);
-  const outdentedMarks = new Set(outdented.map(({ node }) => markOf(node)));
-  for (const first of listsUnderText) {
-    const numbers = numbersUnderText(state, first, outdentedMarks);
-    changes.push(...numbers.changes);
-    leftBehind.marks.push(...numbers.marks);
-  }
   movedOrdered.push(...itemsLeftAfter(state, indented));
   // Still consume Tab inside a list when nothing moves (first item, or top-level
   // outdent), so it never drops a literal tab into the list.

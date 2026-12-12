@@ -104,3 +104,9 @@ describe("an item's own lazy line that could start a block, as its text moves le
   });
 });
 
+describe("a list moved under the item's text that the numbering also reaches", () => {
+  it("is numbered once", () => {
+    expectItemsKept("- a\n  1) ‸c\n   10. x\n   11. y", SHIFT_TAB);
+    expectItemsKept("1. x\n   -    ‸a\n     007. y", SHIFT_TAB);
+  });
+});

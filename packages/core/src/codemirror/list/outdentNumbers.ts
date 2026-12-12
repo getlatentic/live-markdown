@@ -61,20 +61,21 @@ export function firstOfListAfter(list: ItemNode | null): ItemNode | null {
  * The numbers of the items an outdent leaves behind, each moved item given
  * with the column its text then starts at, and how far the items after it
  * move in to stay under it; after the last item of its list, an ordered
- * list right after it is left behind too. Inside a moved item they count
+ * list right after it is left behind too, moved in by `laterShift` with
+ * its parent's later content. Inside a moved item they count
  * on as `numberBeforeRest` says, or from 1 right under its text, as
  * `countOn` numbers them; a list that repeats one number keeps repeating
  * it unless it joins the item's sub-list. Beside it they are its siblings,
  * which the numbering after the move counts on. The changes, and the
  * markers of the items they number.
  */
-export function numbersLeftBehind(state: EditorState, items: readonly { node: ItemNode; textColumn: number; shift?: number; restShift?: number }[]): { changes: ChangeSpec[]; marks: number[] } {
+export function numbersLeftBehind(state: EditorState, items: readonly { node: ItemNode; textColumn: number; shift?: number; restShift?: number; laterShift?: number }[]): { changes: ChangeSpec[]; marks: number[] } {
   const moved = new Set(items.map(({ node }) => markOf(node)));
   const given = new Map<number, Numbered>();
-  for (const { node: item, textColumn, shift = 0, restShift = 0 } of items) {
+  for (const { node: item, textColumn, shift = 0, restShift = 0, laterShift = 0 } of items) {
     const after = itemAfter(item);
     const next = after ?? firstOfListAfter(item.parent);
-    if (!next || moved.has(markOf(next)) || markColumn(state, next) + (after ? restShift : 0) < textColumn || endsBefore(state, item, markOf(next))) continue;
+    if (!next || moved.has(markOf(next)) || markColumn(state, next) + (after ? restShift : laterShift) < textColumn || endsBefore(state, item, markOf(next))) continue;
     const { before, joined } = restStart(state, item, next, { contentColumn: textColumn, shift }, (node) => itemNumber(state, node), 0);
     if (before === null) continue;
     // Joining a sub-list that repeats, they repeat its last number.
@@ -83,16 +84,6 @@ export function numbersLeftBehind(state: EditorState, items: readonly { node: It
     const repeats = joined && repeatsFrom(state, listFirst);
     countOn(state, next, repeats ? before - 1 : before, repeats ? "repeat" : joined ? "count" : "keep", listFirst, moved, given);
   }
-  return { changes: renumbered(state, given.values()), marks: [...given.keys()] };
-}
-
-/** The numbers of an ordered list from `first` that the parent's later
- *  content brings right under an outdented item's text: past 1 it would
- *  read as that text, so it counts from 1. The changes, and the markers of
- *  the items they number. */
-export function numbersUnderText(state: EditorState, first: ItemNode, moved: ReadonlySet<number>): { changes: ChangeSpec[]; marks: number[] } {
-  const given = new Map<number, Numbered>();
-  countOn(state, first, 0, "keep", first, moved, given);
   return { changes: renumbered(state, given.values()), marks: [...given.keys()] };
 }
 
