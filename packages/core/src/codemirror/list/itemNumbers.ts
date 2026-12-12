@@ -120,8 +120,8 @@ function orderedItemAt(tree: Tree, pos: number): ItemNode | null {
 
 /**
  * Number each item at `markers` after the item before it in its list, and
- * move up the items below it while each counted on from the item before
- * it and has a number no higher than the one before it now. In a list whose first numbers repeat, as one written all
+ * move the items below it while each counted on from the item before it,
+ * or repeated it, before the key, and does not already stand so. In a list whose first numbers repeat, as one written all
  * `1.`, an item under a repeated number takes it, and only an exact repeat
  * below moves up. An item that
  * starts its list keeps its number, and so does one that has no room for
@@ -131,10 +131,10 @@ function orderedItemAt(tree: Tree, pos: number): ItemNode | null {
  * items around it then. Items from one of
  * `joinStarts` on came from a list the move joined theirs to: they neither
  * tell whether its numbers repeat nor move up, and are numbered as that
- * list joins. `countedOn` tells whether an item counted on from the item
- * before it before the key.
+ * list joins. `stepBefore` tells how an item followed the item before it
+ * before the key: 1 counting on, 0 repeating, null neither.
  */
-export function numberAfterPrevious(state: EditorState, tree: Tree, markers: readonly number[], was: ReadonlyMap<number, Before>, countedOn: (item: ItemNode) => boolean, joinStarts: ReadonlySet<number> = new Set()): ChangeSpec[] {
+export function numberAfterPrevious(state: EditorState, tree: Tree, markers: readonly number[], was: ReadonlyMap<number, Before>, stepBefore: (item: ItemNode) => 0 | 1 | null, joinStarts: ReadonlySet<number> = new Set()): ChangeSpec[] {
   const given = new Map<number, { item: ItemNode; number: number; pad: number; lines: ChangeSpec[] }>();
   const current = (item: ItemNode) => given.get(item.from)?.number ?? itemNumber(state, item);
   const repeating = new Map<number, boolean>();
@@ -156,12 +156,14 @@ export function numberAfterPrevious(state: EditorState, tree: Tree, markers: rea
     // An item that keeps its number and the item after it leaves that one
     // as it stood.
     const keptNext = number === itemNumber(state, item) && itemAfter(item) !== null && was.get(pos)?.next === markOf(itemAfter(item)!);
-    for (let next = itemAfter(item); step > 0 && !keptNext && next && !joinStarts.has(markOf(next)) && number < MAX_NUMBER; next = itemAfter(next)) {
+    // A moved item below is numbered in its own turn.
+    for (let next = itemAfter(item); step > 0 && !keptNext && next && !moved.has(markOf(next)) && !joinStarts.has(markOf(next)) && number < MAX_NUMBER; next = itemAfter(next)) {
       const own = current(next);
-      const moves = repeating.get(list.from) ? own === number : own !== null && own <= number && countedOn(next);
-      const nextRoom = moves ? roomFor(state, next, number + 1) : null;
+      const nextStep: 0 | 1 | null = repeating.get(list.from) ? (own === number ? 1 : null) : stepBefore(next);
+      if (nextStep === null || number + nextStep === own) break;
+      const nextRoom = roomFor(state, next, number + nextStep);
       if (nextRoom === null) break;
-      number += 1;
+      number += nextStep;
       given.set(next.from, { item: next, number, ...nextRoom });
     }
   }
@@ -179,18 +181,18 @@ interface StepContext {
  * How far past `previous` the moved `item` is numbered: 0 to repeat its
  * number, 1 to count on, null to keep its own. In a list the moved items
  * start, it keeps how it stood to the moved item before it. After an item
- * that it followed before the key, which stayed or moved with it in the
- * list it stood in, it keeps how it stood to that one, and where it
- * neither repeated nor counted on, its own number. Otherwise it takes the list's way.
+ * that it followed before the key, it keeps its own number where it
+ * neither repeated nor counted on; otherwise it keeps how it stood to that
+ * one, unless both moved into another list, whose way it takes. Otherwise it takes the list's way.
  */
 function stepAfter(state: EditorState, item: ItemNode, previous: ItemNode, { was, moved, repeats, current }: StepContext): 0 | 1 | null {
   const own = was.get(markOf(item));
   const ownList = moved.has(markOf(previous)) && moved.has(markOf(firstItemOf(item)!));
   if (ownList) return own?.number === was.get(markOf(previous))?.number ? 0 : 1;
-  const sameList = own?.first === markOf(firstItemOf(item)!);
-  if (own && own.previous === markOf(previous) && own.number !== null && (sameList || !moved.has(markOf(previous)))) {
+  if (own && own.previous === markOf(previous) && own.number !== null) {
     const then = moved.has(markOf(previous)) ? (was.get(markOf(previous))?.number ?? null) : itemNumber(state, previous);
-    return own.number === then ? 0 : then !== null && own.number === then + 1 ? 1 : null;
+    const step = own.number === then ? 0 : then !== null && own.number === then + 1 ? 1 : null;
+    if (step === null || own.first === markOf(firstItemOf(item)!) || !moved.has(markOf(previous))) return step;
   }
   const twoBack = itemBefore(previous);
   return repeats && (twoBack ? current(twoBack) : current(previous)) === current(previous) ? 0 : 1;

@@ -416,6 +416,10 @@ describe("Shift-Tab before items that did not count on", () => {
     expect(outdented("9. a\n   1. ‸b\n   2. x\n5. c\n7. d")).toBe("9. a\n10. ‸b\n    1. x\n5. c\n7. d");
   });
 
+  it("repeats a number an item repeated", () => {
+    expect(outdented("5. a\n   1. b‸\n6. c\n6. d\n7. e")).toBe("5. a\n6. b‸\n7. c\n7. d\n8. e");
+  });
+
   it("counts on those that did", () => {
     expect(outdented("9. a\n   1. ‸b\n10. c\n11. d\n15. e")).toBe("9. a\n10. ‸b\n11. c\n12. d\n15. e");
   });
@@ -426,6 +430,10 @@ describe("Shift-Tab over selected items that kept their own numbers", () => {
   // repeated it keeps its number as both move.
   it("keeps them", () => {
     expect(outdented("3. h\n  «2. a\n   0. q»")).toBe("3. h\n«2. a\n0. q»");
+  });
+
+  it("keeps them as they join another list", () => {
+    expect(outdented("3. h\n   «1. a\n   0. q»")).toBe("3. h\n«4. a\n0. q»");
   });
 
   it("keeps how they followed one another", () => {
