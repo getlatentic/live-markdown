@@ -142,22 +142,24 @@ export function shiftLines(state: EditorState, run: LineRun, shift: number, mark
   return changes;
 }
 
-/** The closing fence for a fence that ends `item` without one, which its
- *  end closes: items indented in under it would otherwise join the code. */
+/** The closing fence for a fence of `item`'s own that ends it without one,
+ *  which its end closes: items indented in under it would otherwise join
+ *  the code. A sub-item's fence its own end closes. */
 export function fenceEndingItem(state: EditorState, item: { from: number; to: number; getChild(name: string): { from: number; to: number } | null }): ChangeSpec[] {
   const mark = item.getChild("ListMark");
   if (!mark) return [];
   const line = state.doc.lineAt(mark.from);
   const quotes = (line.text.slice(0, mark.from - line.from).match(/>/g) ?? []).length;
   const run = { first: line.number + 1, last: state.doc.lineAt(item.to).number, quotes, markColumn: countColumn(line.text, TAB, mark.from - line.from), textColumn: textColumn(line.text, mark.to - line.from) };
-  return fenceClosed(state, run, 0);
+  return fenceClosed(state, run, 0, item.from);
 }
 
 /** A fence that ends the run without its closing fence, which the run's
  *  end closed: moved left, the lines after it would join it, so it is
  *  closed where it ends, at its opening fence's new column. It may open on
- *  the line before the run, the item's marker line, as the item's text. */
-function fenceClosed(state: EditorState, run: LineRun, shift: number): ChangeSpec[] {
+ *  the line before the run, the item's marker line, as the item's text.
+ *  With an `owner` item, only a fence directly in it. */
+function fenceClosed(state: EditorState, run: LineRun, shift: number, owner: number | null = null): ChangeSpec[] {
   if (run.last >= state.doc.lines) return [];
   const last = state.doc.line(run.last);
   let fence: CodeNode | null = treeAt(state, last.to).resolveInner(last.to, -1);
@@ -167,6 +169,7 @@ function fenceClosed(state: EditorState, run: LineRun, shift: number): ChangeSpe
   const opened = open && state.doc.lineAt(open.from);
   const closed = close?.name === "CodeMark" && close.from !== open?.from;
   if (!fence || !open || !opened || closed || opened.number < run.first - 1 || state.doc.lineAt(fence.to).number !== run.last) return [];
+  if (owner !== null && fence.parent?.from !== owner) return [];
   // In a quote of its own, the quote's end closes it, wherever it moves.
   if ((opened.text.slice(0, open.from - opened.from).match(/>/g) ?? []).length > run.quotes) return [];
   const prefix = new RegExp(`^(?:[ \\t]*>){${run.quotes}}`).exec(opened.text)?.[0] ?? "";

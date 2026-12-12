@@ -110,3 +110,11 @@ describe("a list moved under the item's text that the numbering also reaches", (
     expectItemsKept("1. x\n   -    ‸a\n     007. y", SHIFT_TAB);
   });
 });
+
+describe("Tab under an item whose fence a sub-item holds", () => {
+  // The sub-item's end closes it; no fence is written.
+  it("writes no closing fence", () => {
+    expectCodeKept("- a\n  - z\n«  - ```\n- c»", "Tab");
+    expect(pressing("- a\n  - ```\n    code\n- ‸b", "Tab")).toBe("- a\n  - ```\n    code\n  - ‸b");
+  });
+});
