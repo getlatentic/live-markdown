@@ -6,7 +6,7 @@
 import { type ChangeSpec, countColumn, type EditorState, type Line } from "@codemirror/state";
 
 import { type ItemNode, itemAfter, markOf } from "./itemNumbers";
-import { paragraphColumnOf, shiftItemLines, shiftLines, TAB, textColumn, textMove } from "./itemLines";
+import { type LineRun, paragraphColumnOf, shiftItemLines, shiftLines, TAB, textColumn, textMove } from "./itemLines";
 import { markColumn, type NodeLike, parentItem } from "./listNodes";
 import { endsBefore } from "./outdentNumbers";
 
@@ -57,14 +57,28 @@ export function parentRestKeptUnder(state: EditorState, item: NodeLike, column: 
   const parent = parentItem(item);
   let block = item.parent?.nextSibling ?? null;
   while (block?.name === "QuoteMark") block = block.nextSibling;
-  if (!parent || !block || block.from <= selectedTo || (!gained && endsBefore(state, item, block.from))) return { changes: [], shift: 0 };
+  if (!parent || !block || block.from <= selectedTo) return { changes: [], shift: 0 };
   const markEnd = parent.getChild("ListMark")!.to;
   const line = state.doc.lineAt(markEnd);
   const parentText = textColumn(line.text, markEnd - line.from);
   const quotes = (line.text.slice(0, markEnd - line.from).match(/>/g) ?? []).length;
   const run = { first: state.doc.lineAt(block.from).number, last: state.doc.lineAt(parent.to).number, quotes, paragraphColumn: paragraphColumnOf(line.text, markEnd - line.from), textColumn: parentText };
+  if (!gained && endsBefore(state, item, block.from)) return { changes: leftOutside(state, run, markColumn(state, parent)), shift: 0 };
   // Left of the parent's text, they move left with it: a code's spaces
   // past the moved item's text would be more code.
   if (column === parentText) return { changes: [], shift: 0 };
   return { changes: shiftLines(state, run, column - parentText), shift: column - parentText };
 }
+
+/** The parent's later content an empty item ends before, which falls out
+ *  of the parent to where its marker, at `outer`, stands: moved left as
+ *  far, where a line of it would otherwise be code there or code read
+ *  from another column. */
+function leftOutside(state: EditorState, run: LineRun, outer: number): ChangeSpec[] {
+  for (let n = run.first; n <= run.last; n++) {
+    const text = state.doc.line(n).text;
+    if (text.trim() !== "" && countColumn(text, TAB, /^[ \t>]*/.exec(text)![0].length) >= outer + 4) return shiftLines(state, run, outer - run.textColumn);
+  }
+  return [];
+}
+

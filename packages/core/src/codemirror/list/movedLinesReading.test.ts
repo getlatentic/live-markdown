@@ -165,7 +165,15 @@ describe("Shift-Tab on an empty item, the lines after it left behind", () => {
     for (const doc of ["  3.‸\n    - a", "   9.‸\n\ta"]) expect(pressing(doc, SHIFT_TAB), doc).toBe(doc);
   });
 
+  // Out of a parent, it ends at the empty line after it, so the parent's
+  // later content falls out with it: its code keeps its text.
+  it("keeps the code of the parent's content", () => {
+    expectCodeKept("*     e\n   *    ```\n  *‸\n\n      - x y", SHIFT_TAB);
+    expect(pressing("- a\n  *‸\n\n      code", SHIFT_TAB)).toBe("- a\n*‸\n\n    code");
+  });
+
   it("moves where nothing follows it", () => {
     expect(pressing("  3.‸\n\n    code", SHIFT_TAB)).toBe("3.‸\n\n    code");
+    expect(pressing("- a\n  *‸", SHIFT_TAB)).toBe("- a\n*‸");
   });
 });
