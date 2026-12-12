@@ -85,7 +85,7 @@ describe("an outdented ordered item", () => {
   it("moves its further lines where its number grows a digit", () => {
     expect(outdented("9. a\n   1. «b\n      1. c»")).toBe("9. a\n10. «b\n    1. c»");
     expect(outdented("8. a\n   1. ‸b\n9. c\n   1. d")).toBe("8. a\n9. ‸b\n10. c\n    1. d");
-    expect(outdented("99. a\n    1. ‸b\n\t- c")).toBe("99. a\n100. ‸b\n      - c");
+    expect(outdented("99. a\n    1. ‸b\n\t- c")).toBe("99. a\n100. ‸b\n     - c");
     expect(outdented("9. a\n   1. ‸b\n   ```\n   \tx\n   ```")).toBe("9. a\n10. ‸b\n    ```\n    \tx\n    ```");
   });
 

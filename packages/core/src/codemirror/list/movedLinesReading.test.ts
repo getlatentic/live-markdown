@@ -139,3 +139,21 @@ describe("a margin code item with a tab after its marker", () => {
   });
 });
 
+describe("Shift-Tab out from under a wide parent", () => {
+  // The lines the item takes under its text go no further than its text,
+  // so they stay its items and paragraphs, not code or lazy text.
+  it("keeps the items and paragraphs after it", () => {
+    expectItemsKept("010. x\n      - b\n      - f‸\n      - a", SHIFT_TAB);
+    expectItemsKept("010. x\n      - f‸\n      - a", SHIFT_TAB);
+    expectCodeKept("010. x\n      - b\n      - f‸\n\n      para", SHIFT_TAB);
+    expectCodeKept("010. x\n      - b\n      - f‸\n\n      - a", SHIFT_TAB);
+    expectItemsKept("010. x\n      - b\n      - f‸\n\n      - a", SHIFT_TAB);
+    expectCodeKept("010. x\n      - f‸\n\n          code", SHIFT_TAB);
+  });
+
+  it("moves them to its text", () => {
+    expect(pressing("010. x\n      - f‸\n      - a", SHIFT_TAB)).toBe("010. x\n- f‸\n  - a");
+    expect(pressing("010. x\n      - f‸\n\n      para", SHIFT_TAB)).toBe("010. x\n- f‸\n\n   para");
+  });
+});
+

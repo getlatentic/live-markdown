@@ -3,17 +3,17 @@
  * list, and its parent's later content.
  */
 
-import type { ChangeSpec, EditorState } from "@codemirror/state";
+import { type ChangeSpec, countColumn, type EditorState, type Line } from "@codemirror/state";
 
 import { type ItemNode, itemAfter, markOf } from "./itemNumbers";
-import { paragraphColumnOf, shiftItemLines, shiftLines, textColumn, textMove } from "./itemLines";
+import { paragraphColumnOf, shiftItemLines, shiftLines, TAB, textColumn, textMove } from "./itemLines";
 import { markColumn, type NodeLike, parentItem } from "./listNodes";
 import { endsBefore } from "./outdentNumbers";
 
-/** The items after an outdented `item` in its list, which its marker,
- *  wider than its parent's, leaves left of its text at `column`, moved in
- *  to that column: they stay a level under it, as under a parent of any
- *  width, each as far as it stands left of it. None move where it had no
+/** The items after an outdented `item` in its list, moved to its text at
+ *  `column` where they stand left of it, or four or more past it, where
+ *  they would be its paragraph's text: they stay a level under it, as
+ *  under a parent of any width. None move where it had no
  *  parent, whose level then stays, where the next item opens empty, where
  *  `item` is empty and ends at an empty line before it, or where it is
  *  selected up to `selectedTo` and moves itself. How far they move, and the changes. */
@@ -26,16 +26,24 @@ export function restKeptNested(state: EditorState, item: NodeLike, column: numbe
   const changes: ChangeSpec[] = [];
   for (let next: ItemNode | null = first; next; next = itemAfter(next)) {
     const shift = column - markColumn(state, next);
-    if (shift <= 0) continue;
+    if (shift <= 0 && shift > -4) continue;
     const markFrom = markOf(next);
     const line = state.doc.lineAt(markFrom);
     const markEnd = next.getChild("ListMark")!.to;
-    const change = { from: markFrom, insert: " ".repeat(shift) };
+    const change = shift > 0 ? { from: markFrom, insert: " ".repeat(shift) } : indentTo(line, markFrom, column);
     const moved = textMove({ from: line.from, text: line.text }, markEnd, change);
     const lines = { node: next, line, markFrom, textColumn: textColumn(line.text, markEnd - line.from) };
     changes.push(change, ...(moved.gap ? [moved.gap] : []), ...shiftItemLines(state, lines, moved.shift, moved.markShift));
   }
   return { changes, shift: Math.max(0, column - markColumn(state, first)) };
+}
+
+/** The indent in front of the marker at `markFrom` written as spaces up to
+ *  `column`, which is left of the marker. */
+function indentTo(line: Line, markFrom: number, column: number): { from: number; to: number; insert: string } {
+  const before = line.text.slice(0, markFrom - line.from);
+  const from = line.from + before.length - /[ \t]*$/.exec(before)![0].length;
+  return { from, to: markFrom, insert: " ".repeat(column - countColumn(line.text, TAB, from - line.from)) };
 }
 
 /** The lines after an outdented `item`'s list in its parent, moved in by
@@ -55,6 +63,8 @@ export function parentRestKeptUnder(state: EditorState, item: NodeLike, column: 
   const parentText = textColumn(line.text, markEnd - line.from);
   const quotes = (line.text.slice(0, markEnd - line.from).match(/>/g) ?? []).length;
   const run = { first: state.doc.lineAt(block.from).number, last: state.doc.lineAt(parent.to).number, quotes, paragraphColumn: paragraphColumnOf(line.text, markEnd - line.from), textColumn: parentText };
-  if (column <= parentText) return { changes: [], shift: 0 };
+  // Left of the parent's text, they move left with it: a code's spaces
+  // past the moved item's text would be more code.
+  if (column === parentText) return { changes: [], shift: 0 };
   return { changes: shiftLines(state, run, column - parentText), shift: column - parentText };
 }
