@@ -195,7 +195,7 @@ function readLine(line: Line, shape: Shape, index: number): ModelLine {
   const read: ModelLine = {
     containers,
     marks,
-    text: columns.text.slice(at),
+    text: textFrom(line.text, at),
     written,
     continuesParagraph: shape.continuesParagraph[index],
     startsLeaf: shape.startsLeaf[index],
@@ -212,6 +212,30 @@ function readLine(line: Line, shape: Shape, index: number): ModelLine {
 }
 
 const TAB_STOP = 4;
+
+/**
+ * The text of `source` from column `at`, where the containers' prefix
+ * ends. Its first four columns are read by column, as a code's indent, so
+ * their tabs are written as the spaces they span; past them the text is
+ * the leaf's own, a code's tabs among it, and stays as written.
+ */
+function textFrom(source: string, at: number): string {
+  let column = 0;
+  let i = 0;
+  let text = "";
+  for (; i < source.length; i++) {
+    const char = source[i];
+    const next = char === "\t" ? column + TAB_STOP - (column % TAB_STOP) : column + 1;
+    if (next <= at) {
+      column = next;
+      continue;
+    }
+    if (column >= at + TAB_STOP || (char !== " " && char !== "\t")) break;
+    text += " ".repeat(next - Math.max(column, at));
+    column = next;
+  }
+  return text + source.slice(i);
+}
 
 /** The start of `source` that covers its first `columns` columns, tabs
  *  expanded; null where a tab reaches past them. */
