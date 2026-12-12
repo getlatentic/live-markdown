@@ -50,4 +50,8 @@ describe("lazy text that could start a block, as its item moves in", () => {
     expectItemsKept("- p\n\n10.  a‸\n    * b", "Tab");
     expectItemsKept("10. a\n  2.\tx‸\n\t- b", "Tab");
   });
+
+  it("stays text where the item's new list could take it", () => {
+    expectItemsKept("007. a\n   2.\tc‸\n    5. x", "Tab");
+  });
 });

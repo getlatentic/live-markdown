@@ -224,9 +224,11 @@ describe("Shift-Tab where the move turns text into an item", () => {
 });
 
 describe("Tab on an item with lazy text after it", () => {
-  // The lazy line moves with the item, so the lines under it stay together.
-  it("moves the lazy line to the item's text", () => {
-    expect(pressed("2.  a\n   - ‸b\n    3.  c\n     11. d", false)).toBe("2.  a\n    - ‸b\n      1.  c\n      2. d");
+  // The lazy line moves with the item and stays its paragraph: a list
+  // marker goes four past the item's text, where no list takes it. The
+  // parser reads `11. d` under it as an item, as CommonMark does not.
+  it("moves the lazy line with the item as text", () => {
+    expect(pressed("2.  a\n   - ‸b\n    3.  c\n     11. d", false)).toBe("2.  a\n    - ‸b\n          3.  c\n      1. d");
   });
 });
 

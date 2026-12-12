@@ -157,6 +157,8 @@ function fenceClosed(state: EditorState, run: LineRun, shift: number): ChangeSpe
   return [{ from: last.to, insert: `\n${prefix}${indent}${state.sliceDoc(open.from, open.to)}` }];
 }
 
+const LIST_MARKER = /^(?:[-+*]|\d{1,9}[.)])(?:[ \t]|$)/;
+
 /** One line of `run`, moved past its first `kept` characters: see
  *  `shiftLines`. */
 function lineMoved(state: EditorState, line: Line, kept: number, run: LineRun, shift: number, markShift: number): ChangeSpec[] {
@@ -195,10 +197,12 @@ function lazyColumn(state: EditorState, text: string, now: number, run: LineRun,
   return clear < textAt ? clear : Math.max(column, textAt + 4);
 }
 
-/** `text` on the line after a paragraph would start a block of its own. */
+/** `text` could start a block of its own: a list marker, which a list
+ *  the line falls in takes as an item whatever its number, or anything
+ *  that would end a paragraph above it. */
 function startsBlock(state: EditorState, text: string): boolean {
   const parser = state.facet(language)?.parser;
-  if (!parser) return true;
+  if (!parser || LIST_MARKER.test(text)) return true;
   const doc = `p\n${text}`;
   const first = parser.parse(doc).topNode.firstChild;
   return !(first?.name === "Paragraph" && first.to === doc.length && first.nextSibling === null);
