@@ -143,17 +143,19 @@ function indentChange(state: EditorState, item: Item, placed: Map<number, number
 
 /**
  * How `change` to the marker of `item`, ending at `markEnd`, moves its
- * text (`textMove`). Moved at the margin, the text keeps clear of the line
- * after its list (`spaceKeepingOut`); null where it cannot, and the item
- * stays.
+ * text (`textMove`). Moved out to the end of the list it lands in, at the
+ * margin or after its parent, the text keeps clear of the line after that
+ * list (`spaceKeepingOut`); null where it cannot, and the item stays.
  */
-function movedText(state: EditorState, item: Item, markEnd: number, change: MarkerChange, atMargin: boolean): TextMove | null {
+function movedText(state: EditorState, item: Item, markEnd: number, change: MarkerChange, outdent: boolean): TextMove | null {
   const move = textMove({ from: item.line.from, text: item.line.text }, markEnd, change);
-  if (!atMargin) return move;
+  const parent = parentItem(item.node);
+  if (!outdent || (parent && itemAfter(parent as unknown as ItemNode))) return move;
+  const listEnd = (parent ?? item.node).parent?.to ?? item.node.to;
   const oldText = textColumn(item.line.text, markEnd - item.line.from);
-  if (state.sliceDoc(markEnd, item.line.to).trim() === "") return joinsEmptyItem(state, item.node.parent?.to ?? item.node.to, oldText + move.shift, !itemAfter(item.node as unknown as ItemNode), quotesBefore(state, item)) ? null : move;
+  if (state.sliceDoc(markEnd, item.line.to).trim() === "") return joinsEmptyItem(state, listEnd, oldText + move.shift, !itemAfter(item.node as unknown as ItemNode), quotesBefore(state, item)) ? null : move;
   const line = { markEnd, markEndColumn: columnAt(state, markEnd) + move.markShift, textColumn: oldText + move.shift };
-  const kept = spaceKeepingOut(state, item.node.parent?.to ?? item.node.to, line, oldText);
+  const kept = spaceKeepingOut(state, listEnd, line, oldText);
   if (kept === "blocked") return null;
   return kept ? { ...move, shift: kept.shift, gap: kept.change } : move;
 }
@@ -219,7 +221,7 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
     firstMoved ??= item.node as unknown as ItemNode;
     const markEnd = item.node.getChild("ListMark")?.to ?? item.markFrom;
     const moved = { ...item, textColumn: textColumn(item.line.text, markEnd - item.line.from) };
-    const text = movedText(state, item, markEnd, change, dir === "outdent" && !parentItem(item.node));
+    const text = movedText(state, item, markEnd, change, dir === "outdent");
     if (!text) continue;
     const { shift, markShift, gap } = text;
     changes.push(change, ...(gap ? [gap] : []), ...shiftItemLines(state, moved, shift, markShift, dir === "indent"));

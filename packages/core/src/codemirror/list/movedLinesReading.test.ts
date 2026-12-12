@@ -220,3 +220,14 @@ describe("a line past a quoted list's quote, as an item of it moves", () => {
   });
 });
 
+describe("Shift-Tab out of a parent that ends its list", () => {
+  // The item lands last in the parent's list, so the line after that list
+  // follows it: the text keeps clear of it, as at the margin.
+  it("keeps the code after the list", () => {
+    for (const doc of ["  -   a\n      - c‸\n        ```\n    x", "\t3. a\n  2. b\n    1.  c\n     - ```‸\n  \t* e", "- a\n  - c‸\n\n    x"]) {
+      expectCodeKept(doc, SHIFT_TAB);
+      expectItemsKept(doc, SHIFT_TAB);
+    }
+  });
+});
+

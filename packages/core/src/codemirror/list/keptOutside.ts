@@ -1,6 +1,7 @@
 /**
- * Shift-Tab at the margin moves an item's text left. The items after it go
- * under it; a line after its list, outside it wherever it stands, would
+ * Shift-Tab moves an item's text left, to the end of the list it lands in
+ * at the margin or out of a parent that ends its list. The items after it
+ * go under it; a line after that list, outside it wherever it stands, would
  * then fall under the text and join the item, so the space after the
  * marker widens to keep it out. An empty item has no space to widen. Tab
  * nesting a list's last item under an item of the list before brings the
