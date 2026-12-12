@@ -265,6 +265,10 @@ describe("Shift-Tab on an item whose fence its end closed", () => {
     expect(pressed("- a\n  - ‸b\n    ```\n   x\n    ```", true)).toBe("- a\n- ‸b\n  ```\n  ```\n   x\n    ```");
   });
 
+  it("closes one that opens on the item's marker line", () => {
+    expect(pressed("- a\n  - ‸```\n    code\n  more", true)).toBe("- a\n- ‸```\n  code\n  ```\n  more");
+  });
+
   it("leaves one that a quote in the item closes", () => {
     expect(pressed("- a\n  - x‸\n    > ~~~\n    > code\n  - y", true)).toBe("- a\n- x‸\n  > ~~~\n  > code\n  - y");
   });

@@ -130,7 +130,8 @@ export function shiftLines(state: EditorState, run: LineRun, shift: number): Cha
 
 /** A fence that ends the run without its closing fence, which the run's
  *  end closed: moved left, the lines after it would join it, so it is
- *  closed where it ends, at its opening fence's new column. */
+ *  closed where it ends, at its opening fence's new column. It may open on
+ *  the line before the run, the item's marker line, which moves as far. */
 function fenceClosed(state: EditorState, run: LineRun, shift: number): ChangeSpec[] {
   if (run.last >= state.doc.lines) return [];
   const last = state.doc.line(run.last);
@@ -140,7 +141,7 @@ function fenceClosed(state: EditorState, run: LineRun, shift: number): ChangeSpe
   const close = fence?.lastChild;
   const opened = open && state.doc.lineAt(open.from);
   const closed = close?.name === "CodeMark" && close.from !== open?.from;
-  if (!fence || !open || !opened || closed || opened.number < run.first || state.doc.lineAt(fence.to).number !== run.last) return [];
+  if (!fence || !open || !opened || closed || opened.number < run.first - 1 || state.doc.lineAt(fence.to).number !== run.last) return [];
   // In a quote of its own, the quote's end closes it, wherever it moves.
   if ((opened.text.slice(0, open.from - opened.from).match(/>/g) ?? []).length > run.quotes) return [];
   const prefix = new RegExp(`^(?:[ \\t]*>){${run.quotes}}`).exec(opened.text)?.[0] ?? "";
