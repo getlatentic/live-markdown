@@ -309,3 +309,10 @@ describe("Shift-Tab over a selection running past the item's list", () => {
   });
 });
 
+describe("Tab with the caret in a tab-indented item's code indent", () => {
+  // The run is written as spaces; the caret keeps its place in the code.
+  it("keeps the caret before the code's own spaces", () => {
+    expect(pressing("1. e\n  1.\t ‸   code", "Tab")).toBe("1. e\n   1.     ‸   code");
+  });
+});
+

@@ -285,7 +285,7 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   // Number the moved items in the document they were moved into, then the
   // items the move made out of text.
   // Tab writes the number again with the indent: a caret in it stays after it.
-  const caret = caretAfterNumber(state, changes);
+  const caret = caretThroughRewrite(state, changes);
   const shifted = state.update({ changes, selection: caret });
   const toPlaced = new ChangeMapper(moves);
   const toNumbered = new ChangeMapper(shifted.changes);
@@ -317,7 +317,7 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
     return before == null || own == null ? null : own === before ? 0 : own === before + 1 ? 1 : null;
   };
   const numbers = markers.length > 0 ? numberAfterPrevious(moved, treeAt(moved, markers[markers.length - 1]), markers, was, stepBefore, joinStarts) : [];
-  const numbered = moved.update({ changes: numbers, selection: caretAfterNumber(moved, numbers) });
+  const numbered = moved.update({ changes: numbers, selection: caretThroughRewrite(moved, numbers) });
   const fresh = firstMoved ? newItemNumbers(state, set.compose(numbered.changes), numbered.state, firstMoved) : [];
   const freshened = numbered.state.update({ changes: fresh });
   const toFreshened = set.compose(numbered.changes).compose(freshened.changes);
@@ -356,15 +356,21 @@ function numbersJoining(state: EditorState, pos: number): ChangeSpec[] {
 
 
 /** A caret inside a number that `numbers` rewrites stays at the number's
- *  end; mapped through the change it would fall to the line's start. */
-function caretAfterNumber(state: EditorState, numbers: readonly ChangeSpec[]): EditorSelection | undefined {
+ *  end; mapped through the change it would fall to the line's start. In
+ *  an indent written again as spaces it keeps its columns from the
+ *  indent's end, where the text it stands before begins. */
+function caretThroughRewrite(state: EditorState, numbers: readonly ChangeSpec[]): EditorSelection | undefined {
   const caret = state.selection.main;
   if (!caret.empty || state.selection.ranges.length > 1) return undefined;
   const set = state.changes(numbers);
   for (const change of numbers as { from: number; to?: number; insert?: string }[]) {
-    if (change.to !== undefined && caret.head > change.from && caret.head < change.to && change.insert !== undefined) {
-      return EditorSelection.single(set.mapPos(change.from, -1) + change.insert.length);
-    }
+    if (change.to === undefined || caret.head <= change.from || caret.head >= change.to || change.insert === undefined) continue;
+    const end = set.mapPos(change.from, -1) + change.insert.length;
+    const line = state.doc.lineAt(change.from);
+    const indent = /^[ \t]*$/.test(state.sliceDoc(change.from, change.to) + change.insert);
+    if (!indent || line.to < change.to) return EditorSelection.single(end);
+    const before = countColumn(line.text, TAB, change.to - line.from) - countColumn(line.text, TAB, caret.head - line.from);
+    return EditorSelection.single(Math.max(end - change.insert.length, end - before));
   }
   return undefined;
 }
