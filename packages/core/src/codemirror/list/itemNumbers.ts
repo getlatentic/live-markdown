@@ -197,8 +197,9 @@ function columns(text: string): number {
 }
 
 /**
- * `item` may carry `number`: its number keeps its width, or the item is one
- * line with no tab after its marker, and no line after it reaches the
+ * `item` may carry `number`: its number keeps its width, its text keeps its
+ * column past a tab after the marker, or the item is one line with no tab
+ * after its marker, and no line after it reaches the
  * column its text would start at. Further lines are indented to the text,
  * a tab after the marker reaches a tab stop that moves with it, and a line
  * indented to a narrower number's text would join the item.
@@ -213,10 +214,20 @@ function fitsWidth(state: EditorState, item: ItemNode, width: number): boolean {
   const line = state.doc.lineAt(mark);
   const digits = NUMBER.exec(state.sliceDoc(mark, line.to))?.[0] ?? "";
   if (width === digits.length) return true;
-  const afterMarker = state.sliceDoc(mark + digits.length + 1, line.to);
+  const markEnd = mark + digits.length + 1 - line.from;
+  const widened = line.text.slice(0, mark - line.from) + "0".repeat(width) + line.text.slice(markEnd - 1);
+  // A tab after the marker can take up the change, leaving the text where it was.
+  if (textStart(widened, markEnd + width - digits.length) === textStart(line.text, markEnd)) return true;
+  const afterMarker = line.text.slice(markEnd);
   if (contentEnd(item) > line.to || /^[ ]*\t/.test(afterMarker)) return false;
   const next = nextTextColumn(state, line.number);
   return next === null || next < columns(state.sliceDoc(line.from, mark)) + width + 2;
+}
+
+/** The column of the first character past the spaces after a marker
+ *  ending at `markEnd`. */
+function textStart(text: string, markEnd: number): number {
+  return countColumn(text, TAB, markEnd + /^[ \t]*/.exec(text.slice(markEnd))![0].length);
 }
 
 /** Where `item`'s contents end: a quote's marks on the line after it are

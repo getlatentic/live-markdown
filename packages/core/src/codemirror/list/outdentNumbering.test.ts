@@ -341,3 +341,13 @@ describe("the parent's later content after an empty item an empty line ends", ()
     expect(outdented("- a\n\n  10.‸\n\n  more", "Enter")).toBe("- a\n\n10.‸\n\n  more");
   });
 });
+
+describe("an item with a tab after its marker that a wider number leaves in place", () => {
+  // The tab takes up the digit, so the item takes its number and the walk
+  // goes on past it.
+  it("counts on past it", () => {
+    const doc = "1. a\n   1. ‸b\n2. x2\n3. x3\n4. x4\n5. x5\n6. x6\n7. x7\n8. x8\n9.\tj\n10. k";
+    expect(outdented(doc)).toBe("1. a\n2. ‸b\n3. x2\n4. x3\n5. x4\n6. x5\n7. x6\n8. x7\n9. x8\n10.\tj\n11. k");
+  });
+});
+
