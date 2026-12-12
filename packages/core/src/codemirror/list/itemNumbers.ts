@@ -241,6 +241,21 @@ function roomFor(state: EditorState, item: ItemNode, number: number): { pad: num
   return { pad: 0, lines: gap ? [gap, ...lines] : lines };
 }
 
+/** Whether `item`'s text can move left with its narrower number `written`,
+ *  its further lines following it: spaces alone stand after its marker,
+ *  so they stay its own, and no line after the item comes under it. */
+export function textFollowsNumber(state: EditorState, item: ItemNode, written: string): boolean {
+  const mark = markOf(item);
+  const line = state.doc.lineAt(mark);
+  const markEnd = mark + digitsOf(state, item).length + 1;
+  const gap = /^[ \t]*/.exec(state.sliceDoc(markEnd, line.to))![0];
+  if (gap === "" || gap.includes("\t") || markEnd + gap.length === line.to) return false;
+  const was = textColumn(line.text, markEnd - line.from);
+  const now = was - (digitsOf(state, item).length - written.length);
+  const after = lineAfter(state, contentEnd(item), (line.text.slice(0, mark - line.from).match(/>/g) ?? []).length);
+  return !(after && after.text >= now && after.text < was);
+}
+
 /** The column `text` reaches, with tab stops every four columns. */
 function columns(text: string): number {
   let column = 0;

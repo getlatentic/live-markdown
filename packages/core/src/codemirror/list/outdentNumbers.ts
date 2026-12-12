@@ -6,7 +6,7 @@
 import type { ChangeSpec, EditorState } from "@codemirror/state";
 
 import { paragraphContainerAbove } from "../core/lineStructure";
-import { canCarry, firstItemOf, type ItemNode, itemAfter, itemMarkedAt, itemNumber, lastPart, markColumn, markOf, NUMBER, padFor, renumbered, writtenNumber } from "./itemNumbers";
+import { canCarry, firstItemOf, type ItemNode, itemAfter, itemMarkedAt, itemNumber, lastPart, markColumn, markOf, NUMBER, padFor, renumbered, textFollowsNumber, writtenNumber } from "./itemNumbers";
 import { shiftItemLines, textColumn } from "./itemLines";
 
 /** What follows an ordered item's number: `.` or `)`. */
@@ -151,7 +151,10 @@ function countOn(state: EditorState, first: ItemNode, before: number, way: Way, 
     if (own === null || (previous !== null && own !== previous && own !== previous + 1)) return;
     if (previous !== null && (way === "count" || (way === "keep" && own === previous + 1))) number += 1;
     if (number === own && way === "keep") return;
-    const pad = canCarry(state, next, number, listFirst) ? 0 : padFor(state, markOf(next), writtenNumber(state, next, number, listFirst));
+    // Where no spaces keep its text, the text moves with the number, and
+    // its further lines follow it (`furtherLinesUnderText`).
+    const written = writtenNumber(state, next, number, listFirst);
+    const pad = canCarry(state, next, number, listFirst) ? 0 : (padFor(state, markOf(next), written) ?? (textFollowsNumber(state, next, written) ? 0 : null));
     if (pad === null) return;
     given.set(markOf(next), { item: next, number, pad, first: listFirst });
     previous = own;

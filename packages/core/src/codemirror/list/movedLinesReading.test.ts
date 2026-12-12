@@ -368,3 +368,12 @@ describe("Shift-Tab over a selection whose later sibling carries the line after"
     expect(pressing(doc, SHIFT_TAB)).toBe("«*\n  *    d2\n\n  after0\n*  c2\n\n  tail»");
   });
 });
+
+describe("Shift-Tab leaving a sibling under the moved item's paragraph", () => {
+  // The sibling starts a list under paragraph text: it takes 1.
+  it("numbers it from 1", () => {
+    const doc = "-  d2\n\n   100) f1‸\n   101)   b2\ntail";
+    expectItemsKept(doc, SHIFT_TAB);
+  });
+});
+
