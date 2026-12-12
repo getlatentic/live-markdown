@@ -36,6 +36,18 @@ describe("fenceAutoClose — Enter on a just-typed fence (#91)", () => {
     expect(view.state.selection.main.head).toBe(4);
   });
 
+  it("closes a fence on an item's marker line at the item's text", () => {
+    // The marker is the item's, not the fence's: the closer stands under
+    // the opener, in the item.
+    const view = makeEditor("- ```\n        q", 5);
+    expect(fenceAutoClose(view)).toBe(true);
+    expect(text(view)).toBe("- ```\n\n  ```\n        q");
+    const quoted = makeEditor("> 1. ```", 8);
+    expect(fenceAutoClose(quoted)).toBe(true);
+    expect(text(quoted)).toBe("> 1. ```\n>\n>    ```");
+    expect(quoted.state.selection.main.head).toBe("> 1. ```\n>".length);
+  });
+
   it("declines on an already-closed fence's opening line", () => {
     const view = makeEditor("```\ncode\n```", 3);
     expect(fenceAutoClose(view)).toBe(false);
