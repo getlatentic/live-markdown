@@ -376,3 +376,11 @@ describe("a tab after the marker that would take up a wider number over code or 
   });
 });
 
+describe("the parent's later content after an empty moved item that gains items", () => {
+  // The items moved in under it carry it past the empty line, so the
+  // content goes under it as under any moved item.
+  it("moves in under it", () => {
+    expect(outdented("- a\n  1. x\n  2. ‸\n  3. y\n\n  para\n")).toBe("- a\n  1. x\n2. ‸\n   1. y\n\n   para\n");
+  });
+});
+

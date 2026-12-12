@@ -189,7 +189,7 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   const indentedFrom: number[] = [];
   // The ordered list after the one an outdented item leaves, which it joins.
   const joiningOrdered: number[] = [];
-  const lastOutOf = new Map<number, { node: NodeLike; column: number }>();
+  const lastOutOf = new Map<number, { node: NodeLike; column: number; gained: boolean }>();
   const indented: ItemNode[] = [];
   const outdented: { node: NodeLike; textColumn: number; shift: number; restShift: number }[] = [];
   const firstLine = state.doc.lineAt(range.from).number;
@@ -225,11 +225,11 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
       changes.push(...rest.changes);
       // The parent's later content goes under the last item moved out of it.
       const parent = parentItem(item.node);
-      if (parent) lastOutOf.set(parent.from, { node: item.node, column: outdentedText });
+      if (parent) lastOutOf.set(parent.from, { node: item.node, column: outdentedText, gained: rest.changes.length > 0 });
       outdented.push({ node: item.node, textColumn: outdentedText, shift, restShift: rest.shift });
     }
   }
-  for (const { node, column } of lastOutOf.values()) changes.push(...parentRestKeptUnder(state, node, column, state.doc.line(lastLine).to));
+  for (const { node, column, gained } of lastOutOf.values()) changes.push(...parentRestKeptUnder(state, node, column, gained, state.doc.line(lastLine).to));
   const moves = state.changes(changes);
   const leftBehind = numbersLeftBehind(state, outdented);
   changes.push(...leftBehind.changes);
@@ -278,12 +278,13 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
  *  as far as its marker takes its text, now at `column`, past the
  *  parent's: they become the moved item's, as under a parent of any width.
  *  None move where they start in the selection up to `selectedTo`, or
- *  past the empty line that ends an empty `item`. */
-function parentRestKeptUnder(state: EditorState, item: NodeLike, column: number, selectedTo: number): ChangeSpec[] {
+ *  past the empty line that ends an empty `item`, unless it `gained` the
+ *  items after it, which carry it past that line. */
+function parentRestKeptUnder(state: EditorState, item: NodeLike, column: number, gained: boolean, selectedTo: number): ChangeSpec[] {
   const parent = parentItem(item);
   let block = item.parent?.nextSibling ?? null;
   while (block?.name === "QuoteMark") block = block.nextSibling;
-  if (!parent || !block || block.from <= selectedTo || endsBefore(state, item, block.from)) return [];
+  if (!parent || !block || block.from <= selectedTo || (!gained && endsBefore(state, item, block.from))) return [];
   const markEnd = parent.getChild("ListMark")!.to;
   const line = state.doc.lineAt(markEnd);
   const parentText = textColumn(line.text, markEnd - line.from);
