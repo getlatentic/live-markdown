@@ -400,3 +400,11 @@ describe("a list of the parent's that Shift-Tab moves right under the item's tex
   });
 });
 
+describe("Shift-Tab where the parent's next item falls under the moved item's text", () => {
+  // Right under its paragraph, a number past 1 would read as that text.
+  it("counts it from 1", () => {
+    expect(outdented("1. c\n   - x‸\n  2. a")).toBe("1. c\n- x‸\n  1. a");
+    expect(outdented("1. c\n   - x‸\n  2. a\n  3. b")).toBe("1. c\n- x‸\n  1. a\n  2. b");
+  });
+});
+

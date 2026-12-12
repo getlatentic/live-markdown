@@ -31,11 +31,22 @@ function restStart(state: EditorState, item: ItemNode, next: ItemNode | null, at
   const staysList = last?.name !== "ListItem" || markColumn(state, last) + at.shift - at.contentColumn <= 3;
   const joins = next && staysList && sub?.name === "OrderedList" && markOf(last!) >= keptFrom && delimiterOf(state, last!) === delimiterOf(state, next);
   if (joins) return { before: numberOf(last!), joined: true };
-  // Right after the item's text, a list starting past 1 would read as text.
-  const afterText = next && (!staysList || paragraphContainerAbove(state, state.doc.lineAt(markOf(next)))?.from === item.from);
+  // Right after the item's text, a list starting past 1 would read as text:
+  // its own, or its parent's, which the move puts under it.
+  const above = next && paragraphContainerAbove(state, state.doc.lineAt(markOf(next)))?.from;
+  const parent = item.parent?.parent;
+  const afterText = next && (!staysList || above === item.from || (parent?.name === "ListItem" && above === parent.from && next.from === parentsNext(item)?.from));
   if (afterText) return { before: 0, joined: false };
   const list = next?.parent ?? item.parent;
   return { before: list ? numberBeforeList(state, list) : null, joined: false };
+}
+
+/** The ordered item after the item `item`'s list stands in, which an
+ *  outdent of `item` can leave under its text. */
+function parentsNext(item: ItemNode): ItemNode | null {
+  const parent = item.parent?.parent ?? null;
+  const next = parent?.name === "ListItem" ? itemAfter(parent) : null;
+  return next?.parent?.name === "OrderedList" ? next : null;
 }
 
 /** One before the number `list` starts at. */
@@ -62,7 +73,8 @@ export function firstOfListAfter(list: ItemNode | null): ItemNode | null {
  * with the column its text then starts at, and how far the items after it
  * move in to stay under it; after the last item of its list, an ordered
  * list right after it is left behind too, moved in by `laterShift` with
- * its parent's later content. Inside a moved item they count
+ * its parent's later content, and else the item after its parent, where
+ * it falls under the moved item's text. Inside a moved item they count
  * on as `numberBeforeRest` says, or from 1 right under its text, as
  * `countOn` numbers them; a list that repeats one number keeps repeating
  * it unless it joins the item's sub-list. Beside it they are its siblings,
@@ -74,7 +86,7 @@ export function numbersLeftBehind(state: EditorState, items: readonly { node: It
   const given = new Map<number, Numbered>();
   for (const { node: item, textColumn, shift = 0, restShift = 0, laterShift = 0 } of items) {
     const after = itemAfter(item);
-    const next = after ?? firstOfListAfter(item.parent);
+    const next = after ?? firstOfListAfter(item.parent) ?? parentsNext(item);
     if (!next || moved.has(markOf(next)) || markColumn(state, next) + (after ? restShift : laterShift) < textColumn || endsBefore(state, item, markOf(next))) continue;
     const { before, joined } = restStart(state, item, next, { contentColumn: textColumn, shift }, (node) => itemNumber(state, node), 0);
     if (before === null) continue;
