@@ -1,0 +1,32 @@
+// @vitest-environment jsdom
+// Delete that takes a list's first marker into the paragraph above: the
+// list now starts under paragraph text, at 1, and its other items keep
+// the numbers' rules (docs/structure-core.md, "Numbers").
+import { describe, expect, it } from "vitest";
+
+import { text } from "../core/editorTestHarness";
+import { mount, press, pressing, unmount } from "./drive";
+
+describe("Delete taking the first marker of a list under paragraph text", () => {
+  it("starts the list at 1 and keeps it repeating", () => {
+    expect(pressing("x‸\n1. b\n1. c\n1. d", "Delete")).toBe("x‸b\n1. c\n1. d");
+    expect(pressing("- a‸\n  1. b\n  1. c\n  1. d", "Delete")).toBe("- a‸b\n  1. c\n  1. d");
+  });
+
+  // A repeating list keeps its numbers past the edit, so none is written.
+  it("leaves a long repeating list as it was", () => {
+    const rest = Array.from({ length: 2000 }, (_, i) => `1. item ${i}`).join("\n");
+    const view = mount(`x‸\n1. b\n${rest}`);
+    press(view, "Delete");
+    expect(text(view)).toBe(`xb\n${rest}`);
+    unmount(view);
+  });
+
+  it("keeps a number that did not count on", () => {
+    expect(pressing("x‸\n1. b\n1. c\n7. d", "Delete")).toBe("x‸b\n1. c\n7. d");
+  });
+
+  it("counts on an item that counted on", () => {
+    expect(pressing("x‸\n1. b\n2. c\n3. d", "Delete")).toBe("x‸b\n1. c\n2. d");
+  });
+});

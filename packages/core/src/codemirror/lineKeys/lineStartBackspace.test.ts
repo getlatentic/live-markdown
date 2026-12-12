@@ -441,11 +441,12 @@ describe("Backspace at the text of an item whose marker a tab follows", () => {
 });
 
 describe("Backspace that leaves a long list right under paragraph text", () => {
-  // The list starts at 1 under the text, and every item after counts on,
-  // however far the list goes.
-  it("numbers the whole list from 1", () => {
-    expect(pressing("- ‸c\n1. h\n3. x\n4. y", "Backspace")).toBe("‸c\n1. h\n2. x\n3. y");
-    expect(pressing("1) ‸c\n1. h\n3. x", "Backspace")).toBe("‸c\n1. h\n2. x");
+  // The list starts at 1 under the text; its other items keep the rules,
+  // so one that did not count on keeps its number.
+  it("starts the list at 1", () => {
+    expect(pressing("- ‸c\n1. h\n3. x\n4. y", "Backspace")).toBe("‸c\n1. h\n3. x\n4. y");
+    expect(pressing("- ‸c\n2. h\n3. x\n4. y", "Backspace")).toBe("‸c\n1. h\n2. x\n3. y");
+    expect(pressing("1) ‸c\n1. h\n3. x", "Backspace")).toBe("‸c\n1. h\n3. x");
   });
 });
 

@@ -66,18 +66,18 @@ export function renumber(region: Region, wasOf: (item: Item) => Was | undefined,
     if (!list.ordered) continue;
     if (list.startsBefore && !continuesFromAbove(wasOf(list.items[0]))) return "above";
     const fromOne = under.has(list.items[0]) && !wasOf(list.items[0])?.underText;
-    const changed = fromOne ? numberFromOne(list, region, lined) : countOn(list, wasOf, kept, lined);
+    const changed = countOn(list, wasOf, kept, lined, fromOne ? openingItems(list, region) : new Set());
     // The items past the region count on from the ones it changed; in a
     // list written with one number, they repeat it as before.
     const pastRepeats = repeatsThroughout(list) && !joinsLists(list, wasOf);
-    if ((fromOne || (changed && !pastRepeats)) && list.endsAfter) return "below";
+    if (changed && !pastRepeats && list.endsAfter) return "below";
   }
   return null;
 }
 
-/** Number `list` against how its items stood. Whether the number of an
- *  item from before changed. */
-function countOn(list: List, wasOf: (item: Item) => Was | undefined, kept: (item: Item) => boolean, lined: Set<Item>): boolean {
+/** Number `list` against how its items stood, its `opening` items at 1.
+ *  Whether the number of an item from before changed. */
+function countOn(list: List, wasOf: (item: Item) => Was | undefined, kept: (item: Item) => boolean, lined: Set<Item>, opening: ReadonlySet<Item>): boolean {
   // The list as it stood: a new item ahead of its items has no past.
   const first = list.items.map(wasOf).find((was) => was !== undefined)?.list;
   const repeats = first?.opensRepeating ?? false;
@@ -85,7 +85,7 @@ function countOn(list: List, wasOf: (item: Item) => Was | undefined, kept: (item
   for (const [index, item] of list.items.entries()) {
     const was = wasOf(item);
     const previous = list.items[index - 1];
-    const number = index === 0 ? startNumber(was, kept) : was === undefined ? newNumber(previous, repeats) : nextNumber(previous, was, first, repeats, wasOf(previous));
+    const number = opening.has(item) ? 1 : index === 0 ? startNumber(was, kept) : was === undefined ? newNumber(previous, repeats) : nextNumber(previous, was, first, repeats, wasOf(previous));
     // A new item's own number moves no number past the region.
     if (number !== null && setNumber(item, number, lined.has(item), spellingOf(list)) && was !== undefined) changed = true;
   }
@@ -98,17 +98,16 @@ function continuesFromAbove(was: Was | undefined): boolean {
   return was !== undefined && was.list.startsBefore && was.list.items[0] === was.item;
 }
 
-/** Number a list under paragraph text: its empty items up to the first
- *  with text take 1, that one starts the list at 1, and the rest count on. */
-function numberFromOne(list: List, region: Region, lined: Set<Item>): boolean {
+/** The items of a list under paragraph text that take 1: its empty items
+ *  up to the first with text, and that one, which starts the list. */
+function openingItems(list: List, region: Region): Set<Item> {
   const empty = emptyItems(region);
-  let next = 1;
-  let changed = false;
+  const opening = new Set<Item>();
   for (const item of list.items) {
-    if (setNumber(item, next, lined.has(item), spellingOf(list))) changed = true;
-    if (!empty.has(item) || next > 1) next = (numberOf(item) ?? next) + 1;
+    opening.add(item);
+    if (!empty.has(item)) break;
   }
-  return changed;
+  return opening;
 }
 
 /** The first items of lists that stand right under paragraph text in the
