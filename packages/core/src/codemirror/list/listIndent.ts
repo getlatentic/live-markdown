@@ -276,7 +276,9 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   const userEvent = dir === "indent" ? "input.indent" : "delete.dedent";
   // Number the moved items in the document they were moved into, then the
   // items the move made out of text.
-  const shifted = state.update({ changes });
+  // Tab writes the number again with the indent: a caret in it stays after it.
+  const caret = caretAfterNumber(state, changes);
+  const shifted = state.update({ changes, selection: caret });
   const toPlaced = new ChangeMapper(moves);
   const toNumbered = new ChangeMapper(shifted.changes);
   const keptItems = leftBehind.marks.map((mark) => ({ placedMark: toPlaced.mapPos(mark, 1), numberedMark: toNumbered.mapPos(mark, 1) }));
@@ -305,7 +307,7 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   const toFreshened = set.compose(numbered.changes).compose(freshened.changes);
   const joined = joiningOrdered.flatMap((pos) => numbersJoining(freshened.state, toFreshened.mapPos(pos, 1)));
   view.dispatch(
-    { changes, scrollIntoView: true, userEvent },
+    { changes, selection: caret, scrollIntoView: true, userEvent },
     { changes: underText, sequential: true },
     { changes: numbers, selection: numbered.selection, sequential: true },
     { changes: fresh, sequential: true },

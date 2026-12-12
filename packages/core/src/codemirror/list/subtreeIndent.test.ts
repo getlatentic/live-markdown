@@ -320,3 +320,9 @@ describe("Shift-Tab on the first of two items that repeat a number", () => {
   });
 });
 
+describe("Tab with the caret inside the digits it rewrites", () => {
+  it("leaves the caret after the new number", () => {
+    expect(pressed("1. a\n2. b\n3‸0. c", false)).toBe("1. a\n2. b\n   1‸. c");
+  });
+});
+
