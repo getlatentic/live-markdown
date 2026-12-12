@@ -641,6 +641,15 @@ describe("Enter on an empty item whose leaving would turn the item under it into
   });
 });
 
+describe("Enter on an empty last item whose leaving would take the text after it into the item above", () => {
+  // Without the empty item, the indented paragraph past the blank line
+  // would be more of the item above: the key does nothing.
+  it("does nothing", () => {
+    expect(pressing("- d\n-‸\n\n  para", "Enter")).toBe("- d\n-‸\n\n  para");
+    expect(pressing("1. d\n2. ‸\n\n   para", "Enter")).toBe("1. d\n2. ‸\n\n   para");
+  });
+});
+
 describe("Delete that joins a quoted item onto the text above it", () => {
   // The join takes the quote too: the list after the quote reads as more
   // of the joined text unless it starts at 1.
