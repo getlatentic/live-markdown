@@ -292,3 +292,12 @@ describe("Shift-Tab where the siblings after the item stay", () => {
   });
 });
 
+describe("Tab on an item whose marker narrows, a lazy line at the margin", () => {
+  // The text stays where it was, so the lazy line stays too: it never
+  // moves past its own line's start.
+  it("keeps the line", () => {
+    expect(pressing(" 3. c\n   007.\tc‸\ncode", "Tab")).toBe(" 3. c\n    1.\tc‸\ncode");
+    expect(pressing(" 3.« c\n   007.\tc»\ncode", "Tab")).toBe(" 3.« c\n    1.\tc»\ncode");
+  });
+});
+

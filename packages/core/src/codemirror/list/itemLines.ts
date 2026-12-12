@@ -208,8 +208,11 @@ function lineMoved(state: EditorState, line: Line, kept: number, run: LineRun, m
   const now = countColumn(line.text, TAB, kept + indent.length);
   const lazy = now < run.textColumn;
   if (!lazy && shift === 0) return [];
-  const column = lazy ? lazyColumn(state, line.text.slice(kept + indent.length), now, run, paragraphColumn(state, runTo, run), move) : now + shift;
-  if (column === null || column === now) return [];
+  const wanted = lazy ? lazyColumn(state, line.text.slice(kept + indent.length), now, run, paragraphColumn(state, runTo, run), move) : now + shift;
+  if (wanted === null) return [];
+  // No line moves past its own start, where its container's prefix ends.
+  const column = Math.max(wanted, from);
+  if (column === now) return [];
   let change: LineChange;
   if (indent.includes("\t")) change = { from: runFrom, to: runTo, insert: " ".repeat(column - from) };
   else if (column > now) change = { from: runTo, insert: " ".repeat(column - now) };
@@ -237,11 +240,11 @@ function paragraphColumn(state: EditorState, pos: number, run: LineRun): number 
  * the text comes to stand at it moving out. Other text stays moving out
  * (null); moving in it goes to the item's text, or the list the item
  * moves into would take it; where a tab keeps the text in place, as far
- * as the marker.
+ * right as the marker.
  */
 function lazyColumn(state: EditorState, text: string, now: number, run: LineRun, paragraph: number, { shift, markShift, into }: RunMove): number | null {
   const movesIn = into || Math.max(shift, markShift) > 0;
-  const column = !movesIn ? now : shift === 0 ? now + markShift : run.textColumn + shift;
+  const column = !movesIn ? now : shift === 0 ? now + Math.max(0, markShift) : run.textColumn + shift;
   if (startsBlock(state, text) && (movesIn || now >= run.textColumn + shift)) return Math.max(column, paragraph + shift + 4);
   return movesIn ? column : null;
 }
