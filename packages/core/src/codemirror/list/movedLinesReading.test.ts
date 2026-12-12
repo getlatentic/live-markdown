@@ -84,3 +84,10 @@ describe("an item's own code at the margin, before a line its text would reach",
     expectCodeKept("  7.     b‸\n    c", SHIFT_TAB);
   });
 });
+
+describe("an item's own lazy line that could start a block, as its text moves left", () => {
+  it("stays its paragraph", () => {
+    expectItemsKept("  1)  a‸\n     - b", SHIFT_TAB);
+  });
+});
+

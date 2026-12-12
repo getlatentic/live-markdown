@@ -178,8 +178,9 @@ function lineMoved(state: EditorState, line: Line, kept: number, run: LineRun, s
   const from = countColumn(line.text, TAB, kept);
   const now = countColumn(line.text, TAB, kept + indent.length);
   const lazy = now < run.textColumn;
-  if (lazy ? Math.max(shift, markShift) <= 0 : shift === 0) return [];
+  if (!lazy && shift === 0) return [];
   const column = lazy ? lazyColumn(state, line.text.slice(kept + indent.length), now, run, shift, markShift) : now + shift;
+  if (column === null) return [];
   let change: LineChange;
   if (indent.includes("\t")) change = { from: runFrom, to: runTo, insert: " ".repeat(column - from) };
   else if (column > now) change = { from: runTo, insert: " ".repeat(column - now) };
@@ -189,18 +190,21 @@ function lineMoved(state: EditorState, line: Line, kept: number, run: LineRun, s
 }
 
 /**
- * Where a lazy line of an item moving in goes: left of the item's text it
- * continues the item's paragraph. It goes to the text, or the list the item
- * moves into would take it; where a tab keeps the text in place, as far as
- * the marker. Text that could start a block, such as a list marker or a
- * fence, goes at least four columns past the marker, where nothing around
- * the item reads it as a block, while that is left of the text; otherwise
- * four past the text, where the item's paragraph takes it.
+ * Where a lazy line of a moving item goes: left of the item's text it
+ * continues the item's paragraph. Moving out, it stays (null), unless the
+ * text comes to stand at it and it could start a block, such as a list
+ * marker or a fence: then four past the text, where the paragraph takes
+ * it. Moving in, it goes to the text, or the list the item moves into
+ * would take it; where a tab keeps the text in place, as far as the
+ * marker. Text that could start a block goes at least four columns past
+ * the marker, where nothing around the item reads it as a block, while
+ * that is left of the text; otherwise four past the text.
  */
-function lazyColumn(state: EditorState, text: string, now: number, run: LineRun, shift: number, markShift: number): number {
-  const column = shift === 0 ? now + markShift : run.textColumn + shift;
-  if (!startsBlock(state, text)) return column;
+function lazyColumn(state: EditorState, text: string, now: number, run: LineRun, shift: number, markShift: number): number | null {
   const textAt = run.textColumn + shift;
+  if (Math.max(shift, markShift) <= 0) return now >= textAt && startsBlock(state, text) ? textAt + 4 : null;
+  const column = shift === 0 ? now + markShift : textAt;
+  if (!startsBlock(state, text)) return column;
   const clear = Math.max(column, run.markColumn + markShift + 4);
   return clear < textAt ? clear : Math.max(column, textAt + 4);
 }
