@@ -62,4 +62,7 @@ describe("a fence the move closes", () => {
     expectCodeKept("   3. a\n  007. \t```‸\n      x", SHIFT_TAB);
   });
 
+  it("is not added where the number stays", () => {
+    expectCodeKept("   6. a\n  007. \t```‸\n      x", SHIFT_TAB);
+  });
 });

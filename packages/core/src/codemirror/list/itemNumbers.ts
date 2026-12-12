@@ -148,7 +148,8 @@ export function numberAfterPrevious(state: EditorState, tree: Tree, markers: rea
     let number = before === null ? current(item) : before + step;
     const room = number === null || number > MAX_NUMBER ? null : roomFor(state, item, number);
     if (number === null || room === null) continue;
-    given.set(item.from, { item, number, ...room });
+    // Its own number stays as written, `007.` as much as `7.`.
+    if (number !== itemNumber(state, item)) given.set(item.from, { item, number, ...room });
     // An item that keeps its number and the item after it leaves that one
     // as it stood.
     const keptNext = number === itemNumber(state, item) && itemAfter(item) !== null && was.get(pos)?.next === markOf(itemAfter(item)!);
