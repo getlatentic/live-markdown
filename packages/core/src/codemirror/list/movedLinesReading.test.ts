@@ -301,3 +301,11 @@ describe("Tab on an item whose marker narrows, a lazy line at the margin", () =>
   });
 });
 
+describe("Shift-Tab over a selection running past the item's list", () => {
+  // The line after the list is selected and moves out with the item.
+  it("moves the item with the rest of the selection", () => {
+    expect(pressing("«  -     b\n  1) c»", SHIFT_TAB)).toBe("«-     b\n1) c»");
+    expect(pressing("1.  c\n«    1.     b\n   1)     c»", SHIFT_TAB)).toBe("1.  c\n«2.     b\n1)     c»");
+  });
+});
+

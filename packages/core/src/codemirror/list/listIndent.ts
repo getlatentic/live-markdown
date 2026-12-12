@@ -149,6 +149,8 @@ function indentChange(state: EditorState, item: Item, placed: Map<number, number
  * parent would continue one that ends its list, or where a lazy line of
  * the items it takes in at the margin, past those selected up to
  * `selectedTo`, would start a block (`lazyBlockColumn`), and the item stays.
+ * A line after the list that is selected moves out with it, so it is
+ * not kept out.
  */
 function movedText(state: EditorState, item: Item, markEnd: number, change: MarkerChange, outdent: boolean, around: Around): TextMove | null {
   const move = textMove({ from: item.line.from, text: item.line.text }, markEnd, change);
@@ -158,6 +160,8 @@ function movedText(state: EditorState, item: Item, markEnd: number, change: Mark
   const listEnd = (parent ?? item.node).parent?.to ?? item.node.to;
   const oldText = textColumn(item.line.text, markEnd - item.line.from);
   if (!parent && lazyBlockLeft(state, Math.max(item.node.to, around.selectedTo) + 1, listEnd, around.lazy) < oldText + move.shift + 4) return null;
+  // A selected line after the list moves out with the item.
+  if (listEnd < around.selectedTo) return move;
   if (state.sliceDoc(markEnd, item.line.to).trim() === "") return joinsEmptyItem(state, listEnd, oldText + move.shift, !itemAfter(item.node as unknown as ItemNode), quotesBefore(state, item)) ? null : move;
   const line = { markEnd, markEndColumn: columnAt(state, markEnd) + move.markShift, textColumn: oldText + move.shift };
   const kept = spaceKeepingOut(state, listEnd, line, oldText);
