@@ -268,12 +268,13 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
 /** The lines after an outdented `item`'s list in its parent, moved in by
  *  as far as its marker takes its text, now at `column`, past the
  *  parent's: they become the moved item's, as under a parent of any width.
- *  None move where they start in the selection up to `selectedTo`. */
+ *  None move where they start in the selection up to `selectedTo`, or
+ *  past the empty line that ends an empty `item`. */
 function parentRestKeptUnder(state: EditorState, item: NodeLike, column: number, selectedTo: number): ChangeSpec[] {
   const parent = parentItem(item);
   let block = item.parent?.nextSibling ?? null;
   while (block?.name === "QuoteMark") block = block.nextSibling;
-  if (!parent || !block || block.from <= selectedTo) return [];
+  if (!parent || !block || block.from <= selectedTo || endsBefore(state, item, block.from)) return [];
   const markEnd = parent.getChild("ListMark")!.to;
   const line = state.doc.lineAt(markEnd);
   const parentText = textColumn(line.text, markEnd - line.from);
@@ -314,7 +315,7 @@ function restKeptNested(state: EditorState, item: NodeLike, column: number, sele
   const first = itemAfter(item);
   // An empty item cannot start a list under the moved item's text.
   const opensList = first !== null && first.firstChild?.nextSibling != null;
-  if (!first || !parentItem(item) || !opensList || markOf(first) <= selectedTo || endsBefore(state, item, first)) return { changes: [], shift: 0 };
+  if (!first || !parentItem(item) || !opensList || markOf(first) <= selectedTo || endsBefore(state, item, markOf(first))) return { changes: [], shift: 0 };
   const changes: ChangeSpec[] = [];
   for (let next: ItemNode | null = first; next; next = itemAfter(next)) {
     const shift = column - markColumn(state, next);

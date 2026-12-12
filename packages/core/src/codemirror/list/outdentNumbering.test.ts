@@ -334,3 +334,10 @@ describe("an outdented item whose number grows a digit over further lines", () =
   });
 });
 
+describe("the parent's later content after an empty item an empty line ends", () => {
+  // Nothing stands under an empty item past the empty line that ends it.
+  it("stays where it is", () => {
+    expect(outdented("- a\n\n  10.‸\n\n  more")).toBe("- a\n\n10.‸\n\n  more");
+    expect(outdented("- a\n\n  10.‸\n\n  more", "Enter")).toBe("- a\n\n10.‸\n\n  more");
+  });
+});
