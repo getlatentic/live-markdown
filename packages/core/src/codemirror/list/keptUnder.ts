@@ -64,7 +64,8 @@ function indentTo(line: Line, markFrom: number, column: number): { from: number;
 /** The lines after an outdented `item`'s list in its parent, moved in by
  *  as far as its marker takes its text, now at `column`, past the
  *  parent's: they become the moved item's, as under a parent of any width.
- *  None move where they start in the selection up to `selectedTo`, or
+ *  None move where they start with a list in the selection up to
+ *  `selectedTo`, whose items move themselves, or
  *  after items after it that it did not `gain`, which keep them, or past
  *  the empty line that ends an empty `item`, unless it gained the items
  *  after it, which carry it past that line. They stop short of the text
@@ -75,7 +76,9 @@ export function parentRestKeptUnder(state: EditorState, item: NodeLike, column: 
   let block = item.parent?.nextSibling ?? null;
   while (block?.name === "QuoteMark") block = block.nextSibling;
   // Items after it that stay where they stand keep the content after them.
-  if (!parent || !block || block.from <= selectedTo || (!gained && itemAfter(item as ItemNode))) return { changes: [], shift: 0 };
+  // Selected items move themselves; other selected lines stay unless moved.
+  const selectedList = block !== null && block.from <= selectedTo && (block.name === "BulletList" || block.name === "OrderedList");
+  if (!parent || !block || selectedList || (!gained && itemAfter(item as ItemNode))) return { changes: [], shift: 0 };
   const markEnd = parent.getChild("ListMark")!.to;
   const line = state.doc.lineAt(markEnd);
   const parentText = textColumn(line.text, markEnd - line.from);

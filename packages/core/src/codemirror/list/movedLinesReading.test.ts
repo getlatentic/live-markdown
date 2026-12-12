@@ -399,3 +399,14 @@ describe("Shift-Tab numbering a list joined after the item", () => {
     }
   });
 });
+
+describe("Shift-Tab on a sub-item of a margin item that stays", () => {
+  // The parent's content after the sub-item goes under its text, selected
+  // or not: only items move themselves.
+  it("keeps the parent's paragraph a paragraph", () => {
+    for (const doc of ["«   *\n     *    d2\n\n     after0»\n  * c2\n\n  tail", "«   *\n     *    d2»\n\n     after0\n  * c2\n\n  tail"]) {
+      expectCodeKept(doc, SHIFT_TAB);
+    }
+  });
+});
+
