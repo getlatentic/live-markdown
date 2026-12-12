@@ -149,7 +149,7 @@ function indentChange(state: EditorState, item: Item, placed: Map<number, number
  * parent would continue one that ends its list, or where a lazy line of
  * the items it takes in at the margin, past those selected up to
  * `selectedTo`, would start a block (`lazyBlockColumn`), and the item stays.
- * A line after the list that is selected moves out with it, so it is
+ * An item after the list that is selected moves out with it, so it is
  * not kept out.
  */
 function movedText(state: EditorState, item: Item, markEnd: number, change: MarkerChange, outdent: boolean, around: Around): TextMove | null {
@@ -160,13 +160,28 @@ function movedText(state: EditorState, item: Item, markEnd: number, change: Mark
   const listEnd = (parent ?? item.node).parent?.to ?? item.node.to;
   const oldText = textColumn(item.line.text, markEnd - item.line.from);
   if (!parent && lazyBlockLeft(state, Math.max(item.node.to, around.selectedTo) + 1, listEnd, around.lazy) < oldText + move.shift + 4) return null;
-  // A selected line after the list moves out with the item.
-  if (listEnd < around.selectedTo) return move;
+  if (selectedItemAfter(state, listEnd, around.selectedTo)) return move;
   if (state.sliceDoc(markEnd, item.line.to).trim() === "") return joinsEmptyItem(state, listEnd, oldText + move.shift, !itemAfter(item.node as unknown as ItemNode), quotesBefore(state, item)) ? null : move;
   const line = { markEnd, markEndColumn: columnAt(state, markEnd) + move.markShift, textColumn: oldText + move.shift };
   const kept = spaceKeepingOut(state, listEnd, line, oldText);
   if (kept === "blocked") return null;
   return kept ? { ...move, shift: kept.shift, gap: kept.change } : move;
+}
+
+/** The first line with text after `listEnd` starts an item whose marker
+ *  is selected up to `selectedTo`: the key moves it out too. */
+function selectedItemAfter(state: EditorState, listEnd: number, selectedTo: number): boolean {
+  if (listEnd >= selectedTo) return false;
+  let n = state.doc.lineAt(listEnd).number + 1;
+  while (n <= state.doc.lines && state.doc.line(n).text.trim() === "") n++;
+  if (n > state.doc.lines) return false;
+  const line = state.doc.line(n);
+  const start = line.from + /^[ \t>]*/.exec(line.text)![0].length;
+  if (start > selectedTo) return false;
+  for (let node: NodeLike | null = treeAt(state, start).resolveInner(start, 1); node; node = node.parent) {
+    if (node.name === "ListItem") return markOf(node as ItemNode) === start;
+  }
+  return false;
 }
 
 /** What an outdent reads around the items it moves: the selection's end,

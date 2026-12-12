@@ -307,6 +307,19 @@ describe("Shift-Tab over a selection running past the item's list", () => {
     expect(pressing("«  -     b\n  1) c»", SHIFT_TAB)).toBe("«-     b\n1) c»");
     expect(pressing("1.  c\n«    1.     b\n   1)     c»", SHIFT_TAB)).toBe("1.  c\n«2.     b\n1)     c»");
   });
+
+  // Only an item moves: a selected paragraph or code line stays where it is.
+  it("keeps out a selected line that is no item", () => {
+    expect(pressing("«  - b\n\n  c»", SHIFT_TAB)).toBe("«-  b\n\n  c»");
+    expect(pressing("«  - b\n»\n  c", SHIFT_TAB)).toBe("«-  b\n»\n  c");
+    for (const doc of ["«  1.  # h\n\t1. # h\n\t007.  a\n3.     > q»"]) {
+      expectCodeKept(doc, SHIFT_TAB);
+      expectItemsKept(doc, SHIFT_TAB);
+    }
+    const code = "«  2.     code\n    10. b»";
+    expectCodeKept(code, SHIFT_TAB);
+    expectItemsKept(code, SHIFT_TAB);
+  });
 });
 
 describe("Tab with the caret in a tab-indented item's code indent", () => {
