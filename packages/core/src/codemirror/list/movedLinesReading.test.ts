@@ -262,3 +262,17 @@ describe("Shift-Tab on a code item before an empty sibling", () => {
   });
 });
 
+describe("Shift-Tab at the margin over siblings with a lazy marker line", () => {
+  // The siblings come under the item's text where they stand, so a lazy
+  // line that could start a block would start one there: the item stays.
+  it("keeps the lazy line text", () => {
+    const doc = "\n 2. c\n\n   2. ‸\n   3. l\n    1.\t> q";
+    expectItemsKept(doc, SHIFT_TAB);
+    expect(pressing(doc, SHIFT_TAB)).toBe(doc);
+  });
+
+  it("moves where the lazy line stays past the text", () => {
+    expect(pressing(" 1. ‸a\n 2. l\n        1. q", SHIFT_TAB)).toBe("1. ‸a\n 2. l\n        1. q");
+  });
+});
+

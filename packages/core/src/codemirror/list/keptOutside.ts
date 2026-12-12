@@ -10,7 +10,8 @@
 
 import { countColumn, type EditorState } from "@codemirror/state";
 
-import { type LineChange, TAB } from "./itemLines";
+import { treeAt } from "../core/treeAt";
+import { type LineChange, startsBlock, TAB } from "./itemLines";
 
 /** What the move does to the item's first line: the column its marker
  *  ends at after it, and the space it leaves after the marker. */
@@ -83,3 +84,23 @@ export function joinsAfterList(state: EditorState, listEnd: number, column: numb
   const after = lineAfter(state, listEnd, quotes);
   return after !== null && after.text - after.content >= column;
 }
+
+/** Whether a line of the items from `from` to `listEnd`, which come under
+ *  a margin item's text at `newText` where they stand, is a lazy line that
+ *  could start a block left of four past that text: there it would start
+ *  one. */
+export function lazyBlockUnder(state: EditorState, from: number, listEnd: number, newText: number): boolean {
+  if (from >= listEnd) return false;
+  for (let n = state.doc.lineAt(from).number; n <= state.doc.lineAt(listEnd).number; n++) {
+    const line = state.doc.line(n);
+    const indent = /^[ \t>]*/.exec(line.text)![0];
+    if (indent.length === line.length || countColumn(line.text, TAB, indent.length) >= newText + 4) continue;
+    let node: TreeNode | null = treeAt(state, line.from + indent.length).resolveInner(line.from + indent.length, 1);
+    while (node && node.name !== "Paragraph") node = node.parent;
+    if (node && node.from < line.from && startsBlock(state, line.text.slice(indent.length))) return true;
+  }
+  return false;
+}
+
+type TreeNode = ReturnType<ReturnType<typeof treeAt>["resolveInner"]>;
+

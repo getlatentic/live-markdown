@@ -249,7 +249,7 @@ function lazyColumn(state: EditorState, text: string, now: number, run: LineRun,
 /** `text` could start a block of its own: a list marker, which a list
  *  the line falls in takes as an item whatever its number, or anything
  *  that would end a paragraph above it. */
-function startsBlock(state: EditorState, text: string): boolean {
+export function startsBlock(state: EditorState, text: string): boolean {
   const parser = state.facet(language)?.parser;
   if (!parser || LIST_MARKER.test(text)) return true;
   const doc = `p\n${text}`;
