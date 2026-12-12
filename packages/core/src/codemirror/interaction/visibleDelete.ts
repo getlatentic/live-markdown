@@ -371,7 +371,8 @@ export function deleteAfter(view: EditorView, pos: number): boolean {
     if (joinsHeader(state, line, next)) return true;
     const end = blockPrefixEnd(state, next);
     const taken = lineStructure(state, next).list;
-    if (taken && end === taken.markTo) return joinTakingMarker(view, line.to, end);
+    // An empty item goes whole, the spaces after its marker too.
+    if (taken && end === taken.markTo) return joinTakingMarker(view, line.to, state.sliceDoc(end, next.to).trim() === "" ? next.to : end);
     return applyDeletion(view, line.to, end);
   }
   return applyDeletion(view, ch.from, ch.to);

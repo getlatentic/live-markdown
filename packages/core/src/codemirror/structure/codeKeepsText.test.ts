@@ -57,3 +57,13 @@ describe("Enter leaving a list under an unclosed fence's item", () => {
   });
 });
 
+describe("Delete taking an empty item's marker onto the line above", () => {
+  // The item goes whole, its padding too: the line above keeps its text.
+  it("leaves no padding behind", () => {
+    const doc = "    code‸\n-     \n- b";
+    expect(pressing(doc, "Delete")).toBe("    code‸\n- b");
+    expect(codes(pressing(doc, "Delete"))).toEqual(codes(doc));
+    expect(pressing("1. a‸\n2.     \n3. b", "Delete")).toBe("1. a‸\n2. b");
+  });
+});
+
