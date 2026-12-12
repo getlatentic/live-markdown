@@ -141,6 +141,8 @@ function fenceClosed(state: EditorState, run: LineRun, shift: number): ChangeSpe
   const opened = open && state.doc.lineAt(open.from);
   const closed = close?.name === "CodeMark" && close.from !== open?.from;
   if (!fence || !open || !opened || closed || opened.number < run.first || state.doc.lineAt(fence.to).number !== run.last) return [];
+  // In a quote of its own, the quote's end closes it, wherever it moves.
+  if ((opened.text.slice(0, open.from - opened.from).match(/>/g) ?? []).length > run.quotes) return [];
   const prefix = new RegExp(`^(?:[ \\t]*>){${run.quotes}}`).exec(opened.text)?.[0] ?? "";
   const column = countColumn(opened.text, TAB, open.from - opened.from) + shift;
   const indent = " ".repeat(Math.max(0, column - countColumn(prefix, TAB, prefix.length)));
