@@ -197,9 +197,9 @@ function columns(text: string): number {
 }
 
 /**
- * `item` may carry `number`: its number keeps its width, its text keeps its
- * column past a tab after the marker, or the item is one line with no tab
- * after its marker, and no line after it reaches the
+ * `item` may carry `number`: its number keeps its width, a tab after the
+ * marker keeps its text and contents at their columns, or the item is one
+ * line with no tab after its marker, and no line after it reaches the
  * column its text would start at. Further lines are indented to the text,
  * a tab after the marker reaches a tab stop that moves with it, and a line
  * indented to a narrower number's text would join the item.
@@ -216,8 +216,12 @@ function fitsWidth(state: EditorState, item: ItemNode, width: number): boolean {
   if (width === digits.length) return true;
   const markEnd = mark + digits.length + 1 - line.from;
   const widened = line.text.slice(0, mark - line.from) + "0".repeat(width) + line.text.slice(markEnd - 1);
-  // A tab after the marker can take up the change, leaving the text where it was.
-  if (textStart(widened, markEnd + width - digits.length) === textStart(line.text, markEnd)) return true;
+  // A tab after the marker can take up the change, leaving the text where it
+  // was and its contents reading from the same column: not code past the
+  // marker, nor an empty item, which both read from the marker's end.
+  const widenedEnd = markEnd + width - digits.length;
+  const textStays = textStart(widened, widenedEnd) === textStart(line.text, markEnd);
+  if (textStays && textColumn(widened, widenedEnd) === textColumn(line.text, markEnd)) return true;
   const afterMarker = line.text.slice(markEnd);
   if (contentEnd(item) > line.to || /^[ ]*\t/.test(afterMarker)) return false;
   const next = nextTextColumn(state, line.number);

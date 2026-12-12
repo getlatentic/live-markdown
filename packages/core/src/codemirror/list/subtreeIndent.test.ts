@@ -274,3 +274,8 @@ describe("Shift-Tab on an item whose fence its end closed", () => {
   });
 });
 
+describe("Tab on an item with a tab that takes up a narrower number over code", () => {
+  it("keeps the number", () => {
+    expect(pressed("8. a\n9. ‸b\n10.\t\tcode", false)).toBe("8. a\n   1. ‸b\n10.\t\tcode");
+  });
+});

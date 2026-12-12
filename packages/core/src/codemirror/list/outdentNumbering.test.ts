@@ -365,3 +365,14 @@ describe("an item after an outdented one that opens with an empty line", () => {
     expect(outdented("- x\n  1. ‸y\n  2.\n     text")).toBe("- x\n1. ‸y\n  2.\n     text");
   });
 });
+
+describe("a tab after the marker that would take up a wider number over code or an empty item", () => {
+  // Code past the marker and an empty item's contents start at the marker's
+  // end, so a wider number moves them: one line keeps its number, and an
+  // item with further lines moves them with it.
+  it("does not count as room", () => {
+    expect(outdented("8. a\n   1. ‸b\n9.\t\tcode")).toBe("8. a\n9. ‸b\n9.\t\tcode");
+    expect(outdented("8. a\n   1. ‸b\n9.\t\n   x\n10. z")).toBe("8. a\n9. ‸b\n10.\t\n    x\n11. z");
+  });
+});
+
