@@ -42,18 +42,40 @@ export function spaceKeepingOut(state: EditorState, listEnd: number, line: Marke
   return { change: { from: line.markEnd, to: line.markEnd + space.length, insert: " ".repeat(spaces) }, shift: after + 1 - oldText };
 }
 
-/** The first line with text after `pos`'s line, inside `quotes` quotes:
- *  the columns its quotes' content and its text start at. Null at the end
- *  of the document or past the end of those quotes, where no line joins an
- *  item in them. */
-function lineAfter(state: EditorState, pos: number, quotes: number): { content: number; text: number } | null {
-  for (let n = state.doc.lineAt(pos).number + 1; n <= state.doc.lines; n++) {
-    const text = state.doc.line(n).text;
-    const prefix = new RegExp(`^(?:[ \\t]*>[ \\t]?){${quotes}}`).exec(text)?.[0];
+/** The first line with text after a line, inside some quotes: the
+ *  columns its quotes' content and its text start at, and where its text
+ *  starts. */
+export interface LineAfter {
+  readonly content: number;
+  readonly text: number;
+  readonly from: number;
+}
+
+// Every item of a list asks about the same line after it: each answer is
+// read once per state, as the empty lines before it may be many.
+const linesAfter = new WeakMap<EditorState, Map<string, LineAfter | null>>();
+
+/** The first line with text after `pos`'s line, inside `quotes` quotes.
+ *  Null at the end of the document or past the end of those quotes, where
+ *  no line joins an item in them. */
+export function lineAfter(state: EditorState, pos: number, quotes: number): LineAfter | null {
+  const number = state.doc.lineAt(pos).number;
+  const key = `${number}:${quotes}`;
+  let known = linesAfter.get(state);
+  if (!known) linesAfter.set(state, (known = new Map()));
+  if (!known.has(key)) known.set(key, readLineAfter(state, number, quotes));
+  return known.get(key)!;
+}
+
+function readLineAfter(state: EditorState, number: number, quotes: number): LineAfter | null {
+  for (let n = number + 1; n <= state.doc.lines; n++) {
+    const line = state.doc.line(n);
+    const prefix = new RegExp(`^(?:[ \\t]*>[ \\t]?){${quotes}}`).exec(line.text)?.[0];
     if (prefix === undefined) return null;
-    const indent = /^[ \t]*/.exec(text.slice(prefix.length))![0];
-    if (prefix.length + indent.length === text.length) continue;
-    return { content: countColumn(text, TAB, prefix.length), text: countColumn(text, TAB, prefix.length + indent.length) };
+    const indent = /^[ \t]*/.exec(line.text.slice(prefix.length))![0];
+    if (prefix.length + indent.length === line.length) continue;
+    const start = prefix.length + indent.length;
+    return { content: countColumn(line.text, TAB, prefix.length), text: countColumn(line.text, TAB, start), from: line.from + start };
   }
   return null;
 }

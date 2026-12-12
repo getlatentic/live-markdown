@@ -316,6 +316,10 @@ describe("Shift-Tab over a selection running past the item's list", () => {
       expectCodeKept(doc, SHIFT_TAB);
       expectItemsKept(doc, SHIFT_TAB);
     }
+    // The item after would stay, so it keeps nothing out.
+    const stays = "«  - d\n  1)  \n   > s»";
+    expectItemsKept(stays, SHIFT_TAB);
+    expect(html(pressing(stays, SHIFT_TAB))).toBe(html(stays));
     const code = "«  2.     code\n    10. b»";
     expectCodeKept(code, SHIFT_TAB);
     expectItemsKept(code, SHIFT_TAB);

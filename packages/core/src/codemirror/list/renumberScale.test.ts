@@ -147,3 +147,19 @@ describe("Shift-Tab over a long selected list at the margin", () => {
   });
 });
 
+describe("Shift-Tab over a long selected list before many empty lines", () => {
+  // The empty lines after the list are read once, not once per item.
+  it("reads the lines after the list in time that grows with the list", () => {
+    const doc = `«- top\n${list(() => "  -").join("\n")}\n${"\n".repeat(ITEMS)}para»`;
+    const view = mount(doc);
+    const line = vi.spyOn(Text.prototype, "line");
+    press(view, { key: "Tab", shift: true });
+    const reads = line.mock.calls.length;
+    const lines = view.state.doc.toString().split("\n");
+    vi.restoreAllMocks();
+    unmount(view);
+    expect(lines[1]).toBe("- item 0");
+    expect(reads).toBeLessThan(100 * ITEMS);
+  });
+});
+

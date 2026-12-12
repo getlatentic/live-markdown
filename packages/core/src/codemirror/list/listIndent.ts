@@ -30,7 +30,7 @@ import { firstOfListAfter, furtherLinesUnderText, numbersJoiningAfter, numbersLe
 import { itemsLeftAfter } from "./indentNumbers";
 import { newItemNumbers } from "./newItemNumbers";
 import { fenceEndingItem, shiftItemLines, TAB, textColumn, type TextMove, textMove } from "./itemLines";
-import { joinsAfterList, joinsEmptyItem, lazyBlockColumn, spaceKeepingOut } from "./keptOutside";
+import { joinsAfterList, joinsEmptyItem, lazyBlockColumn, lineAfter, spaceKeepingOut } from "./keptOutside";
 import { parentRestKeptUnder, quoteMeetsParentQuote, restKeptNested } from "./keptUnder";
 import { columnAt, markColumn, type NodeLike, parentItem } from "./listNodes";
 
@@ -149,8 +149,7 @@ function indentChange(state: EditorState, item: Item, placed: Map<number, number
  * parent would continue one that ends its list, or where a lazy line of
  * the items it takes in at the margin, past those selected up to
  * `selectedTo`, would start a block (`lazyBlockColumn`), and the item stays.
- * An item after the list that is selected moves out with it, so it is
- * not kept out.
+ * An item after the list that moves out with it is not kept out.
  */
 function movedText(state: EditorState, item: Item, markEnd: number, change: MarkerChange, outdent: boolean, around: Around): TextMove | null {
   const move = textMove({ from: item.line.from, text: item.line.text }, markEnd, change);
@@ -160,7 +159,7 @@ function movedText(state: EditorState, item: Item, markEnd: number, change: Mark
   const listEnd = (parent ?? item.node).parent?.to ?? item.node.to;
   const oldText = textColumn(item.line.text, markEnd - item.line.from);
   if (!parent && lazyBlockLeft(state, Math.max(item.node.to, around.selectedTo) + 1, listEnd, around.lazy) < oldText + move.shift + 4) return null;
-  if (selectedItemAfter(state, listEnd, around.selectedTo)) return move;
+  if (movingItemAfter(state, listEnd, quotesBefore(state, item), around)) return move;
   if (state.sliceDoc(markEnd, item.line.to).trim() === "") return joinsEmptyItem(state, listEnd, oldText + move.shift, !itemAfter(item.node as unknown as ItemNode), quotesBefore(state, item)) ? null : move;
   const line = { markEnd, markEndColumn: columnAt(state, markEnd) + move.markShift, textColumn: oldText + move.shift };
   const kept = spaceKeepingOut(state, listEnd, line, oldText);
@@ -168,27 +167,33 @@ function movedText(state: EditorState, item: Item, markEnd: number, change: Mark
   return kept ? { ...move, shift: kept.shift, gap: kept.change } : move;
 }
 
-/** The first line with text after `listEnd` starts an item whose marker
- *  is selected up to `selectedTo`: the key moves it out too. */
-function selectedItemAfter(state: EditorState, listEnd: number, selectedTo: number): boolean {
-  if (listEnd >= selectedTo) return false;
-  let n = state.doc.lineAt(listEnd).number + 1;
-  while (n <= state.doc.lines && state.doc.line(n).text.trim() === "") n++;
-  if (n > state.doc.lines) return false;
-  const line = state.doc.line(n);
-  const start = line.from + /^[ \t>]*/.exec(line.text)![0].length;
-  if (start > selectedTo) return false;
-  for (let node: NodeLike | null = treeAt(state, start).resolveInner(start, 1); node; node = node.parent) {
-    if (node.name === "ListItem") return markOf(node as ItemNode) === start;
+/** How each of the selected lines' `items` moves out, from the last up,
+ *  into `around.moves`. */
+function outdentMoves(state: EditorState, items: readonly (Item | null)[], around: Around): void {
+  for (let i = items.length - 1; i >= 0; i--) {
+    const item = items[i];
+    const change = item && outdentChange(state, item);
+    if (!item || !change) continue;
+    const markEnd = item.node.getChild("ListMark")?.to ?? item.markFrom;
+    around.moves.set(item.markFrom, movedText(state, item, markEnd, change, true, around));
   }
-  return false;
+}
+
+/** The first line with text after `listEnd` starts an item that moves
+ *  out with this key, as `around.moves` has it. */
+function movingItemAfter(state: EditorState, listEnd: number, quotes: number, around: Around): boolean {
+  const after = listEnd < around.selectedTo ? lineAfter(state, listEnd, quotes) : null;
+  return after !== null && after.from <= around.selectedTo && around.moves.get(after.from) != null;
 }
 
 /** What an outdent reads around the items it moves: the selection's end,
- *  and the lazy lines past it, read once for each run of lines. */
+ *  the lazy lines past it, read once for each run of lines, and how each
+ *  selected item moves, by its marker, null where it stays: read from the
+ *  last up, as an item may stay or move by whether the next one moves. */
 interface Around {
   readonly selectedTo: number;
   readonly lazy: Map<string, number>;
+  readonly moves: Map<number, TextMove | null>;
 }
 
 function lazyBlockLeft(state: EditorState, from: number, listEnd: number, lazy: Map<string, number>): number {
@@ -238,15 +243,16 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   const outdented: { node: NodeLike; textColumn: number; shift: number; restShift: number; laterShift: number }[] = [];
   const firstLine = state.doc.lineAt(range.from).number;
   const lastLine = state.doc.lineAt(range.to).number;
-  const around: Around = { selectedTo: state.doc.line(lastLine).to, lazy: new Map() };
+  const around: Around = { selectedTo: state.doc.line(lastLine).to, lazy: new Map(), moves: new Map() };
+  const items = Array.from({ length: lastLine - firstLine + 1 }, (_, i) => itemOn(state, state.doc.line(firstLine + i)));
+  if (dir === "outdent") outdentMoves(state, items, around);
   // An item moves with everything in it, so an item inside one that moves
   // is not moved again.
   let movedTo = -1;
   let firstMoved: ItemNode | null = null;
   const placed = new Map<number, number>();
   const fenced = new Set<number>();
-  for (let n = firstLine; n <= lastLine; n++) {
-    const item = itemOn(state, state.doc.line(n));
+  for (const item of items) {
     if (!item || item.markFrom < movedTo) continue;
     const change = dir === "indent" ? indentChange(state, item, placed) : outdentChange(state, item);
     if (!change) continue;
@@ -259,7 +265,7 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
     firstMoved ??= item.node as unknown as ItemNode;
     const markEnd = item.node.getChild("ListMark")?.to ?? item.markFrom;
     const moved = { ...item, textColumn: textColumn(item.line.text, markEnd - item.line.from) };
-    const text = movedText(state, item, markEnd, change, dir === "outdent", around);
+    const text = dir === "outdent" ? around.moves.get(item.markFrom)! : movedText(state, item, markEnd, change, false, around);
     if (!text) continue;
     const { shift, markShift, gap } = text;
     changes.push(change, ...(gap ? [gap] : []), ...shiftItemLines(state, moved, shift, markShift, dir === "indent"));
