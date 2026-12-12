@@ -343,3 +343,12 @@ describe("Shift-Tab numbering an item narrower past a tab, a block after it", ()
   });
 });
 
+describe("Shift-Tab at the margin on an item before its list's last", () => {
+  // The line after the list follows the last item, never this one.
+  it("moves without keeping that line out", () => {
+    expect(pressing("1. a\n  2. b‸\n100.\tc\n\n      e", SHIFT_TAB)).toBe("1. a\n2. b‸\n100.\tc\n\n      e");
+    expect(pressing(" - b‸\n-\tc\n\n   e", SHIFT_TAB)).toBe("- b‸\n-\tc\n\n   e");
+    expect(pressing(" 1. b‸\n2.\tc\n\n   e", SHIFT_TAB)).toBe("1. b‸\n2.\tc\n\n   e");
+  });
+});
+

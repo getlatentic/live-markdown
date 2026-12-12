@@ -159,7 +159,7 @@ function movedText(state: EditorState, item: Item, markEnd: number, change: Mark
   const listEnd = (parent ?? item.node).parent?.to ?? item.node.to;
   const oldText = textColumn(item.line.text, markEnd - item.line.from);
   if (!parent && lazyBlockLeft(state, Math.max(item.node.to, around.selectedTo) + 1, listEnd, around.lazy) < oldText + move.shift + 4) return null;
-  if (movingItemAfter(state, listEnd, quotesBefore(state, item), around)) return move;
+  if ((!parent && siblingStaysOut(state, item, oldText + move.shift)) || movingItemAfter(state, listEnd, quotesBefore(state, item), around)) return move;
   if (state.sliceDoc(markEnd, item.line.to).trim() === "") return joinsEmptyItem(state, listEnd, oldText + move.shift, !itemAfter(item.node as unknown as ItemNode), quotesBefore(state, item)) ? null : move;
   const line = { markEnd, markEndColumn: columnAt(state, markEnd) + move.markShift, textColumn: oldText + move.shift };
   const kept = spaceKeepingOut(state, listEnd, line, oldText);
@@ -177,6 +177,14 @@ function outdentMoves(state: EditorState, items: readonly (Item | null)[], aroun
     const markEnd = item.node.getChild("ListMark")?.to ?? item.markFrom;
     around.moves.set(item.markFrom, movedText(state, item, markEnd, change, true, around));
   }
+}
+
+/** The item after `item` in its list stands left of `newText`, so it does
+ *  not come under the item's text, and the line after the list follows
+ *  that item, not this one. */
+function siblingStaysOut(state: EditorState, item: Item, newText: number): boolean {
+  const next = itemAfter(item.node as unknown as ItemNode);
+  return next !== null && markColumn(state, next) < newText;
 }
 
 /** The first line with text after `listEnd` starts an item that moves
