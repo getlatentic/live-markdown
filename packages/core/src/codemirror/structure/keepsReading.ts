@@ -1,7 +1,8 @@
 /**
  * The guard on every edit the core makes: each line the key does not act
  * on reads as it did. Its kind of block, its quotes, how deep in items it
- * stands, whether it starts an item, and its text stay. Items whose
+ * stands, whether it starts an item, and its text stay, a code line's to
+ * the space. Items whose
  * markers stand on the key's own lines are left out of the depth, as the
  * key acts on them. A line that continues the paragraph of an own line
  * goes where that paragraph goes: it keeps its text and stays paragraph
@@ -111,6 +112,8 @@ function sameReading(was: ModelLine, ownWas: ReadonlySet<Item>, is: ModelLine, o
   if (!emptyItemToText && (wasItem ? !isItem || !sameKind(wasItem, isItem) : isItem && was.leaf !== "blank")) return false;
   if (was.leaf === "blank") return true;
   if (kindOf(was.leaf) !== kindOf(is.leaf) || quotes(was) !== quotes(is)) return false;
+  // Code reads its text as written: its spaces are code too.
+  if (kindOf(was.leaf) === "code" && was.text !== is.text) return false;
   // A line in an item the key acts on moves in or out with it.
   return was.containers.some((container) => ownWas.has(container as Item)) || depth(was, ownWas) === depth(is, ownIs);
 }

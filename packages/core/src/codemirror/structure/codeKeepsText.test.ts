@@ -20,3 +20,20 @@ describe("code past a marker's tab, as the core renumbers its item", () => {
     }
   });
 });
+
+describe("an empty item's further code, as Backspace or Enter takes the item away", () => {
+  // Left where it stands, the code would read two more spaces: the key
+  // does nothing.
+  it("keeps its text", () => {
+    for (const key of ["Backspace", "Enter"] as const) {
+      for (const doc of ["- ‸\n      code", "- ‸\n  -     code"]) {
+        expect(codes(pressing(doc, key)), `${key} on ${JSON.stringify(doc)}`).toEqual(codes(doc));
+      }
+    }
+  });
+
+  it("leaves the item", () => {
+    expect(pressing("- ‸\n      code", "Backspace")).toBe("- ‸\n      code");
+  });
+});
+
