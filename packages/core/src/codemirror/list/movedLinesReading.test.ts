@@ -360,3 +360,11 @@ describe("Shift-Tab on an item ending in a sub-list, the parent's content after"
   });
 });
 
+describe("Shift-Tab over a selection whose later sibling carries the line after", () => {
+  // That sibling moves too, and keeps the line after the list out itself.
+  it("moves the empty item and its content", () => {
+    const doc = "«   *\n     *    d2\n\n     after0\n  * c2\n\n  tail»";
+    expectCodeKept(doc, SHIFT_TAB);
+    expect(pressing(doc, SHIFT_TAB)).toBe("«*\n  *    d2\n\n  after0\n*  c2\n\n  tail»");
+  });
+});
