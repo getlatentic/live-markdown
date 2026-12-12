@@ -28,7 +28,8 @@ import { treeAt } from "../core/treeAt";
 import { type Before, type ItemNode, itemAfter, itemBefore, itemMarkedAt, itemNumber, markOf, numberAfterPrevious } from "./itemNumbers";
 import { endsBefore, firstOfListAfter, furtherLinesUnderText, numbersJoiningAfter, numbersLeftBehind } from "./outdentNumbers";
 import { newItemNumbers } from "./newItemNumbers";
-import { shiftItemLines, shiftLines, TAB, textColumn, textMove } from "./itemLines";
+import { shiftItemLines, shiftLines, TAB, textColumn, type TextMove, textMove } from "./itemLines";
+import { spaceKeepingOut } from "./keptOutside";
 
 /** The parts of a syntax node the list commands read. */
 type NodeLike = ItemNode & {
@@ -158,6 +159,22 @@ function indentChange(state: EditorState, item: Item, placed: Map<number, number
   return { from: item.markFrom, to: item.markFrom + digits.length, insert: `${spaces}1` };
 }
 
+/**
+ * How `change` to the marker of `item`, ending at `markEnd`, moves its
+ * text (`textMove`). Moved at the margin, the text keeps clear of the line
+ * after its list (`spaceKeepingOut`); null where it cannot, and the item
+ * stays.
+ */
+function movedText(state: EditorState, item: Item, markEnd: number, change: MarkerChange, atMargin: boolean): TextMove | null {
+  const move = textMove({ from: item.line.from, text: item.line.text }, markEnd, change);
+  if (!atMargin || move.gap || state.sliceDoc(markEnd, item.line.to).trim() === "") return move;
+  const oldText = textColumn(item.line.text, markEnd - item.line.from);
+  const line = { markEnd, markEndColumn: columnAt(state, markEnd) + move.markShift, textColumn: oldText + move.shift };
+  const kept = spaceKeepingOut(state, item.node.parent?.to ?? item.node.to, line, oldText);
+  if (kept === "blocked") return null;
+  return kept ? { ...move, shift: kept.shift, gap: kept.change } : move;
+}
+
 function outdentChange(state: EditorState, item: Item): MarkerChange | null {
   const parent = parentItem(item.node);
   // Out of the parent item to its own marker's column; at the top level, back
@@ -206,9 +223,10 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
     if (!change) continue;
     firstMoved ??= item.node as unknown as ItemNode;
     const markEnd = item.node.getChild("ListMark")?.to ?? item.markFrom;
-    const lineText = { from: item.line.from, text: item.line.text };
     const moved = { ...item, textColumn: textColumn(item.line.text, markEnd - item.line.from) };
-    const { shift, markShift, gap } = textMove(lineText, markEnd, change);
+    const text = movedText(state, item, markEnd, change, dir === "outdent" && !parentItem(item.node));
+    if (!text) continue;
+    const { shift, markShift, gap } = text;
     changes.push(change, ...(gap ? [gap] : []), ...shiftItemLines(state, moved, shift, markShift));
     movedTo = item.node.to;
     const outdentedText = moved.textColumn + shift;

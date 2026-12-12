@@ -66,3 +66,12 @@ describe("a fence the move closes", () => {
     expectCodeKept("   6. a\n  007. \t```‸\n      x", SHIFT_TAB);
   });
 });
+
+describe("a line after the item that its moved text would reach", () => {
+  // Moving left, the item's text column passes a line that stood outside
+  // it; that line must stay outside.
+  it("stays outside the item", () => {
+    expectCodeKept("1. a\n 007. b‸\n\n      c\n\n     code", SHIFT_TAB);
+    expectItemsKept(" - a‸\n  - b", SHIFT_TAB);
+  });
+});

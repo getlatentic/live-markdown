@@ -217,9 +217,11 @@ describe("Shift-Tab in a quote on an item whose number would change width", () =
   });
 });
 
-describe("Shift-Tab where the move turns text into an item", () => {
-  it("numbers it after the moved item", () => {
-    expect(pressed("  - ‸a\n   2. b\n     1. c", true)).toBe("- ‸a\n   1. b\n     2. c");
+describe("Shift-Tab at the margin before a list its text would reach", () => {
+  // `2. b` stands left of the item's text, in a list of its own; the space
+  // after the marker widens so the text stays past it.
+  it("leaves that list where it stood", () => {
+    expect(pressed("  - ‸a\n   2. b\n     1. c", true)).toBe("-   ‸a\n   2. b\n     1. c");
   });
 });
 

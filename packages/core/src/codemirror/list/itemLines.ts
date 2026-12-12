@@ -26,7 +26,7 @@ export function textColumn(text: string, markEnd: number): number {
 }
 
 type LineText = { readonly from: number; readonly text: string };
-type LineChange = { from: number; to?: number; insert?: string };
+export type LineChange = { from: number; to?: number; insert?: string };
 
 /** The line's text, and where its marker ends in it, once `change` is
  *  made in front of the marker. */
@@ -40,6 +40,13 @@ function changedLine(line: LineText, markEnd: number, change: LineChange): { tex
 /** The columns `length` characters of space from `end` span. */
 const spanAt = (text: string, end: number, length: number): number => countColumn(text, TAB, end + length) - countColumn(text, TAB, end);
 
+/** How a marker's change moves its text: see `textMove`. */
+export interface TextMove {
+  readonly shift: number;
+  readonly markShift: number;
+  readonly gap: LineChange | null;
+}
+
 /**
  * How an item's text moves when `change`, in front of its marker, is made
  * to its line. A tab after the marker reaches the next stop, so the text
@@ -50,7 +57,7 @@ const spanAt = (text: string, end: number, length: number): number => countColum
  * the text moves with the marker.
  * How far the marker moves, too.
  */
-export function textMove(line: LineText, markEnd: number, change: LineChange): { shift: number; markShift: number; gap: LineChange | null } {
+export function textMove(line: LineText, markEnd: number, change: LineChange): TextMove {
   const end = markEnd - line.from;
   const moved = changedLine(line, markEnd, change);
   const markShift = countColumn(moved.text, TAB, moved.end) - countColumn(line.text, TAB, end);
