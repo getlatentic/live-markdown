@@ -157,3 +157,15 @@ describe("Shift-Tab out from under a wide parent", () => {
   });
 });
 
+describe("Shift-Tab on an empty item, the lines after it left behind", () => {
+  // A line right under an empty item at the margin would join it once its
+  // text moves left, and no space after an empty marker keeps it out: the
+  // item stays.
+  it("stays at the margin over a line that would join it", () => {
+    for (const doc of ["  3.‸\n    - a", "   9.‸\n\ta"]) expect(pressing(doc, SHIFT_TAB), doc).toBe(doc);
+  });
+
+  it("moves where nothing follows it", () => {
+    expect(pressing("  3.‸\n\n    code", SHIFT_TAB)).toBe("3.‸\n\n    code");
+  });
+});

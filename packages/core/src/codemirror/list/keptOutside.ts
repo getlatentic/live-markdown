@@ -2,7 +2,7 @@
  * Shift-Tab at the margin moves an item's text left. The items after it go
  * under it; a line after its list that stood left of its text, outside it,
  * would then fall under the text and join the item, so the space after the
- * marker widens to keep it out.
+ * marker widens to keep it out. An empty item has no space to widen.
  */
 
 import { countColumn, type EditorState } from "@codemirror/state";
@@ -48,3 +48,16 @@ function columnAfter(state: EditorState, pos: number): number | null {
   }
   return null;
 }
+
+/** Whether the line right after an empty item ending its list at
+ *  `listEnd` stood left of its text, at `oldText`, and would join it at
+ *  `newText`: past its marker alone, no space keeps it out. */
+export function joinsEmptyItem(state: EditorState, listEnd: number, newText: number, oldText: number): boolean {
+  const next = state.doc.lineAt(listEnd).number + 1;
+  if (next > state.doc.lines) return false;
+  const text = state.doc.line(next).text;
+  if (text.trim() === "") return false;
+  const column = countColumn(text, TAB, /^[ \t]*/.exec(text)![0].length);
+  return column >= newText && column < oldText;
+}
+

@@ -30,7 +30,7 @@ import { firstOfListAfter, furtherLinesUnderText, numbersJoiningAfter, numbersLe
 import { itemsLeftAfter } from "./indentNumbers";
 import { newItemNumbers } from "./newItemNumbers";
 import { fenceEndingItem, shiftItemLines, TAB, textColumn, type TextMove, textMove } from "./itemLines";
-import { spaceKeepingOut } from "./keptOutside";
+import { joinsEmptyItem, spaceKeepingOut } from "./keptOutside";
 import { parentRestKeptUnder, restKeptNested } from "./keptUnder";
 import { columnAt, markColumn, type NodeLike, parentItem } from "./listNodes";
 
@@ -149,8 +149,9 @@ function indentChange(state: EditorState, item: Item, placed: Map<number, number
  */
 function movedText(state: EditorState, item: Item, markEnd: number, change: MarkerChange, atMargin: boolean): TextMove | null {
   const move = textMove({ from: item.line.from, text: item.line.text }, markEnd, change);
-  if (!atMargin || state.sliceDoc(markEnd, item.line.to).trim() === "") return move;
+  if (!atMargin) return move;
   const oldText = textColumn(item.line.text, markEnd - item.line.from);
+  if (state.sliceDoc(markEnd, item.line.to).trim() === "") return joinsEmptyItem(state, item.node.parent?.to ?? item.node.to, oldText + move.shift, oldText) ? null : move;
   const line = { markEnd, markEndColumn: columnAt(state, markEnd) + move.markShift, textColumn: oldText + move.shift };
   const kept = spaceKeepingOut(state, item.node.parent?.to ?? item.node.to, line, oldText);
   if (kept === "blocked") return null;
