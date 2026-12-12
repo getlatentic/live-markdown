@@ -307,3 +307,11 @@ describe("Tab before an item that never counted on", () => {
     expect(pressed("1. a\n2. b‸\n5. c", false)).toBe("1. a\n   1. b‸\n5. c");
   });
 });
+
+describe("Shift-Tab on the first of two items that repeat a number", () => {
+  // The list still repeats, so the item after keeps the number.
+  it("keeps the repeat", () => {
+    expect(pressed("  1. a‸\n  1. b", true)).toBe("1. a‸\n  1. b");
+  });
+});
+

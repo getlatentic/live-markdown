@@ -25,7 +25,7 @@ import type { Command, EditorView } from "@codemirror/view";
 import { ChangeMapper } from "../core/changeMapper";
 import { lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
-import { type ItemNode, itemAfter, itemBefore, itemMarkedAt, itemNumber, markOf, numberAfterPrevious } from "./itemNumbers";
+import { type Before, type ItemNode, itemAfter, itemBefore, itemMarkedAt, itemNumber, markOf, numberAfterPrevious } from "./itemNumbers";
 import { endsBefore, firstOfListAfter, furtherLinesUnderText, numbersJoiningAfter, numbersLeftBehind } from "./outdentNumbers";
 import { newItemNumbers } from "./newItemNumbers";
 import { shiftItemLines, shiftLines, TAB, textColumn, textMove } from "./itemLines";
@@ -253,10 +253,15 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   const outdentedMarkers = [...new Set(movedOrdered)].map((pos) => mapper.mapPos(pos, 1));
   const indentedMarkers = indentedOrdered.map((digitsEnd) => mapper.mapPos(digitsEnd, -1) - 1);
   const markers = [...outdentedMarkers, ...indentedMarkers].sort((a, b) => a - b);
-  // Each moved item's number before the key; Tab writes them all 1.
-  const was = new Map<number, number | null>();
-  [...new Set(movedOrdered)].forEach((pos, i) => was.set(outdentedMarkers[i], numberAt(state, pos)));
-  indentedFrom.forEach((mark, i) => was.set(indentedMarkers[i], numberAt(state, mark)));
+  // Each moved item before the key; Tab writes them all 1.
+  const before = (mark: number): Before => {
+    const next = itemMarkedAt(state, mark);
+    const after = next && itemAfter(next);
+    return { number: numberAt(state, mark), next: after ? mapper.mapPos(markOf(after), 1) : null };
+  };
+  const was = new Map<number, Before>();
+  [...new Set(movedOrdered)].forEach((pos, i) => was.set(outdentedMarkers[i], before(pos)));
+  indentedFrom.forEach((mark, i) => was.set(indentedMarkers[i], before(mark)));
   const joinStarts = new Set(joiningOrdered.map((pos) => mapper.mapPos(pos, 1)));
   const numbers = markers.length > 0 ? numberAfterPrevious(moved, treeAt(moved, markers[markers.length - 1]), markers, was, joinStarts) : [];
   const numbered = moved.update({ changes: numbers, selection: caretAfterNumber(moved, numbers) });

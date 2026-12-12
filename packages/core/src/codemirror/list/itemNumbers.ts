@@ -11,6 +11,13 @@ import { shiftItemLines, TAB, textColumn, textMove } from "./itemLines";
 
 type Tree = ReturnType<typeof syntaxTree>;
 
+/** A moved item before the key: its number, and the marker, mapped to
+ *  after the key, of the item that followed it in its list. */
+export interface Before {
+  readonly number: number | null;
+  readonly next: number | null;
+}
+
 export const NUMBER = /^\d+/;
 
 /** CommonMark reads at most nine digits as an item's number. */
@@ -116,13 +123,14 @@ function orderedItemAt(tree: Tree, pos: number): ItemNode | null {
  * below moves up. An item that
  * starts its list keeps its number, and so does one that has no room for
  * its new number (`roomFor`), which ends the walk. Later items see the numbers
- * earlier ones were given, so changes never overlap. `was` holds each
- * moved item's number before the key, by marker. Items from one of
+ * earlier ones were given, so changes never overlap. `was` holds, by
+ * marker, each moved item's number before the key and the marker of the
+ * item that followed it then. Items from one of
  * `joinStarts` on came from a list the move joined theirs to: they neither
  * tell whether its numbers repeat nor move up, and are numbered as that
  * list joins.
  */
-export function numberAfterPrevious(state: EditorState, tree: Tree, markers: readonly number[], was: ReadonlyMap<number, number | null>, joinStarts: ReadonlySet<number> = new Set()): ChangeSpec[] {
+export function numberAfterPrevious(state: EditorState, tree: Tree, markers: readonly number[], was: ReadonlyMap<number, Before>, joinStarts: ReadonlySet<number> = new Set()): ChangeSpec[] {
   const given = new Map<number, { item: ItemNode; number: number; pad: number; lines: ChangeSpec[] }>();
   const current = (item: ItemNode) => given.get(item.from)?.number ?? itemNumber(state, item);
   const repeating = new Map<number, boolean>();
@@ -131,7 +139,7 @@ export function numberAfterPrevious(state: EditorState, tree: Tree, markers: rea
     const item = orderedItemAt(tree, pos);
     if (!item?.parent) continue;
     const list = item.parent;
-    if (!repeating.has(list.from)) repeating.set(list.from, numbersRepeat(state, list, moved, joinStarts));
+    if (!repeating.has(list.from)) repeating.set(list.from, numbersRepeat(state, list, moved, was, joinStarts));
     const previous = itemBefore(item);
     const twoBack = previous && itemBefore(previous);
     const before = previous ? current(previous) : null;
@@ -139,7 +147,7 @@ export function numberAfterPrevious(state: EditorState, tree: Tree, markers: rea
     // In a list the moved items start, one keeps how it stood to the moved
     // item before it; any other takes the list's way.
     const ownList = previous && moved.has(markOf(previous)) && moved.has(markOf(firstItemOf(item)!));
-    const step = ownList ? (was.get(pos) === was.get(markOf(previous)) ? 0 : 1) : repeating.get(list.from) && beforeThat === before ? 0 : 1;
+    const step = ownList ? (was.get(pos)?.number === was.get(markOf(previous))?.number ? 0 : 1) : repeating.get(list.from) && beforeThat === before ? 0 : 1;
     let number = before === null ? current(item) : before + step;
     const room = number === null || number > MAX_NUMBER ? null : roomFor(state, item, number);
     if (number === null || room === null) continue;
@@ -157,14 +165,20 @@ export function numberAfterPrevious(state: EditorState, tree: Tree, markers: rea
 }
 
 /** The first two items of `list` that did not move, before any of
- *  `joinStarts`, carry one number. */
-function numbersRepeat(state: EditorState, list: ItemNode, moved: ReadonlySet<number>, joinStarts: ReadonlySet<number>): boolean {
+ *  `joinStarts`, carry one number. With fewer than two, a moved item and
+ *  the item that followed it before the key and still does tell. */
+function numbersRepeat(state: EditorState, list: ItemNode, moved: ReadonlySet<number>, was: ReadonlyMap<number, Before>, joinStarts: ReadonlySet<number>): boolean {
   const numbers: (number | null)[] = [];
+  let pair: boolean | null = null;
   for (let item = list.firstChild; item && numbers.length < 2; item = item.nextSibling) {
-    if (item.name === "ListItem" && joinStarts.has(markOf(item))) break;
-    if (item.name === "ListItem" && !moved.has(markOf(item))) numbers.push(itemNumber(state, item));
+    if (item.name !== "ListItem") continue;
+    if (joinStarts.has(markOf(item))) break;
+    const before = was.get(markOf(item));
+    const next = before ? itemAfter(item) : null;
+    if (pair === null && before && next && before.next === markOf(next) && !moved.has(markOf(next))) pair = before.number === itemNumber(state, next);
+    if (!moved.has(markOf(item))) numbers.push(itemNumber(state, item));
   }
-  return numbers.length === 2 && numbers[0] === numbers[1];
+  return numbers.length === 2 ? numbers[0] === numbers[1] : pair === true;
 }
 
 /**
