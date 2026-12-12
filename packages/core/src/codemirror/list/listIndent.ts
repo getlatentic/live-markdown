@@ -23,22 +23,17 @@ import { type ChangeSpec, countColumn, EditorSelection, type EditorState, type L
 import type { Command, EditorView } from "@codemirror/view";
 
 import { ChangeMapper } from "../core/changeMapper";
-import { lineStructure, paragraphContainerAbove } from "../core/lineStructure";
+import { lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { type Before, type ItemNode, itemAfter, itemBefore, itemMarkedAt, markOf, numberAfterPrevious } from "./itemNumbers";
-import { endsBefore, firstOfListAfter, furtherLinesUnderText, numbersJoiningAfter, numbersLeftBehind, numbersUnderText } from "./outdentNumbers";
+import { firstOfListAfter, furtherLinesUnderText, numbersJoiningAfter, numbersLeftBehind, numbersUnderText } from "./outdentNumbers";
 import { itemsLeftAfter } from "./indentNumbers";
 import { newItemNumbers } from "./newItemNumbers";
-import { fenceEndingItem, shiftItemLines, shiftLines, TAB, textColumn, type TextMove, textMove } from "./itemLines";
+import { fenceEndingItem, shiftItemLines, TAB, textColumn, type TextMove, textMove } from "./itemLines";
 import { spaceKeepingOut } from "./keptOutside";
+import { parentRestKeptUnder, restKeptNested } from "./keptUnder";
+import { columnAt, markColumn, type NodeLike, parentItem } from "./listNodes";
 
-/** The parts of a syntax node the list commands read. */
-type NodeLike = ItemNode & {
-  readonly parent: NodeLike | null;
-  readonly prevSibling: NodeLike | null;
-  readonly lastChild: NodeLike | null;
-  getChild(type: string): NodeLike | null;
-};
 
 
 /** A list item starting on a line: its node, and where its marker stands. */
@@ -67,16 +62,7 @@ function itemOn(state: EditorState, line: Line): Item | null {
   return { node: found, line, markFrom, ordered: found.parent?.name === "OrderedList" };
 }
 
-/** The column `pos` stands at on its line. */
-function columnAt(state: EditorState, pos: number): number {
-  const line = state.doc.lineAt(pos);
-  return countColumn(line.text, TAB, pos - line.from);
-}
 
-/** The column of an item's marker on its line. */
-function markColumn(state: EditorState, item: NodeLike): number {
-  return columnAt(state, item.getChild("ListMark")?.from ?? item.from);
-}
 
 const LISTS = new Set(["BulletList", "OrderedList"]);
 
@@ -92,11 +78,6 @@ function previousItem(node: NodeLike): NodeLike | null {
   return before && LISTS.has(before.name) && before.lastChild?.name === "ListItem" ? before.lastChild : null;
 }
 
-/** The item this one's list is nested in, or null at the top level. */
-function parentItem(node: NodeLike): NodeLike | null {
-  const outer = node.parent?.parent ?? null;
-  return outer?.name === "ListItem" ? outer : null;
-}
 
 /** A change to the indent and number in front of an item's marker. */
 type MarkerChange = { from: number; to?: number; insert?: string };
@@ -316,28 +297,6 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   return true;
 }
 
-/** The lines after an outdented `item`'s list in its parent, moved in by
- *  as far as its marker takes its text, now at `column`, past the
- *  parent's: they become the moved item's, as under a parent of any width.
- *  None move where they start in the selection up to `selectedTo`, or
- *  past the empty line that ends an empty `item`, unless it `gained` the
- *  items after it, which carry it past that line. An ordered list they
- *  bring right under its text is given too, to count from 1. */
-function parentRestKeptUnder(state: EditorState, item: NodeLike, column: number, gained: boolean, selectedTo: number): { changes: ChangeSpec[]; listUnderText: ItemNode | null } {
-  const parent = parentItem(item);
-  let block = item.parent?.nextSibling ?? null;
-  while (block?.name === "QuoteMark") block = block.nextSibling;
-  if (!parent || !block || block.from <= selectedTo || (!gained && endsBefore(state, item, block.from))) return { changes: [], listUnderText: null };
-  const markEnd = parent.getChild("ListMark")!.to;
-  const line = state.doc.lineAt(markEnd);
-  const parentText = textColumn(line.text, markEnd - line.from);
-  const quotes = (line.text.slice(0, markEnd - line.from).match(/>/g) ?? []).length;
-  const markColumn = countColumn(line.text.slice(0, parent.getChild("ListMark")!.from - line.from), TAB);
-  const run = { first: state.doc.lineAt(block.from).number, last: state.doc.lineAt(parent.to).number, quotes, markColumn, textColumn: parentText };
-  if (column <= parentText) return { changes: [], listUnderText: null };
-  const underText = block.name === "OrderedList" && paragraphContainerAbove(state, state.doc.lineAt(block.from))?.from === item.from;
-  return { changes: shiftLines(state, run, column - parentText), listUnderText: underText ? firstOfListAfter(item.parent as ItemNode | null) : null };
-}
 
 /** The number of the ordered marker at `mark`. */
 function numberAt(state: EditorState, mark: number): number | null {
@@ -360,33 +319,6 @@ function numbersJoining(state: EditorState, pos: number): ChangeSpec[] {
   return first && before ? numbersJoiningAfter(state, first, before) : [];
 }
 
-/** The items after an outdented `item` in its list, which its marker,
- *  wider than its parent's, leaves left of its text at `column`, moved in
- *  to that column: they stay a level under it, as under a parent of any
- *  width, each as far as it stands left of it. None move where it had no
- *  parent, whose level then stays, where the next item opens empty, where
- *  `item` is empty and ends at an empty line before it, or where it is
- *  selected up to `selectedTo` and moves itself. How far they move, and the changes. */
-function restKeptNested(state: EditorState, item: NodeLike, column: number, selectedTo: number): { changes: ChangeSpec[]; shift: number } {
-  const first = itemAfter(item);
-  // An item that opens empty cannot start a list under the moved item's text.
-  const content = first?.firstChild?.nextSibling;
-  const opensList = first !== null && content != null && state.doc.lineAt(content.from).number === state.doc.lineAt(markOf(first)).number;
-  if (!first || !parentItem(item) || !opensList || markOf(first) <= selectedTo || endsBefore(state, item, markOf(first))) return { changes: [], shift: 0 };
-  const changes: ChangeSpec[] = [];
-  for (let next: ItemNode | null = first; next; next = itemAfter(next)) {
-    const shift = column - markColumn(state, next);
-    if (shift <= 0) continue;
-    const markFrom = markOf(next);
-    const line = state.doc.lineAt(markFrom);
-    const markEnd = next.getChild("ListMark")!.to;
-    const change = { from: markFrom, insert: " ".repeat(shift) };
-    const moved = textMove({ from: line.from, text: line.text }, markEnd, change);
-    const lines = { node: next, line, markFrom, textColumn: textColumn(line.text, markEnd - line.from) };
-    changes.push(change, ...(moved.gap ? [moved.gap] : []), ...shiftItemLines(state, lines, moved.shift, moved.markShift));
-  }
-  return { changes, shift: Math.max(0, column - markColumn(state, first)) };
-}
 
 /** A caret inside a number that `numbers` rewrites stays at the number's
  *  end; mapped through the change it would fall to the line's start. */
