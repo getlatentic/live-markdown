@@ -333,3 +333,13 @@ describe("Tab with the caret in a tab-indented item's code indent", () => {
   });
 });
 
+describe("Shift-Tab numbering an item narrower past a tab, a block after it", () => {
+  // The text cannot keep its column, and moving it would bring the
+  // block after the item under it: the item keeps its number.
+  it("keeps the number", () => {
+    const doc = "«  2. e\n   007.\tc\n       code\n\n    p»";
+    expectCodeKept(doc, SHIFT_TAB);
+    expect(html(pressing(doc, SHIFT_TAB))).toBe(html(doc));
+  });
+});
+

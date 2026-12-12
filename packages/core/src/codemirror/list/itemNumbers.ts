@@ -8,6 +8,7 @@ import { type ChangeSpec, countColumn, type EditorState } from "@codemirror/stat
 import { treeAt } from "../core/treeAt";
 import { numberLike } from "../structure/markers";
 import { shiftItemLines, TAB, textColumn, textMove } from "./itemLines";
+import { lineAfter } from "./keptOutside";
 
 type Tree = ReturnType<typeof syntaxTree>;
 
@@ -219,8 +220,8 @@ function numbersRepeat(state: EditorState, list: ItemNode, moved: ReadonlySet<nu
  * How `item` makes room for `number`: in its width, as `canCarry` allows,
  * or narrower with `pad` spaces for the dropped digits. Otherwise its text
  * moves as `textMove` moves it, and its further `lines` move as far. Null where
- * it has no further lines to move: its new width would change how the
- * line after it reads.
+ * it has no further lines to move, or where the line after it would come
+ * under the moved text: its new width would change how that line reads.
  */
 function roomFor(state: EditorState, item: ItemNode, number: number): { pad: number; lines: ChangeSpec[] } | null {
   if (canCarry(state, item, number)) return { pad: 0, lines: [] };
@@ -234,6 +235,8 @@ function roomFor(state: EditorState, item: ItemNode, number: number): { pad: num
   const markEnd = mark + digits + 1;
   const was = textColumn(line.text, markEnd - line.from);
   const { shift, gap } = textMove(line, markEnd, { from: mark, to: mark + digits, insert: written });
+  const after = lineAfter(state, contentEnd(item), (line.text.slice(0, mark - line.from).match(/>/g) ?? []).length);
+  if (after && after.text >= was + shift && after.text < was) return null;
   const lines = shiftItemLines(state, { node: item, line, markFrom: mark, textColumn: was }, shift);
   return { pad: 0, lines: gap ? [gap, ...lines] : lines };
 }
