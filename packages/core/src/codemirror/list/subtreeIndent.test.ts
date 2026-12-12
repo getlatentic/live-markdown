@@ -291,3 +291,13 @@ describe("an item moved in whose tab takes up the move, with lazy lines", () => 
   });
 });
 
+describe("a moved item whose code starts on its marker line past a tab", () => {
+  // The code reads from one past the marker, so the space before it is
+  // written as the columns it spans and moves with the marker.
+  it("keeps the code's text", () => {
+    expect(pressed("1. a\n2.\t\tcode‸", false)).toBe("1. a\n   1.      code‸");
+    expect(pressed("1. a\n   1.\t\tcode‸", true)).toBe("1. a\n2.       code‸");
+    expect(pressed("- a\n-\t\tcode‸", false)).toBe("- a\n  -       code‸");
+  });
+});
+

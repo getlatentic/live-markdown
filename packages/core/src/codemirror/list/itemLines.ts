@@ -42,10 +42,10 @@ const spanAt = (text: string, end: number, length: number): number => countColum
 /**
  * How an item's text moves when `change`, in front of its marker, is made
  * to its line. A tab after the marker reaches the next stop, so the text
- * moves by what the marker's move does to that stop. Where that would
- * take the space after the marker to five columns or more, or back under
- * five, and so turn the text into code or code into text, `gap` writes
- * the space as the spaces it spanned and the text moves with the marker.
+ * moves by what the marker's move does to that stop. Where the space
+ * spans five columns or more, before or after, the text is code read from
+ * one past the marker, or would become code: `gap` writes the space as the
+ * spaces it spanned, and the text moves with the marker.
  * How far the marker moves, too.
  */
 export function textMove(line: LineText, markEnd: number, change: LineChange): { shift: number; markShift: number; gap: LineChange | null } {
@@ -56,7 +56,7 @@ export function textMove(line: LineText, markEnd: number, change: LineChange): {
   const before = spanAt(line.text, end, space.length);
   const after = spanAt(moved.text, moved.end, space.length);
   const onlySpace = end + space.length === line.text.length;
-  if (!space.includes("\t") || onlySpace || before > 4 === after > 4) {
+  if (!space.includes("\t") || onlySpace || (before <= 4 && after <= 4)) {
     return { shift: textColumn(moved.text, moved.end) - textColumn(line.text, end), markShift, gap: null };
   }
   return { shift: markShift, markShift, gap: { from: markEnd, to: markEnd + space.length, insert: " ".repeat(before) } };
