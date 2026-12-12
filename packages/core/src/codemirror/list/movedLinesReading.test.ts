@@ -240,3 +240,15 @@ describe("a lazy line of a sub-item, as the item around it moves", () => {
   });
 });
 
+describe("Shift-Tab on an item ending in a quote, the parent's quote right after it", () => {
+  // Under the item's text, the parent's quote would continue the item's:
+  // two quotes would read as one. The item stays.
+  it("keeps the quotes apart", () => {
+    for (const doc of ["-\n    9. > q‸\n  > b\n  9.    a", "- x\n  - > q‸\n  > b"]) expect(pressing(doc, SHIFT_TAB), doc).toBe(doc);
+  });
+
+  it("moves past an empty line between them", () => {
+    expect(pressing("- x\n  - > q‸\n\n  > b", SHIFT_TAB)).toBe("- x\n- > q‸\n\n  > b");
+  });
+});
+

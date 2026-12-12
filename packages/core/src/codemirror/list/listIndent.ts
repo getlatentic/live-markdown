@@ -31,7 +31,7 @@ import { itemsLeftAfter } from "./indentNumbers";
 import { newItemNumbers } from "./newItemNumbers";
 import { fenceEndingItem, shiftItemLines, TAB, textColumn, type TextMove, textMove } from "./itemLines";
 import { joinsAfterList, joinsEmptyItem, spaceKeepingOut } from "./keptOutside";
-import { parentRestKeptUnder, restKeptNested } from "./keptUnder";
+import { parentRestKeptUnder, quoteMeetsParentQuote, restKeptNested } from "./keptUnder";
 import { columnAt, markColumn, type NodeLike, parentItem } from "./listNodes";
 
 
@@ -145,10 +145,12 @@ function indentChange(state: EditorState, item: Item, placed: Map<number, number
  * How `change` to the marker of `item`, ending at `markEnd`, moves its
  * text (`textMove`). Moved out to the end of the list it lands in, at the
  * margin or after its parent, the text keeps clear of the line after that
- * list (`spaceKeepingOut`); null where it cannot, and the item stays.
+ * list (`spaceKeepingOut`); null where it cannot, or where a quote of the
+ * parent would continue one that ends its list, and the item stays.
  */
 function movedText(state: EditorState, item: Item, markEnd: number, change: MarkerChange, outdent: boolean): TextMove | null {
   const move = textMove({ from: item.line.from, text: item.line.text }, markEnd, change);
+  if (outdent && quoteMeetsParentQuote(state, item.node)) return null;
   const parent = parentItem(item.node);
   if (!outdent || (parent && itemAfter(parent as unknown as ItemNode))) return move;
   const listEnd = (parent ?? item.node).parent?.to ?? item.node.to;

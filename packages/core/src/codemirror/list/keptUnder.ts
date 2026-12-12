@@ -5,6 +5,8 @@
 
 import { type ChangeSpec, countColumn, type EditorState, type Line } from "@codemirror/state";
 
+import { treeAt } from "../core/treeAt";
+
 import { type ItemNode, itemAfter, markOf } from "./itemNumbers";
 import { type LineRun, shiftItemLines, shiftLines, TAB, textColumn, textMove } from "./itemLines";
 import { markColumn, type NodeLike, parentItem } from "./listNodes";
@@ -94,5 +96,21 @@ function containerColumn(state: EditorState, item: NodeLike): number {
   const line = state.doc.lineAt(markOf(item as ItemNode));
   const quotes = /^(?:[ \t]*>[ \t]?)*/.exec(line.text.slice(0, markOf(item as ItemNode) - line.from))![0];
   return countColumn(quotes, TAB, quotes.length);
+}
+
+/** The parent's content right after `item`'s list opens a quote, and that
+ *  list ends inside a quote of its own: under the outdented item's text
+ *  the two would read as one quote. */
+export function quoteMeetsParentQuote(state: EditorState, item: NodeLike): boolean {
+  const list = item.parent;
+  let block = list?.nextSibling ?? null;
+  while (block?.name === "QuoteMark") block = block.nextSibling;
+  if (!list || !parentItem(item) || block?.name !== "Blockquote") return false;
+  const end = state.doc.lineAt(list.to);
+  if (state.doc.lineAt(block.from).number !== end.number + 1) return false;
+  for (let node: NodeLike | null = treeAt(state, end.to).resolveInner(end.to, -1); node && node.from >= list.from; node = node.parent) {
+    if (node.name === "Blockquote") return true;
+  }
+  return false;
 }
 
