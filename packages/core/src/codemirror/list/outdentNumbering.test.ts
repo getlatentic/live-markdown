@@ -421,3 +421,16 @@ describe("Shift-Tab before items that did not count on", () => {
   });
 });
 
+describe("Shift-Tab over selected items that kept their own numbers", () => {
+  // An item that neither counted on from the selected item before it nor
+  // repeated it keeps its number as both move.
+  it("keeps them", () => {
+    expect(outdented("3. h\n  «2. a\n   0. q»")).toBe("3. h\n«2. a\n0. q»");
+  });
+
+  it("keeps how they followed one another", () => {
+    expect(outdented("3. h\n  «2. a\n   3. q»")).toBe("3. h\n«2. a\n3. q»");
+    expect(outdented("3. h\n  «2. a\n   2. q»")).toBe("3. h\n«2. a\n2. q»");
+  });
+});
+

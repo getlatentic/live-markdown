@@ -25,7 +25,7 @@ import type { Command, EditorView } from "@codemirror/view";
 import { ChangeMapper } from "../core/changeMapper";
 import { lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
-import { type Before, type ItemNode, itemAfter, itemBefore, itemMarkedAt, markOf, numberAfterPrevious } from "./itemNumbers";
+import { type Before, firstItemOf, type ItemNode, itemAfter, itemBefore, itemMarkedAt, markOf, numberAfterPrevious } from "./itemNumbers";
 import { firstOfListAfter, furtherLinesUnderText, numbersJoiningAfter, numbersLeftBehind } from "./outdentNumbers";
 import { itemsLeftAfter } from "./indentNumbers";
 import { newItemNumbers } from "./newItemNumbers";
@@ -270,7 +270,7 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   const before = (mark: number): Before => {
     const item = itemMarkedAt(state, mark);
     const around = (other: ItemNode | null) => (other ? mapper.mapPos(markOf(other), 1) : null);
-    return { number: numberAt(state, mark), previous: around(item && itemBefore(item)), next: around(item && itemAfter(item)) };
+    return { number: numberAt(state, mark), previous: around(item && itemBefore(item)), next: around(item && itemAfter(item)), first: around(item && firstItemOf(item)) };
   };
   const was = new Map<number, Before>();
   [...new Set(movedOrdered)].forEach((pos, i) => was.set(outdentedMarkers[i], before(pos)));

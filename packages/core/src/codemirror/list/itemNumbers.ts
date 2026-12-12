@@ -17,6 +17,8 @@ export interface Before {
   readonly number: number | null;
   readonly previous: number | null;
   readonly next: number | null;
+  /** The first item of the list it stood in. */
+  readonly first: number | null;
 }
 
 export const NUMBER = /^\d+/;
@@ -177,16 +179,17 @@ interface StepContext {
  * How far past `previous` the moved `item` is numbered: 0 to repeat its
  * number, 1 to count on, null to keep its own. In a list the moved items
  * start, it keeps how it stood to the moved item before it. After an item
- * that stayed and that it followed before the key, it keeps how it stood
- * to that one, and where it neither repeated nor counted on, its own
- * number. Otherwise it takes the list's way.
+ * that it followed before the key, which stayed or moved with it in the
+ * list it stood in, it keeps how it stood to that one, and where it
+ * neither repeated nor counted on, its own number. Otherwise it takes the list's way.
  */
 function stepAfter(state: EditorState, item: ItemNode, previous: ItemNode, { was, moved, repeats, current }: StepContext): 0 | 1 | null {
   const own = was.get(markOf(item));
   const ownList = moved.has(markOf(previous)) && moved.has(markOf(firstItemOf(item)!));
   if (ownList) return own?.number === was.get(markOf(previous))?.number ? 0 : 1;
-  if (own && own.previous === markOf(previous) && !moved.has(markOf(previous)) && own.number !== null) {
-    const then = itemNumber(state, previous);
+  const sameList = own?.first === markOf(firstItemOf(item)!);
+  if (own && own.previous === markOf(previous) && own.number !== null && (sameList || !moved.has(markOf(previous)))) {
+    const then = moved.has(markOf(previous)) ? (was.get(markOf(previous))?.number ?? null) : itemNumber(state, previous);
     return own.number === then ? 0 : then !== null && own.number === then + 1 ? 1 : null;
   }
   const twoBack = itemBefore(previous);
