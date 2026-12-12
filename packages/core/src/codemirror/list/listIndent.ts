@@ -30,7 +30,7 @@ import { firstOfListAfter, furtherLinesUnderText, numbersJoiningAfter, numbersLe
 import { itemsLeftAfter } from "./indentNumbers";
 import { newItemNumbers } from "./newItemNumbers";
 import { fenceEndingItem, shiftItemLines, TAB, textColumn, type TextMove, textMove } from "./itemLines";
-import { joinsEmptyItem, spaceKeepingOut } from "./keptOutside";
+import { joinsAfterList, joinsEmptyItem, spaceKeepingOut } from "./keptOutside";
 import { parentRestKeptUnder, restKeptNested } from "./keptUnder";
 import { columnAt, markColumn, type NodeLike, parentItem } from "./listNodes";
 
@@ -205,6 +205,8 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
     if (!item || item.markFrom < movedTo) continue;
     const change = dir === "indent" ? indentChange(state, item, placed) : outdentChange(state, item);
     if (!change) continue;
+    const listEnd = item.node.parent?.to ?? item.node.to;
+    if (dir === "indent" && !itemAfter(item.node as unknown as ItemNode) && joinsAfterList(state, listEnd, placed.get(item.node.from)!)) continue;
     // An item it goes under that stays ends a fence its end closed.
     const under = dir === "indent" ? previousItem(item.node) : null;
     if (under && !placed.has(under.from) && !fenced.has(under.from)) changes.push(...fenceEndingItem(state, under));

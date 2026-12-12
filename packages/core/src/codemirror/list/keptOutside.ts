@@ -2,7 +2,9 @@
  * Shift-Tab at the margin moves an item's text left. The items after it go
  * under it; a line after its list that stood left of its text, outside it,
  * would then fall under the text and join the item, so the space after the
- * marker widens to keep it out. An empty item has no space to widen.
+ * marker widens to keep it out. An empty item has no space to widen. Tab
+ * nesting a list's last item under an item of the list before brings the
+ * line after its list under that item's text just as well.
  */
 
 import { countColumn, type EditorState } from "@codemirror/state";
@@ -59,5 +61,19 @@ export function joinsEmptyItem(state: EditorState, listEnd: number, newText: num
   if (text.trim() === "") return false;
   const column = countColumn(text, TAB, /^[ \t]*/.exec(text)![0].length);
   return column >= newText && column < oldText;
+}
+
+/** Whether the first line with text after the list ending at `listEnd`
+ *  stands at `column` or past it, counted from its quote's content: under
+ *  the text of an item it now follows, it would join that item. */
+export function joinsAfterList(state: EditorState, listEnd: number, column: number): boolean {
+  for (let n = state.doc.lineAt(listEnd).number + 1; n <= state.doc.lines; n++) {
+    const text = state.doc.line(n).text;
+    const quotes = /^(?:[ \t]*>[ \t]?)*/.exec(text)![0];
+    if (text.slice(quotes.length).trim() === "") continue;
+    const indent = /^[ \t]*/.exec(text.slice(quotes.length))![0];
+    return countColumn(text, TAB, quotes.length + indent.length) - countColumn(text, TAB, quotes.length) >= column;
+  }
+  return false;
 }
 

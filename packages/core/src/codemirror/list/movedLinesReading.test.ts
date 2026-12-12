@@ -186,3 +186,17 @@ describe("Shift-Tab on an empty item, the lines after it left behind", () => {
     expect(pressing("- a\n  *‸", SHIFT_TAB)).toBe("- a\n*‸");
   });
 });
+
+describe("Tab nesting a list's last item under an item of the list before", () => {
+  // Past its list, a line that stood outside both lists would fall under
+  // that item's text and join it: the item stays.
+  it("keeps the code after its list", () => {
+    expectCodeKept("  * x\n   1. a‸\n\n    code", "Tab");
+    expect(pressing("  * x\n   1. a‸\n\n    code", "Tab")).toBe("  * x\n   1. a‸\n\n    code");
+  });
+
+  it("moves where nothing after its list would join", () => {
+    expect(pressing("  * x\n   1. a‸\n\nz", "Tab")).toBe("  * x\n    1. a‸\n\nz");
+  });
+});
+
