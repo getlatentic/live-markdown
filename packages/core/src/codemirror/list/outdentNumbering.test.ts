@@ -384,3 +384,12 @@ describe("the parent's later content after an empty moved item that gains items"
   });
 });
 
+describe("Shift-Tab on an item that stays in its list", () => {
+  // It never counted on from the item before it, nor the item after it
+  // from it, so no number changes.
+  it("changes no number", () => {
+    expect(outdented("   3. a\n  7. b‸")).toBe("   3. a\n7. b‸");
+    expect(outdented("  9. a‸\n1. b")).toBe("9. a‸\n1. b");
+  });
+});
+

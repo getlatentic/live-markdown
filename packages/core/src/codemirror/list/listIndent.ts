@@ -255,9 +255,9 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   const markers = [...outdentedMarkers, ...indentedMarkers].sort((a, b) => a - b);
   // Each moved item before the key; Tab writes them all 1.
   const before = (mark: number): Before => {
-    const next = itemMarkedAt(state, mark);
-    const after = next && itemAfter(next);
-    return { number: numberAt(state, mark), next: after ? mapper.mapPos(markOf(after), 1) : null };
+    const item = itemMarkedAt(state, mark);
+    const around = (other: ItemNode | null) => (other ? mapper.mapPos(markOf(other), 1) : null);
+    return { number: numberAt(state, mark), previous: around(item && itemBefore(item)), next: around(item && itemAfter(item)) };
   };
   const was = new Map<number, Before>();
   [...new Set(movedOrdered)].forEach((pos, i) => was.set(outdentedMarkers[i], before(pos)));
