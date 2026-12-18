@@ -223,10 +223,10 @@ function numbersRepeat(state: EditorState, list: ItemNode, moved: ReadonlySet<nu
  * it has no further lines to move, or where the line after it would come
  * under the moved text: its new width would change how that line reads.
  */
-function roomFor(state: EditorState, item: ItemNode, number: number): { pad: number; lines: ChangeSpec[] } | null {
-  if (canCarry(state, item, number)) return { pad: 0, lines: [] };
+export function roomFor(state: EditorState, item: ItemNode, number: number, first = firstItemOf(item)): { pad: number; lines: ChangeSpec[] } | null {
+  if (canCarry(state, item, number, first)) return { pad: 0, lines: [] };
   const mark = markOf(item);
-  const written = writtenNumber(state, item, number);
+  const written = writtenNumber(state, item, number, first);
   const pad = padFor(state, mark, written);
   if (pad !== null) return { pad, lines: [] };
   const line = state.doc.lineAt(mark);

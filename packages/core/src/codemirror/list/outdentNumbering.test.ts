@@ -448,3 +448,9 @@ describe("an outdented number that widens, before a quote of its own", () => {
   });
 });
 
+describe("an outdent that widens the number of an item with further lines", () => {
+  it("numbers the item after it and moves its further lines with its text", () => {
+    expect(outdented("+\n  11.‸\n3. a\n   b")).toBe("+\n11.‸\n12. a\n    b");
+  });
+});
+

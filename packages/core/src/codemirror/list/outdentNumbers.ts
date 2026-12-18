@@ -6,7 +6,7 @@
 import { type ChangeSpec, countColumn, type EditorState } from "@codemirror/state";
 
 import { paragraphContainerAbove } from "../core/lineStructure";
-import { canCarry, firstItemOf, type ItemNode, itemAfter, itemMarkedAt, itemNumber, lastPart, markColumn, markOf, NUMBER, padFor, renumbered, writtenNumber } from "./itemNumbers";
+import { canCarry, firstItemOf, type ItemNode, itemAfter, itemMarkedAt, itemNumber, lastPart, markColumn, markOf, NUMBER, padFor, renumbered, roomFor, writtenNumber } from "./itemNumbers";
 import { shiftItemLines, TAB, textColumn } from "./itemLines";
 
 /** What follows an ordered item's number: `.` or `)`. */
@@ -133,7 +133,7 @@ function textColumnAt(state: EditorState, mark: number): number {
 
 /** An item's new number, the spaces after it that keep its text, and the
  *  first item of the list it ends up in, whose width it writes. */
-type Numbered = { item: ItemNode; number: number; pad: number; first?: ItemNode | null };
+type Numbered = { item: ItemNode; number: number; pad: number; lines?: readonly ChangeSpec[]; first?: ItemNode | null };
 
 /** How the items after the first are numbered: each on from the one
  *  before, or repeating it, as items joining a list that counts or
@@ -159,12 +159,22 @@ function countOn(state: EditorState, first: ItemNode, before: number, way: Way, 
     if (previous !== null && (way === "count" || (way === "keep" && own === previous + 1))) number += 1;
     if (number === own && way === "keep") return true;
     const written = writtenNumber(state, next, number, listFirst);
-    const pad = canCarry(state, next, number, listFirst) ? 0 : padFor(state, markOf(next), written);
-    if (pad === null || !gapStaysPadding(state, next, written, pad, shift)) return false;
-    given.set(markOf(next), { item: next, number, pad, first: listFirst });
+    // A wider number moves its item's text, and its further lines with it.
+    const room = widens(state, next, written) ? roomFor(state, next, number, listFirst) : canCarry(state, next, number, listFirst) ? { pad: 0, lines: [] } : toPad(state, next, written);
+    if (room === null || !gapStaysPadding(state, next, written, room.pad, shift)) return false;
+    given.set(markOf(next), { item: next, number, pad: room.pad, lines: room.lines, first: listFirst });
     previous = own;
   }
   return true;
+}
+
+/** `written` is wider than the number `item` has. */
+const widens = (state: EditorState, item: ItemNode, written: string): boolean => written.length > (NUMBER.exec(state.sliceDoc(markOf(item), markOf(item) + 11))?.[0].length ?? 0);
+
+/** The spaces that keep the text of `item` where it is with the narrower `written` number. */
+function toPad(state: EditorState, item: ItemNode, written: string): { pad: number; lines: ChangeSpec[] } | null {
+  const pad = padFor(state, markOf(item), written);
+  return pad === null ? null : { pad, lines: [] };
 }
 
 /** The space after `item`'s marker, with `pad` more, stays the marker's
