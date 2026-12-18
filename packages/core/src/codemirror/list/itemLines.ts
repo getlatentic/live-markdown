@@ -105,7 +105,7 @@ export function shiftItemLines(state: EditorState, item: MovedItem, shift: numbe
   const line = state.doc.line(item.line.number);
   const markEnd = item.markFrom - line.from + (MARKER.exec(line.text.slice(item.markFrom - line.from))?.[0].length ?? 0);
   const markerOffset = item.textColumn - textColumn(line.text, markEnd);
-  return shiftLines(state, { first: item.line.number + 1, last, quotes, markerOffset, textColumn: item.textColumn }, shift, markShift, into);
+  return shiftLines(state, { first: item.line.number + 1, last, quotes, markerLine: item.line.number, markerOffset, textColumn: item.textColumn }, shift, markShift, into);
 }
 
 const MARKER = /^(?:[-+*]|\d{1,9}[.)])/;
@@ -119,6 +119,8 @@ export interface LineRun {
   /** How far its item's text stood before the move from where its marker
    *  line, the line before the run, shows it: a paragraph that line opens
    *  is measured with it. */
+  /** The line of the marker its item's text column is measured on. */
+  readonly markerLine: number;
   readonly markerOffset: number;
   readonly textColumn: number;
 }
@@ -156,7 +158,7 @@ export function fenceEndingItem(state: EditorState, item: { from: number; to: nu
   if (!mark) return [];
   const line = state.doc.lineAt(mark.from);
   const quotes = (line.text.slice(0, mark.from - line.from).match(/>/g) ?? []).length;
-  const run = { first: line.number + 1, last: state.doc.lineAt(item.to).number, quotes, markerOffset: 0, textColumn: textColumn(line.text, mark.to - line.from) };
+  const run = { first: line.number + 1, last: state.doc.lineAt(item.to).number, quotes, markerLine: line.number, markerOffset: 0, textColumn: textColumn(line.text, mark.to - line.from) };
   return fenceClosed(state, run, 0, item.from);
 }
 
@@ -216,7 +218,7 @@ function lineMoved(state: EditorState, line: Line, kept: number, run: LineRun, m
   const now = countColumn(line.text, TAB, kept + indent.length);
   // Relative to where the quote's content starts, which a line may write
   // one column nearer by omitting the space after `>`.
-  const lazy = run.first > 1 ? now - contentStart(line.text, run.quotes) < run.textColumn - contentStart(state.doc.line(run.first - 1).text, run.quotes) : now < run.textColumn;
+  const lazy = now - contentStart(line.text, run.quotes) < run.textColumn - contentStart(state.doc.line(run.markerLine).text, run.quotes);
   if (!lazy && shift === 0) return [];
   const wanted = lazy ? lazyColumn(state, line.text.slice(kept + indent.length), now, run, paragraphColumn(state, runTo, run), move) : now + shift;
   if (wanted === null) return [];

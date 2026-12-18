@@ -526,3 +526,12 @@ describe("Shift-Tab on a selection where one item cannot keep its reading", () =
   });
 });
 
+describe("Shift-Tab and Enter where the parent's later quote follows a blank > line", () => {
+  // The later line is measured against the parent's marker line, not the blank line before it.
+  it("keeps the quote a quote", () => {
+    expectCodeKept("> * w1\n>   * w2\n>\n>     *‸\n>\n>     > w6\n", SHIFT_TAB);
+    expectCodeKept("> * a\n>\n>   * ‸\n>\n>   > q\n> * c\n", "Enter");
+    expectCodeKept("> - 1. x\n>   2.‸ w2\n>\n>   >w3\n", SHIFT_TAB);
+  });
+});
+

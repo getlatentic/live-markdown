@@ -101,7 +101,7 @@ export function parentRestKeptUnder(state: EditorState, item: NodeLike, column: 
   const line = state.doc.lineAt(markEnd);
   const parentText = textColumn(line.text, markEnd - line.from);
   const quotes = (line.text.slice(0, markEnd - line.from).match(/>/g) ?? []).length;
-  const run = { first: state.doc.lineAt(block.from).number, last: state.doc.lineAt(parent.to).number, quotes, markerOffset: 0, textColumn: parentText };
+  const run = { first: state.doc.lineAt(block.from).number, last: state.doc.lineAt(parent.to).number, quotes, markerLine: line.number, markerOffset: 0, textColumn: parentText };
   if (!gained && endsBefore(state, item, block.from)) {
     const left = leftOutside(state, run, containerColumn(state, parent), block);
     return left === "blocked" ? left : { changes: left, shift: 0 };
