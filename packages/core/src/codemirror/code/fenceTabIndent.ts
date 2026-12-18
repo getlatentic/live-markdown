@@ -7,7 +7,7 @@
  * the accessibility default keep their behavior everywhere else.
  */
 
-import { EditorSelection, Prec } from "@codemirror/state";
+import { EditorSelection, type EditorState, Prec } from "@codemirror/state";
 import { type Command, keymap } from "@codemirror/view";
 
 import { fenceAt } from "./fenceAutoClose";
@@ -27,6 +27,13 @@ function inFenceContent(view: Parameters<Command>[0]): boolean {
   return !closer || line.to < state.doc.lineAt(closer.from).from;
 }
 
+/** The column the fence around `pos` opens at, past its quote marks. */
+function fenceColumn(state: EditorState, pos: number): number {
+  const fence = fenceAt(state, pos)!;
+  const opener = state.doc.lineAt(fence.from);
+  return /^ */.exec(opener.text)![0].length;
+}
+
 export const fenceTabIndent: Command = (view) => {
   if (!inFenceContent(view)) return false;
   const head = view.state.selection.main.head;
@@ -42,7 +49,10 @@ export const fenceTabDedent: Command = (view) => {
   if (!inFenceContent(view)) return false;
   const { state } = view;
   const line = state.doc.lineAt(state.selection.main.head);
-  const leading = line.text.match(/^ {1,2}/)?.[0].length ?? 0;
+  // Code stays at or past the column its fence opens at, in an item's text.
+  const floor = fenceColumn(state, state.selection.main.head);
+  const spaces = line.text.match(/^ */)![0].length;
+  const leading = Math.min(INDENT.length, Math.max(0, spaces - floor));
   if (leading === 0) return true;
   view.dispatch({
     changes: { from: line.from, to: line.from + leading, insert: "" },
