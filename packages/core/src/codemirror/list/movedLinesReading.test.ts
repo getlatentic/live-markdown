@@ -549,3 +549,11 @@ describe("a quote after a marker that is not the line's first mark", () => {
   });
 });
 
+describe("a tab after a quote's mark, as an item's further lines move with it", () => {
+  it("keeps the sub-list under the item", () => {
+    expectItemsKept(">\t- a\n>\t- b‸\n>     1. w5", "Tab");
+    expectItemsKept(">\t- a\n>\t  - b‸\n>       1. w5", SHIFT_TAB);
+    expectItemsKept("  >\t- a\n  >\t  - b‸\n  >     1. w5", SHIFT_TAB);
+  });
+});
+

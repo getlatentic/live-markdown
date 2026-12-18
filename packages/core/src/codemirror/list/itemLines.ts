@@ -245,12 +245,12 @@ function lineMoved(state: EditorState, line: Line, kept: number, run: LineRun, m
 }
 
 /** The column where the content of the quotes `run` stands in starts on
- *  `text`: past the optional space after the last `>`, which a line may
- *  omit. */
+ *  `text`: past the optional space or tab after the last `>`, which a line
+ *  may omit. */
 function contentStart(text: string, quotes: number): number {
   if (quotes === 0) return 0;
-  const prefix = new RegExp(`^(?:[ \\t]*>){${quotes}}[ ]?`).exec(text)?.[0] ?? "";
-  return countColumn(prefix, TAB, prefix.length);
+  const marks = new RegExp(`^(?:[ \\t]*>){${quotes}}`).exec(text)?.[0] ?? "";
+  return countColumn(marks, TAB, marks.length) + (/[ \t]/.test(text[marks.length] ?? "") ? 1 : 0);
 }
 
 /** The column the paragraph the lazy line at `pos` continues starts at,
