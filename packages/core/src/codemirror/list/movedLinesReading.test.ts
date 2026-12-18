@@ -479,3 +479,15 @@ describe("Tab and Shift-Tab where a line of the item omits the space after >", (
   });
 });
 
+describe("The closing fence a key adds", () => {
+  // It stands as far into the item as the fence it closes.
+  it("closes a fence opened after a second marker at that fence's column", () => {
+    const doc = "- a\n  - - ~~~‸\n   x\n\n    y";
+    expectCodeKept(doc, SHIFT_TAB);
+  });
+
+  it("closes a fence in a quote written without the space after >", () => {
+    expectCodeKept(">-  ```\n>    x\n>‸-\n>- b", "Tab");
+  });
+});
+

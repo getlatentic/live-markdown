@@ -179,11 +179,19 @@ function fenceClosed(state: EditorState, run: LineRun, shift: number, owner: num
   // In a quote of its own, the quote's end closes it, wherever it moves.
   if ((opened.text.slice(0, open.from - opened.from).match(/>/g) ?? []).length > run.quotes) return [];
   const prefix = new RegExp(`^(?:[ \\t]*>){${run.quotes}}`).exec(opened.text)?.[0] ?? "";
-  // On the marker line the fence is the item's text, wherever that line now stands.
-  const column = opened.number < run.first ? run.textColumn + shift : countColumn(opened.text, TAB, open.from - opened.from) + shift;
-  const indent = " ".repeat(Math.max(0, column - countColumn(prefix, TAB, prefix.length)));
+  // Written with the optional space after `>` the opener's line may omit,
+  // so the fence stands as far into the quote's content as the opener.
+  // On the marker line, right after the marker, the fence is the item's text,
+  // wherever that line now stands.
+  const itemText = opened.number < run.first && ITEM_START.test(opened.text.slice(0, open.from - opened.from));
+  const column = itemText ? run.textColumn + shift : countColumn(opened.text, TAB, open.from - opened.from) + shift;
+  const inside = column - contentStart(opened.text, run.quotes);
+  const indent = `${run.quotes > 0 ? " " : ""}${" ".repeat(Math.max(0, inside))}`;
   return [{ from: last.to, insert: `\n${prefix}${indent}${state.sliceDoc(open.from, open.to)}` }];
 }
+
+/** Everything before a fence that is its own item's text: quote marks, then one marker. */
+const ITEM_START = /^(?:[ \t]*>)*[ \t]*(?:[-+*]|\d{1,9}[.)])[ \t]*$/;
 
 const LIST_MARKER = /^(?:[-+*]|\d{1,9}[.)])(?:[ \t]|$)/;
 
@@ -208,7 +216,7 @@ function lineMoved(state: EditorState, line: Line, kept: number, run: LineRun, m
   const now = countColumn(line.text, TAB, kept + indent.length);
   // Relative to where the quote's content starts, which a line may write
   // one column nearer by omitting the space after `>`.
-  const lazy = run.quotes > 0 && run.first > 1 ? now - contentStart(line.text, run.quotes) < run.textColumn - contentStart(state.doc.line(run.first - 1).text, run.quotes) : now < run.textColumn;
+  const lazy = run.first > 1 ? now - contentStart(line.text, run.quotes) < run.textColumn - contentStart(state.doc.line(run.first - 1).text, run.quotes) : now < run.textColumn;
   if (!lazy && shift === 0) return [];
   const wanted = lazy ? lazyColumn(state, line.text.slice(kept + indent.length), now, run, paragraphColumn(state, runTo, run), move) : now + shift;
   if (wanted === null) return [];
@@ -227,6 +235,7 @@ function lineMoved(state: EditorState, line: Line, kept: number, run: LineRun, m
  *  `text`: past the optional space after the last `>`, which a line may
  *  omit. */
 function contentStart(text: string, quotes: number): number {
+  if (quotes === 0) return 0;
   const prefix = new RegExp(`^(?:[ \\t]*>){${quotes}}[ ]?`).exec(text)?.[0] ?? "";
   return countColumn(prefix, TAB, prefix.length);
 }
