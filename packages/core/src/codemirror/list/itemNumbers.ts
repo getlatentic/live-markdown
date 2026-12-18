@@ -160,7 +160,7 @@ export function numberAfterPrevious(state: EditorState, tree: Tree, markers: rea
     // A moved item below is numbered in its own turn.
     for (let next = itemAfter(item); step > 0 && !keptNext && next && !moved.has(markOf(next)) && !joinStarts.has(markOf(next)) && number < MAX_NUMBER; next = itemAfter(next)) {
       const own = current(next);
-      const nextStep: 0 | 1 | null = repeating.get(list.from) ? (own === number ? 1 : null) : stepBefore(next);
+      const nextStep: 0 | 1 | null = repeating.get(list.from) ? (own === number ? (previous ? 1 : 0) : null) : stepBefore(next);
       if (nextStep === null || number + nextStep === own) break;
       const nextRoom = roomFor(state, next, number + nextStep);
       if (nextRoom === null) break;
