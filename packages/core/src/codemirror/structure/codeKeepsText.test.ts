@@ -76,3 +76,12 @@ describe("Deleting a selection that holds a fence's opener but not its closer", 
   });
 });
 
+describe("Deleting the line break before a closing fence", () => {
+  // The closer would join the content line and leave the block open.
+  it("does nothing", () => {
+    const doc = "```\nw2«\n»```\nw3";
+    expect(pressing(doc, "Delete")).toBe(doc);
+    expect(pressing(doc, "Backspace")).toBe(doc);
+  });
+});
+
