@@ -306,7 +306,7 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   }
   for (const { node, column, gained } of lastOutOf.values()) {
     const entry = outdented.find((moved) => moved.node.from === node.from);
-    const rest = parentRestKeptUnder(state, node, column, gained, state.doc.line(lastLine).to, entry?.restShift ?? 0);
+    const rest = parentRestKeptUnder(state, node, column, gained, state.doc.line(lastLine).to, entry?.restShift ?? 0, (markFrom) => around.moves.get(markFrom) != null);
     if (rest === "blocked") return true;
     changes.push(...rest.changes);
     if (entry) entry.laterShift = rest.shift;

@@ -88,13 +88,14 @@ function indentTo(line: Line, markFrom: number, column: number): { from: number;
  *  after it, which carry it past that line. They stop short of the text
  *  of a sub-list the item ends with. The changes, and how far the lines
  *  move. */
-export function parentRestKeptUnder(state: EditorState, item: NodeLike, column: number, gained: boolean, selectedTo: number, restShift: number): { changes: ChangeSpec[]; shift: number } | "blocked" {
+export function parentRestKeptUnder(state: EditorState, item: NodeLike, column: number, gained: boolean, selectedTo: number, restShift: number, moves: (markFrom: number) => boolean): { changes: ChangeSpec[]; shift: number } | "blocked" {
   const parent = parentItem(item);
   let block = item.parent?.nextSibling ?? null;
   while (block?.name === "QuoteMark") block = block.nextSibling;
   // Items after it that stay where they stand keep the content after them.
-  // Selected items move themselves; other selected lines stay unless moved.
-  const selectedList = block !== null && block.from <= selectedTo && (block.name === "BulletList" || block.name === "OrderedList");
+  // Selected items move themselves where they do; other selected lines stay
+  // unless moved.
+  const selectedList = block !== null && block.from <= selectedTo && (block.name === "BulletList" || block.name === "OrderedList") && block.firstChild !== null && moves(markOf(block.firstChild as unknown as ItemNode));
   if (!parent || !block || selectedList || (!gained && itemAfter(item as ItemNode))) return { changes: [], shift: 0 };
   const markEnd = parent.getChild("ListMark")!.to;
   const line = state.doc.lineAt(markEnd);

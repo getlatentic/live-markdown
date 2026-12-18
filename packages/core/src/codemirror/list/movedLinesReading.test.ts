@@ -501,3 +501,11 @@ describe("Shift-Tab where the parent's later quote would join a quote in the sub
   });
 });
 
+describe("Shift-Tab on a selection where an item stays and the parent has later quotes", () => {
+  // The selected sub-list that cannot move does not take the content after it.
+  it("keeps the quotes in their items", () => {
+    const doc = "- - w1\n\n    «1.\n    - >a»\n    >b\n   >c";
+    expect(html(pressing(doc, SHIFT_TAB)).replace(/\n/g, "")).not.toContain("<p>bc</p>");
+  });
+});
+
