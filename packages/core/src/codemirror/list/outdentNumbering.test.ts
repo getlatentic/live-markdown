@@ -442,3 +442,9 @@ describe("Shift-Tab over selected items that kept their own numbers", () => {
   });
 });
 
+describe("an outdented number that widens, before a quote of its own", () => {
+  it("numbers the item after it past the widened width", () => {
+    expect(outdented("8. a\n   1. b‸\n9. c\n  > v")).toBe("8. a\n9. b‸\n10. c\n  > v");
+  });
+});
+

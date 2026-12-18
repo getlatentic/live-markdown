@@ -276,7 +276,7 @@ function fitsWidth(state: EditorState, item: ItemNode, width: number): boolean {
   if (textStays && textColumn(widened, widenedEnd) === textColumn(line.text, markEnd)) return true;
   const afterMarker = line.text.slice(markEnd);
   if (contentEnd(item) > line.to || /^[ ]*\t/.test(afterMarker)) return false;
-  const next = nextTextColumn(state, line.number);
+  const next = nextTextColumn(state, line.number, (line.text.slice(0, mark - line.from).match(/>/g) ?? []).length);
   return next === null || next < columns(state.sliceDoc(line.from, mark)) + width + 2;
 }
 
@@ -295,11 +295,13 @@ function contentEnd(item: ItemNode): number {
 }
 
 /** The column the text of the first line with text after line `number`
- *  starts at, past its quote marks; null when none follows. */
-function nextTextColumn(state: EditorState, number: number): number | null {
+ *  starts at, past the `quotes` quote marks the item stands in: a quote of
+ *  its own starts at its mark; null when none follows. */
+function nextTextColumn(state: EditorState, number: number, quotes: number): number | null {
+  const prefix = new RegExp(`^(?:[ \\t]*>){${quotes}}[ \\t]*`);
   for (let n = number + 1; n <= state.doc.lines; n++) {
     const text = state.doc.line(n).text;
-    const lead = /^(?:[ \t]*>)*[ \t]*/.exec(text)![0];
+    const lead = prefix.exec(text)?.[0] ?? /^[ \t]*/.exec(text)![0];
     if (lead.length < text.length) return columns(lead);
   }
   return null;
