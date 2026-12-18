@@ -2,12 +2,13 @@
  * Backspace in front of an item's text (spec §8.2a, §8.2d): the marker
  * becomes indentation as wide as the item's text column, so the line stays
  * in the item above, or goes and leaves the line as text. The result
- * settles.
+ * settles. A task's text that starts a block stays behind its box.
  */
 
 import type { EditorState, Line } from "@codemirror/state";
 
 import { treeAt } from "../core/treeAt";
+import { startsBlock } from "../list/itemLines";
 import { type Edited, settle } from "./settle";
 import { inGrowingWindow } from "./window";
 
@@ -23,6 +24,9 @@ export function backspaceAtItem(state: EditorState, line: Line, markFrom: number
   const mark = state.sliceDoc(markFrom, markTo);
   // A tab stays, so the text keeps its column.
   const insert = unmark === "indent" ? (MARKER.exec(mark)?.[0] ?? mark).replace(/[^\t]/g, " ") : "";
+  // A task's text that starts a block, as `> a` or `# a`, is text only after its box.
+  const text = state.sliceDoc(markTo, line.to);
+  if (unmark === "remove" && /\[.\]/.test(mark) && text.trim() !== "" && startsBlock(state, text)) return null;
   const edit = state.changes({ from: markFrom, to: markTo, insert });
   const caret = markFrom + insert.length;
   if (unmark === "indent" && !proseInItem(state.update({ changes: edit }).state, caret)) return null;
