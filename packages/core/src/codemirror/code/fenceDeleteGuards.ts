@@ -52,7 +52,11 @@ function deleteWholeBlock(view: EditorView, node: FenceNode, userEvent: string):
   const docLen = view.state.doc.length;
   // Take one bounding newline with the block so no empty line is left behind.
   const to = node.to < docLen ? node.to + 1 : node.to;
-  const from = node.to >= docLen && node.from > 0 ? node.from - 1 : node.from;
+  const opener = view.state.doc.lineAt(node.from);
+  // The opener's own indent and quote marks go too: the line after the
+  // block keeps its own, so it stays where it stands.
+  const start = /^[ \t>]*$/.test(view.state.sliceDoc(opener.from, node.from)) ? opener.from : node.from;
+  const from = node.to >= docLen && node.from > 0 ? start - 1 : start;
   view.dispatch({
     changes: { from, to, insert: "" },
     selection: EditorSelection.cursor(from),

@@ -108,3 +108,13 @@ describe("Enter at the start of an ordered task item's text", () => {
   });
 });
 
+describe("Backspace that collapses an empty fenced block inside an item", () => {
+  it("leaves the line after it where it stands", () => {
+    expect(pressing("- a\n  ```\n  ‸\n  ```\n- b", "Backspace")).toBe("- a\n‸- b");
+  });
+
+  it("keeps the further lines of the item as they were", () => {
+    expect(pressing("1. a\n   ```\n   ‸\n   ```\n   c\n2. b", "Backspace")).toBe("1. a\n‸   c\n2. b");
+  });
+});
+
