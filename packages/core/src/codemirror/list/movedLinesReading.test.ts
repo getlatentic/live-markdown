@@ -566,3 +566,10 @@ describe("a tab after a quote's mark on a line that moves", () => {
   });
 });
 
+describe("several tabs after a quote's mark on a line that moves", () => {
+  it("keeps the code and the fence content as they read", () => {
+    expectCodeKept("- a\n- b‸\n  >\t\tc", "Tab");
+    expectCodeKept("- a\n- b‸\n  > 1. ```\n  >\t\tw9\n  >    ```", "Tab");
+  });
+});
+

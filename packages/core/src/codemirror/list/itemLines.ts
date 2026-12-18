@@ -241,19 +241,22 @@ function lineMoved(state: EditorState, line: Line, kept: number, run: LineRun, m
   else if (column > now) change = { from: runTo, insert: " ".repeat(column - now) };
   else change = { from: runTo + column - now, to: runTo };
   const gap = markerGap(state, line, runTo, change, column - now);
-  const tab = tabAfterQuote(line, runTo - line.from);
-  return [change, ...(gap ? [gap] : []), ...(tab ? [tab] : [])];
+  return [change, ...(gap ? [gap] : []), ...tabsAfterQuote(line, runTo - line.from)];
 }
 
-/** A tab after the quote mark in the text past `from` is written again as
- *  the spaces it spans, since a line that moves puts it at another column
- *  where it spans another width. */
-function tabAfterQuote(line: Line, from: number): ChangeSpec | null {
-  const found = /^[ \t]*(?:>[ ]*)+\t/.exec(line.text.slice(from));
-  if (!found) return null;
-  const at = from + found[0].length - 1;
-  const width = TAB - (countColumn(line.text, TAB, at) % TAB);
-  return { from: line.from + at, to: line.from + at + 1, insert: " ".repeat(width) };
+/** The tabs in the whitespace after the quote marks of the text past
+ *  `from` are written again as the spaces they span, since a line that
+ *  moves puts them at other columns where they span other widths. */
+function tabsAfterQuote(line: Line, from: number): ChangeSpec[] {
+  const found = /^[ \t]*(?:>[ \t]*)+/.exec(line.text.slice(from));
+  if (!found) return [];
+  const changes: ChangeSpec[] = [];
+  for (let at = from; at < from + found[0].length; at++) {
+    if (line.text[at] !== "\t") continue;
+    const width = TAB - (countColumn(line.text, TAB, at) % TAB);
+    changes.push({ from: line.from + at, to: line.from + at + 1, insert: " ".repeat(width) });
+  }
+  return changes;
 }
 
 /** The column where the content of the quotes `run` stands in starts on
