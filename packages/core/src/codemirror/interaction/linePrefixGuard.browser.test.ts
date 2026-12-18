@@ -65,3 +65,24 @@ describe("a title selected back to the start of its line", () => {
     expect(view.state.doc.toString()).toBe("# Plan");
   });
 });
+
+const SELECT_WORD_BACK = mac ? "{Shift>}{Alt>}{ArrowLeft}{/Alt}{/Shift}" : "{Shift>}{Control>}{ArrowLeft}{/Control}{/Shift}";
+
+describe("part of a title selected past its start", () => {
+  it.each(["{Backspace}", "{Delete}"])("word by word, then %s, keeps the heading", async (key) => {
+    const view = mount("# Untitled Research", "# Unti".length);
+    await userEvent.keyboard(SELECT_WORD_BACK);
+    await userEvent.keyboard(SELECT_WORD_BACK);
+    expect(view.state.selection.main.from).toBe(0);
+    await userEvent.keyboard(key);
+    expect(view.state.doc.toString()).toBe("# tled Research");
+  });
+
+  it.each(["{Backspace}", "{Delete}"])("up from the line below, then %s, keeps the heading", async (key) => {
+    const view = mount("# Untitled Research\n\nBody line", "# Untitled Research\n\nBody".length);
+    await userEvent.keyboard("{Shift>}{ArrowUp}{ArrowUp}{ArrowUp}{/Shift}");
+    expect(view.state.selection.main.from).toBe(0);
+    await userEvent.keyboard(key);
+    expect(view.state.doc.toString()).toBe("#  line");
+  });
+});
