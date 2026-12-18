@@ -227,7 +227,7 @@ function outdentChange(state: EditorState, item: Item): MarkerChange | null {
   // Out of the parent item to its own marker's column; at the top level, back
   // to where the line's container (a quote, or the margin) starts.
   const quote = lineStructure(state, item.line).quote;
-  const target = parent ? markColumn(state, parent) - quoteSpace(state.doc.lineAt(markOf(parent as unknown as ItemNode))) + quoteSpace(item.line) : quote ? columnAt(state, quote.markTo) + quoteSpaceKept(state, quote.markTo) : 0;
+  const target = parent ? markColumn(state, parent) - quoteSpace(state, markOf(parent as unknown as ItemNode)) + quoteSpace(state, item.markFrom) : quote ? columnAt(state, quote.markTo) + quoteSpaceKept(state, quote.markTo) : 0;
   const column = columnAt(state, item.markFrom);
   if (target >= column) return null;
   const before = state.sliceDoc(item.line.from, item.markFrom);

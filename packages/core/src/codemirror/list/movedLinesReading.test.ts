@@ -543,3 +543,9 @@ describe("The closing fence added where the opening fence does not move", () => 
   });
 });
 
+describe("a quote after a marker that is not the line's first mark", () => {
+  it("keeps the code after an item moving out of a quote in an item", () => {
+    for (const doc of ["- > 1. ## a\n  >    2.  ‸b\n  >\n  >     w8", "1. > - a\n   >   - ‸b\n   >\n   >     w8"]) expectCodeKept(doc, SHIFT_TAB);
+  });
+});
+

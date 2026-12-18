@@ -107,7 +107,7 @@ export function parentRestKeptUnder(state: EditorState, item: NodeLike, column: 
     return left === "blocked" ? left : { changes: left, shift: 0 };
   }
   // In content columns: a quote line may write no space after its `>`.
-  const wanted = column - quoteSpace(state.doc.lineAt(markOf(item as ItemNode))) - (parentText - quoteSpace(line));
+  const wanted = column - quoteSpace(state, markOf(item as ItemNode)) - (parentText - quoteSpace(state, markEnd));
   const shift = Math.min(wanted, subTextAfter(state, item as ItemNode, column, gained ? restShift : null) - 1 - textStart(state, block.from, quotes));
   // Short of the move, code in the content would read from another column.
   if (shift < wanted && hasCode(state, run)) return "blocked";
