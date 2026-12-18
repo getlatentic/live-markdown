@@ -85,3 +85,14 @@ describe("Deleting the line break before a closing fence", () => {
   });
 });
 
+describe("Deleting the line break after a fence line", () => {
+  // The next line would join the fence line: a closer with text after it
+  // closes nothing, an opener takes the code line into its info string.
+  it("does nothing", () => {
+    for (const doc of ["```\nw1\n```«\n»w2\nw3", "```«\n»w1\n```\nw2", "````«\nw1\n»w2"]) {
+      expect(pressing(doc, "Delete"), doc).toBe(doc);
+      expect(pressing(doc, "Backspace"), doc).toBe(doc);
+    }
+  });
+});
+
