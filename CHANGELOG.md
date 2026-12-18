@@ -9,6 +9,11 @@
   again at the first letter, or a triple click) no longer takes the `# `,
   `- `, `- [ ] ` or `> ` with it: typing, pasting, cutting, Backspace and
   Delete replace only the selected text, and the line keeps its kind.
+- **A paste joins the line it lands in.** A copied heading (`# Other` from a
+  note, `<h1>` from a web page) pasted into a heading, list item, quote or
+  paragraph adds its text there, without a stray `#`. A copied whole line
+  pasted at the start of a heading goes in above it, so the heading keeps its
+  text.
 - **Undo after unbold no longer breaks the editor.** Bold, italic and code
   toggles edit only their markers, so undo and redo bring back the text and
   the selection, in the direction it was made. Unbold, undo, redo used to
