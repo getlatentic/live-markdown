@@ -557,3 +557,12 @@ describe("a tab after a quote's mark, as an item's further lines move with it", 
   });
 });
 
+describe("a tab after a quote's mark on a line that moves", () => {
+  it("keeps the quote's text a paragraph", () => {
+    expectCodeKept("- w1\n  - w2‸\n    > \tq", SHIFT_TAB);
+    expectCodeKept("1. a\n2. ‸c\n   > \tq\n3. d", "Tab");
+    expectCodeKept("-  a\n   - b‸\n   > \tq", SHIFT_TAB);
+    expectCodeKept("- a\n  -  b‸\n  > \tq", SHIFT_TAB);
+  });
+});
+
