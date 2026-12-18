@@ -32,6 +32,7 @@ import { countColumn, EditorSelection, type ChangeSpec, type Line } from "@codem
 import { EditorView } from "@codemirror/view";
 
 import { fenceBackspaceGuard, fenceDeleteGuard } from "../code/fenceDeleteGuards";
+import { splitsFence } from "../code/fenceSplit";
 import { mathBackspaceGuard, mathDeleteGuard } from "../math/mathDeleteGuards";
 import { armedTable, setArmedTable } from "../table/tableArmed";
 import { editChangesTable } from "../table/tableExtent";
@@ -171,6 +172,8 @@ export function deleteVisible(view: EditorView, ranges: readonly TextRange[], di
   if (deletions.length === 0) return true;
   // Nothing goes that would change a table it does not take whole.
   if (editChangesTable(view.state, deletions)) return true;
+  // Nor would one that leaves a lone fence line to swallow what follows.
+  if (splitsFence(view.state, deletions)) return true;
   const changes = withListNumbers(view.state, view.state.changes(deletions.map((range): ChangeSpec => ({ ...range, insert: "" }))));
   const nearest = direction === "backward" ? deletions[deletions.length - 1] : deletions[0];
   view.dispatch({

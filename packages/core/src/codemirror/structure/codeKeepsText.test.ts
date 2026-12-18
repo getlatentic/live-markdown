@@ -67,3 +67,12 @@ describe("Delete taking an empty item's marker onto the line above", () => {
   });
 });
 
+describe("Deleting a selection that holds a fence's opener but not its closer", () => {
+  // The closer would open a block that takes in the lines after it.
+  it("does nothing", () => {
+    const doc = "- a\n  «```\n  x»\n  ```\n  - y\n\n  z";
+    expect(pressing(doc, "Backspace")).toBe(doc);
+    expect(pressing(doc, "Delete")).toBe(doc);
+  });
+});
+
