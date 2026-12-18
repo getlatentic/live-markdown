@@ -96,7 +96,7 @@ export function numbersLeftBehind(state: EditorState, items: readonly { node: It
     const listFirst = joined ? firstItemOf(lastPart(lastPart(item)!)!) : next;
     const repeats = joined && repeatsFrom(state, listFirst);
     const way = repeats ? "repeat" : joined ? "count" : "keep";
-    const numbered = countOn(state, next, repeats ? before - 1 : before, way, listFirst, moved, given, after ? restShift : laterShift);
+    const numbered = countOn(state, next, repeats ? before - 1 : before, way, listFirst, moved, given, after ? restShift : laterShift, textColumn);
     // Right after the moved item's text a list starting past 1 reads as
     // that text: where its numbers cannot be written, the item stays.
     if (!numbered && before === 0 && !joined) return "blocked";
@@ -147,13 +147,16 @@ type Way = "count" | "repeat" | "keep";
  * number: with its width, or narrower with spaces in place of the dropped
  * digits, keeping its padding where its line moves by `shift`.
  * Items that keep their relations stop at one whose number stays: the
- * rest keep theirs. False where it stopped at an item that could not take
- * its number.
+ * rest keep theirs. It stops at an item that stands left of `contentColumn`,
+ * outside the list the others are in. False where it stopped at an item that
+ * could not take its number.
  */
-function countOn(state: EditorState, first: ItemNode, before: number, way: Way, listFirst: ItemNode | null, moved: ReadonlySet<number>, given: Map<number, Numbered>, shift = 0): boolean {
+function countOn(state: EditorState, first: ItemNode, before: number, way: Way, listFirst: ItemNode | null, moved: ReadonlySet<number>, given: Map<number, Numbered>, shift = 0, contentColumn = 0): boolean {
   let number = before + 1;
   let previous: number | null = null;
   for (let next: ItemNode | null = first; next && !moved.has(markOf(next)); next = itemAfter(next)) {
+    // An item left in the list the moved one came from is not in the list that stands in its text.
+    if (next !== first && markColumn(state, next) + shift < contentColumn) return true;
     const own = itemNumber(state, next);
     if (own === null || (previous !== null && own !== previous && own !== previous + 1)) return true;
     if (previous !== null && (way === "count" || (way === "keep" && own === previous + 1))) number += 1;

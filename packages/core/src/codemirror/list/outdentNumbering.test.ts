@@ -454,3 +454,17 @@ describe("an outdent that widens the number of an item with further lines", () =
   });
 });
 
+describe("an outdented item that starts a list of numbers that all repeat", () => {
+  it("leaves the items after it repeating", () => {
+    expect(outdented("   1. w7‸\n   1. w10\n1. w12\n1. w15")).toBe("1. w7‸\n   1. w10\n1. w12\n1. w15");
+    expect(outdented(">    1. w7‸\n>    1. w10\n> 1. w12\n> 1. w15")).toBe("> 1. w7‸\n>    1. w10\n> 1. w12\n> 1. w15");
+  });
+});
+
+describe("an outdented item that takes its following sibling in under its text", () => {
+  it("numbers the items left beside it, not as that sub-list", () => {
+    expect(outdented("   5. w7‸\n   5. w10\n5. w12\n5. w15")).toBe("5. w7‸\n   1. w10\n5. w12\n5. w15");
+    expect(outdented("   5. w7‸\n   6. w10\n7. w12\n8. w15")).toBe("5. w7‸\n   1. w10\n6. w12\n7. w15");
+  });
+});
+
