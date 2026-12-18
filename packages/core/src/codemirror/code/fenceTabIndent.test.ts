@@ -17,4 +17,8 @@ describe("Shift-Tab in a fence's code", () => {
     const plain = "- a\n  ```\n  ‸w10\n  ```";
     expect(pressing(plain, SHIFT_TAB)).toBe(plain);
   });
+
+  it("keeps code in an item or quote whose mark opens the fence's line", () => {
+    for (const doc of ["- ```\n  ‸w1\n  ```", "1. ```\n   ‸w1\n   ```", "- > ```\n  > ‸w1\n  > ```"]) expect(pressing(doc, SHIFT_TAB), doc).toBe(doc);
+  });
 });

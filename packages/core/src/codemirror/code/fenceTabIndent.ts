@@ -27,11 +27,11 @@ function inFenceContent(view: Parameters<Command>[0]): boolean {
   return !closer || line.to < state.doc.lineAt(closer.from).from;
 }
 
-/** The column the fence around `pos` opens at, past its quote marks. */
+/** The column the fence around `pos` opens at, its opening mark's: past
+ *  an item's marker or a quote's mark it stands in. */
 function fenceColumn(state: EditorState, pos: number): number {
-  const fence = fenceAt(state, pos)!;
-  const opener = state.doc.lineAt(fence.from);
-  return /^ */.exec(opener.text)![0].length;
+  const opener = fenceAt(state, pos)!.getChildren("CodeMark")[0];
+  return opener.from - state.doc.lineAt(opener.from).from;
 }
 
 export const fenceTabIndent: Command = (view) => {
