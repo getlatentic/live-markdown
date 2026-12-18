@@ -201,10 +201,6 @@ function joinTakingMarker(view: EditorView, from: number, to: number): boolean {
   return true;
 }
 
-/** Text that joins a line ending in a bare list marker, as `2.` or `-`,
- *  goes after the space a marker is written with, without the indent it
- *  had: right after the marker it would be text of the item above, or
- *  code. False where the join is not one. */
 /** `pos` is inside an indented code block, whose indent is part of its text. */
 function readsAsCode(state: EditorState, pos: number): boolean {
   for (let node: { name: string; parent: unknown } | null = treeAt(state, pos).resolveInner(pos, 1); node; node = node.parent as typeof node) {
@@ -213,14 +209,21 @@ function readsAsCode(state: EditorState, pos: number): boolean {
   return false;
 }
 
+/** Text that joins a line ending in a bare list marker, as `2.` or `-`,
+ *  goes after the space a marker is written with, without the indent it
+ *  had: right after the marker it would be text of the item above, or
+ *  code. False where the join is not one. */
+
 export function joinAfterBareMarker(view: EditorView, from: number, to: number, direction: "forward" | "backward"): boolean {
   const { state } = view;
   const line = state.doc.lineAt(from);
   const list = lineStructure(state, line).list;
   if (!list || list.markTo !== from || /[ \t]/.test(state.sliceDoc(from - 1, from)) || state.doc.lineAt(to).number === line.number) return false;
   const rest = state.sliceDoc(to, state.doc.lineAt(to).to);
-  if (rest.trim() === "" || readsAsCode(state, to + /^[ \t]*/.exec(rest)![0].length)) return false;
-  const changes = settledKeyEdit(state, state.changes({ from, to: to + /^[ \t]*/.exec(rest)![0].length, insert: " " }));
+  if (rest.trim() === "") return false;
+  const indent = /^[ \t]*/.exec(rest)![0].length;
+  // A code's indent is its own: only the marker's space goes in.
+  const changes = settledKeyEdit(state, state.changes({ from, to: readsAsCode(state, to + indent) ? to : to + indent, insert: " " }));
   if (changes) view.dispatch({ changes, selection: EditorSelection.cursor(from + 1), userEvent: `delete.${direction}`, scrollIntoView: true });
   return true;
 }

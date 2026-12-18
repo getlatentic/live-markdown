@@ -159,7 +159,8 @@ function codeLinesIn(state: EditorState, lines: Lines): number {
 
 /** The kind of block, as far as it shows: a heading of any level is a heading. */
 function kindOf(leaf: string): string {
-  if (leaf === "FencedCode" || leaf === "CodeBlock") return "code";
+  if (leaf === "FencedCode") return "fence";
+  if (leaf === "CodeBlock") return "code";
   if (/Heading/.test(leaf)) return "heading";
   return leaf;
 }

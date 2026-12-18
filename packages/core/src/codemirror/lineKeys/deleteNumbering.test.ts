@@ -87,3 +87,18 @@ describe("Backspace at the start of a task's text that is not text at a line's s
   });
 });
 
+describe("Delete and Backspace that join onto a bare marker, in the cases found by review", () => {
+  it("keeps the next line's code as code", () => {
+    expect(html(pressing("-‸\n      code", "Delete"))).toContain("<code>");
+  });
+
+  it("does not join a fence line onto the line above it", () => {
+    for (const doc of ["a«\n»```\nx", "- a«\n  »```\n  x"]) expect(pressing(doc, "Backspace"), doc).toBe(doc);
+  });
+
+  it("keeps an empty item before an indented fence", () => {
+    const doc = "-‸\n    ```\n    c\n    ```";
+    for (const key of ["Enter", "Backspace"]) expect(pressing(doc, key), key).toBe(doc);
+  });
+});
+

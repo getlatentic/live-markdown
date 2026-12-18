@@ -42,7 +42,7 @@ export function splitsFence(state: EditorState, deletions: readonly Range[]): bo
         const marks = node.node.getChildren("CodeMark");
         const [opener, closer] = [marks[0], marks[marks.length - 1]];
         if (marks.length < 2) {
-          if (joinsAfter(opener)) split = true;
+          if (joinsAfter(opener) || joined(opener)) split = true;
           return;
         }
         if (touched(opener) !== touched(closer) || joined(opener) || joined(closer) || joinsAfter(opener) || joinsAfter(closer)) split = true;
