@@ -518,3 +518,11 @@ describe("Leaving an empty item whose later list holds code, and a quote follows
   });
 });
 
+describe("Shift-Tab on a selection where one item cannot keep its reading", () => {
+  // The others do not move without it: what stands between them would read differently.
+  it("does nothing", () => {
+    const doc = "- 1. a\n  2«.\n  3. > x\n     >»\n   >> y\n\n     z";
+    expect(pressing(doc, SHIFT_TAB)).toBe(doc);
+  });
+});
+

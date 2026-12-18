@@ -281,7 +281,9 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
     const markEnd = item.node.getChild("ListMark")?.to ?? item.markFrom;
     const moved = { ...item, textColumn: textColumn(item.line.text, markEnd - item.line.from) };
     const text = dir === "outdent" ? around.moves.get(item.markFrom)! : movedText(state, item, markEnd, change, false, around);
-    if (!text) continue;
+    // An item that cannot keep its reading stops the key: the others moving
+    // without it would leave what stands between them reading differently.
+    if (!text) return true;
     const { shift, markShift, gap } = text;
     changes.push(change, ...(gap ? [gap] : []), ...shiftItemLines(state, moved, shift, markShift, dir === "indent"));
     movedTo = item.node.to;
