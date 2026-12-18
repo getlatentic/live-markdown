@@ -22,3 +22,10 @@ describe("Shift-Tab in a fence's code", () => {
     for (const doc of ["- ```\n  ‸w1\n  ```", "1. ```\n   ‸w1\n   ```", "- > ```\n  > ‸w1\n  > ```"]) expect(pressing(doc, SHIFT_TAB), doc).toBe(doc);
   });
 });
+
+describe("Shift-Tab in a fence opened past a tab", () => {
+  it("counts the tab as the column it reaches", () => {
+    for (const doc of ["1.\t```\n    ‸x\n    ```", "-\t```\n    ‸x\n    ```"]) expect(pressing(doc, SHIFT_TAB), doc).toBe(doc);
+  });
+});
+

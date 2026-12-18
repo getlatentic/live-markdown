@@ -7,12 +7,13 @@
  * the accessibility default keep their behavior everywhere else.
  */
 
-import { EditorSelection, type EditorState, Prec } from "@codemirror/state";
+import { countColumn, EditorSelection, type EditorState, Prec } from "@codemirror/state";
 import { type Command, keymap } from "@codemirror/view";
 
 import { fenceAt } from "./fenceAutoClose";
 
 const INDENT = "  ";
+const TAB_SIZE = 4;
 
 /** Caret strictly inside a fence (not on the opener/closer lines). */
 function inFenceContent(view: Parameters<Command>[0]): boolean {
@@ -31,7 +32,8 @@ function inFenceContent(view: Parameters<Command>[0]): boolean {
  *  an item's marker or a quote's mark it stands in. */
 function fenceColumn(state: EditorState, pos: number): number {
   const opener = fenceAt(state, pos)!.getChildren("CodeMark")[0];
-  return opener.from - state.doc.lineAt(opener.from).from;
+  const line = state.doc.lineAt(opener.from);
+  return countColumn(line.text, TAB_SIZE, opener.from - line.from);
 }
 
 export const fenceTabIndent: Command = (view) => {
