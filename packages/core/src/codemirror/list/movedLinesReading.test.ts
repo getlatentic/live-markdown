@@ -470,3 +470,12 @@ describe("Shift-Tab leaving a sibling under the item, its lazy fence close to th
     expect(pressing(doc, SHIFT_TAB)).toBe(doc);
   });
 });
+
+describe("Tab and Shift-Tab where a line of the item omits the space after >", () => {
+  // A line `>>` stands one column left of `> >` and is still not lazy.
+  it("keeps a sub-item and a fence where they were", () => {
+    expect(html(pressing("> > - w1\n> > - w2‸\n>>   - w3", "Tab")).replace(/\n/g, "")).toContain("<li>w2<ul><li>w3</li></ul></li>");
+    expectCodeKept("> >1) w1\n> >    - «w2»\n>>      ```\n>>      code\n>>      ```", SHIFT_TAB);
+  });
+});
+

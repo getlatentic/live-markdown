@@ -206,7 +206,9 @@ function lineMoved(state: EditorState, line: Line, kept: number, run: LineRun, m
   const runTo = runFrom + indent.length;
   const from = countColumn(line.text, TAB, kept);
   const now = countColumn(line.text, TAB, kept + indent.length);
-  const lazy = now < run.textColumn;
+  // Relative to where the quote's content starts, which a line may write
+  // one column nearer by omitting the space after `>`.
+  const lazy = run.quotes > 0 && run.first > 1 ? now - contentStart(line.text, run.quotes) < run.textColumn - contentStart(state.doc.line(run.first - 1).text, run.quotes) : now < run.textColumn;
   if (!lazy && shift === 0) return [];
   const wanted = lazy ? lazyColumn(state, line.text.slice(kept + indent.length), now, run, paragraphColumn(state, runTo, run), move) : now + shift;
   if (wanted === null) return [];
@@ -219,6 +221,14 @@ function lineMoved(state: EditorState, line: Line, kept: number, run: LineRun, m
   else change = { from: runTo + column - now, to: runTo };
   const gap = markerGap(state, line, runTo, change, column - now);
   return gap ? [change, gap] : [change];
+}
+
+/** The column where the content of the quotes `run` stands in starts on
+ *  `text`: past the optional space after the last `>`, which a line may
+ *  omit. */
+function contentStart(text: string, quotes: number): number {
+  const prefix = new RegExp(`^(?:[ \\t]*>){${quotes}}[ ]?`).exec(text)?.[0] ?? "";
+  return countColumn(prefix, TAB, prefix.length);
 }
 
 /** The column the paragraph the lazy line at `pos` continues starts at,
