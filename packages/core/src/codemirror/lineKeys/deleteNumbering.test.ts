@@ -39,3 +39,21 @@ describe("Delete on an empty item written without a space after its marker", () 
   });
 });
 
+describe("Delete and Backspace joining text onto a bare marker line", () => {
+  it("writes the space and drops the indent the joined line had", () => {
+    expect(pressing("-‸\nw1\n", "Delete")).toBe("- ‸w1\n");
+    expect(pressing("-\n‸w1\n", "Backspace")).toBe("- ‸w1\n");
+    expect(pressing("2.‸\n  \tw1\n", "Delete")).toBe("2. ‸w1\n");
+  });
+
+  it("does nothing where a task's text would become a block", () => {
+    for (const doc of ["-‸\n- [ ] > w1\n", "> -‸\n> - [ ] # h\n"]) expect(pressing(doc, "Delete"), doc).toBe(doc);
+  });
+});
+
+describe("Backspace at the start of a task's text that starts a block", () => {
+  it("does nothing: the text would become the block", () => {
+    for (const doc of ["a\n- [ ] ‸> w1", "a\n- [ ] ‸# h"]) expect(pressing(doc, "Backspace"), doc).toBe(doc);
+  });
+});
+
