@@ -115,7 +115,7 @@ const replaceMarker: Run = (view, { pos, structure, typed }) => {
  * The stock split leaves the empty item spelled `- [ ]`, without its space,
  * which the grammar reads as a bullet with the text `[ ]`. The line above
  * keeps an empty unchecked box; the text moves down with the marker and the
- * state it had (#95).
+ * state it had (#95). The items after it count on.
  */
 const splitTask: Run = (view, { pos, line, structure }) => {
   const { list } = structure;
@@ -123,14 +123,12 @@ const splitTask: Run = (view, { pos, line, structure }) => {
   const { state } = view;
   const mark = state.sliceDoc(list.markFrom, list.markTo);
   const insert = `${state.lineBreak}${containerPrefix(state, line.from, list.markFrom)}${mark}`;
-  return enter(
-    view,
-    [
-      { from: list.markFrom, to: list.markTo, insert: mark.replace(/\[[xX]\]/, "[ ]") },
-      { from: pos, insert },
-    ],
-    pos + insert.length,
-  );
+  const split = state.changes([
+    { from: list.markFrom, to: list.markTo, insert: mark.replace(/\[[xX]\]/, "[ ]") },
+    { from: pos, insert },
+  ]);
+  const changes = withListNumbers(state, split);
+  return enter(view, changes, changes.mapPos(pos, 1));
 };
 
 /**

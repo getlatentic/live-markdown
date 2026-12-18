@@ -102,3 +102,9 @@ describe("Delete and Backspace that join onto a bare marker, in the cases found 
   });
 });
 
+describe("Enter at the start of an ordered task item's text", () => {
+  it("numbers the items after it on", () => {
+    expect(pressing("1. a\n2. [ ] ‸b\n3. c", "Enter")).toBe("1. a\n2. [ ] \n3. [ ] ‸b\n4. c");
+  });
+});
+
