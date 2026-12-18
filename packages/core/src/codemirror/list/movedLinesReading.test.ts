@@ -410,3 +410,9 @@ describe("Shift-Tab on a sub-item of a margin item that stays", () => {
   });
 });
 
+describe("Shift-Tab on an item whose siblings sit 3 and 4 columns in", () => {
+  // Both siblings stay items.
+  it("keeps every item", () => {
+    expectItemsKept("*\ta\n      1. b‸\n       1. c\n      2. d", SHIFT_TAB);
+  });
+});

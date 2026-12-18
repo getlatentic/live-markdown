@@ -28,9 +28,14 @@ export function restKeptNested(state: EditorState, item: NodeLike, column: numbe
   const opensList = first !== null && ((content != null && state.doc.lineAt(content.from).number === state.doc.lineAt(markOf(first)).number) || !afterParagraph(state, markOf(first)));
   if (!first || !parentItem(item) || !opensList || markOf(first) <= selectedTo || endsBefore(state, item, markOf(first))) return { changes: [], shift: 0, taken: false };
   const changes: ChangeSpec[] = [];
+  // Items after one that moves move to its column: left where they stand,
+  // one 3 columns past it would nest under it.
+  let moving = false;
   for (let next: ItemNode | null = first; next; next = itemAfter(next)) {
     const shift = column - markColumn(state, next);
-    if (shift <= 0 && shift > -4) continue;
+    if (shift <= 0 && shift > -4 && !moving) continue;
+    moving = true;
+    if (shift === 0) continue;
     const markFrom = markOf(next);
     const line = state.doc.lineAt(markFrom);
     const markEnd = next.getChild("ListMark")!.to;
