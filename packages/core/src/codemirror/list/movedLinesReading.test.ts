@@ -436,3 +436,18 @@ describe("Shift-Tab inside a quote written without the space after >", () => {
   });
 });
 
+describe("Shift-Tab where the parent's later content is a quote", () => {
+  // The quote's own `>` is its first text, not indent.
+  it("keeps the quote a quote", () => {
+    for (const doc of ["- w1\n  1.‸   w3\n       - w4\n  > w6", "* w1\n ‸    1)   w2\n          - w4\n  > w7"]) {
+      expect(html(pressing(doc, SHIFT_TAB)).includes("<blockquote>"), doc).toBe(true);
+    }
+  });
+});
+
+describe("Shift-Tab in a quote whose parent line has no space after >", () => {
+  // The parent's later lines move by the difference in content columns.
+  it("keeps the paragraph a paragraph", () => {
+    for (const doc of [">2. w1\n>     1. w3‸\n>\n>       w8", ">9. w1\n>  ‸   1) w2\n>\n>       w3"]) expectCodeKept(doc, SHIFT_TAB);
+  });
+});

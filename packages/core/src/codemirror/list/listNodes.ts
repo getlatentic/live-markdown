@@ -3,7 +3,7 @@
  * columns its marker stands at.
  */
 
-import { countColumn, type EditorState } from "@codemirror/state";
+import { countColumn, type EditorState, type Line } from "@codemirror/state";
 
 import type { ItemNode } from "./itemNumbers";
 import { TAB } from "./itemLines";
@@ -31,4 +31,10 @@ export function markColumn(state: EditorState, item: NodeLike): number {
 export function parentItem(node: NodeLike): NodeLike | null {
   const outer = node.parent?.parent ?? null;
   return outer?.name === "ListItem" ? outer : null;
+}
+
+/** 1 where the last quote mark of `line` is a `>` it writes a space after:
+ *  a quote's content starts past that space, which a quote line may omit. */
+export function quoteSpace(line: Line): number {
+  return /^(?:[ \t]*>)+[ \t]/.test(line.text) ? 1 : 0;
 }

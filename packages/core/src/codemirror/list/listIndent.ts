@@ -32,7 +32,7 @@ import { newItemNumbers } from "./newItemNumbers";
 import { fenceEndingItem, shiftItemLines, TAB, textColumn, type TextMove, textMove } from "./itemLines";
 import { joinsAfterList, joinsEmptyItem, lazyBlockColumn, lineAfter, spaceKeepingOut } from "./keptOutside";
 import { parentRestKeptUnder, quoteMeetsParentQuote, restKeptNested } from "./keptUnder";
-import { columnAt, markColumn, type NodeLike, parentItem } from "./listNodes";
+import { columnAt, markColumn, type NodeLike, parentItem, quoteSpace } from "./listNodes";
 
 
 
@@ -208,12 +208,6 @@ function lazyBlockLeft(state: EditorState, from: number, listEnd: number, lazy: 
   const key = `${from}:${listEnd}`;
   if (!lazy.has(key)) lazy.set(key, lazyBlockColumn(state, from, listEnd));
   return lazy.get(key)!;
-}
-
-/** 1 where the last quote mark of `line` is a `>` it writes a space after:
- *  a quote's content starts past that space, which a quote line may omit. */
-function quoteSpace(line: Line): number {
-  return /^(?:[ \t]*>)+[ \t]/.test(line.text) ? 1 : 0;
 }
 
 /** 1 where a quote's mark, ending at `markTo`, is a `>` the line writes a

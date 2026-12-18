@@ -9,7 +9,7 @@ import { treeAt } from "../core/treeAt";
 
 import { type ItemNode, itemAfter, lastPart, markOf } from "./itemNumbers";
 import { type LineRun, shiftItemLines, shiftLines, TAB, textColumn, textMove } from "./itemLines";
-import { markColumn, type NodeLike, parentItem } from "./listNodes";
+import { markColumn, type NodeLike, parentItem, quoteSpace } from "./listNodes";
 import { endsBefore } from "./outdentNumbers";
 
 /** The items after an outdented `item` in its list, moved to its text at
@@ -92,9 +92,10 @@ export function parentRestKeptUnder(state: EditorState, item: NodeLike, column: 
   if (!gained && endsBefore(state, item, block.from)) return { changes: leftOutside(state, run, containerColumn(state, parent)), shift: 0 };
   // Left of the parent's text, they move left with it: a code's spaces
   // past the moved item's text would be more code.
-  if (column === parentText) return { changes: [], shift: 0 };
-  const wanted = column - parentText;
-  const shift = Math.min(wanted, subTextAfter(state, item as ItemNode, column, gained ? restShift : null) - 1 - textStart(state, block.from));
+  if (column === parentText && quoteSpace(state.doc.lineAt(markOf(item as ItemNode))) === quoteSpace(line)) return { changes: [], shift: 0 };
+  // In content columns: a quote line may write no space after its `>`.
+  const wanted = column - quoteSpace(state.doc.lineAt(markOf(item as ItemNode))) - (parentText - quoteSpace(line));
+  const shift = Math.min(wanted, subTextAfter(state, item as ItemNode, column, gained ? restShift : null) - 1 - textStart(state, block.from, quotes));
   // Short of the move, code in the content would read from another column.
   if (shift < wanted && hasCode(state, run)) return "blocked";
   return { changes: shiftLines(state, run, shift), shift };
@@ -147,10 +148,12 @@ function itemText(state: EditorState, item: ItemNode): number {
   return textColumn(line.text, markEnd - line.from);
 }
 
-/** The column the text of the line at `pos` starts at, past its prefix. */
-function textStart(state: EditorState, pos: number): number {
+/** The column the text of the line at `pos` starts at, past the `quotes`
+ *  quotes its container stands in: a quote of its own is its text. */
+function textStart(state: EditorState, pos: number, quotes: number): number {
   const line = state.doc.lineAt(pos);
-  return countColumn(line.text, TAB, /^[ \t>]*/.exec(line.text)![0].length);
+  const prefix = new RegExp(`^(?:[ \\t]*>[ \\t]?){${quotes}}[ \\t]*`).exec(line.text)?.[0] ?? "";
+  return countColumn(line.text, TAB, prefix.length);
 }
 
 /** The parent's later content an empty item ends before, which falls out
