@@ -30,10 +30,13 @@ export function restKeptNested(state: EditorState, item: NodeLike, column: numbe
   const changes: ChangeSpec[] = [];
   // Items after one that moves move to its column: left where they stand,
   // one 3 columns past it would nest under it.
+  // One that stands at the text of the item's closing sub-list would be
+  // that sub-item's child.
+  const subText = subTextOf(state, item as ItemNode, column);
   let moving = false;
   for (let next: ItemNode | null = first; next; next = itemAfter(next)) {
     const shift = column - markColumn(state, next);
-    if (shift <= 0 && shift > -4 && !moving) continue;
+    if (shift <= 0 && shift > -4 && markColumn(state, next) < subText && !moving) continue;
     moving = true;
     if (shift === 0) continue;
     const markFrom = markOf(next);

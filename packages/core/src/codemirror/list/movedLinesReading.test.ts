@@ -451,3 +451,13 @@ describe("Shift-Tab in a quote whose parent line has no space after >", () => {
     for (const doc of [">2. w1\n>     1. w3‸\n>\n>       w8", ">9. w1\n>  ‸   1) w2\n>\n>       w3"]) expectCodeKept(doc, SHIFT_TAB);
   });
 });
+
+describe("Shift-Tab where a sibling left under the item would land in its sub-list", () => {
+  // A sibling that stays reaches the text of the item's closing sub-list:
+  // it moves to the item's column instead, or its lazy lines would change.
+  it("keeps the sibling's lazy lines lazy", () => {
+    for (const doc of ["7.  w1\n      1.‸ w2\n         1) w3\n      2.  w7\n         ```\n         w10", "> 7.  w1\n>      1.‸ w2\n>         1) w3\n>      2.  w7\n>         ```\n>         w10"]) {
+      expect(html(pressing(doc, SHIFT_TAB)).replace(/\n/g, ""), doc).not.toContain("<pre>");
+    }
+  });
+});
