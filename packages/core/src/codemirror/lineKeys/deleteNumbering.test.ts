@@ -30,3 +30,12 @@ describe("Delete taking the first marker of a list under paragraph text", () => 
     expect(pressing("x‸\n1. b\n2. c\n3. d", "Delete")).toBe("x‸b\n1. c\n2. d");
   });
 });
+
+describe("Delete on an empty item written without a space after its marker", () => {
+  // The next item's text joins after a space, which keeps the marker one.
+  it("writes the space and numbers the rest", () => {
+    expect(pressing("1. a\n2.‸\n3. w1\n4. w2\n5. w3\n", "Delete")).toBe("1. a\n2. ‸w1\n3. w2\n4. w3\n");
+    expect(pressing("- a\n-‸\n- w1\n", "Delete")).toBe("- a\n- ‸w1\n");
+  });
+});
+

@@ -191,8 +191,12 @@ function joinTakingMarker(view: EditorView, from: number, to: number): boolean {
   const { state } = view;
   if (editChangesTable(state, [{ from, to }])) return true;
   // Taking it would turn an item after it into code: the key does nothing.
-  const changes = settledKeyEdit(state, state.changes({ from, to }));
-  if (changes) view.dispatch({ changes, selection: EditorSelection.cursor(from), userEvent: "delete.forward", scrollIntoView: true });
+  // Text joined right after a bare marker needs the space a marker is
+  // written with.
+  const list = lineStructure(state, state.doc.lineAt(from)).list;
+  const gap = list && list.markTo === from && !/[ \t]/.test(state.sliceDoc(from - 1, from)) && state.sliceDoc(to, state.doc.lineAt(to).to).trim() !== "" ? " " : "";
+  const changes = settledKeyEdit(state, state.changes({ from, to, insert: gap }));
+  if (changes) view.dispatch({ changes, selection: EditorSelection.cursor(from + gap.length), userEvent: "delete.forward", scrollIntoView: true });
   return true;
 }
 
