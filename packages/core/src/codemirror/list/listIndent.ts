@@ -210,6 +210,19 @@ function lazyBlockLeft(state: EditorState, from: number, listEnd: number, lazy: 
   return lazy.get(key)!;
 }
 
+/** 1 where the last quote mark of `line` is a `>` it writes a space after:
+ *  a quote's content starts past that space, which a quote line may omit. */
+function quoteSpace(line: Line): number {
+  return /^(?:[ \t]*>)+[ \t]/.test(line.text) ? 1 : 0;
+}
+
+/** 1 where a quote's mark, ending at `markTo`, is a `>` the line writes a
+ *  space after: the quote's content starts past that space, as on the
+ *  quote's other lines. */
+function quoteSpaceKept(state: EditorState, markTo: number): number {
+  return state.sliceDoc(markTo - 1, markTo) === ">" && /^[ \t]$/.test(state.sliceDoc(markTo, markTo + 1)) ? 1 : 0;
+}
+
 /** How many quote marks stand in front of `item`'s marker. */
 function quotesBefore(state: EditorState, item: Item): number {
   return (state.sliceDoc(item.line.from, item.markFrom).match(/>/g) ?? []).length;
@@ -220,7 +233,7 @@ function outdentChange(state: EditorState, item: Item): MarkerChange | null {
   // Out of the parent item to its own marker's column; at the top level, back
   // to where the line's container (a quote, or the margin) starts.
   const quote = lineStructure(state, item.line).quote;
-  const target = parent ? markColumn(state, parent) : quote ? columnAt(state, quote.markTo) : 0;
+  const target = parent ? markColumn(state, parent) - quoteSpace(state.doc.lineAt(markOf(parent as unknown as ItemNode))) + quoteSpace(item.line) : quote ? columnAt(state, quote.markTo) + quoteSpaceKept(state, quote.markTo) : 0;
   const column = columnAt(state, item.markFrom);
   if (target >= column) return null;
   const before = state.sliceDoc(item.line.from, item.markFrom);

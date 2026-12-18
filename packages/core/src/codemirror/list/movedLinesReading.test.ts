@@ -416,3 +416,13 @@ describe("Shift-Tab on an item whose siblings sit 3 and 4 columns in", () => {
     expectItemsKept("*\ta\n      1. b‸\n       1. c\n      2. d", SHIFT_TAB);
   });
 });
+
+describe("Shift-Tab inside a quote written without the space after >", () => {
+  // The moved line keeps the space the quote's content starts after, as
+  // the lines of its sub-list do.
+  it("keeps the sub-items nested", () => {
+    const doc = ">* w1\n>  w2\n>     1.‸ w3\n>        1) w4";
+    expect(pressing(doc, SHIFT_TAB)).toBe(">* w1\n>  w2\n> 1.‸ w3\n>    1) w4");
+    expect(html(pressing(doc, SHIFT_TAB)).replace(/\n/g, "")).toContain("<ol><li>w3<ol><li>w4</li></ol></li></ol>");
+  });
+});
