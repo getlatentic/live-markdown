@@ -21,7 +21,8 @@ import { endsBefore } from "./outdentNumbers";
  *  after a paragraph, where
  *  `item` is empty and ends at an empty line before it, or where it is
  *  selected up to `selectedTo` and moves itself. How far they move, the
- *  changes, and whether they are `taken` under it; `blocked` where one that
+ *  changes, and whether they are `taken` under it; the shift is the last
+ *  one's; `blocked` where one that
  *  stays has a lazy line that would start a block there. */
 export function restKeptNested(state: EditorState, item: NodeLike, column: number, selectedTo: number): { changes: ChangeSpec[]; shift: number; taken: boolean } | "blocked" {
   const first = itemAfter(item);
@@ -36,8 +37,10 @@ export function restKeptNested(state: EditorState, item: NodeLike, column: numbe
   // that sub-item's child.
   const subText = subTextOf(state, item as ItemNode, column);
   let moving = false;
+  let lastShift = 0;
   for (let next: ItemNode | null = first; next; next = itemAfter(next)) {
     const shift = column - markColumn(state, next);
+    lastShift = moving || !(shift <= 0 && shift > -4 && markColumn(state, next) < subText) ? shift : 0;
     if (shift <= 0 && shift > -4 && markColumn(state, next) < subText && !moving) {
       // Staying, its lazy lines would sit nearer the item's text.
       if (lazyBlockColumn(state, markOf(next), next.to) < column + 4) return "blocked";
@@ -53,7 +56,7 @@ export function restKeptNested(state: EditorState, item: NodeLike, column: numbe
     const lines = { node: next, line, markFrom, textColumn: textColumn(line.text, markEnd - line.from) };
     changes.push(change, ...(moved.gap ? [moved.gap] : []), ...shiftItemLines(state, lines, moved.shift, moved.markShift));
   }
-  return { changes, shift: Math.max(0, column - markColumn(state, first)), taken: true };
+  return { changes, shift: lastShift, taken: true };
 }
 
 /** The line before the one `pos` is on ends a paragraph. */
@@ -99,9 +102,6 @@ export function parentRestKeptUnder(state: EditorState, item: NodeLike, column: 
   const quotes = (line.text.slice(0, markEnd - line.from).match(/>/g) ?? []).length;
   const run = { first: state.doc.lineAt(block.from).number, last: state.doc.lineAt(parent.to).number, quotes, markerOffset: 0, textColumn: parentText };
   if (!gained && endsBefore(state, item, block.from)) return { changes: leftOutside(state, run, containerColumn(state, parent)), shift: 0 };
-  // Left of the parent's text, they move left with it: a code's spaces
-  // past the moved item's text would be more code.
-  if (column === parentText && quoteSpace(state.doc.lineAt(markOf(item as ItemNode))) === quoteSpace(line)) return { changes: [], shift: 0 };
   // In content columns: a quote line may write no space after its `>`.
   const wanted = column - quoteSpace(state.doc.lineAt(markOf(item as ItemNode))) - (parentText - quoteSpace(line));
   const shift = Math.min(wanted, subTextAfter(state, item as ItemNode, column, gained ? restShift : null) - 1 - textStart(state, block.from, quotes));

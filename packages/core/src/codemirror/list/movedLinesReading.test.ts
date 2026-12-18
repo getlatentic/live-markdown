@@ -491,3 +491,13 @@ describe("The closing fence a key adds", () => {
   });
 });
 
+describe("Shift-Tab where the parent's later quote would join a quote in the sub-list", () => {
+  // The quote after the list stands at the text of the item's closing
+  // sub-list: it moves short of it, or its lines join the sub-list's quote.
+  it("keeps the two quotes apart", () => {
+    const doc = "- w4\n  ‸   - 1.  w12\n       3. w16\n     - - w19\n       > w21\n    > w22";
+    expect(html(pressing(doc, SHIFT_TAB)).replace(/\n/g, "")).not.toContain("w21 w22");
+    expect(html(pressing(doc, SHIFT_TAB)).replace(/\n/g, "")).toContain("<blockquote><p>w22</p></blockquote>");
+  });
+});
+
