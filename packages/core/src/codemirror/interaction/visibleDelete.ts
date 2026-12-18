@@ -28,7 +28,7 @@
  * `firstChild.to .. lastChild.from`.
  */
 
-import { countColumn, EditorSelection, type ChangeSpec, type Line } from "@codemirror/state";
+import { countColumn, EditorSelection, type ChangeSpec, type EditorState, type Line } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 
 import { fenceBackspaceGuard, fenceDeleteGuard } from "../code/fenceDeleteGuards";
@@ -194,7 +194,7 @@ function joinTakingMarker(view: EditorView, from: number, to: number): boolean {
   // A task's text that starts a block would stop being text without its box.
   const taken = lineStructure(state, state.doc.lineAt(to)).list;
   if (taken?.task && startsBlock(state, state.sliceDoc(to, state.doc.lineAt(to).to))) return true;
-  if (joinAfterBareMarker(view, from, to)) return true;
+  if (joinAfterBareMarker(view, from, to, "forward")) return true;
   // Taking it would turn an item after it into code: the key does nothing.
   const changes = settledKeyEdit(state, state.changes({ from, to }));
   if (changes) view.dispatch({ changes, selection: EditorSelection.cursor(from), userEvent: "delete.forward", scrollIntoView: true });
@@ -205,15 +205,23 @@ function joinTakingMarker(view: EditorView, from: number, to: number): boolean {
  *  goes after the space a marker is written with, without the indent it
  *  had: right after the marker it would be text of the item above, or
  *  code. False where the join is not one. */
-function joinAfterBareMarker(view: EditorView, from: number, to: number): boolean {
+/** `pos` is inside an indented code block, whose indent is part of its text. */
+function readsAsCode(state: EditorState, pos: number): boolean {
+  for (let node: { name: string; parent: unknown } | null = treeAt(state, pos).resolveInner(pos, 1); node; node = node.parent as typeof node) {
+    if (node.name === "CodeBlock") return true;
+  }
+  return false;
+}
+
+export function joinAfterBareMarker(view: EditorView, from: number, to: number, direction: "forward" | "backward"): boolean {
   const { state } = view;
   const line = state.doc.lineAt(from);
   const list = lineStructure(state, line).list;
   if (!list || list.markTo !== from || /[ \t]/.test(state.sliceDoc(from - 1, from)) || state.doc.lineAt(to).number === line.number) return false;
   const rest = state.sliceDoc(to, state.doc.lineAt(to).to);
-  if (rest.trim() === "") return false;
+  if (rest.trim() === "" || readsAsCode(state, to + /^[ \t]*/.exec(rest)![0].length)) return false;
   const changes = settledKeyEdit(state, state.changes({ from, to: to + /^[ \t]*/.exec(rest)![0].length, insert: " " }));
-  if (changes) view.dispatch({ changes, selection: EditorSelection.cursor(from + 1), userEvent: `delete.${to > view.state.selection.main.head ? "forward" : "backward"}`, scrollIntoView: true });
+  if (changes) view.dispatch({ changes, selection: EditorSelection.cursor(from + 1), userEvent: `delete.${direction}`, scrollIntoView: true });
   return true;
 }
 
@@ -331,7 +339,7 @@ export function deleteBefore(view: EditorView, pos: number): boolean {
     if (under && (tableEndingOn(view.state, above) || joinedReadsAsRow(view.state, line, true))) return tableDeleteStep(view, under, pos, under.to);
     if (joinsHeader(view.state, above, line)) return true;
     const joined = blockPrefixEnd(view.state, line);
-    return joinAfterBareMarker(view, line.from - 1, joined) || applyDeletion(view, line.from - 1, joined);
+    return joinAfterBareMarker(view, line.from - 1, joined, "backward") || applyDeletion(view, line.from - 1, joined);
   }
   return applyDeletion(view, ch.from, ch.to);
 }
@@ -398,7 +406,7 @@ export function deleteAfter(view: EditorView, pos: number): boolean {
     const taken = lineStructure(state, next).list;
     // An empty item goes whole, the spaces after its marker too.
     if (taken && end === taken.markTo) return joinTakingMarker(view, line.to, state.sliceDoc(end, next.to).trim() === "" ? next.to : end);
-    return joinAfterBareMarker(view, line.to, end) || applyDeletion(view, line.to, end);
+    return joinAfterBareMarker(view, line.to, end, "forward") || applyDeletion(view, line.to, end);
   }
   return applyDeletion(view, ch.from, ch.to);
 }

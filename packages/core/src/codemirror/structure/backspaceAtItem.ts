@@ -18,6 +18,9 @@ export type Unmark = "indent" | "remove";
 /** The marker and its space, without a task's box: the text lines up under the box. */
 const MARKER = /^(?:[-*+]|\d+[.)])[ \t]?/;
 
+/** Text that is code, or a link definition, where it starts a line. */
+const LEAVES_TEXT = /^(?: {4}|\t| {0,3}\[[^\]]+\]:)/;
+
 /** Null where the indented line would not stand in an item, or where the
  *  result would change how another line reads. */
 export function backspaceAtItem(state: EditorState, line: Line, markFrom: number, markTo: number, unmark: Unmark): Edited | null {
@@ -26,7 +29,7 @@ export function backspaceAtItem(state: EditorState, line: Line, markFrom: number
   const insert = unmark === "indent" ? (MARKER.exec(mark)?.[0] ?? mark).replace(/[^\t]/g, " ") : "";
   // A task's text that starts a block, as `> a` or `# a`, is text only after its box.
   const text = state.sliceDoc(markTo, line.to);
-  if (unmark === "remove" && /\[.\]/.test(mark) && text.trim() !== "" && startsBlock(state, text)) return null;
+  if (unmark === "remove" && /\[.\]/.test(mark) && text.trim() !== "" && (startsBlock(state, text) || LEAVES_TEXT.test(text))) return null;
   const edit = state.changes({ from: markFrom, to: markTo, insert });
   const caret = markFrom + insert.length;
   if (unmark === "indent" && !proseInItem(state.update({ changes: edit }).state, caret)) return null;

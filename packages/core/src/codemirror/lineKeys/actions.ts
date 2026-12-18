@@ -14,7 +14,7 @@ import { settledKeyEdit, withListNumbers } from "../structure/listNumbersAfter";
 
 import { blockPrefixEnd, lineStructure, type LineStructure, paragraphContainerAbove } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
-import { applyDeletion, deleteAfter, deleteBefore, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
+import { applyDeletion, deleteAfter, deleteBefore, joinAfterBareMarker, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
 import { type ItemNode, itemBefore, itemMarkedAt } from "../list/itemNumbers";
 import { indentListItem, outdentListItem } from "../list/listIndent";
 import { closingGapBreaksTable, tableStartingOn } from "../table/tableJoinGuard";
@@ -73,7 +73,15 @@ function unmark(view: EditorView, line: Line, markFrom: number, markTo: number, 
   return edit(view, edited.changes, edited.caret, "delete.backward");
 }
 
-const removeIndent: Run = (view, { line, structure }) => erase(view, { from: line.from, to: structure.contentFrom }, line.from);
+/** The item's further line goes to the margin; where that would change how
+ *  a line after it reads, the key does nothing. */
+const removeIndent: Run = (view, { line, structure }) => {
+  const { state } = view;
+  if (editChangesTable(state, [{ from: line.from, to: structure.contentFrom }])) return true;
+  const changes = settledKeyEdit(state, state.changes({ from: line.from, to: structure.contentFrom }));
+  if (changes) view.dispatch({ changes, selection: EditorSelection.cursor(line.from), userEvent: "delete.backward", scrollIntoView: true });
+  return true;
+};
 
 const closeGapAbove: Run = (view, { pos, line }) => {
   const { state } = view;
@@ -86,7 +94,7 @@ const closeGapAbove: Run = (view, { pos, line }) => {
 const joinHeadingAbove: Run = (view, { line, structure }) => {
   if (!structure.heading) return false;
   const above = view.state.doc.line(line.number - 1);
-  return erase(view, { from: above.to, to: structure.heading.markTo }, above.to);
+  return joinAfterBareMarker(view, above.to, structure.heading.markTo, "backward") || erase(view, { from: above.to, to: structure.heading.markTo }, above.to);
 };
 
 /** Never edits the table's hidden source: the caret parks at the table's

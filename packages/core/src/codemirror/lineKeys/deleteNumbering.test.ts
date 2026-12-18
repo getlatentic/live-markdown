@@ -6,6 +6,9 @@ import { describe, expect, it } from "vitest";
 
 import { text } from "../core/editorTestHarness";
 import { mount, press, pressing, unmount } from "./drive";
+import { HtmlRenderer, Parser } from "commonmark";
+
+const html = (doc: string) => new HtmlRenderer().render(new Parser().parse(doc.replace(/[‸«»]/g, "")));
 
 describe("Delete taking the first marker of a list under paragraph text", () => {
   it("starts the list at 1 and keeps it repeating", () => {
@@ -54,6 +57,33 @@ describe("Delete and Backspace joining text onto a bare marker line", () => {
 describe("Backspace at the start of a task's text that starts a block", () => {
   it("does nothing: the text would become the block", () => {
     for (const doc of ["a\n- [ ] ‸> w1", "a\n- [ ] ‸# h"]) expect(pressing(doc, "Backspace"), doc).toBe(doc);
+  });
+});
+
+describe("Joining onto a bare marker line", () => {
+  it("keeps the joined line's code as code", () => {
+    expect(html(pressing("- a\n-‸\n-      w1", "Delete"))).toContain("<code>");
+  });
+
+  it("writes the space when a heading joins", () => {
+    expect(pressing("-\n‸# h", "Backspace")).toBe("- ‸h");
+    expect(pressing("1. a\n2.\n   ‸# h\n3. c", "Backspace")).toBe("1. a\n2. ‸h\n3. c");
+  });
+});
+
+describe("Backspace on text kept in an item by its indent", () => {
+  it("keeps the item after it an item, numbered to start a list at 1", () => {
+    expect(pressing("1. a\n2.\n‸   w\n3. c", "Backspace")).toBe("1. a\n2.\n‸w\n1. c");
+  });
+
+  it("takes the indent where every other line reads as before", () => {
+    expect(pressing("- a\n-\n‸  w\n- c", "Backspace")).toBe("- a\n-\n‸w\n- c");
+  });
+});
+
+describe("Backspace at the start of a task's text that is not text at a line's start", () => {
+  it("keeps the box before code and a link definition", () => {
+    for (const doc of ["- [ ] ‸    x", "a\n\n- [ ] ‸[x]: /u"]) expect(pressing(doc, "Backspace"), doc).toBe(doc);
   });
 });
 
