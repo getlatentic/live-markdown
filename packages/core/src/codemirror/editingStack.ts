@@ -14,7 +14,7 @@ import type { MarkdownConfig } from "@lezer/markdown";
 
 import { fenceAutoCloseKeymap, fenceCaretGuard, fenceTabKeymap, fenceTypeAutoClose } from "./code";
 import { blockCommandsKeymap, formatCommandsKeymap } from "./format";
-import { cursorModelKeymap, deleteNormalizerKeymap, flankingGuard, groupDeleteKeymap, selectionSync } from "./interaction";
+import { cursorModelKeymap, deleteNormalizerKeymap, flankingGuard, groupDeleteKeymap, linePrefixGuard, selectionSync } from "./interaction";
 import { lineKeysKeymap, typedMarkers } from "./lineKeys/lineKey";
 import { continuationIndent, numberEditing } from "./list";
 
@@ -26,6 +26,9 @@ export const lineEditing: Extension[] = [
   // A marker typed in front of a line's own marker: the line-key table
   // says whether it replaces it.
   typedMarkers,
+  // Text typed, pasted or cut over a selection that starts in front of a
+  // line's hidden marker leaves the marker (linePrefixGuard.ts).
+  linePrefixGuard,
   // A click on an ordered item's number opens it for editing; Enter or
   // Escape confirms it (numberEditing.ts).
   numberEditing,

@@ -10,6 +10,7 @@ import type { EditorView } from "@codemirror/view";
 import { fenceBackspaceGuard } from "../code/fenceDeleteGuards";
 import type { LineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
+import { selectedTextFrom } from "../interaction/linePrefixGuard";
 import { applyDeletion, deleteAfter, deleteBefore, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
 import { indentListItem, outdentListItem } from "../list/listIndent";
 import type { Action } from "./table";
@@ -259,7 +260,7 @@ export const ACTIONS: Record<Action, Run> = {
   joinHeadingAbove,
   parkAtTable,
   parkAtFence: (view, { pos }) => fenceBackspaceGuard(view, pos),
-  deleteSelection: (view, { pos, to }) => applyDeletion(view, pos, to),
+  deleteSelection: (view, { pos, to }) => applyDeletion(view, selectedTextFrom(view.state, pos, to), to),
   deleteAfter: (view, { pos }) => deleteAfter(view, pos),
   replaceMarker,
   splitItem,
