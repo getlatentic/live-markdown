@@ -76,7 +76,7 @@ function indentTo(line: Line, markFrom: number, column: number): { from: number;
  *  after it, which carry it past that line. They stop short of the text
  *  of a sub-list the item ends with. The changes, and how far the lines
  *  move. */
-export function parentRestKeptUnder(state: EditorState, item: NodeLike, column: number, gained: boolean, selectedTo: number): { changes: ChangeSpec[]; shift: number } {
+export function parentRestKeptUnder(state: EditorState, item: NodeLike, column: number, gained: boolean, selectedTo: number, restShift: number): { changes: ChangeSpec[]; shift: number } | "blocked" {
   const parent = parentItem(item);
   let block = item.parent?.nextSibling ?? null;
   while (block?.name === "QuoteMark") block = block.nextSibling;
@@ -93,14 +93,47 @@ export function parentRestKeptUnder(state: EditorState, item: NodeLike, column: 
   // Left of the parent's text, they move left with it: a code's spaces
   // past the moved item's text would be more code.
   if (column === parentText) return { changes: [], shift: 0 };
-  const shift = Math.min(column - parentText, subTextAfter(state, item as ItemNode, column) - 1 - textStart(state, block.from));
+  const wanted = column - parentText;
+  const shift = Math.min(wanted, subTextAfter(state, item as ItemNode, column, gained ? restShift : null) - 1 - textStart(state, block.from));
+  // Short of the move, code in the content would read from another column.
+  if (shift < wanted && hasCode(state, run)) return "blocked";
   return { changes: shiftLines(state, run, shift), shift };
 }
 
-/** The column the text of the last item of `item`'s closing sub-list
- *  starts at once `item`'s text moves to `column`: content after it left
- *  of that column stays out of the sub-list. Infinity without one. */
-function subTextAfter(state: EditorState, item: ItemNode, column: number): number {
+/** A line of `run` is a code block's or a fence's. */
+function hasCode(state: EditorState, run: LineRun): boolean {
+  for (let n = run.first; n <= run.last; n++) {
+    const line = state.doc.line(n);
+    const start = line.from + /^[ \t>]*/.exec(line.text)![0].length;
+    for (let node: NodeLike | null = treeAt(state, start).resolveInner(start, 1); node; node = node.parent) {
+      if (node.name === "CodeBlock" || node.name === "FencedCode") return true;
+    }
+  }
+  return false;
+}
+
+/** The column the text of the last item `item` ends with starts at once
+ *  its text moves to `column`: content after it left of that column stays
+ *  out of that item. That item is the last of the items taken under it,
+ *  moved by `restShift`, or of its closing sub-list. Infinity without one. */
+function subTextAfter(state: EditorState, item: ItemNode, column: number, restShift: number | null): number {
+  let last: ItemNode | null = null;
+  for (let next = itemAfter(item); restShift !== null && next; next = itemAfter(next)) last = next;
+  if (last) return Math.min(textAfterMove(state, last, restShift!), subTextOf(state, item, column));
+  return subTextOf(state, item, column);
+}
+
+/** The column `item`'s text starts at once its marker moves `by` columns
+ *  right: a tab after the marker reaches the next tab stop from there. */
+function textAfterMove(state: EditorState, item: ItemNode, by: number): number {
+  const mark = markOf(item);
+  const line = state.doc.lineAt(mark);
+  const markEnd = item.getChild("ListMark")!.to;
+  const moved = " ".repeat(markColumn(state, item) + by) + line.text.slice(mark - line.from);
+  return textColumn(moved, markEnd - mark + markColumn(state, item) + by);
+}
+
+function subTextOf(state: EditorState, item: ItemNode, column: number): number {
   const list = lastPart(item);
   const sub = list?.name === "BulletList" || list?.name === "OrderedList" ? lastPart(list) : null;
   if (sub?.name !== "ListItem") return Infinity;

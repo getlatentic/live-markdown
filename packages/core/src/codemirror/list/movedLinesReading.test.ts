@@ -410,6 +410,15 @@ describe("Shift-Tab on a sub-item of a margin item that stays", () => {
   });
 });
 
+describe("Shift-Tab where siblings come under the item and code follows", () => {
+  // The parent's code stays code: it cannot reach into the siblings' text.
+  it("keeps the code a code block", () => {
+    for (const doc of ["* a\n   1.  b‸\n   3.\tc\n\n      code", "10. w1\n ‸     1. w2\n         1. w3\n\n        w7"]) {
+      expectCodeKept(doc, SHIFT_TAB);
+    }
+  });
+});
+
 describe("Shift-Tab on an item whose siblings sit 3 and 4 columns in", () => {
   // Both siblings stay items.
   it("keeps every item", () => {
@@ -426,3 +435,4 @@ describe("Shift-Tab inside a quote written without the space after >", () => {
     expect(html(pressing(doc, SHIFT_TAB)).replace(/\n/g, "")).toContain("<ol><li>w3<ol><li>w4</li></ol></li></ol>");
   });
 });
+
