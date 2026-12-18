@@ -10,7 +10,7 @@ import { treeAt } from "../core/treeAt";
 import { type ItemNode, itemAfter, lastPart, markOf } from "./itemNumbers";
 import { type LineRun, shiftItemLines, shiftLines, TAB, textColumn, textMove } from "./itemLines";
 import { markColumn, type NodeLike, parentItem, quoteSpace } from "./listNodes";
-import { lazyBlockColumn } from "./keptOutside";
+import { lazyBlockColumn, lineAfter } from "./keptOutside";
 import { endsBefore } from "./outdentNumbers";
 
 /** The items after an outdented `item` in its list, moved to its text at
@@ -102,7 +102,10 @@ export function parentRestKeptUnder(state: EditorState, item: NodeLike, column: 
   const parentText = textColumn(line.text, markEnd - line.from);
   const quotes = (line.text.slice(0, markEnd - line.from).match(/>/g) ?? []).length;
   const run = { first: state.doc.lineAt(block.from).number, last: state.doc.lineAt(parent.to).number, quotes, markerOffset: 0, textColumn: parentText };
-  if (!gained && endsBefore(state, item, block.from)) return { changes: leftOutside(state, run, containerColumn(state, parent)), shift: 0 };
+  if (!gained && endsBefore(state, item, block.from)) {
+    const left = leftOutside(state, run, containerColumn(state, parent), block);
+    return left === "blocked" ? left : { changes: left, shift: 0 };
+  }
   // In content columns: a quote line may write no space after its `>`.
   const wanted = column - quoteSpace(state.doc.lineAt(markOf(item as ItemNode))) - (parentText - quoteSpace(line));
   const shift = Math.min(wanted, subTextAfter(state, item as ItemNode, column, gained ? restShift : null) - 1 - textStart(state, block.from, quotes));
@@ -170,12 +173,25 @@ function textStart(state: EditorState, pos: number, quotes: number): number {
  *  of the parent into its container, whose content starts at `outer`:
  *  moved left as far, where a line of it would otherwise be code there or
  *  code read from another column. */
-function leftOutside(state: EditorState, run: LineRun, outer: number): ChangeSpec[] {
+function leftOutside(state: EditorState, run: LineRun, outer: number, block: NodeLike): ChangeSpec[] | "blocked" {
   for (let n = run.first; n <= run.last; n++) {
     const text = state.doc.line(n).text;
-    if (text.trim() !== "" && countColumn(text, TAB, /^[ \t>]*/.exec(text)![0].length) >= outer + 4) return shiftLines(state, run, outer - run.textColumn);
+    if (text.trim() !== "" && countColumn(text, TAB, /^[ \t>]*/.exec(text)![0].length) >= outer + 4) {
+      const shift = outer - run.textColumn;
+      return reachesLineAfter(state, run, block, shift) ? "blocked" : shiftLines(state, run, shift);
+    }
   }
   return [];
+}
+
+/** The line after the run, which stood outside its last item, would be that
+ *  item's content once the run moves `shift` columns. */
+function reachesLineAfter(state: EditorState, run: LineRun, block: NodeLike, shift: number): boolean {
+  const after = lineAfter(state, state.doc.line(run.last).to, run.quotes);
+  const last = block.lastChild?.getChild("ListMark");
+  if (!after || !last) return false;
+  const line = state.doc.lineAt(last.to);
+  return after.text >= textColumn(line.text, last.to - line.from) + shift;
 }
 
 /** The column where the content of the container `item` stands in starts:

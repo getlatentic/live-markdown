@@ -509,3 +509,12 @@ describe("Shift-Tab on a selection where an item stays and the parent has later 
   });
 });
 
+describe("Leaving an empty item whose later list holds code, and a quote follows", () => {
+  // The list moves left to the margin; the quote after it would join it.
+  it("does nothing", () => {
+    const doc = "1. 1. a\n  ‸ 2.\n\n   - ```\n     x\n  >q1\n     >q2";
+    expect(pressing(doc, SHIFT_TAB)).toBe(doc);
+    expect(pressing(doc, "Enter")).toBe(doc);
+  });
+});
+
