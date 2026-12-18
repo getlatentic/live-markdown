@@ -146,7 +146,7 @@ export function shiftLines(state: EditorState, run: LineRun, shift: number, mark
     if (kept === undefined || line.text.slice(kept).trim() === "") continue;
     changes.push(...lineMoved(state, line, kept, run, { shift, markShift, into }));
   }
-  if (shift < 0 || markShift < 0) changes.push(...fenceClosed(state, run, shift));
+  if (shift < 0 || markShift < 0) changes.push(...fenceClosed(state, run, shift, null, changes));
   return changes;
 }
 
@@ -167,7 +167,7 @@ export function fenceEndingItem(state: EditorState, item: { from: number; to: nu
  *  closed where it ends, at its opening fence's new column. It may open on
  *  the line before the run, the item's marker line, as the item's text.
  *  With an `owner` item, only a fence directly in it. */
-function fenceClosed(state: EditorState, run: LineRun, shift: number, owner: number | null = null): ChangeSpec[] {
+function fenceClosed(state: EditorState, run: LineRun, shift: number, owner: number | null = null, moved: readonly ChangeSpec[] = []): ChangeSpec[] {
   if (run.last >= state.doc.lines) return [];
   const last = state.doc.line(run.last);
   let fence: CodeNode | null = treeAt(state, last.to).resolveInner(last.to, -1);
@@ -186,7 +186,7 @@ function fenceClosed(state: EditorState, run: LineRun, shift: number, owner: num
   // On the marker line, right after the marker, the fence is the item's text,
   // wherever that line now stands.
   const itemText = opened.number < run.first && ITEM_START.test(opened.text.slice(0, open.from - opened.from));
-  const column = itemText ? run.textColumn + shift : countColumn(opened.text, TAB, open.from - opened.from) + shift;
+  const column = itemText ? run.textColumn + shift : openedColumn(state, opened, open.from, moved, shift, run.first);
   const inside = column - contentStart(opened.text, run.quotes);
   const indent = `${run.quotes > 0 ? " " : ""}${" ".repeat(Math.max(0, inside))}`;
   return [{ from: last.to, insert: `\n${prefix}${indent}${state.sliceDoc(open.from, open.to)}` }];
@@ -194,6 +194,17 @@ function fenceClosed(state: EditorState, run: LineRun, shift: number, owner: num
 
 /** Everything before a fence that is its own item's text: quote marks, then one marker. */
 const ITEM_START = /^(?:[ \t]*>)*[ \t]*(?:[-+*]|\d{1,9}[.)])[ \t]*$/;
+
+/** The column the fence mark at `at` on `opened` stands at once the lines
+ *  of the run are moved: where they changed its line, the line as written
+ *  again; a line the run leaves where it stands keeps its column. */
+function openedColumn(state: EditorState, opened: Line, at: number, moved: readonly ChangeSpec[], shift: number, first: number): number {
+  const column = countColumn(opened.text, TAB, at - opened.from);
+  if (opened.number < first) return column + shift;
+  const set = state.changes(moved);
+  const line = set.apply(state.doc).lineAt(set.mapPos(at, 1));
+  return countColumn(line.text, TAB, set.mapPos(at, 1) - line.from);
+}
 
 const LIST_MARKER = /^(?:[-+*]|\d{1,9}[.)])(?:[ \t]|$)/;
 

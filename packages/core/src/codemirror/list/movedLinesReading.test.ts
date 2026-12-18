@@ -535,3 +535,11 @@ describe("Shift-Tab and Enter where the parent's later quote follows a blank > l
   });
 });
 
+describe("The closing fence added where the opening fence does not move", () => {
+  // The closer stands where the opener does: here it stays in the quote's item.
+  it("keeps the next item a list item", () => {
+    const doc = ">   - - w6\n>     -‸\n>\n>     ```\n>   - w9\n";
+    expect(items(pressing(doc, SHIFT_TAB))).toBe(items(doc));
+  });
+});
+
