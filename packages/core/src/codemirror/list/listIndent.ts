@@ -296,6 +296,7 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
     if (joining !== null && !joiningOrdered.includes(joining)) joiningOrdered.push(joining);
     if (dir === "outdent") {
       const rest = restKeptNested(state, item.node, outdentedText, state.doc.line(lastLine).to);
+      if (rest === "blocked") return true;
       changes.push(...rest.changes);
       // The parent's later content goes under the last item moved out of it.
       const parent = parentItem(item.node);

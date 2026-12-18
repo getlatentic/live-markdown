@@ -461,3 +461,12 @@ describe("Shift-Tab where a sibling left under the item would land in its sub-li
     }
   });
 });
+
+describe("Shift-Tab leaving a sibling under the item, its lazy fence close to the new text", () => {
+  // Left where it stands, the sibling's lazy lines would sit closer to the
+  // item's text than four columns and open a fence: the key does nothing.
+  it("does nothing", () => {
+    const doc = ">98. w1\n>  ‸    1.\tw2\n>       2.\tw5\n>         ```\n>         w6\n>         ```";
+    expect(pressing(doc, SHIFT_TAB)).toBe(doc);
+  });
+});

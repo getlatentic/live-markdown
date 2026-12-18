@@ -10,6 +10,7 @@ import { treeAt } from "../core/treeAt";
 import { type ItemNode, itemAfter, lastPart, markOf } from "./itemNumbers";
 import { type LineRun, shiftItemLines, shiftLines, TAB, textColumn, textMove } from "./itemLines";
 import { markColumn, type NodeLike, parentItem, quoteSpace } from "./listNodes";
+import { lazyBlockColumn } from "./keptOutside";
 import { endsBefore } from "./outdentNumbers";
 
 /** The items after an outdented `item` in its list, moved to its text at
@@ -20,8 +21,9 @@ import { endsBefore } from "./outdentNumbers";
  *  after a paragraph, where
  *  `item` is empty and ends at an empty line before it, or where it is
  *  selected up to `selectedTo` and moves itself. How far they move, the
- *  changes, and whether they are `taken` under it. */
-export function restKeptNested(state: EditorState, item: NodeLike, column: number, selectedTo: number): { changes: ChangeSpec[]; shift: number; taken: boolean } {
+ *  changes, and whether they are `taken` under it; `blocked` where one that
+ *  stays has a lazy line that would start a block there. */
+export function restKeptNested(state: EditorState, item: NodeLike, column: number, selectedTo: number): { changes: ChangeSpec[]; shift: number; taken: boolean } | "blocked" {
   const first = itemAfter(item);
   // An item that opens empty cannot interrupt the moved item's paragraph.
   const content = first?.firstChild?.nextSibling;
@@ -36,7 +38,11 @@ export function restKeptNested(state: EditorState, item: NodeLike, column: numbe
   let moving = false;
   for (let next: ItemNode | null = first; next; next = itemAfter(next)) {
     const shift = column - markColumn(state, next);
-    if (shift <= 0 && shift > -4 && markColumn(state, next) < subText && !moving) continue;
+    if (shift <= 0 && shift > -4 && markColumn(state, next) < subText && !moving) {
+      // Staying, its lazy lines would sit nearer the item's text.
+      if (lazyBlockColumn(state, markOf(next), next.to) < column + 4) return "blocked";
+      continue;
+    }
     moving = true;
     if (shift === 0) continue;
     const markFrom = markOf(next);
