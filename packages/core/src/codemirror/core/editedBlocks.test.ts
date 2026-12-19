@@ -76,6 +76,25 @@ describe("the span of a key in a container", () => {
 
 });
 
+describe("the span of a key on the first line of a long list", () => {
+  const lines = (tr: ReturnType<typeof keyAt>) => {
+    const [{ now }] = editedBlocks(tr.changes, tr.state.doc, syntaxTree(tr.startState), syntaxTree(tr.state));
+    return tr.state.doc.lineAt(now.to).number - tr.state.doc.lineAt(now.from).number;
+  };
+  const keyAt = (at: (state: ReturnType<typeof parsedState>) => number) => {
+    const state = parsedState(LONG.list(2_000), []);
+    return state.update({ changes: { from: at(state), insert: "x" } });
+  };
+
+  it("in the first item's text is a few lines", () => {
+    expect(lines(keyAt((state) => state.doc.line(1).to))).toBeLessThan(6);
+  });
+
+  it("in the first item's marker is the whole list", () => {
+    expect(lines(keyAt(() => 1))).toBeGreaterThan(1_999);
+  });
+});
+
 describe("an edit on the first line of a list item", () => {
   it("re-reads the lines its new indent takes in", () => {
     // Two fewer spaces after the marker: the item's content starts at column

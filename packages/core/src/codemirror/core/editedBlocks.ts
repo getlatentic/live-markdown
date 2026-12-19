@@ -150,6 +150,17 @@ class LevelReader {
   }
 }
 
+/** Where the opening of `block` ends on its first line: its marker and the
+ *  spaces after it, through those of the blocks it opens with. Past it the
+ *  first line is content. Infinity where the content is not on that line. */
+function openingEnd(block: SyntaxNode, doc: Text): number {
+  const first = block.firstChild;
+  if (!first) return Infinity;
+  if (block.name === "BulletList" || block.name === "OrderedList") return openingEnd(first, doc);
+  const content = first.nextSibling;
+  return content && content.from <= doc.lineAt(block.from).to ? content.from : Infinity;
+}
+
 /**
  * The level below to look in, when the span `found` at a level is one
  * block that holds blocks and the edit (from `fromB` to `below`) lies inside
@@ -157,11 +168,15 @@ class LevelReader {
  * the block opens the same way in both trees: its first line fixes what it
  * is (a list's marker, an item's indent). Inside it the same argument as at
  * the top level holds, between its own children.
+ *
+ * An edit that starts in the first line's content, past that opening, leaves
+ * the opening as it was: the block is the same kind in both trees, and the
+ * level below is the block's items, of which the edit reaches the first.
  */
-function levelInside({ span, block, next, before }: Found, doc: Text, fromB: number, below: number): Level | null {
+function levelInside({ span, block, next, before }: Found, doc: Text, editFrom: number, fromB: number, below: number): Level | null {
   if (!block || !holdsBlocks(block.type) || below > block.to) return null;
   if (next && next.from < span.to) return null;
-  if (fromB <= doc.lineAt(block.from).to) return null;
+  if (fromB <= doc.lineAt(block.from).to && !(before?.type === block.type && editFrom > openingEnd(block, doc))) return null;
   return before && { before, after: block };
 }
 
@@ -197,7 +212,7 @@ export function editedBlocks(changes: ChangeSet, doc: Text, before: Tree, after:
     do {
       const found = reader(level).find(fromB, below);
       now = found.span;
-      level = levelInside(found, doc, fromB, below);
+      level = levelInside(found, doc, editFrom, fromB, below);
     } while (level);
     edited.push({ now, old: { from: back.mapPos(now.from, -1), to: back.mapPos(now.to, 1) } });
   });
