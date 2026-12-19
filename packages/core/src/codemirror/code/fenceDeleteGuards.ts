@@ -49,17 +49,20 @@ function park(view: EditorView, pos: number): true {
 }
 
 function deleteWholeBlock(view: EditorView, node: FenceNode, userEvent: string): true {
-  const docLen = view.state.doc.length;
-  // Take one bounding newline with the block so no empty line is left behind.
-  const to = node.to < docLen ? node.to + 1 : node.to;
-  const opener = view.state.doc.lineAt(node.from);
-  // The opener's own indent and quote marks go too: the line after the
-  // block keeps its own, so it stays where it stands.
-  const start = /^[ \t>]*$/.test(view.state.sliceDoc(opener.from, node.from)) ? opener.from : node.from;
-  const from = node.to >= docLen && node.from > 0 ? start - 1 : start;
+  const { doc } = view.state;
+  const opener = doc.lineAt(node.from);
+  const alone = /^[ \t>]*$/.test(doc.sliceString(opener.from, node.from));
+  // A fence after a list marker leaves the marker's line where it stands,
+  // so the line break after the block stays with it.
+  const from = alone ? opener.from : node.from;
+  const takesLine = alone && node.to < doc.length;
+  // One bounding newline goes with a block that stands alone, so no empty
+  // line is left behind; the block's own indent and quote marks go too.
+  const to = takesLine ? node.to + 1 : node.to;
+  const start = alone && node.to >= doc.length && node.from > 0 ? from - 1 : from;
   view.dispatch({
-    changes: { from, to, insert: "" },
-    selection: EditorSelection.cursor(from),
+    changes: { from: start, to, insert: "" },
+    selection: EditorSelection.cursor(start),
     scrollIntoView: true,
     userEvent,
   });
