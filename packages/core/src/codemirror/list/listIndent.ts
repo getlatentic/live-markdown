@@ -25,17 +25,15 @@ import type { Command, EditorView } from "@codemirror/view";
 import { ChangeMapper } from "../core/changeMapper";
 import { lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
-import { type ItemNode, itemAfter, itemNumber, numberAfterPrevious, numbersLeftBehind, restBeside } from "./itemNumbers";
-import { newItemNumbers } from "./renumberAfterEdit";
-import { shiftItemLines, TAB, textColumn, textMove } from "./itemLines";
+import { type Before, firstItemOf, type ItemNode, itemAfter, itemBefore, itemMarkedAt, markOf, numberAfterPrevious } from "./itemNumbers";
+import { firstOfListAfter, furtherLinesUnderText, numbersJoiningAfter, numbersLeftBehind } from "./outdentNumbers";
+import { itemsLeftAfter } from "./indentNumbers";
+import { newItemNumbers } from "./newItemNumbers";
+import { fenceEndingItem, shiftItemLines, TAB, textColumn, type TextMove, textMove } from "./itemLines";
+import { joinsAfterList, joinsEmptyItem, lazyBlockColumn, lineAfter, spaceKeepingOut } from "./keptOutside";
+import { parentRestKeptUnder, quoteMeetsParentQuote, restKeptNested } from "./keptUnder";
+import { columnAt, markColumn, type NodeLike, parentItem, quoteSpace } from "./listNodes";
 
-/** The parts of a syntax node the list commands read. */
-type NodeLike = ItemNode & {
-  readonly parent: NodeLike | null;
-  readonly prevSibling: NodeLike | null;
-  readonly lastChild: NodeLike | null;
-  getChild(type: string): NodeLike | null;
-};
 
 
 /** A list item starting on a line: its node, and where its marker stands. */
@@ -64,16 +62,7 @@ function itemOn(state: EditorState, line: Line): Item | null {
   return { node: found, line, markFrom, ordered: found.parent?.name === "OrderedList" };
 }
 
-/** The column `pos` stands at on its line. */
-function columnAt(state: EditorState, pos: number): number {
-  const line = state.doc.lineAt(pos);
-  return countColumn(line.text, TAB, pos - line.from);
-}
 
-/** The column of an item's marker on its line. */
-function markColumn(state: EditorState, item: NodeLike): number {
-  return columnAt(state, item.getChild("ListMark")?.from ?? item.from);
-}
 
 const LISTS = new Set(["BulletList", "OrderedList"]);
 
@@ -89,11 +78,6 @@ function previousItem(node: NodeLike): NodeLike | null {
   return before && LISTS.has(before.name) && before.lastChild?.name === "ListItem" ? before.lastChild : null;
 }
 
-/** The item this one's list is nested in, or null at the top level. */
-function parentItem(node: NodeLike): NodeLike | null {
-  const outer = node.parent?.parent ?? null;
-  return outer?.name === "ListItem" ? outer : null;
-}
 
 /** A change to the indent and number in front of an item's marker. */
 type MarkerChange = { from: number; to?: number; insert?: string };
@@ -157,12 +141,93 @@ function indentChange(state: EditorState, item: Item, placed: Map<number, number
   return { from: item.markFrom, to: item.markFrom + digits.length, insert: `${spaces}1` };
 }
 
+/**
+ * How `change` to the marker of `item`, ending at `markEnd`, moves its
+ * text (`textMove`). Moved out to the end of the list it lands in, at the
+ * margin or after its parent, the text keeps clear of the line after that
+ * list (`spaceKeepingOut`); null where it cannot, where a quote of the
+ * parent would continue one that ends its list, or where a lazy line of
+ * the items it takes in at the margin, past those selected up to
+ * `selectedTo`, would start a block (`lazyBlockColumn`), and the item stays.
+ * An item after the list that moves out with it is not kept out.
+ */
+function movedText(state: EditorState, item: Item, markEnd: number, change: MarkerChange, outdent: boolean, around: Around): TextMove | null {
+  const move = textMove({ from: item.line.from, text: item.line.text }, markEnd, change);
+  if (outdent && quoteMeetsParentQuote(state, item.node)) return null;
+  const parent = parentItem(item.node);
+  if (!outdent || (parent && itemAfter(parent as unknown as ItemNode))) return move;
+  const listEnd = (parent ?? item.node).parent?.to ?? item.node.to;
+  const oldText = textColumn(item.line.text, markEnd - item.line.from);
+  if (!parent && lazyBlockLeft(state, Math.max(item.node.to, around.selectedTo) + 1, listEnd, around.lazy) < oldText + move.shift + 4) return null;
+  if ((!parent && siblingTakesLineAfter(state, item, oldText + move.shift, around)) || movingItemAfter(state, listEnd, quotesBefore(state, item), around)) return move;
+  if (state.sliceDoc(markEnd, item.line.to).trim() === "") return joinsEmptyItem(state, listEnd, oldText + move.shift, !itemAfter(item.node as unknown as ItemNode), quotesBefore(state, item)) ? null : move;
+  const line = { markEnd, markEndColumn: columnAt(state, markEnd) + move.markShift, textColumn: oldText + move.shift };
+  const kept = spaceKeepingOut(state, listEnd, line, oldText);
+  if (kept === "blocked") return null;
+  return kept ? { ...move, shift: kept.shift, gap: kept.change } : move;
+}
+
+/** How each of the selected lines' `items` moves out, from the last up,
+ *  into `around.moves`. */
+function outdentMoves(state: EditorState, items: readonly (Item | null)[], around: Around): void {
+  for (let i = items.length - 1; i >= 0; i--) {
+    const item = items[i];
+    const change = item && outdentChange(state, item);
+    if (!item || !change) continue;
+    const markEnd = item.node.getChild("ListMark")?.to ?? item.markFrom;
+    around.moves.set(item.markFrom, movedText(state, item, markEnd, change, true, around));
+  }
+}
+
+/** The line after the list follows the item after `item`, not this one:
+ *  that item stands left of `newText`, so it does not come under the
+ *  item's text, or it moves out too, and keeps the line out itself. */
+function siblingTakesLineAfter(state: EditorState, item: Item, newText: number, around: Around): boolean {
+  const next = itemAfter(item.node as unknown as ItemNode);
+  return next !== null && (markColumn(state, next) < newText || around.moves.get(markOf(next)) != null);
+}
+
+/** The first line with text after `listEnd` starts an item that moves
+ *  out with this key, as `around.moves` has it. */
+function movingItemAfter(state: EditorState, listEnd: number, quotes: number, around: Around): boolean {
+  const after = listEnd < around.selectedTo ? lineAfter(state, listEnd, quotes) : null;
+  return after !== null && after.from <= around.selectedTo && around.moves.get(after.from) != null;
+}
+
+/** What an outdent reads around the items it moves: the selection's end,
+ *  the lazy lines past it, read once for each run of lines, and how each
+ *  selected item moves, by its marker, null where it stays: read from the
+ *  last up, as an item may stay or move by whether the next one moves. */
+interface Around {
+  readonly selectedTo: number;
+  readonly lazy: Map<string, number>;
+  readonly moves: Map<number, TextMove | null>;
+}
+
+function lazyBlockLeft(state: EditorState, from: number, listEnd: number, lazy: Map<string, number>): number {
+  const key = `${from}:${listEnd}`;
+  if (!lazy.has(key)) lazy.set(key, lazyBlockColumn(state, from, listEnd));
+  return lazy.get(key)!;
+}
+
+/** 1 where a quote's mark, ending at `markTo`, is a `>` the line writes a
+ *  space after: the quote's content starts past that space, as on the
+ *  quote's other lines. */
+function quoteSpaceKept(state: EditorState, markTo: number): number {
+  return state.sliceDoc(markTo - 1, markTo) === ">" && /^[ \t]$/.test(state.sliceDoc(markTo, markTo + 1)) ? 1 : 0;
+}
+
+/** How many quote marks stand in front of `item`'s marker. */
+function quotesBefore(state: EditorState, item: Item): number {
+  return (state.sliceDoc(item.line.from, item.markFrom).match(/>/g) ?? []).length;
+}
+
 function outdentChange(state: EditorState, item: Item): MarkerChange | null {
   const parent = parentItem(item.node);
   // Out of the parent item to its own marker's column; at the top level, back
   // to where the line's container (a quote, or the margin) starts.
   const quote = lineStructure(state, item.line).quote;
-  const target = parent ? markColumn(state, parent) : quote ? columnAt(state, quote.markTo) : 0;
+  const target = parent ? markColumn(state, parent) - quoteSpace(state, markOf(parent as unknown as ItemNode)) + quoteSpace(state, item.markFrom) : quote ? columnAt(state, quote.markTo) + quoteSpaceKept(state, quote.markTo) : 0;
   const column = columnAt(state, item.markFrom);
   if (target >= column) return null;
   const before = state.sliceDoc(item.line.from, item.markFrom);
@@ -185,34 +250,73 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   // digits Tab rewrites as `1`.
   const movedOrdered: number[] = [];
   const indentedOrdered: number[] = [];
+  const indentedFrom: number[] = [];
+  // The ordered list after the one an outdented item leaves, which it joins.
+  const joiningOrdered: number[] = [];
+  const lastOutOf = new Map<number, { node: NodeLike; column: number; gained: boolean }>();
   const indented: ItemNode[] = [];
-  const outdented: { node: NodeLike; textColumn: number; shift: number }[] = [];
+  const outdented: { node: NodeLike; textColumn: number; shift: number; restShift: number; laterShift: number }[] = [];
   const firstLine = state.doc.lineAt(range.from).number;
   const lastLine = state.doc.lineAt(range.to).number;
+  const around: Around = { selectedTo: state.doc.line(lastLine).to, lazy: new Map(), moves: new Map() };
+  const items = Array.from({ length: lastLine - firstLine + 1 }, (_, i) => itemOn(state, state.doc.line(firstLine + i)));
+  if (dir === "outdent") outdentMoves(state, items, around);
   // An item moves with everything in it, so an item inside one that moves
   // is not moved again.
   let movedTo = -1;
   let firstMoved: ItemNode | null = null;
   const placed = new Map<number, number>();
-  for (let n = firstLine; n <= lastLine; n++) {
-    const item = itemOn(state, state.doc.line(n));
+  const fenced = new Set<number>();
+  for (const item of items) {
     if (!item || item.markFrom < movedTo) continue;
     const change = dir === "indent" ? indentChange(state, item, placed) : outdentChange(state, item);
     if (!change) continue;
+    const listEnd = item.node.parent?.to ?? item.node.to;
+    if (dir === "indent" && !itemAfter(item.node as unknown as ItemNode) && joinsAfterList(state, listEnd, placed.get(item.node.from)!, quotesBefore(state, item))) continue;
+    // An item it goes under that stays ends a fence its end closed.
+    const under = dir === "indent" ? previousItem(item.node) : null;
+    if (under && !placed.has(under.from) && !fenced.has(under.from)) changes.push(...fenceEndingItem(state, under));
+    if (under) fenced.add(under.from);
     firstMoved ??= item.node as unknown as ItemNode;
     const markEnd = item.node.getChild("ListMark")?.to ?? item.markFrom;
-    const lineText = { from: item.line.from, text: item.line.text };
     const moved = { ...item, textColumn: textColumn(item.line.text, markEnd - item.line.from) };
-    const { shift, gap } = textMove(lineText, markEnd, change);
-    changes.push(change, ...(gap ? [gap] : []), ...shiftItemLines(state, moved, shift));
+    const text = dir === "outdent" ? around.moves.get(item.markFrom)! : movedText(state, item, markEnd, change, false, around);
+    // An item that cannot keep its reading stops the key: the others moving
+    // without it would leave what stands between them reading differently.
+    if (!text) return true;
+    const { shift, markShift, quoteSpace, gap } = text;
+    changes.push(change, ...(gap ? [gap] : []), ...shiftItemLines(state, moved, shift, markShift, dir === "indent", quoteSpace));
     movedTo = item.node.to;
     const outdentedText = moved.textColumn + shift;
-    if (dir === "indent" && item.ordered && change.to !== undefined) indentedOrdered.push(change.to);
+    if (dir === "indent" && item.ordered && change.to !== undefined) {
+      indentedOrdered.push(change.to);
+      indentedFrom.push(item.markFrom);
+    }
     if (dir === "indent") indented.push(item.node as unknown as ItemNode);
-    if (dir === "outdent" && item.ordered) movedOrdered.push(item.markFrom, ...restBeside(state, item.node, outdentedText));
-    if (dir === "outdent") outdented.push({ node: item.node, textColumn: outdentedText, shift });
+    if (dir === "outdent" && item.ordered) movedOrdered.push(item.markFrom);
+    const joining = dir === "outdent" && item.ordered ? listJoinedAfter(item.node) : null;
+    if (joining !== null && !joiningOrdered.includes(joining)) joiningOrdered.push(joining);
+    if (dir === "outdent") {
+      const rest = restKeptNested(state, item.node, outdentedText, state.doc.line(lastLine).to);
+      if (rest === "blocked") return true;
+      changes.push(...rest.changes);
+      // The parent's later content goes under the last item moved out of it.
+      const parent = parentItem(item.node);
+      if (parent) lastOutOf.set(parent.from, { node: item.node, column: outdentedText, gained: rest.taken });
+      outdented.push({ node: item.node, textColumn: outdentedText, shift, restShift: rest.shift, laterShift: 0 });
+    }
   }
-  changes.push(...numbersLeftBehind(state, outdented));
+  for (const { node, column, gained } of lastOutOf.values()) {
+    const entry = outdented.find((moved) => moved.node.from === node.from);
+    const rest = parentRestKeptUnder(state, node, column, gained, state.doc.line(lastLine).to, entry?.restShift ?? 0, (markFrom) => around.moves.get(markFrom) != null);
+    if (rest === "blocked") return true;
+    changes.push(...rest.changes);
+    if (entry) entry.laterShift = rest.shift;
+  }
+  const moves = state.changes(changes);
+  const leftBehind = numbersLeftBehind(state, outdented);
+  if (leftBehind === "blocked") return true;
+  changes.push(...leftBehind.changes);
   movedOrdered.push(...itemsLeftAfter(state, indented));
   // Still consume Tab inside a list when nothing moves (first item, or top-level
   // outdent), so it never drops a literal tab into the list.
@@ -221,78 +325,93 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
   const userEvent = dir === "indent" ? "input.indent" : "delete.dedent";
   // Number the moved items in the document they were moved into, then the
   // items the move made out of text.
-  const set = state.changes(changes);
-  const moved = state.update({ changes: set }).state;
+  // Tab writes the number again with the indent: a caret in it stays after it.
+  const caret = caretThroughRewrite(state, changes);
+  const shifted = state.update({ changes, selection: caret });
+  const toPlaced = new ChangeMapper(moves);
+  const toNumbered = new ChangeMapper(shifted.changes);
+  const keptItems = leftBehind.marks.map((mark) => ({ placedMark: toPlaced.mapPos(mark, 1), numberedMark: toNumbered.mapPos(mark, 1) }));
+  const underText = furtherLinesUnderText(state.update({ changes: moves }).state, shifted.state, keptItems);
+  const kept = shifted.state.update({ changes: underText });
+  const set = shifted.changes.compose(kept.changes);
+  const moved = kept.state;
   const mapper = new ChangeMapper(set);
   const outdentedMarkers = [...new Set(movedOrdered)].map((pos) => mapper.mapPos(pos, 1));
   const indentedMarkers = indentedOrdered.map((digitsEnd) => mapper.mapPos(digitsEnd, -1) - 1);
   const markers = [...outdentedMarkers, ...indentedMarkers].sort((a, b) => a - b);
-  const numbers = markers.length > 0 ? numberAfterPrevious(moved, treeAt(moved, markers[markers.length - 1]), markers) : [];
-  const numbered = moved.update({ changes: numbers, selection: caretAfterNumber(moved, numbers) });
+  // Each moved item before the key; Tab writes them all 1.
+  const before = (mark: number): Before => {
+    const item = itemMarkedAt(state, mark);
+    const around = (other: ItemNode | null) => (other ? mapper.mapPos(markOf(other), 1) : null);
+    return { number: numberAt(state, mark), previous: around(item && itemBefore(item)), next: around(item && itemAfter(item)), first: around(item && firstItemOf(item)) };
+  };
+  const was = new Map<number, Before>();
+  [...new Set(movedOrdered)].forEach((pos, i) => was.set(outdentedMarkers[i], before(pos)));
+  indentedFrom.forEach((mark, i) => was.set(indentedMarkers[i], before(mark)));
+  const joinStarts = new Set(joiningOrdered.map((pos) => mapper.mapPos(pos, 1)));
+  const toBefore = new ChangeMapper(set.invert(state.doc));
+  const stepBefore = (item: ItemNode): 0 | 1 | null => {
+    const then = itemMarkedAt(state, toBefore.mapPos(markOf(item), 1));
+    const previous = then && itemBefore(then);
+    const before = previous && numberAt(state, markOf(previous));
+    const own = then && numberAt(state, markOf(then));
+    return before == null || own == null ? null : own === before ? 0 : own === before + 1 ? 1 : null;
+  };
+  const numbers = markers.length > 0 ? numberAfterPrevious(moved, treeAt(moved, markers[markers.length - 1]), markers, was, stepBefore, joinStarts) : [];
+  const numbered = moved.update({ changes: numbers, selection: caretThroughRewrite(moved, numbers) });
   const fresh = firstMoved ? newItemNumbers(state, set.compose(numbered.changes), numbered.state, firstMoved) : [];
+  const freshened = numbered.state.update({ changes: fresh });
+  const toFreshened = set.compose(numbered.changes).compose(freshened.changes);
+  const joined = joiningOrdered.flatMap((pos) => numbersJoining(freshened.state, toFreshened.mapPos(pos, 1)));
   view.dispatch(
-    { changes, scrollIntoView: true, userEvent },
+    { changes, selection: caret, scrollIntoView: true, userEvent },
+    { changes: underText, sequential: true },
     { changes: numbers, selection: numbered.selection, sequential: true },
     { changes: fresh, sequential: true },
+    { changes: joined, sequential: true },
   );
   return true;
 }
 
-/** The markers of the ordered items that follow indented items in their
- *  list and stay: they count on from the item before the indented ones.
- *  A list whose every item is indented leaves the lists either side to
- *  join, and the one after counts on. In a list that repeats one number,
- *  they keep it. */
-function itemsLeftAfter(state: EditorState, indented: readonly ItemNode[]): number[] {
-  const moved = new Set(indented.map((item) => item.from));
-  const markers: number[] = [];
-  for (const item of indented) {
-    if (item.parent?.name === "OrderedList") markers.push(...countingOn(state, item, itemAfter(item), moved));
-    const list = item.parent;
-    if (!list || listItems(list).some((other) => !moved.has(other.from))) continue;
-    const after = listAfter(list);
-    if (after) markers.push(...countingOn(state, null, after.firstChild, moved));
-  }
-  return markers;
+
+/** The number of the ordered marker at `mark`. */
+function numberAt(state: EditorState, mark: number): number | null {
+  const digits = /^\d+/.exec(state.sliceDoc(mark, state.doc.lineAt(mark).to));
+  return digits ? Number(digits[0]) : null;
 }
 
-/** The markers of `first` and the items after it that count on from
- *  `before`, up to a moved item or a repeated number. */
-function countingOn(state: EditorState, before: ItemNode | null, first: ItemNode | null, moved: ReadonlySet<number>): number[] {
-  const markers: number[] = [];
-  let last = before;
-  for (let next = first; next && !moved.has(next.from); next = itemAfter(next)) {
-    const mark = next.getChild("ListMark");
-    if (next.name !== "ListItem" || !mark || (last && itemNumber(state, next) === itemNumber(state, last))) break;
-    markers.push(mark.from);
-    last = next;
-  }
-  return markers;
+/** The marker of the first item of the ordered list right after the list
+ *  an outdented `item` moves out to, which can now follow it in its list. */
+function listJoinedAfter(item: NodeLike): number | null {
+  const first = firstOfListAfter((parentItem(item)?.parent ?? null) as ItemNode | null);
+  return first ? markOf(first) : null;
 }
 
-function listItems(list: ItemNode): ItemNode[] {
-  const items: ItemNode[] = [];
-  for (let child = list.firstChild; child; child = child.nextSibling) if (child.name === "ListItem") items.push(child);
-  return items;
+/** The numbers of the list whose first item is marked at `pos` of `state`,
+ *  where the tree shows that item following another in its list. */
+function numbersJoining(state: EditorState, pos: number): ChangeSpec[] {
+  const first = itemMarkedAt(state, pos);
+  const before = first && itemBefore(first);
+  return first && before ? numbersJoiningAfter(state, first, before) : [];
 }
 
-/** The ordered list directly after `list`, past its quote's marks. */
-function listAfter(list: ItemNode): ItemNode | null {
-  let next = list.nextSibling;
-  while (next && next.name === "QuoteMark") next = next.nextSibling;
-  return next?.name === "OrderedList" ? next : null;
-}
 
 /** A caret inside a number that `numbers` rewrites stays at the number's
- *  end; mapped through the change it would fall to the line's start. */
-function caretAfterNumber(state: EditorState, numbers: readonly ChangeSpec[]): EditorSelection | undefined {
+ *  end; mapped through the change it would fall to the line's start. In
+ *  an indent written again as spaces it keeps its columns from the
+ *  indent's end, where the text it stands before begins. */
+function caretThroughRewrite(state: EditorState, numbers: readonly ChangeSpec[]): EditorSelection | undefined {
   const caret = state.selection.main;
   if (!caret.empty || state.selection.ranges.length > 1) return undefined;
   const set = state.changes(numbers);
   for (const change of numbers as { from: number; to?: number; insert?: string }[]) {
-    if (change.to !== undefined && caret.head > change.from && caret.head < change.to && change.insert !== undefined) {
-      return EditorSelection.single(set.mapPos(change.from, -1) + change.insert.length);
-    }
+    if (change.to === undefined || caret.head <= change.from || caret.head >= change.to || change.insert === undefined) continue;
+    const end = set.mapPos(change.from, -1) + change.insert.length;
+    const line = state.doc.lineAt(change.from);
+    const indent = /^[ \t]*$/.test(state.sliceDoc(change.from, change.to) + change.insert);
+    if (!indent || line.to < change.to) return EditorSelection.single(end);
+    const before = countColumn(line.text, TAB, change.to - line.from) - countColumn(line.text, TAB, caret.head - line.from);
+    return EditorSelection.single(Math.max(end - change.insert.length, end - before));
   }
   return undefined;
 }

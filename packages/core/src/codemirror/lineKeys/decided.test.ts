@@ -119,8 +119,8 @@ describe("Enter in a numbered list", () => {
     expect(enter("1. a‸b\n2. c\n3. d")).toBe("1. a\n2. ‸b\n3. c\n4. d");
   });
 
-  it("leaves numbers that do not count up as they are", () => {
-    expect(enter("1. a‸b\n1. c")).toBe("1. a\n2. ‸b\n1. c");
+  it("repeats the number of a list written with one", () => {
+    expect(enter("1. a‸b\n1. c")).toBe("1. a\n1. ‸b\n1. c");
   });
 
   it("opens an item above a nested one after an empty line, where it reads as an item", () => {

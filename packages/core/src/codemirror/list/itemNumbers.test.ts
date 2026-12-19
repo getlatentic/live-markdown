@@ -22,6 +22,6 @@ describe("numberAfterPrevious", () => {
 
   it("moves the items below up as far as they would repeat a number", () => {
     const tree = ensureSyntaxTree(state, state.doc.length, 5000)!;
-    expect(applied(state, numberAfterPrevious(state, tree, [b]))).toBe("1. a\n2. b\n3. c\n4. d\n");
+    expect(applied(state, numberAfterPrevious(state, tree, [b], new Map(), () => 1))).toBe("1. a\n2. b\n3. c\n4. d\n");
   });
 });

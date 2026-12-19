@@ -17,9 +17,55 @@
   under the parent's line.
 - Other parses follow CommonMark where `@lezer/markdown` did not; the
   fork's changelog lists them.
+- **Enter and Backspace in a list keep the lines around them as they
+  read.** Both edit a model of the list and write it back, then check
+  that every line they do not act on keeps its text, block, quotes and
+  depth; where one would not, the key does nothing. Across 6000 generated
+  documents, Backspace changes 35 readings where it changed 66, and Enter
+  39 where it changed 47 (`pnpm survey:reading`). An item the key would
+  leave as code or text comes back in to three columns or takes 1. Text
+  that would start an item keeps reading as text: `3. y` becomes `3\. y`.
+  The rest of an item past a selection keeps its columns on Enter. Where
+  an item's further lines start after an empty line, Enter at its end
+  puts the new item after them.
 
 ### Fixed
 
+- **Deleting a selection across ordered items numbers the items after
+  it**, as Delete joining two items does. `1. a⏎2. b⏎3. c⏎4. d` with `b`
+  to `c` selected leaves `3. d`; it left `4. d`.
+- **A number that grows a digit moves an item's further lines with its
+  text.** Enter above `9. b⏎   more` gives `10. b⏎    more`; it left two
+  items numbered 9.
+- **A list written all `1.` stays that way.** Enter in `1. a⏎1. b` gives
+  the new item `1.`; at the end of an item it gave `2.`. A list repeats
+  its numbers when its first two items share one, wherever the key is.
+- **Leaving a list keeps the numbers after it.** Enter on the empty item
+  in `1. a⏎2. b⏎2. ⏎2. c⏎2. d` leaves `2. c⏎2. d`; it gave `3. c⏎4. d`.
+- **Shift-Tab keeps the items after the moved one at their level** where
+  its marker is wider than its parent's. In `- x⏎  1. a⏎  1. y⏎  1. c`,
+  Shift-Tab on `y` keeps `c` under it as `   1. c`; `c` left `x`'s list
+  and read as `2. c` beside `y`.
+- **Shift-Tab keeps what follows in the parent under the moved item**
+  where its marker is wider than the parent's. In `- x⏎  1. y⏎  - c`,
+  Shift-Tab on `y` gives `1. y⏎   - c`; `- c` left `x` for the top level.
+- **A list that an outdented item comes to follow counts on from it.**
+  Shift-Tab on `y` in `- x⏎  1. a⏎  2. y⏎4. z` gives `2. y⏎3. z`; `z`
+  kept `4.`.
+- **Backspace at a quoted item's text after an empty quote line** turns
+  the marker into indentation where the text then stays in the item
+  above, as it does after an empty line outside a quote. It removed the
+  marker, which ended the list.
+- **Numbers written with leading zeros keep them.** Enter after `007. a`
+  gives `008.` and counts the items after on as `009.`, `010.`, and
+  Shift-Tab and renumbering keep the width of the list's first item. They
+  lost the zeros.
+- **Enter on an item numbered 999999999 repeats the number.** It wrote
+  `1000000000.`, which has too many digits to be a list marker and read as
+  text.
+- **Backspace at the text of an item whose marker a tab follows** turns
+  the marker into indentation and keeps the text in its column. It deleted
+  the tab.
 - **Tab over several ordered items numbers them as one list.** Each was
   written `1.`, so the file read `1. b⏎1. c` where the editor drew 1 and
   2, and an item joining a sub-list above kept its number. The items after
@@ -309,6 +355,18 @@
   than the window it did not measure a formula or diagram again once it
   rendered. Each line below was drawn lower than the editor placed it, by
   34 px under a formula and 42 px under a diagram.
+- **Enter in code keeps the line's indent and its quote.** In indented
+  code inside a list item or a quote, and in fenced code inside a quote,
+  the new line took the item's indent or lost its `>`, and left the
+  block. Delete joining a quote's line of indented code kept the line's
+  `>`, which made a quote inside the quote.
+- **Backspace and Delete keep the code of a fence with no closer.** Such
+  a block runs to the end of the document and was taken for empty, so
+  Backspace at its first line's start, or Delete on the line above it,
+  deleted the rest of the document.
+- **Enter in front of a line's text splits the line where its text
+  starts.** At the start of `> a` it wrote the quote's marks twice
+  (`>⏎> > a`), and on a quoted code line it left the quote.
 
 ### Changed
 
