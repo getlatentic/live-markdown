@@ -44,6 +44,7 @@ export type Action =
   | "splitItem" // the text after the caret becomes the next item, directly below
   | "splitTask" // an empty unchecked item above, the text below
   | "leaveList" // an empty item becomes an empty line, apart from the text above it
+  | "leaveItemQuote" // an empty line of a quote in an item leaves the quote
   | "continueQuote" // the new line is in the quote
   | "newline" // the new line starts as this one does: its indent, the quote it is in
   | "openItemAbove" // an empty item above, after an empty line
@@ -175,7 +176,7 @@ export const TABLE: Record<LineKeyName, KeyTable> = {
     ...rows(["nestedTask", "quotedNestedTask"], { ...itemEnter, start: "splitTask", blank: ["leaveInnerList", "outdentItem"] }),
     continuation: { start: "openLineAbove", else: "newline" },
     quote: quoted,
-    emptyQuote: quoted,
+    emptyQuote: { else: ["leaveItemQuote", "continueQuote"] },
     lazyQuote: quoted,
     indentedQuote: quoted,
     heading: { start: "moveHeadingDown", else: "newline" },
