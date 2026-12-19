@@ -284,8 +284,8 @@ function changeListIndent(view: EditorView, dir: "indent" | "outdent"): boolean 
     // An item that cannot keep its reading stops the key: the others moving
     // without it would leave what stands between them reading differently.
     if (!text) return true;
-    const { shift, markShift, gap } = text;
-    changes.push(change, ...(gap ? [gap] : []), ...shiftItemLines(state, moved, shift, markShift, dir === "indent"));
+    const { shift, markShift, quoteSpace, gap } = text;
+    changes.push(change, ...(gap ? [gap] : []), ...shiftItemLines(state, moved, shift, markShift, dir === "indent", quoteSpace));
     movedTo = item.node.to;
     const outdentedText = moved.textColumn + shift;
     if (dir === "indent" && item.ordered && change.to !== undefined) {

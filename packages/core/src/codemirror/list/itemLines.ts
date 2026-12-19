@@ -40,10 +40,21 @@ function changedLine(line: LineText, markEnd: number, change: LineChange): { tex
 /** The columns `length` characters of space from `end` span. */
 const spanAt = (text: string, end: number, length: number): number => countColumn(text, TAB, end + length) - countColumn(text, TAB, end);
 
+/** 1 where the last `>` in front of `end` is followed by a space or tab
+ *  that is the mark's own, before the marker. */
+function markSpace(text: string, end: number): number {
+  const mark = text.slice(0, end).lastIndexOf(">");
+  return mark >= 0 && mark + 1 < end && /[ \t]/.test(text[mark + 1]) ? 1 : 0;
+}
+
 /** How a marker's change moves its text: see `textMove`. */
 export interface TextMove {
   readonly shift: number;
   readonly markShift: number;
+  /** How the optional space after the quote's `>`, which is the mark's
+   *  and not content, changes: 1 where the marker's move makes the line
+   *  write it, -1 where it takes it away. */
+  readonly quoteSpace: number;
   readonly gap: LineChange | null;
 }
 
@@ -61,16 +72,17 @@ export function textMove(line: LineText, markEnd: number, change: LineChange): T
   const end = markEnd - line.from;
   const moved = changedLine(line, markEnd, change);
   const markShift = countColumn(moved.text, TAB, moved.end) - countColumn(line.text, TAB, end);
+  const quoteSpace = markSpace(moved.text, moved.end) - markSpace(line.text, end);
   const space = /^[ \t]*/.exec(line.text.slice(end))![0];
   const before = spanAt(line.text, end, space.length);
   const after = spanAt(moved.text, moved.end, space.length);
   const onlySpace = end + space.length === line.text.length;
   if (!space.includes("\t") || onlySpace || (before <= 4 && after <= 4)) {
-    return { shift: textColumn(moved.text, moved.end) - textColumn(line.text, end), markShift, gap: null };
+    return { shift: textColumn(moved.text, moved.end) - textColumn(line.text, end), markShift, quoteSpace, gap: null };
   }
   // Code after the marker starts five columns past its end.
   const code = before > 4 ? countColumn(line.text, TAB, end) + 5 : null;
-  return { shift: markShift, markShift, gap: { from: markEnd, to: markEnd + space.length, insert: spacesFor(line.text, end, end + space.length, code) } };
+  return { shift: markShift, markShift, quoteSpace, gap: { from: markEnd, to: markEnd + space.length, insert: spacesFor(line.text, end, end + space.length, code) } };
 }
 
 /**
@@ -99,13 +111,13 @@ export interface MovedItem {
 
 /** Changes that move every further line of `item` by `shift` columns, its
  *  marker having moved `markShift`, as `shiftLines` moves them. */
-export function shiftItemLines(state: EditorState, item: MovedItem, shift: number, markShift = shift, into = false): ChangeSpec[] {
+export function shiftItemLines(state: EditorState, item: MovedItem, shift: number, markShift = shift, into = false, quoteSpace = 0): ChangeSpec[] {
   const quotes = (state.sliceDoc(item.line.from, item.markFrom).match(/>/g) ?? []).length;
   const last = state.doc.lineAt(item.node.to).number;
   const line = state.doc.line(item.line.number);
   const markEnd = item.markFrom - line.from + (MARKER.exec(line.text.slice(item.markFrom - line.from))?.[0].length ?? 0);
   const markerOffset = item.textColumn - textColumn(line.text, markEnd);
-  return shiftLines(state, { first: item.line.number + 1, last, quotes, markerLine: item.line.number, markerOffset, textColumn: item.textColumn }, shift, markShift, into);
+  return shiftLines(state, { first: item.line.number + 1, last, quotes, markerLine: item.line.number, markerOffset, textColumn: item.textColumn }, shift, markShift, into, quoteSpace);
 }
 
 const MARKER = /^(?:[-+*]|\d{1,9}[.)])/;
@@ -134,9 +146,11 @@ export interface LineRun {
  * fence the run's end closed is closed where it ends (`fenceClosed`). An
  * indent of spaces changes at its end, so a caret in it keeps its place;
  * one with a tab is written again as spaces, and a code line keeps its
- * code's text (`codeLineMoved`).
+ * code's text (`codeLineMoved`). A marker that comes to write the space
+ * after its quote's `>`, or stops, moves the text `quoteSpace` columns
+ * more than the quote's content moves: that space is the mark's.
  */
-export function shiftLines(state: EditorState, run: LineRun, shift: number, markShift = shift, into = false): ChangeSpec[] {
+export function shiftLines(state: EditorState, run: LineRun, shift: number, markShift = shift, into = false, quoteSpace = 0): ChangeSpec[] {
   if (shift === 0 && markShift === 0 && !into) return [];
   const prefix = new RegExp(`^(?:[ \\t]*>){${run.quotes}}`);
   const changes: ChangeSpec[] = [];
@@ -144,7 +158,7 @@ export function shiftLines(state: EditorState, run: LineRun, shift: number, mark
     const line = state.doc.line(n);
     const kept = prefix.exec(line.text)?.[0].length;
     if (kept === undefined || line.text.slice(kept).trim() === "") continue;
-    changes.push(...lineMoved(state, line, kept, run, { shift, markShift, into }));
+    changes.push(...lineMoved(state, line, kept, run, { shift, markShift, into, quoteSpace }));
   }
   if (shift < 0 || markShift < 0) changes.push(...fenceClosed(state, run, shift, null, changes));
   return changes;
@@ -216,12 +230,14 @@ interface RunMove {
   readonly shift: number;
   readonly markShift: number;
   readonly into: boolean;
+  readonly quoteSpace: number;
 }
 
 function lineMoved(state: EditorState, line: Line, kept: number, run: LineRun, move: RunMove): ChangeSpec[] {
   const { shift } = move;
+  const contentShift = shift - move.quoteSpace;
   const indent = /^[ \t]*/.exec(line.text.slice(kept))![0];
-  const code = shift === 0 ? null : codeLineMoved(state, line, kept, indent, shift);
+  const code = contentShift === 0 ? null : codeLineMoved(state, line, kept, indent, contentShift);
   if (code) return [code];
   const runFrom = line.from + kept;
   const runTo = runFrom + indent.length;
@@ -230,8 +246,8 @@ function lineMoved(state: EditorState, line: Line, kept: number, run: LineRun, m
   // Relative to where the quote's content starts, which a line may write
   // one column nearer by omitting the space after `>`.
   const lazy = now - contentStart(line.text, run.quotes) < run.textColumn - contentStart(state.doc.line(run.markerLine).text, run.quotes);
-  if (!lazy && shift === 0) return [];
-  const wanted = lazy ? lazyColumn(state, line.text.slice(kept + indent.length), now, run, paragraphColumn(state, runTo, run), move) : now + shift;
+  if (!lazy && contentShift === 0) return [];
+  const wanted = lazy ? lazyColumn(state, line.text.slice(kept + indent.length), now, run, paragraphColumn(state, runTo, run), move) : now + contentShift;
   if (wanted === null) return [];
   // No line moves past its own start, where its container's prefix ends.
   const column = Math.max(wanted, from);
