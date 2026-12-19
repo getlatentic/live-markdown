@@ -23,6 +23,17 @@ import type { Grow, Lines } from "./window";
  *  it did. A change to the line at the window's edge, or to the line past
  *  it, asks for a larger window: what it changes may go on. */
 export function keepsReading(before: EditorState, changes: ChangeSet, own: Lines, window: Lines): boolean | Grow {
+  return keeps(before, changes, own, window, "reading");
+}
+
+/** Whether every line of `window` outside `own` holds the code it held:
+ *  the same text in the same code block, and no line made code or taken
+ *  from it. Of the reading, only this: a plain edit may change the rest. */
+export function keepsCode(before: EditorState, changes: ChangeSet, own: Lines, window: Lines): boolean | Grow {
+  return keeps(before, changes, own, window, "code");
+}
+
+function keeps(before: EditorState, changes: ChangeSet, own: Lines, window: Lines, what: "reading" | "code"): boolean | Grow {
   const after = before.update({ changes }).state;
   const lineAfter = (number: number, side: -1 | 1) => {
     const line = before.doc.line(number);
@@ -37,8 +48,9 @@ export function keepsReading(before: EditorState, changes: ChangeSet, own: Lines
   if (edge) return edge;
   // The key's own lines become no code: an empty line it leaves under an
   // unclosed fence would be more of that code.
-  if (codeLinesIn(after, ownAfter) > codeLinesIn(before, own)) return false;
-  const kept = keptLine(was, is, own, ownAfter, codeOf(was), codeOf(is));
+  if (what === "reading" && codeLinesIn(after, ownAfter) > codeLinesIn(before, own)) return false;
+  const [codeWas, codeIs] = [codeOf(was), codeOf(is)];
+  const kept = what === "code" ? (line: ModelLine, now: ModelLine) => codeWas.get(line) === codeIs.get(now) : keptLine(was, is, own, ownAfter, codeWas, codeIs);
   let inOwnParagraph = false;
   return lines.every(({ number, line, now }) => {
     const isOwn = number >= own.first && number <= own.last;
