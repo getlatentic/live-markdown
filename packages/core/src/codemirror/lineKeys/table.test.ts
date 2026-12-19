@@ -54,7 +54,7 @@ describe("the line-key table", () => {
     ["Enter", "paragraph", "paragraph", "middle", "newline"],
     ["Enter", "quote", "paragraph", "middle", "continueQuote"],
     ["Enter", "paragraph", "paragraph", "selection", "newline"],
-    ["Enter", "code", "fence", "middle", "blockRule"],
+    ["Enter", "code", "fence", "middle", "splitCode, blockRule"],
     ["Delete", "paragraph", "bullet", "end", "deleteAfter"],
     ["Backspace", "paragraph", "table", "start", "parkAtTable"],
     ["Backspace", "ordered", "ordered", "number", "deleteBefore"],

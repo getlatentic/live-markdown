@@ -4,12 +4,12 @@
  * document.
  */
 import { syntaxTree } from "@codemirror/language";
-import { type Range, RangeValue, StateField, type RangeSet } from "@codemirror/state";
+import { type ChangeSet, type EditorState, type Range, RangeValue, StateField, type RangeSet } from "@codemirror/state";
 import { describe, expect, it } from "vitest";
 
 import { editedBlocks } from "./editedBlocks";
 import { type ParseBudget, withParseBudget } from "./parseBudget";
-import { parsed, parsedState } from "./randomEdits";
+import { parsed, parsedState, seeded } from "./randomEdits";
 import { measureReads, readsAsMuch, type Reads } from "./workCounters";
 import { nodesNamed, readAfter, readAll } from "./treeRanges";
 import { treeEdits } from "./treeEdits";
@@ -76,6 +76,31 @@ describe("the span of a key in a container", () => {
 
 });
 
+describe("the span of a key on the first line of a long list", () => {
+  const lines = (tr: { changes: ChangeSet; state: EditorState; startState: EditorState }) => {
+    const [{ now }] = editedBlocks(tr.changes, tr.state.doc, syntaxTree(tr.startState), syntaxTree(tr.state));
+    return tr.state.doc.lineAt(now.to).number - tr.state.doc.lineAt(now.from).number;
+  };
+  const keyAt = (at: (state: ReturnType<typeof parsedState>) => number, insert = "x") => {
+    const state = parsedState(LONG.list(2_000), []);
+    return state.update({ changes: { from: at(state), insert } });
+  };
+
+  it("in the first item's text is a few lines", () => {
+    expect(lines(keyAt((state) => state.doc.line(1).to))).toBeLessThan(6);
+  });
+
+  it("taking the first item's marker is a few lines: the items after it read as they did", () => {
+    const state = parsedState(LONG.list(2_000), []);
+    const tr = state.update({ changes: { from: 0, to: 2 } });
+    expect(lines(tr)).toBeLessThan(6);
+  });
+
+  it("opening a fence above the list is the whole list: it is code now", () => {
+    expect(lines(keyAt(() => 0, "```\n"))).toBeGreaterThan(1_999);
+  });
+});
+
 describe("an edit on the first line of a list item", () => {
   it("re-reads the lines its new indent takes in", () => {
     // Two fewer spaces after the marker: the item's content starts at column
@@ -124,5 +149,32 @@ describe("one change with an edit in each of many blocks", () => {
 
   it("reads the blocks in proportion to their number", () => {
     expect(steps(4000)).toBeLessThan(steps(400) * 10 * 2);
+  });
+});
+
+describe("random edits to the first items of a list", () => {
+  const paragraphs = nodesNamed<Depth>("Paragraph", (_state, node): Range<Depth>[] => [new Depth(depthOf(node)).range(node.from, node.to)]);
+  const field = StateField.define<RangeSet<Depth>>({ create: (state) => readAll(state, paragraphs), update: (value, tr) => readAfter(value, tr, paragraphs), provide: () => treeEdits });
+  const bulletLists = nodesNamed<Depth>("BulletList", (_state, node): Range<Depth>[] => [new Depth(depthOf(node)).range(node.from, node.to)]);
+  const listField = StateField.define<RangeSet<Depth>>({ create: (state) => readAll(state, bulletLists), update: (value, tr) => readAfter(value, tr, bulletLists), provide: () => treeEdits });
+  const DOCS = ["- a\n- b\n- c\n- d\n", "2. a\n3. b\n4. c\n5. d\n", "-\n- b\n  - c\n- d\n", "- a\n\n- b\n\n  more\n- c\n", "> - a\n> - b\n> - c\n", "- a\n  - b\n  - c\n- d\n", "1. a\n1. b\n1. c\n"];
+  const PIECES = ["", "- ", "\n", "\n\n", " ", "  ", "    ", "1. ", "* ", "x", "> ", "-", "text\n", "---\n", "    code\n"];
+
+  it("leave the paragraphs and lists a fresh read gives", () => {
+    for (let seed = 1; seed <= 800; seed++) {
+      const random = seeded(seed);
+      let state = parsedState(DOCS[seed % DOCS.length], [field, listField]);
+      for (let step = 0; step < 4; step++) {
+        // Edits at the start of the document and the first lines, where the list opens.
+        const head = state.doc.line(Math.min(state.doc.lines, 1 + Math.floor(random() * 3)));
+        const from = head.from + Math.floor(random() * (head.length + 1));
+        const to = Math.min(state.doc.length, from + Math.floor(random() * 5));
+        const insert = PIECES[Math.floor(random() * PIECES.length)];
+        state = parsed(state.update({ changes: { from, to, insert } }).state);
+        const at = `seed ${seed} step ${step}: ${JSON.stringify(state.doc.toString())}`;
+        expect(depths(state.field(field)), at).toEqual(depths(readAll(state, paragraphs)));
+        expect(depths(state.field(listField)), at).toEqual(depths(readAll(state, bulletLists)));
+      }
+    }
   });
 });

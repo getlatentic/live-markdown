@@ -44,11 +44,13 @@ export type Action =
   | "splitItem" // the text after the caret becomes the next item, directly below
   | "splitTask" // an empty unchecked item above, the text below
   | "leaveList" // an empty item becomes an empty line, apart from the text above it
+  | "leaveItemQuote" // an empty line of a quote in an item leaves the quote
   | "continueQuote" // the new line is in the quote
   | "newline" // the new line starts as this one does: its indent, the quote it is in
   | "openItemAbove" // an empty item above, after an empty line
   | "openLineAbove" // an empty line above an item's further line
   | "moveHeadingDown" // an empty line above the heading
+  | "splitCode" // the new line is more of the code block, indented as this one
   // A typed marker
   | "replaceMarker" // the line takes the kind of the marker typed
   // Tab, Shift-Tab
@@ -88,7 +90,8 @@ const AFTER_TABLE = all(["table", "tableGap"], "parkAtTable");
 /** The marker becomes an indent where the text then still reads as part of
  *  the item above, which the item's own indent and a gap can prevent. */
 const itemBackspace: Row = {
-  start: { ...all<Action>(IN_A_LIST, ["markerToIndent", "removeMarker"]), else: "removeMarker" },
+  // An empty quote line in a quoted list stands where an empty line would.
+  start: { ...all<Action>([...IN_A_LIST, "emptyQuote"], ["markerToIndent", "removeMarker"]), else: "removeMarker" },
   blank: "removeMarker",
   else: "deleteBefore",
 };
@@ -173,11 +176,11 @@ export const TABLE: Record<LineKeyName, KeyTable> = {
     ...rows(["nestedTask", "quotedNestedTask"], { ...itemEnter, start: "splitTask", blank: ["leaveInnerList", "outdentItem"] }),
     continuation: { start: "openLineAbove", else: "newline" },
     quote: quoted,
-    emptyQuote: quoted,
+    emptyQuote: { else: ["leaveItemQuote", "continueQuote"] },
     lazyQuote: quoted,
     indentedQuote: quoted,
     heading: { start: "moveHeadingDown", else: "newline" },
-    code: blockKeys,
+    code: { else: ["splitCode", "blockRule"] },
     fence: blockKeys,
     table: blockKeys,
     else: plain,

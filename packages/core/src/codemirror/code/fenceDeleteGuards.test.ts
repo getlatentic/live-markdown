@@ -123,3 +123,41 @@ describe("fences below the fold (§12.1)", () => {
   });
 });
 
+
+describe("a fence with no closer, which runs to the end of the document", () => {
+  afterEach(destroyEditors);
+
+  it("keeps its code when Backspace starts its first line", () => {
+    const doc = "```\ncode\nmore";
+    const view = makeEditor(doc, doc.indexOf("code"));
+    expect(visibleBackspace(view)).toBe(true);
+    expect(text(view)).toBe(doc);
+  });
+
+  it("keeps its code when Delete ends the line above it", () => {
+    const doc = "above\n\n```\ncode\nmore";
+    const view = makeEditor(doc, doc.indexOf("\n```"));
+    visibleDeleteForward(view);
+    expect(text(view)).toBe(doc);
+  });
+
+  it("goes whole when it holds no code", () => {
+    const doc = "above\n```\n";
+    const view = makeEditor(doc, doc.length);
+    visibleBackspace(view);
+    expect(text(view)).toBe("above");
+  });
+});
+
+describe("Backspace in the indent in front of an opening fence", () => {
+  afterEach(destroyEditors);
+
+  it.each([
+    ["at the margin", "p\n ~~~\ncode\n~~~", "p\n ".length + 1, "p\n~~~\ncode\n~~~"],
+    ["in a list item", "- a\n\n   ```\n   code\n   ```\n- b", "- a\n\n   ".length, "- a\n\n  ```\n   code\n   ```\n- b"],
+  ])("takes a space and keeps the fence on its line %s", (_name, doc, caret, after) => {
+    const view = makeEditor(doc, caret);
+    visibleBackspace(view);
+    expect(text(view)).toBe(after);
+  });
+});

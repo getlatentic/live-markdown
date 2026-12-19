@@ -100,6 +100,12 @@ describe("blockPrefixEnd", () => {
     expect(prefixOfLastLine("    a\n    - b")).toBe(0);
   });
 
+  it("ends where the container's content starts on the first line of indented code", () => {
+    expect(prefixOfLastLine(">     code")).toBe(2);
+    expect(prefixOfLastLine("- g\n\n      code")).toBe(2);
+    expect(prefixOfLastLine("> - g\n>\n>       code")).toBe(4);
+  });
+
   it("is zero for an indented line with no marker", () => {
     expect(prefixOfLastLine("a\n\n  b")).toBe(0);
   });
@@ -120,6 +126,13 @@ describe("line joins keep text the parser does not call a marker", () => {
     const view = makeEditor(doc, doc.indexOf("\n") + 1);
     visibleBackspace(view);
     expect(text(view)).toBe("    a    - b");
+  });
+
+  it("delete joining a quote's code line takes its quote mark", () => {
+    const doc = ">\n>     code";
+    const view = makeEditor(doc, 1);
+    visibleDeleteForward(view);
+    expect(text(view)).toBe(">    code");
   });
 
   it("backspace on a line continuing a quote joins without eating the number", () => {
