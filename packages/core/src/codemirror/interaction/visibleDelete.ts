@@ -42,7 +42,7 @@ import { closingGapBreaksTable, hasText, joinedReadsAsRow, joinsHeader, readsAsR
 import { visibleCharAfter, visibleCharBefore } from "./visiblePosition";
 import { blockPrefixEnd, codeContainerColumn, lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
-import { settledKeyEdit, withListNumbers } from "../structure/listNumbersAfter";
+import { settledKeyEdit, withListNumbers, withListNumbersKeepingCode } from "../structure/listNumbersAfter";
 
 export { blockPrefixEnd };
 
@@ -168,14 +168,17 @@ function withEmptiedSpans(view: EditorView, ranges: readonly TextRange[]): TextR
  * where the text nearest it stood: the last run's start going backward, the
  * first's going forward.
  */
-export function deleteVisible(view: EditorView, ranges: readonly TextRange[], direction: "backward" | "forward"): boolean {
+export function deleteVisible(view: EditorView, ranges: readonly TextRange[], direction: "backward" | "forward", keepsCode = false): boolean {
   const deletions = withEmptiedSpans(view, ranges.filter((range) => range.from < range.to));
   if (deletions.length === 0) return true;
   // Nothing goes that would change a table it does not take whole.
   if (editChangesTable(view.state, deletions)) return true;
   // Nor would one that leaves a lone fence line to swallow what follows.
   if (splitsFence(view.state, deletions)) return true;
-  const changes = withListNumbers(view.state, view.state.changes(deletions.map((range): ChangeSpec => ({ ...range, insert: "" }))));
+  const plain = view.state.changes(deletions.map((range): ChangeSpec => ({ ...range, insert: "" })));
+  const changes = keepsCode ? withListNumbersKeepingCode(view.state, plain) : withListNumbers(view.state, plain);
+  // A selection that would change the code of a line it leaves does nothing.
+  if (!changes) return true;
   const nearest = direction === "backward" ? deletions[deletions.length - 1] : deletions[0];
   view.dispatch({
     changes,
@@ -228,8 +231,8 @@ export function joinAfterBareMarker(view: EditorView, from: number, to: number, 
   return true;
 }
 
-export function applyDeletion(view: EditorView, from: number, to: number): boolean {
-  return deleteVisible(view, [{ from, to }], from < view.state.selection.main.head ? "backward" : "forward");
+export function applyDeletion(view: EditorView, from: number, to: number, keepsCode = false): boolean {
+  return deleteVisible(view, [{ from, to }], from < view.state.selection.main.head ? "backward" : "forward", keepsCode);
 }
 
 /** The table whose source ends just before `pos` (only whitespace between), or

@@ -323,7 +323,7 @@ export const ACTIONS: Record<Action, Run> = {
   joinHeadingAbove,
   parkAtTable,
   parkAtFence: (view, { pos }) => fenceBackspaceGuard(view, pos),
-  deleteSelection: (view, { pos, to }) => selectionBreaksTable(view.state, pos, to) || applyDeletion(view, pos, to),
+  deleteSelection: (view, { pos, to }) => selectionBreaksTable(view.state, pos, to) || applyDeletion(view, pos, to, true),
   deleteAfter: (view, { pos }) => deleteAfter(view, pos),
   replaceMarker,
   splitItem,

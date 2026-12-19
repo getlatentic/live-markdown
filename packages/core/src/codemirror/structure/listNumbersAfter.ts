@@ -9,6 +9,7 @@
 import type { ChangeSet, EditorState } from "@codemirror/state";
 
 import { treeAt } from "../core/treeAt";
+import { keepsCode } from "./keepsReading";
 import { settle } from "./settle";
 import type { Lines } from "./window";
 import { inGrowingWindow } from "./window";
@@ -25,6 +26,24 @@ export function withListNumbers(state: EditorState, edit: ChangeSet): ChangeSet 
   const baseline = { state: after, undo: edit.invert(state.doc), joined };
   const settled = inGrowingWindow(state, own, (window) => settle(state, edit, own, window, { baseline, escapes: false }));
   return settled?.changes ?? edit;
+}
+
+/** `withListNumbers`, or null where `edit` would change the code of a line
+ *  it does not take: a selection over the marker of an item holding code
+ *  leaves that code under the document's own container, where it may read
+ *  otherwise, and the lines after it with it. The edit does nothing. */
+export function withListNumbersKeepingCode(state: EditorState, edit: ChangeSet): ChangeSet | null {
+  const own = linesOf(state, edit);
+  if (own !== null && inList(state, own) && !keepsCodeInWindow(state, edit, own)) return null;
+  return withListNumbers(state, edit);
+}
+
+function keepsCodeInWindow(state: EditorState, edit: ChangeSet, own: Lines): boolean {
+  const kept = inGrowingWindow(state, own, (window) => {
+    const result = keepsCode(state, edit, own, window);
+    return result === false ? null : result === true ? { kept: true } : result;
+  });
+  return kept !== null;
 }
 
 /** A key's own `edit` of the lines it takes, settled with items it leaves
