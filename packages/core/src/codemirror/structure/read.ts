@@ -38,18 +38,40 @@ type Range = { from: number; to: number };
 
 /** The lines `first` to `last`. */
 export function readSpan(state: EditorState, first: number, last: number): Region {
-  const range = { from: state.doc.line(first).from, to: state.doc.line(last).to };
   const count = last - first + 1;
-  const shape = readShape(state, range, first, count);
+  const docLines = Array.from({ length: count }, (_, i) => state.doc.line(first + i));
+  const range = { from: docLines[0].from, to: docLines[count - 1].to };
+  const shape = readShape(state, range, docLines);
   for (const { node, chain } of shape.above) readMarkerLine(state, node, chain);
   const lines: ModelLine[] = [];
-  for (let i = 0; i < count; i++) lines.push(readLine(state.doc.line(first + i), shape, i));
+  for (let i = 0; i < count; i++) lines.push(readLine(docLines[i], shape, i));
   return { firstLine: first, count, lines };
+}
+
+/** The index in the region of the line a position is on: -1 above the
+ *  region, `count` below it. The lines' starts are read once, so each
+ *  position costs a binary search, not a lookup in the document. */
+function lineIndexer(range: Range, docLines: readonly Line[]): (pos: number) => number {
+  const count = docLines.length;
+  const starts = docLines.map((line) => line.from);
+  return (pos) => {
+    if (pos < range.from) return -1;
+    if (pos > range.to) return count;
+    let low = 0;
+    let high = count - 1;
+    while (low < high) {
+      const middle = (low + high + 1) >> 1;
+      if (starts[middle] <= pos) low = middle;
+      else high = middle - 1;
+    }
+    return low;
+  };
 }
 
 /** The containers, marks and leaves of the lines in `range`. A node that
  *  reaches past the range counts for the lines inside it. */
-function readShape(state: EditorState, range: Range, firstLine: number, count: number): Shape {
+function readShape(state: EditorState, range: Range, docLines: readonly Line[]): Shape {
+  const count = docLines.length;
   const shape: Shape = {
     containers: Array.from({ length: count }, () => []),
     leaves: new Array<string>(count).fill("blank"),
@@ -59,7 +81,7 @@ function readShape(state: EditorState, range: Range, firstLine: number, count: n
     endsLeaf: new Array<boolean>(count).fill(false),
     above: [],
   };
-  const lineOf = (pos: number) => state.doc.lineAt(pos).number - firstLine;
+  const lineOf = lineIndexer(range, docLines);
   const inRange = (from: number, to: number) => ({ start: Math.max(0, lineOf(from)), end: Math.min(count - 1, lineOf(to)) });
   const quotesSeen = new Array<number>(count).fill(0);
   const open: Container[] = [];

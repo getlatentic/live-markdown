@@ -42,10 +42,21 @@ describe.each([
 
 describe("Backspace on the empty marker of a list's first item", () => {
   const bullets = (count: number) => `- ‸\n${rest(count, () => "-")}`;
+  const counting = (count: number) => `2. ‸\n${rest(count, (i) => `${i + 3}.`)}`;
 
   it("reads as much in a bullet list whatever the list's length", () => {
     const small = readsOfKey(bullets(500), "Backspace");
     const large = readsOfKey(bullets(5_000), "Backspace");
     expect(readsAsMuch(large, small), `${JSON.stringify(large)} vs ${JSON.stringify(small)}`).toBe(true);
+  });
+
+  // Every number after the first item moves down by one, so the reads grow
+  // with the list, by a fixed number of lines and tree steps for each item: the lines read
+  // and written again, and the tree walked, a few times over.
+  it("reads a fixed number of lines and tree steps for each item whose number it moves", () => {
+    const items = 5_000;
+    const reads = readsOfKey(counting(items), "Backspace");
+    expect(reads.linesRead, JSON.stringify(reads)).toBeLessThanOrEqual(14 * items);
+    expect(reads.treeSteps, JSON.stringify(reads)).toBeLessThanOrEqual(120 * items);
   });
 });
