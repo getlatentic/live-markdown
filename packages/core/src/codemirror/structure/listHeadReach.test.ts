@@ -39,3 +39,13 @@ describe.each([
     expect(readsAsMuch(large, small), `${JSON.stringify(large)} vs ${JSON.stringify(small)}`).toBe(true);
   });
 });
+
+describe("Backspace on the empty marker of a list's first item", () => {
+  const bullets = (count: number) => `- ‸\n${rest(count, () => "-")}`;
+
+  it("reads as much in a bullet list whatever the list's length", () => {
+    const small = readsOfKey(bullets(500), "Backspace");
+    const large = readsOfKey(bullets(5_000), "Backspace");
+    expect(readsAsMuch(large, small), `${JSON.stringify(large)} vs ${JSON.stringify(small)}`).toBe(true);
+  });
+});

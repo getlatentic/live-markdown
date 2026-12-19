@@ -53,6 +53,16 @@ function nextBlock(block: SyntaxNode): SyntaxNode | null {
   return next;
 }
 
+/** `block`, a list in the tree after, starts where an item of a list of its
+ *  kind starts in `before`, which holds blocks. From that item on both read
+ *  the same way: an item depends on its own lines and on the one before it,
+ *  which a list's first item has none of. */
+function startsAtItemOf(before: SyntaxNode, block: SyntaxNode, at: number): boolean {
+  if (block.name !== "BulletList" && block.name !== "OrderedList") return false;
+  const list = blockAbove(before, at);
+  return list !== null && list.name === block.name && blockStarting(list, at)?.name === "ListItem";
+}
+
 /** One block that holds blocks, in the tree before the edit and after it. */
 interface Level {
   before: SyntaxNode;
@@ -86,6 +96,10 @@ class LevelReader {
    *  it, and the one below it; null where there is none. */
   private readonly above = new Map<string, number | null>();
   private readonly below = new Map<string, number | null>();
+  /** Where a walk below ended at a list that starts at an item of the list
+   *  before: the list is a node of its own in the tree after, which a
+   *  reader of lists reads again. */
+  readonly listStarts = new Set<number>();
 
   constructor(
     readonly level: Level,
@@ -108,9 +122,16 @@ class LevelReader {
   }
 
   /** Whether a block of `block`'s kind starts where `block` does in the
-   *  tree before, `block`'s start mapped back to the side `assoc`. */
+   *  tree before, `block`'s start mapped back to the side `assoc`. Reading
+   *  down a list, one that starts at an item of the list before is the
+   *  same, as the items before it went. */
   private shared(block: SyntaxNode, assoc: -1 | 1): boolean {
-    return blockStarting(this.level.before, this.back.mapPos(block.from, assoc))?.name === block.name;
+    const at = this.back.mapPos(block.from, assoc);
+    const starting = blockStarting(this.level.before, at);
+    if (starting) return starting.name === block.name;
+    const atItem = assoc > 0 && startsAtItemOf(this.level.before, block, at);
+    if (atItem) this.listStarts.add(block.from);
+    return atItem;
   }
 
   /** The last place at or above `pos` where both trees start the same kind
@@ -216,5 +237,8 @@ export function editedBlocks(changes: ChangeSet, doc: Text, before: Tree, after:
     } while (level);
     edited.push({ now, old: { from: back.mapPos(now.from, -1), to: back.mapPos(now.to, 1) } });
   });
+  for (const { listStarts } of readers.values()) {
+    for (const at of listStarts) edited.push({ now: { from: at, to: at }, old: { from: back.mapPos(at, -1), to: back.mapPos(at, 1) } });
+  }
   return edited;
 }
