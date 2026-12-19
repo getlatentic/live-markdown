@@ -490,12 +490,12 @@ describe("Backspace at a list's first item with a sub-list four columns past the
   });
 });
 
-describe("Backspace at a list's first item over a sub-list that cannot follow a paragraph", () => {
+describe("Backspace at a list's first item before text that cannot start a list", () => {
   // Only `1.` starts a list under paragraph text; the rest read as text.
-  it("numbers the items after it as the paragraph leaves them", () => {
-    expect(pressing("1. ‸a\n   3. x\n2. b", "Backspace")).toBe("‸a\n   1. x\n2. b");
+  it("starts the item after it at 1", () => {
+    expect(pressing("1. ‸a\n   3. x\n2. b", "Backspace")).toBe("‸a\n   3. x\n1. b");
     expect(pressing("1. ‸a\n   1.\n   2. y\n2. b", "Backspace")).toBe("‸a\n   1.\n   1. y\n2. b");
-    expect(pressing("3. ‸b0\n   9. a0\n   10. a1\n   11. a2\n\n4. d1\n\n5. e", "Backspace")).toBe("‸b0\n   1. a0\n   2. a1\n   3. a2\n\n4. d1\n\n5. e");
+    expect(pressing("3. ‸b0\n   9. a0\n   10. a1\n   11. a2\n\n4. d1\n\n5. e", "Backspace")).toBe("‸b0\n   9. a0\n   10. a1\n   11. a2\n\n3. d1\n\n4. e");
   });
 });
 
@@ -589,7 +589,7 @@ describe("A key whose restored item keeps a later item out of code", () => {
   // `2. y` is in `c`'s sub-list. The key goes ahead.
   it("takes the marker", () => {
     expect(pressing("a\n\n10. ‸b\n11. c\n    1. x\n\n    2. y", "Backspace")).toBe("a\n\n‸b\n1.  c\n    1. x\n\n    2. y");
-    expect(pressing("100. c\n5.‸\n   ex\n   10. hx\n\n        9. g", "Enter")).toBe("100. c\n\n‸\n   ex\n   1.  hx\n\n        9. g");
+    expect(pressing("100. c\n5.‸\n   ex\n\n   10. hx\n\n        9. g", "Enter")).toBe("100. c\n\n‸\n   ex\n\n   10. hx\n\n        9. g");
   });
 });
 
