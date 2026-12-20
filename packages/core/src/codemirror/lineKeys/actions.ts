@@ -200,15 +200,21 @@ function containerPrefix(state: EditorState, from: number, to: number): string {
 /** The next item directly below, never with a gap. An ordered item takes
  *  the next number, and the items after it count on. A selection goes
  *  first, then the item splits where it was. */
-const splitItem: Run = (view, press) => {
+const splitItem: Run = (view, press) => (press.structure.list ? enterInModel(view, press, press.structure.list.task) : false);
+
+/** An empty line of a quote inside an item goes out of the quote, into the
+ *  item. False where the line is not in an item. */
+const leaveItemQuote: Run = (view, press) => enterInModel(view, press, false);
+
+/** Enter on the model of the lines around the caret (docs/structure-core.md):
+ *  the selection goes, then the item or the quote the line is in splits. */
+function enterInModel(view: EditorView, press: Press, task: boolean): boolean {
   const { line, structure } = press;
-  const { list } = structure;
-  if (!list) return false;
   const { state } = view;
-  const pos = Math.max(press.pos, list.markTo);
-  const entered = enterInItem(state, pos, pastMarkerAt(state, line, Math.max(press.to, pos)), list.task);
+  const pos = Math.max(press.pos, structure.list?.markTo ?? 0);
+  const entered = enterInItem(state, pos, pastMarkerAt(state, line, Math.max(press.to, pos)), task);
   return entered ? enter(view, entered.changes, entered.caret) : false;
-};
+}
 
 /** A line of a quote written without its mark gets one when it is split,
  *  so both halves stay in the quote. */
@@ -323,10 +329,11 @@ export const ACTIONS: Record<Action, Run> = {
   joinHeadingAbove,
   parkAtTable,
   parkAtFence: (view, { pos }) => fenceBackspaceGuard(view, pos),
-  deleteSelection: (view, { pos, to }) => selectionBreaksTable(view.state, pos, to) || applyDeletion(view, pos, to),
+  deleteSelection: (view, { pos, to }) => selectionBreaksTable(view.state, pos, to) || applyDeletion(view, pos, to, true),
   deleteAfter: (view, { pos }) => deleteAfter(view, pos),
   replaceMarker,
   splitItem,
+  leaveItemQuote,
   splitTask,
   leaveList,
   continueQuote,

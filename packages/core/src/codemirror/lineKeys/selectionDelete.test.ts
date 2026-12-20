@@ -81,4 +81,25 @@ describe("Backspace or Delete over a selection across ordered items", () => {
     expect(pressing("1. a\n1. b\n1. c\n\n«text»\n\n1. x\n2. y\n3. z", "Backspace")).toBe("1. a\n1. b\n1. c\n\n‸\n\n1. x\n1. y\n1. z");
     expect(pressing("1. a\n1. b\n1. c\n\n«text»\n\n5. x\n6. y\n7. z", "Backspace")).toBe("1. a\n1. b\n1. c\n\n‸\n\n1. x\n1. y\n1. z");
   });
+
+  // A deletion that takes the marker of an item holding code leaves the
+  // code in the document's own container, where it may read otherwise. Every
+  // line it does not take must read as before: else the key does nothing.
+  describe("over the marker of an item that holds code", () => {
+    it("does nothing where a later item would read as the code of an unclosed fence", () => {
+      for (const doc of ["«- a»\n  ```\n- b", "«- a»\n  ```\n  x\n- b", "> «- a»\n>   ```\n> - b", "«1. a»\n   ```\n2. b"]) {
+        for (const key of ["Backspace", "Delete"]) expect(pressing(doc, key)).toBe(doc);
+      }
+    });
+
+    it("does nothing where indented code would read with other text", () => {
+      expect(pressing("«- a»\n\n      code\n- b", "Backspace")).toBe("«- a»\n\n      code\n- b");
+      expect(pressing("«- a»\n      code\n  - b", "Backspace")).toBe("«- a»\n      code\n  - b");
+    });
+
+    it("deletes where the code reads as it did", () => {
+      expect(pressing("«- a\n»  ```\n  x\n  ```\n- b", "Backspace")).toBe("‸  ```\n  x\n  ```\n- b");
+      expect(pressing("- x\n- «a»\n  ```\n  x\n  ```\n- b", "Backspace")).toBe("- x\n- ‸\n  ```\n  x\n  ```\n- b");
+    });
+  });
 });

@@ -12,6 +12,7 @@ import { printRegion } from "./print";
 import { readSpan } from "./read";
 import { type Baseline, type Edited, settle } from "./settle";
 import { splitItem } from "./splitItem";
+import { splitQuote } from "./splitQuote";
 import { type Grow, inGrowingWindow, isGrow, type Lines } from "./window";
 
 /** Null where no item is marked on the line at `from`, or where the split
@@ -33,7 +34,7 @@ function enterIn(state: EditorState, from: number, to: number, task: boolean, ow
   const index = own.first - region.firstLine;
   const offset = offsetIn(state, region, from);
   deleteSelection(region, index, own.last - region.firstLine, Math.max(0, offset), restAfter(state, region, to, own));
-  const split = splitItem(region, index, Math.max(0, offset), task);
+  const split = splitQuote(region, index, offset) ?? splitItem(region, index, Math.max(0, offset), task);
   if (split === null) return null;
   const { after, made } = split;
   // A caret inside the spaces after the marker splits them: the new item

@@ -54,7 +54,7 @@ export function restKeptNested(state: EditorState, item: NodeLike, column: numbe
     const change = shift > 0 ? { from: markFrom, insert: " ".repeat(shift) } : indentTo(line, markFrom, column);
     const moved = textMove({ from: line.from, text: line.text }, markEnd, change);
     const lines = { node: next, line, markFrom, textColumn: textColumn(line.text, markEnd - line.from) };
-    changes.push(change, ...(moved.gap ? [moved.gap] : []), ...shiftItemLines(state, lines, moved.shift, moved.markShift));
+    changes.push(change, ...(moved.gap ? [moved.gap] : []), ...shiftItemLines(state, lines, moved.shift, moved.markShift, false, moved.quoteSpace));
   }
   return { changes, shift: lastShift, taken: true };
 }
