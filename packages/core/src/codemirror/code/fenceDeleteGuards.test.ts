@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { visibleBackspace, visibleDeleteForward } from "../interaction/deleteNormalizer";
 import { destroyEditors, makeEditor, text } from "../core/editorTestHarness";
+import { pressing } from "../lineKeys/drive";
 
 describe("fence delete walls (§12.1)", () => {
   afterEach(destroyEditors);
@@ -159,5 +160,19 @@ describe("Backspace in the indent in front of an opening fence", () => {
     const view = makeEditor(doc, caret);
     visibleBackspace(view);
     expect(text(view)).toBe(after);
+  });
+});
+
+describe("Delete into an empty fence that follows a list marker", () => {
+  // Only the fence goes: the line break after it stays, so the lines below
+  // keep their own items and their own text.
+  it.each([
+    ["an ordered item", "5.‸\n6. ```\n   ```\n7. x", "5.\n6. ‸\n7. x"],
+    ["a bullet item", "- a‸\n- ```\n  ```\n- x", "- a\n- ‸\n- x"],
+    ["an item in a quote", "> 5.‸\n> 6. ```\n>    ```\n> 7. x", "> 5.\n> 6. ‸\n> 7. x"],
+    ["a fence in a quote written without a space, which the next line does not close", ">5.‸\n>6. ```\n>   ```\n>7. x", ">5.\n>6. ‸\n>   ```\n>7. x"],
+    ["a fence the next line does not continue", ">5.‸\n>6. ```\n>   w1\n>   ```", ">5.\n>6. ‸\n>   w1\n>   ```"],
+  ])("leaves the line break after %s", (_name, doc, after) => {
+    expect(pressing(doc, "Delete")).toBe(after);
   });
 });
