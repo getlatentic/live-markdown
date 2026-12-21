@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// The number an ordered item draws costs the same wherever the item stands
-// in its list, and drawing a whole list grows with its length.
+// An ordered item's number costs its distance from the nearest item already
+// drawn, and drawing a whole list grows with its length.
 import { syntaxTree } from "@codemirror/language";
 import type { EditorState } from "@codemirror/state";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -80,13 +80,13 @@ describe("the number an ordered item draws", () => {
 describe("the cost of a drawn number", () => {
   const LENGTH = 2000;
 
-  it("is the same for the first item as for the last", () => {
-    const costAt = (index: number) => {
-      const state = makeEditor(list(LENGTH)).state;
-      const items = itemsOf(state);
-      return stepsOf(items, () => drawnNumber(state, items[index]));
-    };
-    expect(Math.abs(costAt(0) - costAt(LENGTH - 1))).toBeLessThanOrEqual(2);
+  it("costs the steps to the nearest item already drawn", () => {
+    const state = makeEditor(list(LENGTH)).state;
+    const items = itemsOf(state);
+    expect(stepsOf(items, () => drawnNumber(state, items[0]))).toBeLessThanOrEqual(1);
+    expect(stepsOf(items, () => drawnNumber(state, items[40]))).toBeLessThanOrEqual(41);
+    expect(stepsOf(items, () => drawnNumber(state, items[41]))).toBeLessThanOrEqual(1);
+    expect(stepsOf(items, () => drawnNumber(state, items[20]))).toBeLessThanOrEqual(1);
   });
 
   it("grows with the list's length when the whole list is drawn", () => {
