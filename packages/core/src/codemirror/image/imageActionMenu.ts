@@ -118,7 +118,8 @@ export function showImageActionMenu(args: ShowMenuArgs): void {
     ),
   );
 
-  document.body.appendChild(menu);
+  // Inside the editor, where the theme that styles the menu applies.
+  args.view.dom.appendChild(menu);
 
   const rect = menu.getBoundingClientRect();
   const overflowRight = rect.right - window.innerWidth;
