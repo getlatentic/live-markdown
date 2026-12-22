@@ -54,7 +54,9 @@ function expectHeldIsTheFile(view: PagedMarkdownView): void {
 function sectionOnScreen(view: PagedMarkdownView): number {
   const top = view.view.scrollDOM.getBoundingClientRect().top;
   for (const line of view.view.contentDOM.querySelectorAll<HTMLElement>(".cm-line")) {
-    const match = /^Section (\d+)/.exec(line.textContent ?? "");
+    // The `## ` is hidden only once the parser reaches the line, which can
+    // trail a scroll on a slow machine.
+    const match = /^(?:## )?Section (\d+)/.exec(line.textContent ?? "");
     if (match && line.getBoundingClientRect().bottom > top) return Number(match[1]);
   }
   return -1;
