@@ -32,7 +32,135 @@ Feature: Block commands — table
       | Cell | Cell |
       """
 
-  Scenario: Reuse an existing blank line instead of adding another
+  Scenario: A table asked for on an empty bullet takes its place
+    Given the document:
+      """
+      - alpha
+      - ‸
+      """
+    When I "insert a table"
+    Then the document is:
+      """
+      - alpha
+
+      | ‸Header‸ | Header |
+      | --- | --- |
+      | Cell | Cell |
+      """
+
+  Scenario: A table asked for on an empty numbered item takes its place
+    Given the document:
+      """
+      - alpha
+      2. ‸
+      """
+    When I "insert a table"
+    Then the document is:
+      """
+      - alpha
+
+      | ‸Header‸ | Header |
+      | --- | --- |
+      | Cell | Cell |
+      """
+
+  Scenario: A table asked for on an empty task takes its place
+    Given the document:
+      """
+      - alpha
+      - [ ] ‸
+      """
+    When I "insert a table"
+    Then the document is:
+      """
+      - alpha
+
+      | ‸Header‸ | Header |
+      | --- | --- |
+      | Cell | Cell |
+      """
+
+  Scenario: A table on the empty line under a list stands clear of it
+    Given the document:
+      """
+      - alpha
+      ‸
+      """
+    When I "insert a table"
+    Then the document is:
+      """
+      - alpha
+
+      | ‸Header‸ | Header |
+      | --- | --- |
+      | Cell | Cell |
+      """
+
+  Scenario: A table on the empty line under a quote stands clear of it
+    Given the document:
+      """
+      > said
+      ‸
+      """
+    When I "insert a table"
+    Then the document is:
+      """
+      > said
+
+      | ‸Header‸ | Header |
+      | --- | --- |
+      | Cell | Cell |
+      """
+
+  Scenario: A table put before a line of text does not take it in as a row
+    Given the document:
+      """
+      ‸
+      after
+      """
+    When I "insert a table"
+    Then the document is:
+      """
+      | ‸Header‸ | Header |
+      | --- | --- |
+      | Cell | Cell |
+
+      after
+      """
+
+  Scenario: A table asked for inside a code block goes below the block
+    Given the document:
+      """
+      ```
+      co‸de
+      ```
+      """
+    When I "insert a table"
+    Then the document is:
+      """
+      ```
+      code
+      ```
+
+      | ‸Header‸ | Header |
+      | --- | --- |
+      | Cell | Cell |
+      """
+
+  Scenario: A table asked for on the only, empty list item leaves no blank line
+    Given the document:
+      """
+      - ‸
+      """
+    When I "insert a table"
+    Then the document is:
+      """
+      | ‸Header‸ | Header |
+      | --- | --- |
+      | Cell | Cell |
+      """
+
+  Scenario: The blank line the caret is on separates the table
     Given the document:
       """
       Some prose
@@ -42,6 +170,7 @@ Feature: Block commands — table
     Then the document is:
       """
       Some prose
+
       | Header | Header |
       | --- | --- |
       | Cell | Cell |
