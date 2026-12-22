@@ -5,6 +5,7 @@
  */
 
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
+import { editorDialect } from "../editorDialect";
 import { ensureSyntaxTree } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
@@ -23,7 +24,7 @@ function makeView(doc: string): EditorView {
     doc,
     // The caret guard rides along, as in the real editor — its interplay with
     // the widget (marker-row clicks must not reveal) is part of the contract.
-    extensions: [markdown({ base: markdownLanguage }), mermaidField, fenceCaretGuard],
+    extensions: [markdown({ base: markdownLanguage, extensions: [...editorDialect] }), mermaidField, fenceCaretGuard],
   });
   ensureSyntaxTree(state, doc.length, 5000);
   view = new EditorView({ state, parent: document.body });

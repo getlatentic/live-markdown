@@ -9,6 +9,7 @@
 
 import { history, historyKeymap } from "@codemirror/commands";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
+import { editorDialect } from "../editorDialect";
 import { ensureSyntaxTree } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
@@ -162,7 +163,7 @@ export function defineTableSteps(): void {
           history(),
           keymap.of(historyKeymap),
           drawnCaret,
-          markdown({ base: markdownLanguage }),
+          markdown({ base: markdownLanguage, extensions: [...editorDialect] }),
           tableV2(surface),
           tableV2Interaction(surface),
         ],

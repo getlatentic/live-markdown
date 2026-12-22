@@ -10,6 +10,7 @@
 import { forceParsing, syntaxTree } from "@codemirror/language";
 import { languages } from "@codemirror/language-data";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
+import { editorDialect } from "../editorDialect";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { afterEach, describe, expect, it } from "vitest";
@@ -24,7 +25,7 @@ function makeView(doc: string): EditorView {
   view = new EditorView({
     state: EditorState.create({
       doc,
-      extensions: [markdown({ base: markdownLanguage, codeLanguages: languages })],
+      extensions: [markdown({ base: markdownLanguage, extensions: [...editorDialect], codeLanguages: languages })],
     }),
     parent: document.body,
   });

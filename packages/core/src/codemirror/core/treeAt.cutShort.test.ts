@@ -1,8 +1,7 @@
 /**
- * A parse cut short by its time budget can install a tree that reaches the
- * end of the document and is still wrong there: Lezer finishes the line it
- * stood on and drops the block left open. A lookup must not trust such a tree
- * because of its length.
+ * A parse cut short by its time budget installs a tree that stops where the
+ * parse got to, without the block it left open. A lookup must not answer
+ * from it for what lies past that point.
  */
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { ParseContext, syntaxTree } from "@codemirror/language";
@@ -40,9 +39,9 @@ describe("a tree cut short by its parse budget", () => {
   const doc = "> \n> after";
   const pos = doc.indexOf("after");
 
-  it("is installed reaching the end, without the quote's last line", () => {
+  it("is installed without the quote's last line", () => {
     const state = cutShortState(doc);
-    expect(syntaxTree(state).length).toBe(doc.length);
+    expect(syntaxTree(state).length).toBeLessThan(doc.length);
     expect(ancestors(syntaxTree(state), pos)).not.toContain("Paragraph");
   });
 

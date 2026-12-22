@@ -8,10 +8,18 @@ import { EditorSelection, type ChangeSpec, type EditorState, type Line } from "@
 import type { EditorView } from "@codemirror/view";
 
 import { fenceBackspaceGuard } from "../code/fenceDeleteGuards";
-import type { LineStructure } from "../core/lineStructure";
+import { backspaceAtItem, type Unmark } from "../structure/backspaceAtItem";
+import { enterInItem } from "../structure/enterInItem";
+import { settledKeyEdit, withListNumbers } from "../structure/listNumbersAfter";
+
+import { blockPrefixEnd, lineStructure, type LineStructure, paragraphContainerAbove } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
-import { applyDeletion, deleteAfter, deleteBefore, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
+import { applyDeletion, deleteAfter, deleteBefore, joinAfterBareMarker, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
+import { type ItemNode, itemBefore, itemMarkedAt } from "../list/itemNumbers";
 import { indentListItem, outdentListItem } from "../list/listIndent";
+import { closingGapBreaksTable, tableStartingOn } from "../table/tableJoinGuard";
+import { selectionBreaksTable } from "../table/selectionTableGuard";
+import { editChangesTable } from "../table/tableExtent";
 import type { Action } from "./table";
 
 /** The caret and its line, as an action receives them. With a selection,
@@ -28,68 +36,65 @@ export interface Press {
 
 type Run = (view: EditorView, press: Press) => boolean;
 
-/** The slice of Lezer's SyntaxNode the list rules touch. */
-interface SyntaxNode {
-  readonly name: string;
-  readonly from: number;
-  readonly to: number;
-  readonly parent: SyntaxNode | null;
-  readonly nextSibling: SyntaxNode | null;
-}
-
-const LIST_MARK = /^(?:[-*+]|\d+[.)]) ?/;
-const NUMBER = /^\d+/;
-
 function edit(view: EditorView, changes: ChangeSpec, caret: number, userEvent: string): boolean {
   view.dispatch({ changes, selection: EditorSelection.cursor(caret), userEvent, scrollIntoView: true });
   return true;
 }
 
-const erase = (view: EditorView, changes: ChangeSpec, caret: number): boolean => edit(view, changes, caret, "delete.backward");
+/** Nothing goes that would change a table it does not take whole. */
+const erase = (view: EditorView, change: { from: number; to: number; insert?: string }, caret: number): boolean =>
+  editChangesTable(view.state, [change]) || edit(view, change, caret, "delete.backward");
 const enter = (view: EditorView, changes: ChangeSpec, caret: number): boolean => edit(view, changes, caret, "input");
 
-/** `pos` is prose inside a list item, not code. */
-function inListItem(state: EditorState, pos: number): boolean {
-  let inItem = false;
-  for (let node: { name: string; parent: unknown } | null = treeAt(state, pos).resolveInner(pos, 1); node; node = node.parent as typeof node) {
-    if (node.name === "FencedCode" || node.name === "CodeBlock") return false;
-    if (node.name === "ListItem") inItem = true;
-  }
-  return inItem;
-}
-
-const removeMarker: Run = (view, { structure }) => {
-  const mark = structure.list ?? structure.heading;
+const removeMarker: Run = (view, { line, structure }) => {
+  const { list } = structure;
+  if (list) return unmark(view, line, list.markFrom, list.markTo, "remove");
+  const mark = structure.heading;
   return mark ? erase(view, { from: mark.markFrom, to: mark.markTo }, mark.markFrom) : false;
 };
 
-const markerToIndent: Run = (view, { structure }) => {
+const markerToIndent: Run = (view, { line, structure }) => {
   const { list } = structure;
   if (!list) return false;
-  const { state } = view;
-  const mark = state.sliceDoc(list.markFrom, list.markTo);
-  // A task's text lines up under its checkbox: the item's content starts
-  // right after the bullet, and deeper indentation would read as code.
-  const indent = " ".repeat(LIST_MARK.exec(mark)?.[0].length ?? mark.length);
-  const toIndent = { from: list.markFrom, to: list.markTo, insert: indent };
-  const textStart = list.markFrom + indent.length;
-  // Whether the indented line still belongs to an item depends on more than
-  // the line above (the item's own indentation, a gap), so ask the parser.
-  if (!inListItem(state.update({ changes: toIndent }).state, textStart)) return false;
-  return erase(view, toIndent, textStart);
+  const how = afterParentMarker(view.state, line, list.markFrom) ? "remove" : "indent";
+  return unmark(view, line, list.markFrom, list.markTo, how);
 };
 
-const removeIndent: Run = (view, { line, structure }) => erase(view, { from: line.from, to: structure.contentFrom }, line.from);
+/** The item's marker becomes indentation or goes. Where that would change
+ *  how another line reads, or a table, taking it does nothing; indenting
+ *  passes the key on. */
+function unmark(view: EditorView, line: Line, markFrom: number, markTo: number, how: Unmark): boolean {
+  const { state } = view;
+  const edited = backspaceAtItem(state, line, markFrom, markTo, how);
+  if (!edited) return how === "remove";
+  const ranges: { from: number; to: number; insert: string }[] = [];
+  edited.changes.iterChanges((from, to, _fromB, _toB, insert) => ranges.push({ from, to, insert: insert.toString() }));
+  if (editChangesTable(state, ranges)) return true;
+  return edit(view, edited.changes, edited.caret, "delete.backward");
+}
+
+/** The item's further line goes to the margin; where that would change how
+ *  a line after it reads, the key does nothing. */
+const removeIndent: Run = (view, { line, structure }) => {
+  const { state } = view;
+  if (editChangesTable(state, [{ from: line.from, to: structure.contentFrom }])) return true;
+  const changes = settledKeyEdit(state, state.changes({ from: line.from, to: structure.contentFrom }));
+  if (changes) view.dispatch({ changes, selection: EditorSelection.cursor(line.from), userEvent: "delete.backward", scrollIntoView: true });
+  return true;
+};
 
 const closeGapAbove: Run = (view, { pos, line }) => {
-  const above = view.state.doc.line(line.number - 1);
+  const { state } = view;
+  const above = state.doc.line(line.number - 1);
+  const table = tableStartingOn(state, line);
+  if (table && above.number > 1 && closingGapBreaksTable(state, state.doc.line(above.number - 1), table)) return true;
   return erase(view, { from: above.from, to: line.from }, pos - (line.from - above.from));
 };
 
 const joinHeadingAbove: Run = (view, { line, structure }) => {
   if (!structure.heading) return false;
   const above = view.state.doc.line(line.number - 1);
-  return erase(view, { from: above.to, to: structure.heading.markTo }, above.to);
+  return joinAfterBareMarker(view, above.to, structure.heading.markTo, "backward") || erase(view, { from: above.to, to: structure.heading.markTo }, above.to);
 };
 
 /** Never edits the table's hidden source: the caret parks at the table's
@@ -110,22 +115,20 @@ const replaceMarker: Run = (view, { pos, structure, typed }) => {
  * The stock split leaves the empty item spelled `- [ ]`, without its space,
  * which the grammar reads as a bullet with the text `[ ]`. The line above
  * keeps an empty unchecked box; the text moves down with the marker and the
- * state it had (#95).
+ * state it had (#95). The items after it count on.
  */
 const splitTask: Run = (view, { pos, line, structure }) => {
   const { list } = structure;
   if (!list) return false;
   const { state } = view;
   const mark = state.sliceDoc(list.markFrom, list.markTo);
-  const insert = `${state.lineBreak}${state.sliceDoc(line.from, list.markFrom)}${mark}`;
-  return enter(
-    view,
-    [
-      { from: list.markFrom, to: list.markTo, insert: mark.replace(/\[[xX]\]/, "[ ]") },
-      { from: pos, insert },
-    ],
-    pos + insert.length,
-  );
+  const insert = `${state.lineBreak}${containerPrefix(state, line.from, list.markFrom)}${mark}`;
+  const split = state.changes([
+    { from: list.markFrom, to: list.markTo, insert: mark.replace(/\[[xX]\]/, "[ ]") },
+    { from: pos, insert },
+  ]);
+  const changes = withListNumbers(state, split);
+  return enter(view, changes, changes.mapPos(pos, 1));
 };
 
 /**
@@ -143,48 +146,23 @@ const leaveList: Run = (view, { line, structure }) => {
   const above = line.number > 1 ? state.doc.line(line.number - 1).text : "";
   const underText = above.startsWith(prefix) && above.slice(prefix.length).trim() !== "";
   const gap = underText ? `${prefix.trimEnd()}${state.lineBreak}` : "";
-  return enter(view, { from: line.from, to: line.to, insert: `${gap}${prefix}` }, line.from + gap.length + prefix.length);
+  const changes = settledKeyEdit(state, state.changes({ from: line.from, to: line.to, insert: `${gap}${prefix}` }));
+  // Leaving would turn an item after it into code: Enter does nothing.
+  return changes ? enter(view, changes, line.from + gap.length + prefix.length) : true;
 };
-
-/** The marker of the item after one marked `mark`: the next number, an empty box. */
-function nextMarker(mark: string): string {
-  const next = mark.replace(NUMBER, (digits) => String(Number.parseInt(digits, 10) + 1)).replace(/\[[xX]\]/, "[ ]");
-  return `${next.trimEnd()} `;
-}
-
-/** The numbers of the items after the one at `pos`, each raised by one, as
- *  far as they count up from it. */
-function renumberBelow(state: EditorState, pos: number): ChangeSpec[] {
-  let item = treeAt(state, pos).resolveInner(pos, -1) as SyntaxNode | null;
-  while (item && !(item.name === "ListItem" && item.parent?.name === "OrderedList")) item = item.parent;
-  const changes: ChangeSpec[] = [];
-  let expected = item ? numberOf(state, item) : null;
-  for (let next = item?.nextSibling ?? null; next && expected !== null; next = next.nextSibling) {
-    if (numberOf(state, next) !== expected + 1) break;
-    expected += 1;
-    const digits = NUMBER.exec(state.sliceDoc(next.from, next.to))?.[0] ?? "";
-    changes.push({ from: next.from, to: next.from + digits.length, insert: String(expected + 1) });
-  }
-  return changes;
-}
-
-function numberOf(state: EditorState, item: SyntaxNode): number | null {
-  const digits = NUMBER.exec(state.sliceDoc(item.from, item.to))?.[0];
-  return digits ? Number.parseInt(digits, 10) : null;
-}
 
 /**
  * Split the line: what stands before `from` stays, `carried` starts the new
  * line, and the selection goes. Text split in front of a space starts the
  * new line without it.
  */
-function split(view: EditorView, { to }: Press, from: number, upper: string, carried: string, more: ChangeSpec[] = []): boolean {
+function split(view: EditorView, { to }: Press, from: number, upper: string, carried: string): boolean {
   const { state } = view;
   const rest = state.doc.lineAt(to);
   const inText = state.sliceDoc(rest.from, to).trim() !== "";
   const spaces = inText ? (/^[ \t]+(?=\S)/.exec(state.sliceDoc(to, rest.to))?.[0].length ?? 0) : 0;
   const insert = upper + state.lineBreak + carried;
-  return enter(view, [{ from, to: to + spaces, insert }, ...more], from + insert.length);
+  return enter(view, { from, to: to + spaces, insert }, from + insert.length);
 }
 
 /** Where the text before `pos` on its line ends, apart from spaces. */
@@ -192,19 +170,51 @@ function textEnd(state: EditorState, line: Line, pos: number): number {
   return line.from + state.sliceDoc(line.from, pos).trimEnd().length;
 }
 
+/** `to`, or past the list marker it stands at or in on a later line than
+ *  `line`: the new item has its own marker, and the joined one's goes. */
+function pastMarkerAt(state: EditorState, line: Line, to: number): number {
+  const at = state.doc.lineAt(to);
+  if (at.number === line.number) return to;
+  const marker = lineStructure(state, at).list;
+  return marker && to <= marker.markTo ? marker.markTo : to;
+}
+
+/** The line's text from `from` to `to`, with the markers of the items
+ *  around the line's own written as spaces: the new line stands in those
+ *  items, not as another of them. */
+function containerPrefix(state: EditorState, from: number, to: number): string {
+  let prefix = state.sliceDoc(from, to);
+  treeAt(state, to).iterate({
+    from,
+    to,
+    enter: (node) => {
+      if (node.name !== "ListMark" && node.name !== "TaskMarker") return;
+      if (node.from < from || node.to > to) return;
+      const at = node.from - from;
+      prefix = prefix.slice(0, at) + " ".repeat(node.to - node.from) + prefix.slice(at + node.to - node.from);
+    },
+  });
+  return prefix;
+}
+
 /** The next item directly below, never with a gap. An ordered item takes
- *  the next number, and the items after it count on. */
-const splitItem: Run = (view, press) => {
+ *  the next number, and the items after it count on. A selection goes
+ *  first, then the item splits where it was. */
+const splitItem: Run = (view, press) => (press.structure.list ? enterInModel(view, press, press.structure.list.task) : false);
+
+/** An empty line of a quote inside an item goes out of the quote, into the
+ *  item. False where the line is not in an item. */
+const leaveItemQuote: Run = (view, press) => enterInModel(view, press, false);
+
+/** Enter on the model of the lines around the caret (docs/structure-core.md):
+ *  the selection goes, then the item or the quote the line is in splits. */
+function enterInModel(view: EditorView, press: Press, task: boolean): boolean {
   const { line, structure } = press;
-  const { list } = structure;
-  if (!list) return false;
   const { state } = view;
-  const pos = Math.max(press.pos, list.markTo);
-  const carried = state.sliceDoc(line.from, list.markFrom) + nextMarker(state.sliceDoc(list.markFrom, list.markTo));
-  // A task's box needs its space to stay a box.
-  const from = list.task ? pos : textEnd(state, line, pos);
-  return split(view, { ...press, to: Math.max(press.to, pos) }, from, "", carried, renumberBelow(state, pos));
-};
+  const pos = Math.max(press.pos, structure.list?.markTo ?? 0);
+  const entered = enterInItem(state, pos, pastMarkerAt(state, line, Math.max(press.to, pos)), task);
+  return entered ? enter(view, entered.changes, entered.caret) : false;
+}
 
 /** A line of a quote written without its mark gets one when it is split,
  *  so both halves stay in the quote. */
@@ -225,19 +235,79 @@ const newline: Run = (view, press) => {
   return split(view, press, start === pos ? line.from : pos, "", view.state.sliceDoc(line.from, start));
 };
 
+/** An empty item written after its parent's marker, as in `- - `, leaves
+ *  its list: its marker goes and the parent's stays. The parent, now
+ *  empty, stands after an empty line when it would read as more of the
+ *  paragraph above. */
+const leaveInnerList: Run = (view, { line, structure }) => {
+  const { list } = structure;
+  if (!list) return false;
+  const { state } = view;
+  if (!afterParentMarker(state, line, list.markFrom)) return false;
+  const outer = itemMarkedAt(state, list.markFrom)?.parent?.parent ?? null;
+  const parent = outer?.name === "ListItem" ? outer : null;
+  const gap = continuesParagraph(state, line, parent) ? gapLine(state, containerPrefix(state, line.from, list.markFrom)) : "";
+  const changes = settledKeyEdit(state, state.changes([{ from: line.from, insert: gap }, { from: list.markFrom, to: line.to }]));
+  return changes ? enter(view, changes, changes.mapPos(list.markFrom, -1)) : true;
+};
+
+/** A list marker stands before `markFrom` on `line`, as in `- - a`. */
+function afterParentMarker(state: EditorState, line: Line, markFrom: number): boolean {
+  return containerPrefix(state, line.from, markFrom) !== state.sliceDoc(line.from, markFrom);
+}
+
+/** Left empty, `item` would read as more of the paragraph that ends on the
+ *  line above: an empty item cannot interrupt a paragraph in its own
+ *  container, and only the first item of a list stands right after one. */
+function continuesParagraph(state: EditorState, line: Line, item: ItemNode | null): boolean {
+  const container = item?.parent?.parent;
+  const above = paragraphContainerAbove(state, line);
+  if (!item || itemBefore(item) || !container || !above) return false;
+  return above.name === container.name && above.from === container.from;
+}
+
 /** Insert `above` and a line break in front of the caret's line. */
 function openAbove(view: EditorView, { pos, line }: Press, above: string): boolean {
   const insert = above + view.state.lineBreak;
   return enter(view, { from: line.from, insert }, pos + insert.length);
 }
 
-/** An empty item cannot begin a list directly under text, so the one opened
- *  above this item stands after an empty line. */
+/** The new empty item takes the line's start, outer markers included, and
+ *  the item moves down inside them. Where it would read as more of the
+ *  paragraph above, it stands after an empty line in the line's quote.
+ *  The item moved down, and those counting up after it, count on. */
 const openItemAbove: Run = (view, press) => {
   const { list } = press.structure;
   if (!list) return false;
-  const marker = view.state.sliceDoc(press.line.from, list.markTo).trimEnd();
-  return openAbove(view, press, `${view.state.lineBreak}${marker}`);
+  const { state } = view;
+  const { line } = press;
+  const item = itemMarkedAt(state, list.markFrom);
+  const marker = state.sliceDoc(line.from, list.markTo).trimEnd();
+  const inside = containerPrefix(state, line.from, list.markFrom);
+  const insert = continuesParagraph(state, line, item) ? gapLine(state, inside) : "";
+  const changes = withListNumbers(state, state.changes({ from: line.from, to: list.markFrom, insert: insert + marker + state.lineBreak + inside }));
+  return edit(view, changes, changes.mapPos(press.pos, 1), "input");
+};
+
+/** An empty line in the quotes `inside` holds. */
+function gapLine(state: EditorState, inside: string): string {
+  return inside.trimEnd() + state.lineBreak;
+}
+
+/** A line of code splits into two lines of its block: the new line starts
+ *  as this one does up to its code, the code's own indent included, with
+ *  the markers of the items around it written as spaces. Spaces are code,
+ *  so none are dropped. A fence outside a quote is left to the fence's
+ *  keys and its language's indent. */
+const splitCode: Run = (view, { pos, to, line, structure }) => {
+  if (structure.inFence && !structure.quote) return false;
+  const { state } = view;
+  const prefixEnd = blockPrefixEnd(state, line);
+  const indentEnd = prefixEnd + (/^[ \t]*/.exec(state.sliceDoc(prefixEnd, line.to))?.[0].length ?? 0);
+  // Split in the indent, the line splits where its code starts: the new
+  // line takes the whole indent, the line above keeps what is before the caret.
+  const insert = state.lineBreak + containerPrefix(state, line.from, indentEnd);
+  return enter(view, { from: pos, to: pos < indentEnd ? Math.max(to, indentEnd) : to, insert }, pos + insert.length);
 };
 
 /** Splitting at a heading's start would keep the hashes on the empty line
@@ -259,17 +329,20 @@ export const ACTIONS: Record<Action, Run> = {
   joinHeadingAbove,
   parkAtTable,
   parkAtFence: (view, { pos }) => fenceBackspaceGuard(view, pos),
-  deleteSelection: (view, { pos, to }) => applyDeletion(view, pos, to),
+  deleteSelection: (view, { pos, to }) => selectionBreaksTable(view.state, pos, to) || applyDeletion(view, pos, to, true),
   deleteAfter: (view, { pos }) => deleteAfter(view, pos),
   replaceMarker,
   splitItem,
+  leaveItemQuote,
   splitTask,
   leaveList,
   continueQuote,
   newline,
   openItemAbove,
   openLineAbove: (view, press) => openAbove(view, press, ""),
+  leaveInnerList,
   moveHeadingDown,
+  splitCode,
   indentItem: (view) => indentListItem(view),
   outdentItem: (view) => outdentListItem(view),
   nothing: () => true,

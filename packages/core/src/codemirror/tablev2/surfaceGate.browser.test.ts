@@ -14,6 +14,7 @@
  */
 
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
+import { editorDialect } from "../editorDialect";
 import { ensureSyntaxTree } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
@@ -44,7 +45,7 @@ async function setup(kind: "inline" | "overlay") {
   surface = kind === "inline" ? new InlineCellSurface() : new OverlayCellSurface();
   const state = EditorState.create({
     doc: DOC,
-    extensions: [markdown({ base: markdownLanguage }), tableV2(surface)],
+    extensions: [markdown({ base: markdownLanguage, extensions: [...editorDialect] }), tableV2(surface)],
   });
   ensureSyntaxTree(state, DOC.length, 5000);
   view = new EditorView({ state, parent: document.body });

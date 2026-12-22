@@ -17,6 +17,7 @@ import { blockCommandsKeymap, formatCommandsKeymap } from "./format";
 import { cursorModelKeymap, deleteNormalizerKeymap, flankingGuard, groupDeleteKeymap, selectionSync } from "./interaction";
 import { lineKeysKeymap, typedMarkers } from "./lineKeys/lineKey";
 import { continuationIndent, numberEditing } from "./list";
+import { editorDialect } from "./editorDialect";
 
 /** Typing rules, and the keys that belong to lists and code blocks. */
 export const lineEditing: Extension[] = [
@@ -66,12 +67,7 @@ export const grammarAndStockKeysWith = (grammar: readonly MarkdownConfig[]): Ext
   // CommonMark — Lezer never produces Table / Task / Strikethrough
   // nodes and our registry can't decorate them.
   //
-  // `remove: ["SetextHeading"]` disables setext headings — the rule that a
-  // line of text immediately followed by a line of `---` (or `===`) turns
-  // the text into a heading. That rule silently rewrites the line ABOVE
-  // when you type `-` under a paragraph, which is surprising in a rich
-  // editor (and fought our "lone `-` is literal until a space" bullet
-  // rule). ATX `#` headings are unaffected.
+  // `editorDialect` is where the editor departs from CommonMark.
   // `codeLanguages` gives fenced blocks a real nested parse (lazily
   // loaded per info string) — actual syntax highlighting via
   // codeHighlight, which styles only code-emitted tags (ADR 0002).
@@ -79,7 +75,7 @@ export const grammarAndStockKeysWith = (grammar: readonly MarkdownConfig[]): Ext
     base: markdownLanguage,
     codeLanguages: languages,
     addKeymap: false,
-    extensions: [{ remove: ["SetextHeading"] }, ...grammar],
+    extensions: [...editorDialect, ...grammar],
   }),
 ];
 

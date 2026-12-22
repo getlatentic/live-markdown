@@ -7,13 +7,14 @@ import { describe, expect, it } from "vitest";
 import { EditorState } from "@codemirror/state";
 import { ensureSyntaxTree } from "@codemirror/language";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
+import { editorDialect } from "../editorDialect";
 
 import { balancedSlice } from "./copyRich";
 
 function stateOf(doc: string): EditorState {
   const state = EditorState.create({
     doc,
-    extensions: [markdown({ base: markdownLanguage })],
+    extensions: [markdown({ base: markdownLanguage, extensions: [...editorDialect] })],
   });
   ensureSyntaxTree(state, doc.length, 5000);
   return state;

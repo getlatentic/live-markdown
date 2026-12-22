@@ -6,6 +6,7 @@
 
 import { history, historyKeymap } from "@codemirror/commands";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
+import { editorDialect } from "../editorDialect";
 import { ensureSyntaxTree } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
@@ -23,7 +24,7 @@ function makeView(doc: string): EditorView {
     extensions: [
       history(),
       keymap.of(historyKeymap),
-      markdown({ base: markdownLanguage }),
+      markdown({ base: markdownLanguage, extensions: [...editorDialect] }),
       codeLanguageUI,
     ],
   });

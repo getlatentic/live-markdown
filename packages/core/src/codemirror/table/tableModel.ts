@@ -83,12 +83,10 @@ function cells(state: EditorState, row: SyntaxNodeLike): TableCellData[] {
   return out;
 }
 
-/**
- * A genuine GFM row carries at least one `TableDelimiter` (the `|` pipes).
- * Lezer folds a blank-line-less trailing paragraph into the table as a
- * `TableRow` with a single cell and no delimiter — prose, not a row.
- */
-function isContentRow(row: SyntaxNodeLike): boolean {
+/** A row written with at least one `|`. A line written without one is a
+ *  row as GFM reads it, but after the table's last row with pipes it is
+ *  the line being typed under the table, and stays text. */
+function hasPipe(row: SyntaxNodeLike): boolean {
   for (let child = row.firstChild; child; child = child.nextSibling) {
     if (child.name === "TableDelimiter") return true;
   }
@@ -118,12 +116,17 @@ export function readTable(state: EditorState, table: SyntaxNodeLike): TableModel
   let header: SyntaxNodeLike | null = null;
   let delimiter: SyntaxNodeLike | null = null;
   const rows: TableCellData[][] = [];
+  // Rows without pipes, kept until a row with pipes comes after them.
+  const pending: SyntaxNodeLike[] = [];
   let to = 0;
   for (let child = table.firstChild; child; child = child.nextSibling) {
     if (child.name === "TableHeader") header = child;
     else if (child.name === "TableDelimiter") delimiter = child;
-    else if (child.name === "TableRow" && isContentRow(child)) {
-      rows.push(cells(state, child));
+    else if (child.name === "TableRow") {
+      pending.push(child);
+      if (!hasPipe(child)) continue;
+      for (const row of pending) rows.push(cells(state, row));
+      pending.length = 0;
       to = child.to;
     }
   }

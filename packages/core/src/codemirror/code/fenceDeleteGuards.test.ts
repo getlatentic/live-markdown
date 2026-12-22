@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { visibleBackspace, visibleDeleteForward } from "../interaction/deleteNormalizer";
 import { destroyEditors, makeEditor, text } from "../core/editorTestHarness";
+import { pressing } from "../lineKeys/drive";
 
 describe("fence delete walls (§12.1)", () => {
   afterEach(destroyEditors);
@@ -123,3 +124,55 @@ describe("fences below the fold (§12.1)", () => {
   });
 });
 
+
+describe("a fence with no closer, which runs to the end of the document", () => {
+  afterEach(destroyEditors);
+
+  it("keeps its code when Backspace starts its first line", () => {
+    const doc = "```\ncode\nmore";
+    const view = makeEditor(doc, doc.indexOf("code"));
+    expect(visibleBackspace(view)).toBe(true);
+    expect(text(view)).toBe(doc);
+  });
+
+  it("keeps its code when Delete ends the line above it", () => {
+    const doc = "above\n\n```\ncode\nmore";
+    const view = makeEditor(doc, doc.indexOf("\n```"));
+    visibleDeleteForward(view);
+    expect(text(view)).toBe(doc);
+  });
+
+  it("goes whole when it holds no code", () => {
+    const doc = "above\n```\n";
+    const view = makeEditor(doc, doc.length);
+    visibleBackspace(view);
+    expect(text(view)).toBe("above");
+  });
+});
+
+describe("Backspace in the indent in front of an opening fence", () => {
+  afterEach(destroyEditors);
+
+  it.each([
+    ["at the margin", "p\n ~~~\ncode\n~~~", "p\n ".length + 1, "p\n~~~\ncode\n~~~"],
+    ["in a list item", "- a\n\n   ```\n   code\n   ```\n- b", "- a\n\n   ".length, "- a\n\n  ```\n   code\n   ```\n- b"],
+  ])("takes a space and keeps the fence on its line %s", (_name, doc, caret, after) => {
+    const view = makeEditor(doc, caret);
+    visibleBackspace(view);
+    expect(text(view)).toBe(after);
+  });
+});
+
+describe("Delete into an empty fence that follows a list marker", () => {
+  // Only the fence goes: the line break after it stays, so the lines below
+  // keep their own items and their own text.
+  it.each([
+    ["an ordered item", "5.‸\n6. ```\n   ```\n7. x", "5.\n6. ‸\n7. x"],
+    ["a bullet item", "- a‸\n- ```\n  ```\n- x", "- a\n- ‸\n- x"],
+    ["an item in a quote", "> 5.‸\n> 6. ```\n>    ```\n> 7. x", "> 5.\n> 6. ‸\n> 7. x"],
+    ["a fence in a quote written without a space, which the next line does not close", ">5.‸\n>6. ```\n>   ```\n>7. x", ">5.\n>6. ‸\n>   ```\n>7. x"],
+    ["a fence the next line does not continue", ">5.‸\n>6. ```\n>   w1\n>   ```", ">5.\n>6. ‸\n>   w1\n>   ```"],
+  ])("leaves the line break after %s", (_name, doc, after) => {
+    expect(pressing(doc, "Delete")).toBe(after);
+  });
+});

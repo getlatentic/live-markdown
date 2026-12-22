@@ -44,16 +44,19 @@ export type Action =
   | "splitItem" // the text after the caret becomes the next item, directly below
   | "splitTask" // an empty unchecked item above, the text below
   | "leaveList" // an empty item becomes an empty line, apart from the text above it
+  | "leaveItemQuote" // an empty line of a quote in an item leaves the quote
   | "continueQuote" // the new line is in the quote
   | "newline" // the new line starts as this one does: its indent, the quote it is in
   | "openItemAbove" // an empty item above, after an empty line
   | "openLineAbove" // an empty line above an item's further line
   | "moveHeadingDown" // an empty line above the heading
+  | "splitCode" // the new line is more of the code block, indented as this one
   // A typed marker
   | "replaceMarker" // the line takes the kind of the marker typed
   // Tab, Shift-Tab
   | "indentItem"
   | "outdentItem"
+  | "leaveInnerList" // an empty item after its parent's marker loses its marker
   | "nothing" // the key is taken and changes nothing
   // Not a line key here.
   | "typeText" // the typed character is text
@@ -73,8 +76,8 @@ const isAnswer = <A>(cell: Cell<A>): cell is Answer<A> => typeof cell === "strin
 const all = <A extends string>(kinds: LineKind[], action: Answer<A>): Partial<Record<LineKind, Answer<A>>> =>
   Object.fromEntries(kinds.map((kind) => [kind, action])) as Partial<Record<LineKind, Answer<A>>>;
 
-const TASKS: LineKind[] = ["task", "nestedTask", "quotedTask"];
-const ITEMS: LineKind[] = ["bullet", "ordered", "nested", "nestedOrdered", "quotedItem", "quotedOrdered", ...TASKS];
+const TASKS: LineKind[] = ["task", "nestedTask", "quotedTask", "quotedNestedTask"];
+const ITEMS: LineKind[] = ["bullet", "ordered", "nested", "nestedOrdered", "quotedItem", "quotedOrdered", "quotedNested", "quotedNestedOrdered", ...TASKS];
 
 /** Lines an item's text can stay under once its marker is gone. */
 const IN_A_LIST: LineKind[] = [...ITEMS, "continuation", "lazy", "gap"];
@@ -87,12 +90,13 @@ const AFTER_TABLE = all(["table", "tableGap"], "parkAtTable");
 /** The marker becomes an indent where the text then still reads as part of
  *  the item above, which the item's own indent and a gap can prevent. */
 const itemBackspace: Row = {
-  start: { ...all<Action>(IN_A_LIST, ["markerToIndent", "removeMarker"]), else: "removeMarker" },
+  // An empty quote line in a quoted list stands where an empty line would.
+  start: { ...all<Action>([...IN_A_LIST, "emptyQuote"], ["markerToIndent", "removeMarker"]), else: "removeMarker" },
   blank: "removeMarker",
   else: "deleteBefore",
 };
 
-const headingBackspace: Cell<Action> = { none: "removeMarker", fence: "parkAtFence", ...AFTER_TABLE, ...all(EMPTY, "closeGapAbove"), else: "joinHeadingAbove" };
+const headingBackspace: Cell<Action> = { none: "removeMarker", fence: "parkAtFence", ...AFTER_TABLE, ...all([...EMPTY, "emptyQuote"], "closeGapAbove"), else: "joinHeadingAbove" };
 
 /** Text with nothing in front of it on its line: only space stands between
  *  the caret and a table above. */
@@ -150,27 +154,33 @@ export const TABLE: Record<LineKeyName, KeyTable> = {
     continuation: { start: "removeIndent", else: "deleteBefore" },
     paragraph: textBackspace,
     indented: textBackspace,
+    quote: textBackspace,
     tableGap: { else: "parkAtTable" },
-    // `end` is the end of the table; anywhere else is inside its source.
-    table: { end: "parkAtTable", else: "deleteBefore" },
+    // Joined up, an empty quote line would bring the lines after it under
+    // the table.
+    emptyQuote: { else: { table: "parkAtTable", else: "deleteBefore" } },
+    // `start` is before the table's source and `end` is after it; a table
+    // is one block, so Backspace before it only closes an empty line above,
+    // or an empty line of its quote.
+    table: { start: { ...all([...EMPTY, "emptyQuote"], "closeGapAbove"), else: "nothing" }, end: "parkAtTable", else: "deleteBefore" },
     else: { else: "deleteBefore" },
   })),
   Delete: onSelection("deleteSelection", { else: { else: "deleteAfter" } }),
   Enter: {
     ...rows(ITEMS, itemEnter),
     ...rows(TASKS, { ...itemEnter, start: "splitTask" }),
-    nested: { ...itemEnter, blank: "outdentItem" },
+    ...rows(["nested", "quotedNested"], { ...itemEnter, blank: ["leaveInnerList", "outdentItem"] }),
     // An empty numbered item directly under the text of the item it is
     // nested in reads as that text, so it stands after an empty line.
-    nestedOrdered: { ...itemEnter, start: "openItemAbove", blank: "outdentItem" },
-    nestedTask: { ...itemEnter, start: "splitTask", blank: "outdentItem" },
+    ...rows(["nestedOrdered", "quotedNestedOrdered"], { ...itemEnter, start: "openItemAbove", blank: ["leaveInnerList", "outdentItem"] }),
+    ...rows(["nestedTask", "quotedNestedTask"], { ...itemEnter, start: "splitTask", blank: ["leaveInnerList", "outdentItem"] }),
     continuation: { start: "openLineAbove", else: "newline" },
     quote: quoted,
-    emptyQuote: quoted,
+    emptyQuote: { else: ["leaveItemQuote", "continueQuote"] },
     lazyQuote: quoted,
     indentedQuote: quoted,
     heading: { start: "moveHeadingDown", else: "newline" },
-    code: blockKeys,
+    code: { else: ["splitCode", "blockRule"] },
     fence: blockKeys,
     table: blockKeys,
     else: plain,

@@ -19,7 +19,7 @@ type Direction = "backward" | "forward";
 /** Where the line's own text starts, after its indentation and markers. */
 function textStart(state: EditorState, line: Line): number {
   const structure = lineStructure(state, line);
-  return Math.max(structure.contentFrom, structure.list?.markTo ?? 0, structure.heading?.markTo ?? 0);
+  return Math.max(structure.contentFrom, structure.quoteAfterMarker?.to ?? structure.list?.markTo ?? 0, structure.heading?.markTo ?? 0);
 }
 
 /** The line's visible characters from the caret outward, nearest first. */

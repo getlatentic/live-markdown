@@ -97,8 +97,7 @@ export function rowsAt(state: EditorState, pos: number): TableRowGeometry[] | nu
   for (let child = node.firstChild; child; child = child.nextSibling) {
     if (child.to > model.to) break;
     if (child.name === "TableHeader" || child.name === "TableRow" || child.name === "TableDelimiter") {
-      const row = geometryOf(state, child);
-      if (row.delimiter || row.cells.length > 1 || row.leading || row.trailing) rows.push(row);
+      rows.push(geometryOf(state, child));
     }
   }
   return rows;

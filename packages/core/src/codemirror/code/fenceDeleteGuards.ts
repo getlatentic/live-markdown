@@ -11,9 +11,10 @@
  * report whether they handled the press.
  */
 
-import { EditorSelection, type EditorState } from "@codemirror/state";
+import { EditorSelection, type EditorState, type Line } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 
+import { blockPrefixEnd } from "../core/lineStructure";
 import { fenceAt } from "./fenceAutoClose";
 
 interface BlockInfo {
@@ -34,10 +35,7 @@ function blockInfo(state: EditorState, node: FenceNode): BlockInfo {
   const closerLine = closerMark ? state.doc.lineAt(closerMark.from) : null;
   const contentFrom = Math.min(openerLine.to + 1, node.to);
   const contentTo = closerLine ? Math.max(closerLine.from - 1, contentFrom) : node.to;
-  const contentEmpty =
-    !closerLine ||
-    contentFrom >= closerLine.from ||
-    state.doc.sliceString(contentFrom, contentTo).trim() === "";
+  const contentEmpty = state.doc.sliceString(contentFrom, contentTo).trim() === "";
   return { openerLine, closerLine, contentFrom, contentTo, contentEmpty };
 }
 
@@ -51,22 +49,32 @@ function park(view: EditorView, pos: number): true {
 }
 
 function deleteWholeBlock(view: EditorView, node: FenceNode, userEvent: string): true {
-  const docLen = view.state.doc.length;
-  // Take one bounding newline with the block so no empty line is left behind.
-  const to = node.to < docLen ? node.to + 1 : node.to;
-  const from = node.to >= docLen && node.from > 0 ? node.from - 1 : node.from;
+  const { doc } = view.state;
+  const opener = doc.lineAt(node.from);
+  const alone = /^[ \t>]*$/.test(doc.sliceString(opener.from, node.from));
+  // A fence after a list marker leaves the marker's line where it stands,
+  // so the line break after the block stays with it.
+  const from = alone ? opener.from : node.from;
+  const takesLine = alone && node.to < doc.length;
+  // One bounding newline goes with a block that stands alone, so no empty
+  // line is left behind; the block's own indent and quote marks go too.
+  const to = takesLine ? node.to + 1 : node.to;
+  const start = alone && node.to >= doc.length && node.from > 0 ? from - 1 : from;
   view.dispatch({
-    changes: { from, to, insert: "" },
-    selection: EditorSelection.cursor(from),
+    changes: { from: start, to, insert: "" },
+    selection: EditorSelection.cursor(start),
     scrollIntoView: true,
     userEvent,
   });
   return true;
 }
 
-function joinNewline(view: EditorView, at: number, userEvent: string): true {
+/** Join `lower` onto the line above it: the line break goes, and so do
+ *  the quote marks `lower` starts with. */
+function joinNewline(view: EditorView, lower: Line, userEvent: string): true {
+  const at = lower.from - 1;
   view.dispatch({
-    changes: { from: at, to: at + 1, insert: "" },
+    changes: { from: at, to: blockPrefixEnd(view.state, lower), insert: "" },
     selection: EditorSelection.cursor(at),
     scrollIntoView: true,
     userEvent,
@@ -102,7 +110,7 @@ export function fenceBackspaceGuard(view: EditorView, pos: number): boolean {
     }
     // Interior code lines join plainly — never through blockPrefixLength,
     // which would eat code that merely looks like a list marker.
-    return joinNewline(view, line.from - 1, "delete.backward");
+    return joinNewline(view, line, "delete.backward");
   }
 
   const prevFence = fenceAt(state, prevLine.to);
@@ -125,13 +133,15 @@ export function fenceDeleteGuard(view: EditorView, pos: number): boolean {
   if (line.to >= state.doc.length) return false;
   const nextLine = state.doc.lineAt(line.to + 1);
 
-  const inside = fenceAt(state, pos);
+  // A caret in front of an opening fence, past its container's marks, is
+  // on the fence's line too.
+  const inside = fenceAt(state, pos) ?? fenceAt(state, line.to);
   if (inside) {
     const info = blockInfo(state, inside);
     if (line.number === info.openerLine.number) {
       // Caret on the opener: pulling content up makes it the invisible info
-      // string. Step into the block instead.
-      return park(view, nextLine.from);
+      // string. Step into the block, at its code, instead.
+      return park(view, blockPrefixEnd(state, nextLine));
     }
     if (info.closerLine && line.number === info.closerLine.number) {
       return park(view, nextLine.from);
@@ -141,7 +151,7 @@ export function fenceDeleteGuard(view: EditorView, pos: number): boolean {
       if (info.contentEmpty) return deleteWholeBlock(view, inside, "delete.forward");
       return true;
     }
-    return joinNewline(view, line.to, "delete.forward");
+    return joinNewline(view, nextLine, "delete.forward");
   }
 
   const nextFence = fenceAt(state, Math.min(nextLine.to, state.doc.length));

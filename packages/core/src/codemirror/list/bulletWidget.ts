@@ -24,6 +24,7 @@ import { Decoration, WidgetType, type EditorView } from "@codemirror/view";
 import { openNumberField } from "./numberEditing";
 
 import { type NodeLike, type NodeRule, type Paint, none } from "../core/paint";
+import { itemsBefore } from "./listItemIndex";
 
 export class BulletWidget extends WidgetType {
   /**
@@ -91,11 +92,7 @@ export function drawnNumber(state: EditorState, listItem: NodeLike): string {
   const delimiter = (mark ? state.sliceDoc(mark.from, mark.to) : "").replace(/^\d+/, "") || ".";
   const firstMark = listItem.parent?.firstChild?.getChild("ListMark");
   const start = firstMark ? Number.parseInt(state.sliceDoc(firstMark.from, firstMark.to), 10) : 1;
-  let offset = 0;
-  for (let sibling = listItem.prevSibling; sibling; sibling = sibling.prevSibling) {
-    if (sibling.name === "ListItem") offset += 1;
-  }
-  return `${(Number.isNaN(start) ? 1 : start) + offset}${delimiter}`;
+  return `${(Number.isNaN(start) ? 1 : start) + itemsBefore(state, listItem)}${delimiter}`;
 }
 
 /* ---------------- The ListMark rule ---------------- */

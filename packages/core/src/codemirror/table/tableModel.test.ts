@@ -65,10 +65,16 @@ describe("parseTableNode", () => {
     ]);
   });
 
-  it("drops a trailing prose line Lezer folds into the table (no blank-line gap)", () => {
-    // The table is immediately followed by a sentence with no blank line;
-    // Lezer absorbs that line as a delimiter-less TableRow. It must not
-    // render as a junk one-cell row.
+  it("reads a line written without pipes as a row where a row with pipes follows it", () => {
+    // GitHub renders `x` as a body row with one cell filled: only an empty
+    // line, or another block, ends a table.
+    expect(parseFirstTable("| A | B |\n| --- | --- |\nx\n| y | z |")?.rows).toEqual([["x"], ["y", "z"]]);
+  });
+
+  it("leaves the lines after its last row with pipes to the text", () => {
+    // GitHub makes a row of the sentence too. It is the line being typed
+    // under a table: as a row it would go into the drawn table with the
+    // caret, a letter at a time.
     const data = parseFirstTable(
       "| A | B |\n| --- | --- |\n| 1 | 2 |\nThis sentence follows with no blank line.",
     );

@@ -88,3 +88,12 @@ describe("finding a loose list", () => {
 });
 
 type Iterate = (this: unknown, spec: { enter: (node: unknown) => unknown; [key: string]: unknown }) => void;
+
+describe("the lines of a table written after a quote mark or an indent", () => {
+  afterEach(destroyEditors);
+
+  it("are all table lines, its header among them", () => {
+    expect(kinds("> | a | b |\n> |---|---|\n> | 1 | 2 |")).toEqual(["table", "table", "table"]);
+    expect(kinds("- x\n\n  | a | b |\n  |---|---|\n  | 1 | 2 |").slice(2)).toEqual(["table", "table", "table"]);
+  });
+});

@@ -165,14 +165,14 @@ describe("blockCommands — marker swaps land on the parsed marker", () => {
     expect(text(view)).toBe("1. text\n2. b\n3. c");
   });
 
-  it("a non-1 pseudo-marker on a continuation line is content, not a marker", () => {
-    // CommonMark: an ordered list interrupts a paragraph only when it starts
-    // at 1, so `5. c` here is lazy-continuation PROSE of the bullet above —
-    // the toggle numbers the line and keeps its text verbatim.
+  it("an ordered item after a bullet item is a marker, whatever its number", () => {
+    // `5. c` can't continue `b`'s item, so it starts an ordered list beside
+    // it (commonmark.js agrees). The start-at-1 rule stops an item only from
+    // interrupting a paragraph in the container the item would open in.
     const view = makeEditor("text\n- b\n5. c", 0);
     selectAll(view);
     blockCommands.toggleOrderedList(view);
-    expect(text(view)).toBe("1. text\n2. b\n3. 5. c");
+    expect(text(view)).toBe("1. text\n2. b\n3. c");
   });
 
   it("ordered toggle strips a fully ordered selection", () => {

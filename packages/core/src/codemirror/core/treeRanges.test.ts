@@ -56,3 +56,19 @@ describe.each(["FencedCode", "Table", "Paragraph", "BulletList", "OrderedList", 
     }
   });
 });
+
+
+describe("edits inside one block", () => {
+  it("read the block once, however many there are", () => {
+    let reads = 0;
+    const counted = nodesNamed<Text>("ListItem", (state, node): Range<Text>[] => [new Text(state.sliceDoc(node.from, node.to)).range(node.from, node.to)]);
+    const reader: typeof counted = (state, tree, span) => (reads++, counted(state, tree, span));
+    const field = StateField.define<RangeSet<Text>>({ create: (state) => readAll(state, reader), update: (value, tr) => readAfter(value, tr, reader), provide: () => treeEdits });
+    const doc = Array.from({ length: 2000 }, (_, i) => `${i + 1}. item`).join("\n");
+    const state = parsedState(doc, [field]);
+    const changes = Array.from({ length: 2000 }, (_, i) => ({ from: state.doc.line(i + 1).from, insert: "1" }));
+    reads = 0;
+    parsed(state.update({ changes }).state);
+    expect(reads).toBeLessThanOrEqual(2);
+  });
+});

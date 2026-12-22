@@ -49,9 +49,11 @@ export type FenceNode = {
 
 /** Continuation prefix for a line inserted inside the same containers as
  * `line` up to `contentStart`: quote marks carry over, everything else
- * becomes plain indent. */
+ * becomes plain indent, a tab as the columns it spans. */
 function containerPrefix(text: string): string {
-  return [...text].map((c) => (c === ">" ? ">" : " ")).join("");
+  let prefix = "";
+  for (const char of text) prefix += char === ">" ? ">" : char === "\t" ? " ".repeat(4 - (prefix.length % 4)) : " ";
+  return prefix;
 }
 
 const FENCE_RUN = /```|~~~/;
@@ -263,10 +265,12 @@ export const fenceAutoClose: Command = (view) => {
   }
 
   const fence = state.sliceDoc(open.from, open.to);
-  const indent = state.sliceDoc(line.from, open.from);
+  // Quote marks carry over; a list marker becomes indent, so the closer
+  // and what is typed in the block stand under the opener in the same item.
+  const indent = containerPrefix(state.sliceDoc(line.from, open.from));
   view.dispatch({
-    changes: { from: line.to, insert: `${state.lineBreak}${state.lineBreak}${indent}${fence}` },
-    selection: EditorSelection.cursor(line.to + state.lineBreak.length),
+    changes: { from: line.to, insert: `${state.lineBreak}${indent}${state.lineBreak}${indent}${fence}` },
+    selection: EditorSelection.cursor(line.to + state.lineBreak.length + indent.length),
     scrollIntoView: true,
     userEvent: "input",
   });
