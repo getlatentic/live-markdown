@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **A table asked for on an empty list item takes its place.** The empty
+  bullet, number or task stayed behind above the table.
+- **A table inserted under a list or a quote is a table.** On the empty line
+  there it was read as more of the item above and showed as `| Header |` text.
+  It now has a blank line on each side that has text, and one asked for inside
+  a code block goes below the block.
+- **The image menu is styled.** It was added to the page body, outside the
+  editor's theme, and drew as bare buttons.
+- **A selected title stays a title when it is typed over or deleted.** A
+  selection that starts in front of a line's hidden marker (Shift-⌘-← pressed
+  again at the first letter, or a triple click) no longer takes the `# `,
+  `- `, `- [ ] ` or `> ` with it: typing, pasting, cutting, Backspace and
+  Delete replace only the selected text, and the line keeps its kind.
+
 ## [0.8.0] - 2026-12-22
 
 ### Changed

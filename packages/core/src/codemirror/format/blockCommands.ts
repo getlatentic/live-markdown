@@ -17,7 +17,7 @@
 import { EditorSelection, type ChangeSpec, type EditorState, type Line, Prec } from "@codemirror/state";
 import { type Command, EditorView, keymap } from "@codemirror/view";
 
-import { lineStructure, type LineStructure } from "../core/lineStructure";
+import { blockPrefixEnd, lineStructure, type LineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 
 /** The slice of Lezer's SyntaxNode the code-block toggle walks. */
@@ -320,21 +320,39 @@ const TABLE_SKELETON = "| Header | Header |\n| --- | --- |\n| Cell | Cell |";
 // caret lands ready to type the first column header ("| " → 2 chars in).
 const FIRST_CELL_OFFSET = 2;
 
-// GFM requires a blank line before a table for it to parse as one. Insert the
-// skeleton on its own block: in place when the caret sits on a blank line,
-// otherwise pushed below the current line with a separating blank line.
-const insertTable: Command = (view) => {
-  const sel = view.state.selection.main;
-  const line = view.state.doc.lineAt(sel.from);
-  const onBlankLine = line.text.trim().length === 0;
+/** A list item with a marker and nothing after it. */
+function isEmptyItem(state: EditorState, line: Line): boolean {
+  const { list, quote, inCode } = lineStructure(state, line);
+  return !!list && !quote && !inCode && state.sliceDoc(blockPrefixEnd(state, line), line.to).trim() === "";
+}
 
-  const prefix = onBlankLine ? "" : "\n\n";
-  const from = onBlankLine ? line.from : line.to;
-  const to = line.to;
+/** The line a table asked for at `pos` goes on or under: the caret's line, or
+ *  the closing fence of the code block it is in. Null in a block with no
+ *  closing fence, where nothing can go below. */
+function tableAnchor(state: EditorState, pos: number): Line | null {
+  const block = fencedCodeAt(state, pos);
+  if (!block) return state.doc.lineAt(pos);
+  return block.marks.length > 1 ? state.doc.lineAt(block.to) : null;
+}
+
+// The skeleton takes the place of a blank line or an empty list item, and
+// goes under a line with text. A blank line stands on each side that has text:
+// without one a list or a quote above takes the table in as more of its own
+// text, and a line below is read as another row.
+const insertTable: Command = (view) => {
+  const { state } = view;
+  const line = tableAnchor(state, state.selection.main.from);
+  if (!line) return false;
+  const replacesLine = line.text.trim().length === 0 || isEmptyItem(state, line);
+
+  const hasText = (number: number): boolean => number >= 1 && number <= state.doc.lines && state.doc.line(number).text.trim() !== "";
+  const prefix = replacesLine ? (hasText(line.number - 1) ? "\n" : "") : "\n\n";
+  const suffix = hasText(line.number + 1) ? "\n" : "";
+  const from = replacesLine ? line.from : line.to;
   const caret = from + prefix.length + FIRST_CELL_OFFSET;
 
   view.dispatch({
-    changes: { from, to, insert: `${prefix}${TABLE_SKELETON}` },
+    changes: { from, to: line.to, insert: `${prefix}${TABLE_SKELETON}${suffix}` },
     selection: EditorSelection.range(caret, caret + "Header".length),
     userEvent: "input.format.table",
   });

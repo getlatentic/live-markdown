@@ -86,9 +86,14 @@ describe("Backspace or Delete over a selection across ordered items", () => {
   // code in the document's own container, where it may read otherwise. Every
   // line it does not take must read as before: else the key does nothing.
   describe("over the marker of an item that holds code", () => {
-    it("does nothing where a later item would read as the code of an unclosed fence", () => {
-      for (const doc of ["«- a»\n  ```\n- b", "«- a»\n  ```\n  x\n- b", "> «- a»\n>   ```\n> - b", "«1. a»\n   ```\n2. b"]) {
-        for (const key of ["Backspace", "Delete"]) expect(pressing(doc, key)).toBe(doc);
+    it("keeps the marker over a selected item, so a fence under it stays inside it", () => {
+      for (const [doc, after] of [
+        ["«- a»\n  ```\n- b", "- ‸\n  ```\n- b"],
+        ["«- a»\n  ```\n  x\n- b", "- ‸\n  ```\n  x\n- b"],
+        ["> «- a»\n>   ```\n> - b", "> - ‸\n>   ```\n> - b"],
+        ["«1. a»\n   ```\n2. b", "1. ‸\n   ```\n2. b"],
+      ]) {
+        for (const key of ["Backspace", "Delete"]) expect(pressing(doc, key), doc).toBe(after);
       }
     });
 
