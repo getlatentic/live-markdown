@@ -2,8 +2,17 @@
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-22
+
 ### Changed
 
+- **Code is highlighted with `@latentic/lezer-highlight`**, a fork of
+  `@lezer/highlight` whose work per screen does not grow with how far down
+  a note it is.
+- **Both forks need an override in your app.** The published packages still
+  depend on `@lezer/highlight` and `@lezer/markdown`; map them to
+  `@latentic/lezer-highlight` and `@latentic/lezer-markdown` to get the
+  forks.
 - **Markdown is parsed with `@latentic/lezer-markdown`**, a fork of
   `@lezer/markdown` that reparses only the text around an edit and parses
   links, emphasis and inline HTML in linear time. With the editor's grammar,
@@ -31,6 +40,8 @@
 
 ### Fixed
 
+- **Enter in an item whose text is a quote continues the quote.** It split
+  the item and took the text after the caret out of its quote.
 - **Deleting a selection across ordered items numbers the items after
   it**, as Delete joining two items does. `1. a⏎2. b⏎3. c⏎4. d` with `b`
   to `c` selected leaves `3. d`; it left `4. d`.
