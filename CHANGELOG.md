@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-22
+
 ### Fixed
 
 - **A table asked for on an empty list item takes its place.** The empty
