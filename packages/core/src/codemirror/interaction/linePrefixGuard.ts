@@ -12,8 +12,11 @@ import { blockPrefixEnd } from "../core/lineStructure";
 
 /** Where the visible text of the selection `from`–`to` starts: past the
  *  marker of the line it starts on, when it starts in front of the marker and
- *  reaches past it. A selection of the marker alone is left as it is. */
-export function selectedTextFrom(state: EditorState, from: number, to: number): number {
+ *  reaches past it. A selection of the marker alone is left as it is, and so
+ *  is one that deletes whole lines, line break included: nothing remains for
+ *  the marker to style. `typed` says text takes the selection's place. */
+export function selectedTextFrom(state: EditorState, from: number, to: number, typed = false): number {
+  if (!typed && state.doc.lineAt(to).from === to) return from;
   const prefixEnd = blockPrefixEnd(state, state.doc.lineAt(from));
   return from < prefixEnd && to > prefixEnd ? prefixEnd : from;
 }
@@ -38,7 +41,7 @@ export const linePrefixGuard = EditorState.transactionFilter.of((tr: Transaction
   let kept = false;
   tr.changes.iterChanges((fromA, toA, _fromB, _toB, inserted) => {
     const replaced = selected.some((range) => range.from === fromA && range.to === toA);
-    const from = replaced ? selectedTextFrom(startState, fromA, toA) : fromA;
+    const from = replaced ? selectedTextFrom(startState, fromA, toA, inserted.length > 0) : fromA;
     if (replaced) replacedEnds.push(toA);
     kept ||= from !== fromA;
     changes.push({ from, to: toA, insert: inserted });

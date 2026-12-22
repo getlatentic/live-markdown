@@ -321,6 +321,17 @@ const moveHeadingDown: Run = (view, { pos, line, structure }) => {
   return enter(view, { from: heading.markFrom, insert }, pos + insert.length);
 };
 
+/** Delete the selected text, unless the selection or the range left after
+ *  keeping its line's marker would change a table's extent. */
+function deleteSelection(view: EditorView, { pos, to }: Press): boolean {
+  const from = selectedTextFrom(view.state, pos, to);
+  return (
+    selectionBreaksTable(view.state, pos, to) ||
+    selectionBreaksTable(view.state, from, to) ||
+    applyDeletion(view, from, to, true)
+  );
+}
+
 export const ACTIONS: Record<Action, Run> = {
   deleteBefore: (view, { pos }) => deleteBefore(view, pos),
   removeMarker,
@@ -330,8 +341,7 @@ export const ACTIONS: Record<Action, Run> = {
   joinHeadingAbove,
   parkAtTable,
   parkAtFence: (view, { pos }) => fenceBackspaceGuard(view, pos),
-  deleteSelection: (view, { pos, to }) =>
-    selectionBreaksTable(view.state, pos, to) || applyDeletion(view, selectedTextFrom(view.state, pos, to), to, true),
+  deleteSelection,
   deleteAfter: (view, { pos }) => deleteAfter(view, pos),
   replaceMarker,
   splitItem,

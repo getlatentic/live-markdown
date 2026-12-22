@@ -61,6 +61,18 @@ describe("a selection that starts in front of the line's marker", () => {
     expect(marked(view)).toBe("# ‸ text");
   });
 
+  it.each(["Delete", "Backspace"])("%s over a whole line and its break takes the marker too", (key) => {
+    view = mount("«# Title\n»body");
+    press(view, key);
+    expect(marked(view)).toBe("‸body");
+  });
+
+  it("typing over a whole line and its break keeps the marker", () => {
+    view = mount("«# Title\n»body");
+    type(view, "Plan");
+    expect(marked(view)).toBe("# Plan‸body");
+  });
+
   it("a selection that starts after the marker deletes as before", () => {
     view = mount("# «Untitled» Research");
     press(view, "Delete");
