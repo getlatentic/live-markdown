@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- **Arrowing onto a heading inside a list keeps it.** The caret stopped
+  between the two markers, and typing there broke the heading.
 - **Bold on a selected list item, task, heading or quote line bolds its text.**
   The markers went inside the bold (`**- one two**`), so the line stopped being
   an item or a heading.
