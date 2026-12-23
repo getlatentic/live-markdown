@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- **Arrowing onto a heading inside a list keeps it.** The caret stopped
+  between the two markers, and typing there broke the heading.
 - **Typing at the edge of a formula or a diagram keeps it.** After an arrow or
   a delete left the caret there, the text joined the `$$` or fence line and
   broke the block. It now goes on a line of its own.
