@@ -7,14 +7,18 @@
  * or fence line, the text would stop it opening or closing the block, which
  * then pairs with the next one in the note. The new line takes the block's
  * indent, so a block in a list item keeps the text in the item.
+ *
+ * WebKit inserts native text after the widget at either edge, and the change
+ * it reports no longer says where the caret was. So the text is taken at
+ * `beforeinput`, from the editor's own selection, before the browser acts.
  */
 
-import { EditorSelection } from "@codemirror/state";
+import { EditorSelection, type Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 
 import { drawnBlockEdgeAt } from "./visiblePosition";
 
-export const blockEdgeTyping = EditorView.inputHandler.of((view, from, to, text) => {
+function typeBesideBlock(view: EditorView, from: number, to: number, text: string): boolean {
   if (from !== to || /[\r\n]/.test(text)) return false;
   const block = drawnBlockEdgeAt(view, from);
   if (!block) return false;
@@ -26,4 +30,18 @@ export const blockEdgeTyping = EditorView.inputHandler.of((view, from, to, text)
   const caret = below ? from + insert.length : from + indent.length + text.length;
   view.dispatch({ changes: { from, insert }, selection: EditorSelection.cursor(caret), userEvent: "input.type", scrollIntoView: true });
   return true;
-});
+}
+
+export const blockEdgeTyping: Extension = [
+  EditorView.domEventHandlers({
+    beforeinput(event, view) {
+      if (event.inputType !== "insertText" || !event.data) return false;
+      const { from, to } = view.state.selection.main;
+      if (!typeBesideBlock(view, from, to, event.data)) return false;
+      event.preventDefault();
+      return true;
+    },
+  }),
+  // Text that reaches the editor without a `beforeinput` of its own.
+  EditorView.inputHandler.of(typeBesideBlock),
+];
