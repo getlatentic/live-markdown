@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-23
+
 ### Fixed
 
 - **Arrowing onto a heading inside a list keeps it.** The caret stopped
