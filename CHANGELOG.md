@@ -7,6 +7,11 @@
 - **Typing at the edge of a formula or a diagram keeps it.** After an arrow or
   a delete left the caret there, the text joined the `$$` or fence line and
   broke the block. It now goes on a line of its own.
+- **Bold on a selected list item, task, heading or quote line bolds its text.**
+  The markers went inside the bold (`**- one two**`), so the line stopped being
+  an item or a heading.
+- **Bold, italic and code toggle the same way whichever way the text was
+  selected.**
 
 ## [0.8.1] - 2026-12-22
 
