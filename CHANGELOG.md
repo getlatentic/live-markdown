@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.8.3] - 2026-12-24
+
 ### Fixed
 
 - **Text typed at the edge of a formula or a diagram lands there in Safari and
