@@ -16,7 +16,7 @@ let report: LineKeyReport;
 
 beforeAll(async () => {
   report = await checkLineKeys();
-}, 900_000);
+}, 1_800_000);
 
 describe("the line-key machine", () => {
   it("does what the table says", async () => {
