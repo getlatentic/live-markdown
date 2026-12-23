@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **Arrowing into a code block or diagram inside a list or a quote keeps it.**
+  The caret landed in front of the indent or `>`, so typing there broke the
+  block.
+
 ## [0.8.1] - 2026-12-22
 
 ### Fixed
