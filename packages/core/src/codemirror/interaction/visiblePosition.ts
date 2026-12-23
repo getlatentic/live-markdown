@@ -26,7 +26,7 @@ import { findClusterBreak } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 
 import { isContentWidget } from "../core/contentWidget";
-import { blockPrefixEnd } from "../core/lineStructure";
+import { nestedMarkersEnd } from "../core/lineStructure";
 import { tableField } from "../table/tableField";
 
 type RangeQueryable = {
@@ -163,12 +163,11 @@ export function visibleCharAfter(
 export function previousVisiblePosition(view: EditorView, pos: number): number {
   if (pos <= 0) return 0;
   // `stood` is where the walk stands once past the hidden ranges it has met.
-  // On a quoted line, a caret where one arriving at the line lands is past
-  // its markers and the drawn spaces between them: the step goes to the
-  // line above.
+  // A caret where one arriving at the line lands is past its markers and the
+  // drawn spaces between them: the step goes to the line above.
   const line = view.state.doc.lineAt(pos);
-  const afterQuote = view.state.sliceDoc(line.from, pos).includes(">") && pos === afterLineMarker(view, line.from);
-  let stood = afterQuote ? line.from : pos;
+  const atTextStart = pos > line.from && pos === afterLineMarker(view, line.from);
+  let stood = atTextStart ? line.from : pos;
   if (stood === 0) return afterLineMarker(view, 0);
   let p = stood - 1;
   while (p > 0) {
@@ -218,7 +217,7 @@ function afterLineMarker(view: EditorView, pos: number): number {
   const line = view.state.doc.lineAt(pos);
   if (line.text.slice(0, pos - line.from).trim() !== "") return pos;
   const indentEnd = line.from + (line.text.length - line.text.trimStart().length);
-  const prefixEnd = Math.max(blockPrefixEnd(view.state, line), indentEnd);
+  const prefixEnd = Math.max(nestedMarkersEnd(view.state, line), indentEnd);
   const markerAt = (p: number): Atom | null => {
     const atom = atomicTouching(view, p, "after");
     return atom && atom.to <= prefixEnd ? atom : null;

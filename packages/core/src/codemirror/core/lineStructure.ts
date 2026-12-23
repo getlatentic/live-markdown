@@ -186,6 +186,31 @@ export function blockPrefixEnd(state: EditorState, line: Line): number {
   return structure.quoteTo ?? line.from;
 }
 
+/** Where the whole run of markers that starts a line ends, however they
+ *  nest (`- # `, `> - `), with the last one's separator space. A caret arriving
+ *  at the line lands here; `blockPrefixEnd` stops at the first item marker. */
+export function nestedMarkersEnd(state: EditorState, line: Line): number {
+  let end = blockPrefixEnd(state, line);
+  if (lineStructure(state, line).inCode) return end;
+  const tree = treeAt(state, line.to);
+  for (let at = firstNonWhitespace(state, line.from, line.to); at < line.to; ) {
+    const mark = blockMarkAt(tree, at);
+    if (!mark) break;
+    end = Math.max(end, withMarkerSpace(state, mark.to, line.to));
+    at = firstNonWhitespace(state, mark.to, line.to);
+  }
+  return end;
+}
+
+/** The block marker that starts at `pos`: a quote's `>`, a list item's
+ *  marker, its checkbox or an ATX heading's opening hashes. */
+function blockMarkAt(tree: ReturnType<typeof treeAt>, pos: number): NodeLike | null {
+  const node = tree.resolveInner(pos, 1) as unknown as NodeLike;
+  if (node.from !== pos) return null;
+  if (LINE_MARKS.has(node.name)) return node;
+  return node.name === "HeaderMark" && HEADING.test(node.parent?.name ?? "") ? node : null;
+}
+
 /** The column a code line's container content starts at: for a fenced
  *  block the fence's column, for an indented one four columns before its
  *  code. Zero on a line in no code block. */
