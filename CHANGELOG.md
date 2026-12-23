@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **Text typed at the edge of a formula or a diagram lands there in Safari and
+  Mac apps.** It came out after the block, joined to the next line, so the
+  0.8.2 fix for block edges did nothing in WebKit.
+
 ## [0.8.2] - 2026-12-23
 
 ### Fixed
