@@ -13,6 +13,8 @@ import type { EditorView } from "@codemirror/view";
 
 import { destroyEditors, makeEditor } from "../core/editorTestHarness";
 import { fenceCaretGuard } from "./fenceCaretGuard";
+import { mermaidExtension } from "../extensions";
+import { marked, mount, press, type, unmount } from "../lineKeys/drive";
 
 function place(view: EditorView, pos: number, userEvent = "select"): number {
   view.dispatch({ selection: EditorSelection.cursor(pos), userEvent });
@@ -108,3 +110,65 @@ describe("no-content blocks are exempt — the language-typing state (§12.9/§1
   });
 });
 
+
+// The exemption is for the opener, where the language is typed. A closer
+// row holds no caret whatever the body: moving forward from the blank line
+// of an empty block leaves it, as from the last line of a full one.
+describe("an empty-body fence's closer row", () => {
+  afterEach(destroyEditors);
+
+  const doc = "some text\n```\n\n```\nafter";
+  const blank = doc.indexOf("\n\n") + 1;
+  const closerStart = blank + 1;
+
+  it("forward motion onto it exits below the block", () => {
+    const view = makeEditor(doc, blank, [fenceCaretGuard]);
+    expect(place(view, closerStart)).toBe(doc.indexOf("after"));
+  });
+
+  it("backward motion onto it returns to the blank line", () => {
+    const view = makeEditor(doc, doc.indexOf("after"), [fenceCaretGuard]);
+    expect(place(view, closerStart + 3)).toBe(blank);
+  });
+
+  it("at the end of the document, forward motion holds on the blank line", () => {
+    const endDoc = "```\n\n```";
+    const view = makeEditor(endDoc, 4, [fenceCaretGuard]);
+    expect(place(view, 5)).toBe(4);
+  });
+});
+
+// A fence after a container's marker (`- ```mermaid`, `> ````) is drawn as
+// source: a block widget must cover whole lines. Its lines carry the
+// container's prefix, and the caret crossing into or out of the block lands
+// after that prefix, where typing keeps the fence in its container.
+describe("crossing a fence that sits in a list item or a quote", () => {
+  const views: EditorView[] = [];
+  afterEach(() => {
+    for (const view of views.splice(0)) unmount(view);
+  });
+
+  it.each([
+    ["into a diagram in a bullet", "x‸\n- ```mermaid\n  graph\n  ```\ny", "x\n- ```mermaid\n  Z‸graph\n  ```\ny"],
+    ["into a diagram in a numbered item", "x‸\n1. ```mermaid\n   graph\n   ```\ny", "x\n1. ```mermaid\n   Z‸graph\n   ```\ny"],
+    ["into a diagram in a quote", "x‸\n> ```mermaid\n> graph\n> ```\ny", "x\n> ```mermaid\n> Z‸graph\n> ```\ny"],
+    ["into a diagram in a quoted bullet", "x‸\n> - ```mermaid\n>   graph\n>   ```\ny", "x\n> - ```mermaid\n>   Z‸graph\n>   ```\ny"],
+    ["into code in a bullet, keeping the code's own indent", "x‸\n- ```js\n    code\n  ```\ny", "x\n- ```js\n  Z‸  code\n  ```\ny"],
+    ["out of a block onto a bullet", "- ```mermaid\n  graph‸\n  ```\n- y", "- ```mermaid\n  graph\n  ```\n- Z‸y"],
+    ["out of a block onto a quote", "```js\ncode‸\n```\n> y", "```js\ncode\n```\n> Z‸y"],
+  ])("Right %s, then typing, keeps the fence", (_name, before, after) => {
+    const view = mount(before, [mermaidExtension]);
+    views.push(view);
+    press(view, "ArrowRight");
+    type(view, "Z");
+    expect(marked(view)).toBe(after);
+  });
+
+  it("Left from below a diagram in a bullet, then typing, types into its code", () => {
+    const view = mount("x\n- ```mermaid\n  graph\n  ```\n‸y", [mermaidExtension]);
+    views.push(view);
+    press(view, "ArrowLeft");
+    type(view, "Z");
+    expect(marked(view)).toBe("x\n- ```mermaid\n  graphZ‸\n  ```\ny");
+  });
+});

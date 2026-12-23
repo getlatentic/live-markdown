@@ -4,6 +4,7 @@
  * visible content first, clicks resolve to visible positions, and typed
  * whitespace can't dissolve emphasis.
  */
+export * from "./blockEdgeTyping";
 export * from "./clickModel";
 export * from "./cursorModel";
 export * from "./deleteNormalizer";
