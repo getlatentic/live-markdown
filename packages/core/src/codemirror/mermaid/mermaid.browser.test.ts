@@ -10,14 +10,20 @@ import { ensureSyntaxTree } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { userEvent } from "@vitest/browser/context";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { fenceCaretGuard } from "../code/fenceCaretGuard";
 import { mermaidField } from "./mermaidPlugin";
-import { getCachedMermaidPng, warmMermaidPng } from "./mermaidRender";
+import { getCachedMermaidPng, renderMermaidToSvg, warmMermaidPng } from "./mermaidRender";
 import { MermaidWidget } from "./mermaidWidget";
 
 let view: EditorView | null = null;
+
+// The first render loads the library, which can take over ten seconds on a slow
+// machine. A source no test uses, so none finds its own diagram cached.
+beforeAll(async () => {
+  await renderMermaidToSvg("flowchart TD\n  Load --> Library");
+}, 60_000);
 
 function makeView(doc: string): EditorView {
   const state = EditorState.create({
