@@ -7,6 +7,9 @@
 - **Typing at the edge of a formula or a diagram keeps it.** After an arrow or
   a delete left the caret there, the text joined the `$$` or fence line and
   broke the block. It now goes on a line of its own.
+- **Arrowing into a code block or diagram inside a list or a quote keeps it.**
+  The caret landed in front of the indent or `>`, so typing there broke the
+  block.
 - **Bold on a selected list item, task, heading or quote line bolds its text.**
   The markers went inside the bold (`**- one two**`), so the line stopped being
   an item or a heading.
