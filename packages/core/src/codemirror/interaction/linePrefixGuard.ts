@@ -6,9 +6,10 @@
  * the line keeps its marker, as a word processor keeps a paragraph's style.
  */
 
-import { EditorSelection, EditorState, Transaction, type ChangeSpec } from "@codemirror/state";
+import { EditorSelection, EditorState, Transaction, type ChangeSpec, type Text } from "@codemirror/state";
 
 import { blockPrefixEnd } from "../core/lineStructure";
+import { textStartFrom } from "../core/textStart";
 
 /** Where the visible text of the selection `from`–`to` starts: past the
  *  marker of the line it starts on, when it starts in front of the marker and
@@ -26,6 +27,14 @@ export function selectedTextFrom(state: EditorState, from: number, to: number, t
   return from < textFrom && to > prefixEnd ? textFrom : from;
 }
 
+/** Where an edit of `from`–`to` starts. A note opens with a bare caret in
+ *  front of its first line's marker: what is typed there is the line's text.
+ *  Several lines put there stay above it. */
+function editFrom(state: EditorState, from: number, to: number, inserted: Text): number {
+  if (from !== to) return selectedTextFrom(state, from, to, inserted.length > 0);
+  return inserted.lines > 1 ? from : (textStartFrom(state, from) ?? from);
+}
+
 /** The edits CodeMirror makes from a selection the user replaces. An IME
  *  composition is left alone: its text is already in the page, and moving it
  *  would split the composition from the text it composes. */
@@ -38,18 +47,18 @@ function replacesSelection(tr: Transaction): boolean {
 export const linePrefixGuard = EditorState.transactionFilter.of((tr: Transaction) => {
   if (!replacesSelection(tr)) return tr;
   const { startState } = tr;
-  const selected = startState.selection.ranges.filter((range) => !range.empty);
-  if (selected.length === 0) return tr;
+  const selected = startState.selection.ranges;
 
   const changes: ChangeSpec[] = [];
   const replacedEnds: number[] = [];
   let kept = false;
   tr.changes.iterChanges((fromA, toA, _fromB, _toB, inserted) => {
     const replaced = selected.some((range) => range.from === fromA && range.to === toA);
-    const from = replaced ? selectedTextFrom(startState, fromA, toA, inserted.length > 0) : fromA;
-    if (replaced) replacedEnds.push(toA);
+    const from = replaced ? editFrom(startState, fromA, toA, inserted) : fromA;
+    const to = Math.max(from, toA);
+    if (replaced) replacedEnds.push(to);
     kept ||= from !== fromA;
-    changes.push({ from, to: toA, insert: inserted });
+    changes.push({ from, to, insert: inserted });
   });
   if (!kept) return tr;
 

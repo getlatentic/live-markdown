@@ -24,6 +24,10 @@
   line below lost its indent or its `>` and left the code block.
 - **The code block button fences a selection that runs out of a list or a quote
   as one block.** The closing fence opened a second block around the text below.
+- **Cmd-Left, Home and a click at the left edge go to the line's text.** They
+  put the caret in front of the hidden `#`, `-` or `>`, so the next letter
+  turned the heading, list item or quote into plain text. The same goes for a
+  letter typed as a note opens.
 
 ## [0.8.3] - 2026-12-24
 

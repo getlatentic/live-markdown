@@ -68,6 +68,10 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
   plain text after a trailing construct is reached by →/End (which stays
   outside) or by toggling the format off. Not yet implemented; tracked with
   the toolbar-pressed-state implications in the conformance matrix.
+- **6.5** A caret never rests in front of a line's hidden marker: a key, a
+  click or a move between lines that would leave it there leaves it at the
+  line's text (`lineStartCaret.ts`). Home at the text stays; a step back goes
+  to the line above. A selection keeps its ends.
 
 ## §7 Pointer
 

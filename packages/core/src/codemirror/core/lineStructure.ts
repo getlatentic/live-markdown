@@ -192,8 +192,7 @@ function marksFrom(state: EditorState, from: number, line: Line): Pick<LineStruc
  * indented code block is code, past the quote marks of a quote it is in. A
  * line with no marker keeps its spaces.
  */
-export function blockPrefixEnd(state: EditorState, line: Line): number {
-  const structure = lineStructure(state, line);
+export function blockPrefixEnd(state: EditorState, line: Line, structure = lineStructure(state, line)): number {
   if (structure.inCode) return codePrefixEnd(state, line);
   if (structure.marksAfterMarker) return structure.marksAfterMarker.to;
   const marker = structure.list?.markTo ?? structure.heading?.markTo;
@@ -204,9 +203,9 @@ export function blockPrefixEnd(state: EditorState, line: Line): number {
 /** Where the whole run of markers that starts a line ends, however they
  *  nest (`- # `, `> - `), with the last one's separator space. A caret arriving
  *  at the line lands here; `blockPrefixEnd` stops at the first item marker. */
-export function nestedMarkersEnd(state: EditorState, line: Line): number {
-  let end = blockPrefixEnd(state, line);
-  if (lineStructure(state, line).inCode) return end;
+export function nestedMarkersEnd(state: EditorState, line: Line, structure = lineStructure(state, line)): number {
+  let end = blockPrefixEnd(state, line, structure);
+  if (structure.inCode) return end;
   const tree = treeAt(state, line.to);
   for (let at = firstNonWhitespace(state, line.from, line.to); at < line.to; ) {
     const mark = blockMarkAt(tree, at);

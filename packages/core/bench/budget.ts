@@ -17,7 +17,7 @@ export const budget: Record<string, Record<BudgetedScenario, WorkCount>> = {
   mixed: {
     type: { treeSteps: 1330, linesRead: 324, charsRead: 20268, collectionSteps: 579, domNodesAdded: 0, widgetsBuilt: 0 },
     typeCut: { treeSteps: 1371, linesRead: 391, charsRead: 22782.5, collectionSteps: 587, domNodesAdded: 0, widgetsBuilt: 0 },
-    caret: { treeSteps: 3.8, linesRead: 8.3, charsRead: 125, collectionSteps: 8, domNodesAdded: 0, widgetsBuilt: 0 },
+    caret: { treeSteps: 11, linesRead: 9.6, charsRead: 176.3, collectionSteps: 9.1, domNodesAdded: 0, widgetsBuilt: 0 },
     enter: { treeSteps: 1321, linesRead: 360, charsRead: 23284, collectionSteps: 590, domNodesAdded: 1, widgetsBuilt: 0 },
     paste: { treeSteps: 81347, linesRead: 1916, charsRead: 400051, collectionSteps: 6111, domNodesAdded: 32, widgetsBuilt: 2 },
   },
@@ -38,7 +38,7 @@ export const budget: Record<string, Record<BudgetedScenario, WorkCount>> = {
   list: {
     type: { treeSteps: 2486, linesRead: 450, charsRead: 22990.5, collectionSteps: 545, domNodesAdded: 0, widgetsBuilt: 0 },
     typeCut: { treeSteps: 2493, linesRead: 546, charsRead: 27043, collectionSteps: 553, domNodesAdded: 0, widgetsBuilt: 0 },
-    caret: { treeSteps: 7, linesRead: 14, charsRead: 512.3, collectionSteps: 8, domNodesAdded: 0, widgetsBuilt: 0 },
+    caret: { treeSteps: 47, linesRead: 16, charsRead: 741.3, collectionSteps: 12, domNodesAdded: 0, widgetsBuilt: 0 },
     enter: { treeSteps: 2716.2, linesRead: 521.5, charsRead: 25360, collectionSteps: 606, domNodesAdded: 1, widgetsBuilt: 0 },
     paste: { treeSteps: 94054, linesRead: 956, charsRead: 440996, collectionSteps: 1293, domNodesAdded: 41, widgetsBuilt: 0 },
   },
@@ -52,7 +52,7 @@ export const budget: Record<string, Record<BudgetedScenario, WorkCount>> = {
   quote: {
     type: { treeSteps: 3618, linesRead: 997, charsRead: 86787.5, collectionSteps: 1271, domNodesAdded: 0, widgetsBuilt: 0 },
     typeCut: { treeSteps: 3625, linesRead: 1083, charsRead: 91948, collectionSteps: 1279, domNodesAdded: 0, widgetsBuilt: 0 },
-    caret: { treeSteps: 5.7, linesRead: 8, charsRead: 256.3, collectionSteps: 8, domNodesAdded: 0, widgetsBuilt: 0 },
+    caret: { treeSteps: 26, linesRead: 10, charsRead: 562.8, collectionSteps: 10.5, domNodesAdded: 0, widgetsBuilt: 0 },
     enter: { treeSteps: 3789.5, linesRead: 1055.5, charsRead: 89357.5, collectionSteps: 1313.5, domNodesAdded: 1, widgetsBuilt: 0 },
     paste: { treeSteps: 40985, linesRead: 3997, charsRead: 658679, collectionSteps: 12867, domNodesAdded: 59, widgetsBuilt: 5 },
   },
