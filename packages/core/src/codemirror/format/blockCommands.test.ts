@@ -314,7 +314,7 @@ describe("blockCommands — code fence wrapping", () => {
     ["a deeper second line", "    code\n      more", "```\ncode\n  more\n```"],
     ["a tab after spaces in an item", "- a\n\n  \t  code", "- a\n\n  ```\n  code\n  ```"],
     ["eight spaces in a quote", ">         code", "> ```\n>     code\n> ```"],
-    ["two tabs in an item", "- a\n\n\t\tcode", "- a\n\n\t```\n\tcode\n\t```"],
+    ["two tabs in an item", "- a\n\n\t\tcode", "- a\n\n  ```\n    code\n  ```"],
   ])("fences code indented by %s so that the parser reads a fence", (_name, doc, fenced) => {
     const view = makeEditor(doc, doc.indexOf("code"));
     blockCommands.toggleCodeBlock(view);

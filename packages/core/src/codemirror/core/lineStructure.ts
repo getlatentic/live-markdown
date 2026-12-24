@@ -9,6 +9,7 @@
  */
 
 import { countColumn, type EditorState, type Line } from "@codemirror/state";
+import { containerEnd } from "./containerColumns";
 import { treeAt } from "./treeAt";
 
 export interface LineListInfo {
@@ -58,7 +59,6 @@ export interface LineStructure {
 
 const HEADING = /^ATXHeading(\d)$/;
 const TAB = 4;
-const INDENTED_CODE = 4;
 
 /** The slice of Lezer's SyntaxNode these lookups touch. */
 type NodeLike = {
@@ -235,8 +235,8 @@ export function splitPoint(state: EditorState, line: Line, { headingInItem }: Li
 }
 
 /** The column a code line's container content starts at: for a fenced
- *  block the fence's column, for an indented one four columns before its
- *  code. Zero on a line in no code block. */
+ *  block the fence's column, for an indented one where the content of the
+ *  quotes and items around it does. Zero on a line in no code block. */
 export function codeContainerColumn(state: EditorState, line: Line): number {
   // The start of an indented block's first line, in a list item or a
   // quote, is before the block: its end is in it.
@@ -246,7 +246,8 @@ export function codeContainerColumn(state: EditorState, line: Line): number {
   const open = state.doc.lineAt(code.from);
   // A fence's own indent is part of its opening line, not code's prefix.
   if (code.name === "FencedCode" && open.number === line.number) return 0;
-  return countColumn(open.text, TAB, code.from - open.from) - (code.name === "CodeBlock" ? INDENTED_CODE : 0);
+  if (code.name === "CodeBlock") return containerEnd(state, line, code).column;
+  return countColumn(open.text, TAB, code.from - open.from);
 }
 
 /** Where a code line's container prefix ends: its quote marks and the
