@@ -212,16 +212,22 @@ function readsAsCode(state: EditorState, pos: number): boolean {
   return false;
 }
 
-/** Text that joins a line ending in a bare list marker, as `2.` or `-`,
+/** The line ends at `pos` with a list marker or a heading's hashes, and no
+ *  space after them. */
+function endsInBareMarker(state: EditorState, line: Line, pos: number): boolean {
+  if (/[ \t]/.test(state.sliceDoc(pos - 1, pos))) return false;
+  const { list, heading, headingInItem } = lineStructure(state, line);
+  return list?.markTo === pos || (headingInItem ?? heading)?.markTo === pos;
+}
+
+/** Text that joins a line ending in a bare marker, as `2.`, `-` or `#`,
  *  goes after the space a marker is written with, without the indent it
  *  had: right after the marker it would be text of the item above, or
  *  code. False where the join is not one. */
-
 export function joinAfterBareMarker(view: EditorView, from: number, to: number, direction: "forward" | "backward"): boolean {
   const { state } = view;
   const line = state.doc.lineAt(from);
-  const list = lineStructure(state, line).list;
-  if (!list || list.markTo !== from || /[ \t]/.test(state.sliceDoc(from - 1, from)) || state.doc.lineAt(to).number === line.number) return false;
+  if (!endsInBareMarker(state, line, from) || state.doc.lineAt(to).number === line.number) return false;
   const rest = state.sliceDoc(to, state.doc.lineAt(to).to);
   if (rest.trim() === "") return false;
   const indent = /^[ \t]*/.exec(rest)![0].length;

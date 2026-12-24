@@ -56,6 +56,9 @@ function parentLink(ctx: NodeContext): NodeLike | null {
 
 const blockMark = hideBlockMark();
 
+/** A heading's opening hashes, not its closing ones. */
+const opensItsParent = (ctx: NodeContext): boolean => ctx.node.parent?.from === ctx.from;
+
 export const NODE_RULES: NodeRules = {
   // ----- Structural wrappers (never directly styled) -----
   Document: structural("top-level wrapper"),
@@ -138,7 +141,7 @@ export const NODE_RULES: NodeRules = {
   // heading's only marker on its own line — hiding it left an invisible,
   // unclickable dead line. Visible until setext gets real styling.
   HeaderMark: (ctx) =>
-    ctx.parentName?.startsWith("SetextHeading") ? { paint: "none" } : blockMark(ctx),
+    ctx.parentName?.startsWith("SetextHeading") ? { paint: "none" } : opensItsParent(ctx) ? blockMark(ctx) : { paint: "hide" },
   EmphasisMark: hideAlways(), // `*` / `_`
   CodeMark: hideAlways(), // backticks for inline / fence pairs for blocks
   // `[`/`]`/`(`/`)` — chrome only where they really are chrome. An unresolved

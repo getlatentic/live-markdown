@@ -37,6 +37,17 @@ describe("the first keys in a note that starts with markers", () => {
   });
 });
 
+describe("keys that reach a line's markers", () => {
+  it.each([
+    [">> **b‸**", "p\n>> **b‸**", ["{ArrowLeft}", "{ArrowLeft}", "Z"], "pZ\n>> **b**"],
+    ["> >> **b‸**", "p\n> >> **b‸**", ["{ArrowLeft}", "{ArrowLeft}", "Z"], "pZ\n> >> **b**"],
+    ["an empty heading with text below", "- > #‸\nq", ["{Delete}", "Z"], "- > # Zq"],
+    ["closing hashes", "## a # ‸", ["{Backspace}"], "## a #"],
+  ])("%s keeps them whole", async (_name, before, keys, expected) => {
+    expect(await after(before, keys)).toBe(expected);
+  });
+});
+
 it("fenced code indented by tabs and spaces keeps its text", async () => {
   const view = mount("- p\n\n\t\ta‸\n      bcd");
   try {

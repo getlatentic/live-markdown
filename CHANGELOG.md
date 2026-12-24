@@ -15,6 +15,11 @@
 - **Right and Delete at the start of a marked line act on its text.** In front
   of `> # Head` they stopped behind the hidden `#`, so typing or deleting
   there turned the heading into text.
+- **Text joined onto a heading with nothing in it stays its text.** Delete at
+  the end of a bare `#` gave `#text`, which is no heading. It now adds the
+  space.
+- **The code block button leaves the caret in the code.** In a quote or a list
+  item it was in front of the `>` or the indent, so typing broke the fence.
 
 ## [0.8.3] - 2026-12-24
 
