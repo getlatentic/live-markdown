@@ -223,7 +223,8 @@ function blockMarkAt(tree: ReturnType<typeof treeAt>, pos: number): NodeLike | n
   const node = tree.resolveInner(pos, 1) as unknown as NodeLike;
   if (node.from !== pos) return null;
   if (LINE_MARKS.has(node.name)) return node;
-  return node.name === "HeaderMark" && HEADING.test(node.parent?.name ?? "") ? node : null;
+  const opens = node.name === "HeaderMark" && node.parent?.from === pos && HEADING.test(node.parent.name);
+  return opens ? node : null;
 }
 
 /** Where Enter at `pos` splits `line`: in front of the hashes of a heading in

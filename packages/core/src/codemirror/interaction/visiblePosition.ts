@@ -194,7 +194,8 @@ export function previousVisiblePosition(view: EditorView, pos: number): number {
   }
   // In front of the first line's marker is no place to rest; in front of a
   // table that starts the document is.
-  return tableEdgeAt(view, 0, "forward") ? 0 : afterLineMarker(view, 0);
+  if (tableEdgeAt(view, 0, "forward")) return 0;
+  return fromText && line.from === 0 && amongMarkers(view, 0) ? nestedMarkersEnd(view.state, line) : afterLineMarker(view, 0);
 }
 
 /** `pos` is in front of a marker its line starts with, where a letter would

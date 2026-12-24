@@ -66,3 +66,15 @@ it("Backspace after a heading's closing hashes and a space takes the space", () 
   visibleBackspace(view);
   expect(text(view)).toBe("## a #");
 });
+
+describe("Left beside a heading's closing hashes", () => {
+  it.each([
+    ["*\t# #", 5, 4],
+    ["  # #", 4, 3],
+    ["*\t**b**", 4, 2],
+  ])("never goes right or in front of the marker: %j from %i", (doc, from, least) => {
+    const to = previousVisiblePosition(makeEditor(doc, from), from);
+    expect(to).toBeLessThanOrEqual(from);
+    expect(to).toBeGreaterThanOrEqual(least);
+  });
+});
