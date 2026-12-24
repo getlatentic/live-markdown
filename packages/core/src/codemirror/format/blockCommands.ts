@@ -20,7 +20,7 @@ import { type Command, EditorView, keymap } from "@codemirror/view";
 import { fenceContentFrom } from "../code/fenceContent";
 import { blockPrefixEnd, lineStructure, type LineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
-import { codeIndents, fencePrefix, indentedCodeAt } from "./indentedCode";
+import { codeIndents, fencePrefix, indentedCodeAt, sharedPrefix } from "./indentedCode";
 
 /** The slice of Lezer's SyntaxNode the code-block toggle walks. */
 type SyntaxNodeLike = {
@@ -239,11 +239,13 @@ function fence(view: EditorView, firstLine: Line, lastLine: Line): void {
   const inner = state.sliceDoc(firstLine.from, lastLine.to);
   const longestRun = (inner.match(/`+/g) ?? []).reduce((max, run) => Math.max(max, run.length), 0);
   const marks = "`".repeat(Math.max(3, longestRun + 1));
-  const prefix = fencePrefix(state, firstLine);
+  // Lines of different containers go in the fence as they are written.
+  const shared = sharedPrefix(state, firstLine, lastLine);
+  const prefix = shared ?? fencePrefix(state, firstLine);
   view.dispatch({
     changes: [
       { from: firstLine.from, insert: `${prefix}${marks}\n` },
-      ...codeIndents(state, firstLine, lastLine),
+      ...(shared === null ? codeIndents(state, firstLine, lastLine) : []),
       { from: lastLine.to, insert: `\n${prefix}${marks}` },
     ],
     selection: EditorSelection.cursor(firstLine.from + 2 * prefix.length + marks.length + 1),
@@ -251,13 +253,22 @@ function fence(view: EditorView, firstLine: Line, lastLine: Line): void {
   });
 }
 
+/** The last line with text of a selection from `first` to `to`. One that ends
+ *  at the start of a line has none of that line in it. */
+function lastSelectedLine(state: EditorState, first: Line, to: number): Line {
+  let last = state.doc.lineAt(to);
+  if (last.from === to && last.number > first.number) last = state.doc.line(last.number - 1);
+  while (last.number > first.number && last.text.trim() === "") last = state.doc.line(last.number - 1);
+  return last;
+}
+
 /** The lines a new fence goes around: the selected ones, widened to the
  *  whole of a code block at either end. */
 function linesToFence(state: EditorState, from: number, to: number): [Line, Line] {
   const first = state.doc.lineAt(from);
-  const last = state.doc.lineAt(to);
+  const last = lastSelectedLine(state, first, to);
   const firstBlock = indentedCodeAt(state, first);
-  const lastBlock = indentedCodeAt(state, last) ?? fencedCodeAt(state, to);
+  const lastBlock = indentedCodeAt(state, last) ?? fencedCodeAt(state, Math.min(to, last.to));
   return [firstBlock ? state.doc.lineAt(firstBlock.from) : first, lastBlock ? state.doc.lineAt(lastBlock.to) : last];
 }
 

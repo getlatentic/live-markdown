@@ -5,7 +5,7 @@
 
 import { type ChangeSpec, countColumn, type EditorState, type Line } from "@codemirror/state";
 
-import { containerEnds, type Place, skipColumns, TAB } from "../core/containerColumns";
+import { type ContainerEnd, containerEnds, type Place, skipColumns, TAB } from "../core/containerColumns";
 import { lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 
@@ -19,13 +19,44 @@ type NodeLike = {
 const CODE_INDENT = 4;
 
 /** The container prefix fence lines take from `line`. Indented code counts
- *  its 4 columns of indent as content: a fence indented that far is not a
- *  fence. */
+ *  its 4 columns of indent as content, and so does a paragraph's line with as
+ *  much: a fence indented that far is not a fence. */
 export function fencePrefix(state: EditorState, line: Line): string {
-  const block = indentedCodeAt(state, line);
-  if (!block || lineStructure(state, line).list) return state.sliceDoc(line.from, lineStructure(state, line).contentFrom);
-  const container = containerEnds(state, block)(line);
-  return line.text.slice(0, container.index) + columnsInto(line.text, container);
+  const { list, contentFrom } = lineStructure(state, line);
+  if (list) return state.sliceDoc(line.from, contentFrom);
+  const container = containerEnds(state, indentedCodeAt(state, line) ?? nodeAt(state, contentFrom))(line);
+  const indent = countColumn(line.text, TAB, contentFrom - line.from) - container.column;
+  return indent < CODE_INDENT ? state.sliceDoc(line.from, contentFrom) : prefixTo(line, container);
+}
+
+const prefixTo = (line: Line, place: Place): string => line.text.slice(0, place.index) + columnsInto(line.text, place);
+
+const nodeAt = (state: EditorState, pos: number): NodeLike => treeAt(state, pos).resolveInner(pos, 1) as unknown as NodeLike;
+
+/** The prefix of the innermost container that holds all of a selection that
+ *  leaves the one it starts in; null when it stays inside. A fence cannot go
+ *  on past the end of its container. */
+export function sharedPrefix(state: EditorState, firstLine: Line, lastLine: Line): string | null {
+  let around = nodeAt(state, lineStructure(state, firstLine).contentFrom);
+  // An item that starts on the first line is fenced marker and all.
+  for (let node: NodeLike | null = around; node; node = node.parent) {
+    if (node.name === "ListItem" && node.from >= firstLine.from) around = node;
+  }
+  for (let leaves = false; ; leaves = true) {
+    const containerEnd = containerEnds(state, around);
+    if (allInside(state, firstLine, lastLine, containerEnd)) return leaves ? prefixTo(firstLine, containerEnd(firstLine)) : null;
+    let container = around.parent;
+    while (container && container.name !== "Blockquote" && container.name !== "ListItem") container = container.parent;
+    if (!container) return null;
+    around = container;
+  }
+}
+
+function allInside(state: EditorState, firstLine: Line, lastLine: Line, containerEnd: (line: Line) => ContainerEnd): boolean {
+  for (let number = firstLine.number; number <= lastLine.number; number++) {
+    if (!containerEnd(state.doc.line(number)).inside) return false;
+  }
+  return true;
 }
 
 /** The columns of the tab at `place` that are before it, as spaces. */

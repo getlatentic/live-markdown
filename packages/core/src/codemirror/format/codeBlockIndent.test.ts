@@ -6,7 +6,7 @@
  */
 import { type Node, Parser } from "commonmark";
 import fc from "fast-check";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { destroyEditors, makeEditor, text } from "../core/editorTestHarness";
 import { blockCommands } from "./blockCommands";
@@ -119,4 +119,27 @@ it("keeps the code under any indent", () => {
     { numRuns: 3000, seed: 71 },
   );
   expect(checked).toBeGreaterThan(500);
+});
+
+describe("a selection of several lines", () => {
+  it.each([
+    ["leaves a quote", "> «q\n\np»\n\nend", "```\n> q\n\np\n```\n\nend"],
+    ["leaves an item", "- a\n\n«\t\tcode\n\n# »h\n\nend", "- a\n\n```\n\t\tcode\n\n# h\n```\n\nend"],
+    ["leaves the inner quote", "> > «q\n> p»\n\nend", "> ```\n> > q\n> p\n> ```\n\nend"],
+    ["ends at the start of a line", "«p\n\n»```\nx\n```", "```\np\n```\n\n```\nx\n```"],
+    ["ends on a blank line below a quote", "«> q\n»\nend", "> ```\n> q\n> ```\n\nend"],
+  ])("that %s is fenced as one block", (_name, marked, fenced) => {
+    const [from, to] = [marked.indexOf("«"), marked.indexOf("»") - 1];
+    const view = makeEditor(marked.replace(/[«»]/g, ""), 0);
+    view.dispatch({ selection: { anchor: from, head: to } });
+    blockCommands.toggleCodeBlock(view);
+    expect(text(view)).toBe(fenced);
+    const blocks = codeBlocks(text(view));
+    expect(blocks.filter((block) => block.fenced && block.code === "")).toEqual([]);
+    expect(blocks.some((block) => block.code.includes("end"))).toBe(false);
+  });
+
+  it("fences a paragraph line indented as far as code", () => {
+    expect(codeBlocks(toggled("a\n    code", 10))).toEqual([{ container: "document", fenced: true, code: "    code\n" }]);
+  });
 });

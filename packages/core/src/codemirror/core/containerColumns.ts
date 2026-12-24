@@ -24,6 +24,10 @@ type NodeLike = {
  *  a tab, `index` is the tab's and `column` is past where the tab starts. */
 export type Place = { readonly index: number; readonly column: number };
 
+/** Where a line's content starts, and whether the line carries the marks and
+ *  indent of every container; a lazy line or one past their end does not. */
+export type ContainerEnd = Place & { readonly inside: boolean };
+
 /** `count` columns of spaces and tabs further along, or as many as there are. */
 export function skipColumns(text: string, from: Place, count: number): Place {
   let { index, column } = from;
@@ -58,19 +62,26 @@ function passQuoteMark(text: string, at: Place): Place {
 
 /** Reads, for any line of `block`, the place where the content of the quotes
  *  and items around the block starts. The items are measured once. */
-export function containerEnds(state: EditorState, block: { readonly parent: unknown }): (line: Line) => Place {
+export function containerEnds(state: EditorState, block: { readonly parent: unknown }): (line: Line) => ContainerEnd {
   const containers: { markLine: number; mark: { from: number; to: number } | null; width: number }[] = [];
 
   /** Past the containers known so far, on a line inside them all. An item
    *  whose marker is on the line is passed with it. */
-  const pass = (line: Line): Place => {
+  const pass = (line: Line): ContainerEnd => {
     let at: Place = { index: 0, column: 0 };
+    let inside = true;
     for (const { mark, markLine, width } of containers) {
-      if (!mark) at = passQuoteMark(line.text, at);
-      else if (markLine === line.number) at = passMarker(line.text, at, mark).content;
-      else at = skipColumns(line.text, at, width);
+      const from = at;
+      if (!mark) {
+        at = passQuoteMark(line.text, from);
+        inside &&= at !== from;
+      } else if (markLine === line.number) at = passMarker(line.text, from, mark).content;
+      else {
+        at = skipColumns(line.text, from, width);
+        inside &&= at.column === from.column + width || at.index === line.length;
+      }
     }
-    return at;
+    return { ...at, inside };
   };
 
   const around: NodeLike[] = [];
