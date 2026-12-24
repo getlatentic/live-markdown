@@ -128,11 +128,11 @@ describe("line joins keep text the parser does not call a marker", () => {
     expect(text(view)).toBe("    a    - b");
   });
 
-  it("delete joining a quote's code line takes its quote mark", () => {
+  it("delete on the empty line above a quote's code leaves the code in its block", () => {
     const doc = ">\n>     code";
     const view = makeEditor(doc, 1);
     visibleDeleteForward(view);
-    expect(text(view)).toBe(">    code");
+    expect(text(view)).toBe(">     code");
   });
 
   it("backspace on a line continuing a quote joins without eating the number", () => {

@@ -20,6 +20,8 @@
   space.
 - **The code block button leaves the caret in the code.** In a quote or a list
   item it was in front of the `>` or the indent, so typing broke the fence.
+- **Taking a blank line out of code in a list or a quote keeps the code.** The
+  line below lost its indent or its `>` and left the code block.
 
 ## [0.8.3] - 2026-12-24
 
