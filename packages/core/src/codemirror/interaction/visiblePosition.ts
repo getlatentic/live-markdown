@@ -26,7 +26,7 @@ import { findClusterBreak } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 
 import { isContentWidget } from "../core/contentWidget";
-import { nestedMarkersEnd } from "../core/lineStructure";
+import { lineStructure, nestedMarkersEnd } from "../core/lineStructure";
 import { tableField } from "../table/tableField";
 
 type RangeQueryable = {
@@ -179,6 +179,8 @@ export function previousVisiblePosition(view: EditorView, pos: number): number {
   const line = view.state.doc.lineAt(pos);
   const atTextStart = pos > line.from && pos === afterLineMarker(view, line.from);
   let stood = atTextStart ? line.from : pos;
+  // From the text no step ends among the markers; from their indent it may.
+  const fromText = !amongMarkers(view, pos);
   if (stood === 0) return afterLineMarker(view, 0);
   let p = stood - 1;
   while (p > 0) {
@@ -186,13 +188,21 @@ export function previousVisiblePosition(view: EditorView, pos: number): number {
     // Drawn content is the one character this step passes.
     if (inside?.content && inside.to === stood) return inside.from;
     const range = inside ?? tableEdgeAt(view, p, "backward");
-    if (!range) return p;
-    stood = beforeIndent(view, range.from);
+    if (!range && !(fromText && amongMarkers(view, p))) return p;
+    stood = range ? beforeIndent(view, range.from) : view.state.doc.lineAt(p).from;
     p = stood - 1;
   }
   // In front of the first line's marker is no place to rest; in front of a
   // table that starts the document is.
-  return tableEdgeAt(view, 0, "forward") ? 0 : afterLineMarker(view, 0);
+  if (tableEdgeAt(view, 0, "forward")) return 0;
+  return fromText && line.from === 0 && amongMarkers(view, 0) ? nestedMarkersEnd(view.state, line) : afterLineMarker(view, 0);
+}
+
+/** `pos` is in front of a marker its line starts with, where a letter would
+ *  turn the marker into text. In code, what looks like one is code. */
+function amongMarkers(view: EditorView, pos: number): boolean {
+  const line = view.state.doc.lineAt(pos);
+  return pos < nestedMarkersEnd(view.state, line) && !lineStructure(view.state, line).inCode;
 }
 
 /** The start of the line `pos` is on, when only the line's indent stands

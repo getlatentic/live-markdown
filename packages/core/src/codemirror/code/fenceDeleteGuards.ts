@@ -15,6 +15,7 @@ import { EditorSelection, type EditorState, type Line } from "@codemirror/state"
 import type { EditorView } from "@codemirror/view";
 
 import { blockPrefixEnd } from "../core/lineStructure";
+import { takeBlankLineAboveCode } from "./codeBlankLine";
 import { fenceAt } from "./fenceAutoClose";
 
 interface BlockInfo {
@@ -70,9 +71,12 @@ function deleteWholeBlock(view: EditorView, node: FenceNode, userEvent: string):
 }
 
 /** Join `lower` onto the line above it: the line break goes, and so do
- *  the quote marks `lower` starts with. */
-function joinNewline(view: EditorView, lower: Line, userEvent: string): true {
+ *  the quote marks `lower` starts with. Under a blank line `lower` keeps
+ *  them, and the blank line goes. */
+function joinNewline(view: EditorView, lower: Line, userEvent: "delete.forward" | "delete.backward"): true {
   const at = lower.from - 1;
+  const direction = userEvent === "delete.forward" ? "forward" : "backward";
+  if (takeBlankLineAboveCode(view, view.state.doc.lineAt(at), lower, direction)) return true;
   view.dispatch({
     changes: { from: at, to: blockPrefixEnd(view.state, lower), insert: "" },
     selection: EditorSelection.cursor(at),

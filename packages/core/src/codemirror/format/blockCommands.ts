@@ -20,6 +20,7 @@ import { type Command, EditorView, keymap } from "@codemirror/view";
 import { fenceContentFrom } from "../code/fenceContent";
 import { blockPrefixEnd, lineStructure, type LineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
+import { codeIndents, fencePrefix, indentedCodeAt, sharedPrefix } from "./indentedCode";
 
 /** The slice of Lezer's SyntaxNode the code-block toggle walks. */
 type SyntaxNodeLike = {
@@ -91,10 +92,11 @@ function makeToggleHeading(level: 1 | 2 | 3 | 4 | 5 | 6): Command {
   return (view) => {
     const changes: ChangeSpec[] = [];
     for (const entry of structuredLines(view)) {
-      const { info } = entry;
-      if (info.heading && info.heading.level === level) {
+      // A heading in a list item changes level there: the item stays.
+      const heading = entry.info.heading ?? entry.info.headingInItem;
+      if (heading) {
         // Already this level → back to a paragraph.
-        changes.push({ from: info.heading.markFrom, to: info.heading.markTo, insert: "" });
+        changes.push({ from: heading.markFrom, to: heading.markTo, insert: heading.level === level ? "" : marker });
       } else {
         changes.push(swapLineMarker(entry, marker));
       }
@@ -237,64 +239,36 @@ function fence(view: EditorView, firstLine: Line, lastLine: Line): void {
   const inner = state.sliceDoc(firstLine.from, lastLine.to);
   const longestRun = (inner.match(/`+/g) ?? []).reduce((max, run) => Math.max(max, run.length), 0);
   const marks = "`".repeat(Math.max(3, longestRun + 1));
-  const prefix = fencePrefix(state, firstLine);
+  // Lines of different containers go in the fence as they are written.
+  const shared = sharedPrefix(state, firstLine, lastLine);
+  const prefix = shared ?? fencePrefix(state, firstLine);
   view.dispatch({
     changes: [
       { from: firstLine.from, insert: `${prefix}${marks}\n` },
-      ...codeIndents(state, firstLine, lastLine),
+      ...(shared === null ? codeIndents(state, firstLine, lastLine) : []),
       { from: lastLine.to, insert: `\n${prefix}${marks}` },
     ],
-    selection: EditorSelection.cursor(firstLine.from + prefix.length + marks.length + 1),
+    selection: EditorSelection.cursor(firstLine.from + 2 * prefix.length + marks.length + 1),
     userEvent: "input.format.code-block",
   });
 }
 
-/** The container prefix fence lines take from `line`. Indented code counts
- *  its 4 spaces as content: a fence indented that far is not a fence. */
-function fencePrefix(state: EditorState, line: Line): string {
-  const contentFrom = lineStructure(state, line).contentFrom;
-  const prefix = state.sliceDoc(line.from, contentFrom);
-  return indentedCodeAt(state, line) ? withoutCodeIndent(prefix) : prefix;
-}
-
-/** `prefix` without the indent that makes indented code: its last 4 spaces,
- *  or the tab that stands for them. */
-function withoutCodeIndent(prefix: string): string {
-  if (prefix.endsWith("\t")) return prefix.slice(0, -1);
-  const spaces = prefix.length - prefix.trimEnd().length;
-  return prefix.slice(0, prefix.length - Math.min(4, spaces));
-}
-
-/** Inside a fence the indent of indented code would be code: each line of
- *  indented code between `firstLine` and `lastLine` loses it. */
-function codeIndents(state: EditorState, firstLine: Line, lastLine: Line): ChangeSpec[] {
-  const changes: ChangeSpec[] = [];
-  for (let number = firstLine.number; number <= lastLine.number; number++) {
-    const line = state.doc.line(number);
-    if (!indentedCodeAt(state, line)) continue;
-    const prefix = state.sliceDoc(line.from, lineStructure(state, line).contentFrom);
-    const kept = withoutCodeIndent(prefix).length;
-    if (kept < prefix.length) changes.push({ from: line.from + kept, to: line.from + prefix.length });
-  }
-  return changes;
-}
-
-/** The indented code block `line` belongs to, or null. */
-function indentedCodeAt(state: EditorState, line: Line): { from: number; to: number } | null {
-  const pos = lineStructure(state, line).contentFrom;
-  for (let node: SyntaxNodeLike | null = treeAt(state, pos).resolveInner(pos, 1) as unknown as SyntaxNodeLike; node; node = node.parent) {
-    if (node.name === "CodeBlock") return node;
-  }
-  return null;
+/** The last line with text of a selection from `first` to `to`. One that ends
+ *  at the start of a line has none of that line in it. */
+function lastSelectedLine(state: EditorState, first: Line, to: number): Line {
+  let last = state.doc.lineAt(to);
+  if (last.from === to && last.number > first.number) last = state.doc.line(last.number - 1);
+  while (last.number > first.number && last.text.trim() === "") last = state.doc.line(last.number - 1);
+  return last;
 }
 
 /** The lines a new fence goes around: the selected ones, widened to the
- *  whole of an indented code block at either end. */
+ *  whole of a code block at either end. */
 function linesToFence(state: EditorState, from: number, to: number): [Line, Line] {
   const first = state.doc.lineAt(from);
-  const last = state.doc.lineAt(to);
+  const last = lastSelectedLine(state, first, to);
   const firstBlock = indentedCodeAt(state, first);
-  const lastBlock = indentedCodeAt(state, last);
+  const lastBlock = indentedCodeAt(state, last) ?? fencedCodeAt(state, Math.min(to, last.to));
   return [firstBlock ? state.doc.lineAt(firstBlock.from) : first, lastBlock ? state.doc.lineAt(lastBlock.to) : last];
 }
 

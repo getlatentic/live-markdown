@@ -17,8 +17,13 @@ import { blockPrefixEnd } from "../core/lineStructure";
  *  the marker to style. `typed` says text takes the selection's place. */
 export function selectedTextFrom(state: EditorState, from: number, to: number, typed = false): number {
   if (!typed && state.doc.lineAt(to).from === to) return from;
-  const prefixEnd = blockPrefixEnd(state, state.doc.lineAt(from));
-  return from < prefixEnd && to > prefixEnd ? prefixEnd : from;
+  const line = state.doc.lineAt(from);
+  const prefixEnd = blockPrefixEnd(state, line);
+  // Hashes with no space after them are a marker only while nothing follows:
+  // text put behind them would make them text (`#z`).
+  const bareHashes = /#+$/.exec(state.sliceDoc(line.from, prefixEnd))?.[0].length ?? 0;
+  const textFrom = prefixEnd - bareHashes;
+  return from < textFrom && to > prefixEnd ? textFrom : from;
 }
 
 /** The edits CodeMirror makes from a selection the user replaces. An IME

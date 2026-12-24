@@ -2,6 +2,29 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **A heading inside a list item keeps its hashes together.** Backspace in
+  front of `- # Head` took the hidden `#` signs one at a time, and Delete from
+  the line above left them in the text. Enter there left the heading behind
+  as plain text, the heading buttons wrote a second marker, and bold wrapped
+  the hashes.
+- **The code block button works on deeply indented code.** With two tabs or
+  eight spaces the fences were indented as far as the code, so they showed as
+  text.
+- **Right and Delete at the start of a marked line act on its text.** In front
+  of `> # Head` they stopped behind the hidden `#`, so typing or deleting
+  there turned the heading into text.
+- **Text joined onto a heading with nothing in it stays its text.** Delete at
+  the end of a bare `#` gave `#text`, which is no heading. It now adds the
+  space.
+- **The code block button leaves the caret in the code.** In a quote or a list
+  item it was in front of the `>` or the indent, so typing broke the fence.
+- **Taking a blank line out of code in a list or a quote keeps the code.** The
+  line below lost its indent or its `>` and left the code block.
+- **The code block button fences a selection that runs out of a list or a quote
+  as one block.** The closing fence opened a second block around the text below.
+
 ## [0.8.3] - 2026-12-24
 
 ### Fixed

@@ -113,6 +113,14 @@ export function hideAlways(): NodeRule {
   return () => paint;
 }
 
+/** Hide a block marker (`>`, `#`) with its separator space as one atom. At
+ *  the start of a line the space hides too; after another marker it stays
+ *  drawn, but the caret never stands between it and the marker, where typing
+ *  would take the marker apart (`#Z Head`). */
+export function hideBlockMark(): NodeRule {
+  return (ctx) => ({ paint: "hide", atomicTo: ctx.state.sliceDoc(ctx.to, ctx.to + 1) === " " ? ctx.to + 1 : ctx.to });
+}
+
 /** Deliberately unstyled-for-now, visible raw — `why` documents the intent. */
 export function raw(why: string): NodeRule {
   return Object.assign(() => NONE, { meta: { intent: "render-raw", why } as RuleMeta });

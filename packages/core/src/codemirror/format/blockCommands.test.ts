@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { blockCommands } from "./blockCommands";
 import { destroyEditors, makeEditor, text } from "../core/editorTestHarness";
+import { treeAt } from "../core/treeAt";
 
 /** Editor over `doc` with the caret ON the line containing `marker` (at its
  * first character). */
@@ -305,6 +306,20 @@ describe("blockCommands — code fence wrapping", () => {
     const view = makeEditor("\tcode", 1);
     blockCommands.toggleCodeBlock(view);
     expect(text(view)).toBe("```\ncode\n```");
+  });
+
+  it.each([
+    ["two tabs", "\t\tcode", "```\n\tcode\n```"],
+    ["eight spaces", "        code\n        more", "```\n    code\n    more\n```"],
+    ["a deeper second line", "    code\n      more", "```\ncode\n  more\n```"],
+    ["a tab after spaces in an item", "- a\n\n  \t  code", "- a\n\n  ```\n  code\n  ```"],
+    ["eight spaces in a quote", ">         code", "> ```\n>     code\n> ```"],
+    ["two tabs in an item", "- a\n\n\t\tcode", "- a\n\n  ```\n    code\n  ```"],
+  ])("fences code indented by %s so that the parser reads a fence", (_name, doc, fenced) => {
+    const view = makeEditor(doc, doc.indexOf("code"));
+    blockCommands.toggleCodeBlock(view);
+    expect(text(view)).toBe(fenced);
+    expect(treeAt(view.state, view.state.doc.length).toString()).toContain("FencedCode");
   });
 
   it("takes the fences off a quoted block and keeps the quote", () => {

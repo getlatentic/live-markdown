@@ -107,7 +107,9 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
   character by character; its trailing space is part of its atomic range at
   any nesting depth. A list item with no item above to stay in, and a heading
   on the first line, lose the marker in place and become plain text. The
-  other cases are 8.2b–8.2d (`lineStartBackspace.ts`).
+  other cases are 8.2b–8.2d (`lineStartBackspace.ts`). A quote mark or a
+  heading's hashes after a list marker (`- > a`, `- # a`) go first, whole,
+  and the item stays; Delete that joins such a line takes every marker.
 - **8.3** A deletion that empties a styled span removes the whole construct
   — markers included — never leaving `****` husks.
 - **8.2b** A heading below an empty line: Backspace at its start removes the

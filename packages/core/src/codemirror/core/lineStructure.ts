@@ -9,6 +9,7 @@
  */
 
 import { countColumn, type EditorState, type Line } from "@codemirror/state";
+import { containerEnds } from "./containerColumns";
 import { treeAt } from "./treeAt";
 
 export interface LineListInfo {
@@ -17,6 +18,12 @@ export interface LineListInfo {
   task: boolean;
   /** Source range of the list marker (plus checkbox for tasks), INCLUDING the
    * single space that separates it from the content. */
+  markFrom: number;
+  markTo: number;
+}
+
+export interface HeadingMark {
+  level: number;
   markFrom: number;
   markTo: number;
 }
@@ -30,16 +37,20 @@ export interface LineStructure {
   inFence: boolean;
   /** ATX heading when the line is one, with its mark range (hashes +
    * following space). */
-  heading: { level: number; markFrom: number; markTo: number } | null;
+  heading: HeadingMark | null;
   list: LineListInfo | null;
   /** Outermost blockquote marker starting this line (`> `), when present. */
   quote: { markFrom: number; markTo: number } | null;
   /** Where this line's quote markers end, the space after the innermost
    * one included; null on a line with none. */
   quoteTo: number | null;
-  /** Quote marks written after the line's list marker, as in `- > a`: where
-   * the innermost one starts, and where they end with its space. */
-  quoteAfterMarker: { innermost: number; to: number } | null;
+  /** Quote marks and heading hashes written after the line's list marker, as
+   * in `- > a` or `- # a`: where the innermost one starts, and where they end
+   * with its space. */
+  marksAfterMarker: { innermost: number; to: number } | null;
+  /** The heading written after the line's list marker, as in `- # a`. The
+   * line is an item first, so `heading` is null on it. */
+  headingInItem: HeadingMark | null;
   /** Where this line's own content starts — after indentation and any
    * blockquote markers. A fresh line-type marker belongs here, so indented
    * and quoted lines keep their prefix. */
@@ -48,7 +59,6 @@ export interface LineStructure {
 
 const HEADING = /^ATXHeading(\d)$/;
 const TAB = 4;
-const INDENTED_CODE = 4;
 
 /** The slice of Lezer's SyntaxNode these lookups touch. */
 type NodeLike = {
@@ -78,7 +88,8 @@ export function lineStructure(state: EditorState, line: Line): LineStructure {
     list: null,
     quote: null,
     quoteTo: null,
-    quoteAfterMarker: null,
+    marksAfterMarker: null,
+    headingInItem: null,
     contentFrom: firstNonWhitespace(state, line.from, line.to),
   };
 
@@ -131,7 +142,7 @@ export function lineStructure(state: EditorState, line: Line): LineStructure {
       };
     }
   }
-  if (result.list) result.quoteAfterMarker = quoteMarksFrom(state, result.list.markTo, line);
+  if (result.list) Object.assign(result, marksFrom(state, result.list.markTo, line));
   return result;
 }
 
@@ -151,23 +162,27 @@ function pastMarks(state: EditorState, tree: ReturnType<typeof treeAt>, node: No
   return last;
 }
 
-/** The quote marks starting at `from`, spaces between them allowed. */
-function quoteMarksFrom(state: EditorState, from: number, line: Line): { innermost: number; to: number } | null {
+/** The quote marks starting at `from`, spaces between them allowed, and the
+ *  heading hashes after them. */
+function marksFrom(state: EditorState, from: number, line: Line): Pick<LineStructure, "marksAfterMarker" | "headingInItem"> {
   const tree = treeAt(state, from);
-  let found: { innermost: number; to: number } | null = null;
+  let marksAfterMarker: LineStructure["marksAfterMarker"] = null;
   for (let pos = from; ; ) {
     while (pos < line.to && /[ \t]/.test(state.sliceDoc(pos, pos + 1))) pos += 1;
     const node = tree.resolve(pos, 1);
-    if (node.name !== "QuoteMark" || node.from !== pos) return found;
+    const level = node.name === "HeaderMark" ? HEADING.exec(node.parent?.name ?? "")?.[1] : undefined;
+    if (node.from !== pos || (node.name !== "QuoteMark" && !level)) return { marksAfterMarker, headingInItem: null };
     pos = withMarkerSpace(state, node.to, line.to);
-    found = { innermost: node.from, to: pos };
+    marksAfterMarker = { innermost: node.from, to: pos };
+    if (level) return { marksAfterMarker, headingInItem: { level: Number(level), markFrom: node.from, markTo: pos } };
   }
 }
 
 /**
  * Where a line's leading **block** prefix ends: the list marker (with its
- * checkbox), the ATX heading marker or the blockquote markers that start it,
- * with the indentation in front of them. Everything after is **inline**
+ * checkbox, and the quote and heading marks after it), the ATX heading marker
+ * or the blockquote markers that start it, with the indentation in front of
+ * them. Everything after is **inline**
  * content (which may begin with hidden inline markers like `**`). Used to
  * line-join without eating inline markers: backspacing at the visible start of
  * `- **B**` deletes the newline + `- ` but keeps `**B**`.
@@ -180,7 +195,7 @@ function quoteMarksFrom(state: EditorState, from: number, line: Line): { innermo
 export function blockPrefixEnd(state: EditorState, line: Line): number {
   const structure = lineStructure(state, line);
   if (structure.inCode) return codePrefixEnd(state, line);
-  if (structure.quoteAfterMarker) return structure.quoteAfterMarker.to;
+  if (structure.marksAfterMarker) return structure.marksAfterMarker.to;
   const marker = structure.list?.markTo ?? structure.heading?.markTo;
   if (marker !== undefined) return marker;
   return structure.quoteTo ?? line.from;
@@ -208,12 +223,21 @@ function blockMarkAt(tree: ReturnType<typeof treeAt>, pos: number): NodeLike | n
   const node = tree.resolveInner(pos, 1) as unknown as NodeLike;
   if (node.from !== pos) return null;
   if (LINE_MARKS.has(node.name)) return node;
-  return node.name === "HeaderMark" && HEADING.test(node.parent?.name ?? "") ? node : null;
+  const opens = node.name === "HeaderMark" && node.parent?.from === pos && HEADING.test(node.parent.name);
+  return opens ? node : null;
+}
+
+/** Where Enter at `pos` splits `line`: in front of the hashes of a heading in
+ *  an item when the caret stands at the heading's text (`- # ‸Head`), so the
+ *  heading moves down whole; else at `pos`. */
+export function splitPoint(state: EditorState, line: Line, { headingInItem }: LineStructure, pos: number): number {
+  if (!headingInItem || pos <= headingInItem.markFrom || state.sliceDoc(headingInItem.markTo, pos).trim() !== "") return pos;
+  return state.sliceDoc(headingInItem.markTo, line.to).trim() === "" ? pos : headingInItem.markFrom;
 }
 
 /** The column a code line's container content starts at: for a fenced
- *  block the fence's column, for an indented one four columns before its
- *  code. Zero on a line in no code block. */
+ *  block the fence's column, for an indented one where the content of the
+ *  quotes and items around it does. Zero on a line in no code block. */
 export function codeContainerColumn(state: EditorState, line: Line): number {
   // The start of an indented block's first line, in a list item or a
   // quote, is before the block: its end is in it.
@@ -223,7 +247,8 @@ export function codeContainerColumn(state: EditorState, line: Line): number {
   const open = state.doc.lineAt(code.from);
   // A fence's own indent is part of its opening line, not code's prefix.
   if (code.name === "FencedCode" && open.number === line.number) return 0;
-  return countColumn(open.text, TAB, code.from - open.from) - (code.name === "CodeBlock" ? INDENTED_CODE : 0);
+  if (code.name === "CodeBlock") return containerEnds(state, code)(line).column;
+  return countColumn(open.text, TAB, code.from - open.from);
 }
 
 /** Where a code line's container prefix ends: its quote marks and the

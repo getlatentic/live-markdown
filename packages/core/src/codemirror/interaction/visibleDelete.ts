@@ -42,6 +42,7 @@ import { closingGapBreaksTable, hasText, joinedReadsAsRow, joinsHeader, readsAsR
 import { visibleCharAfter, visibleCharBefore } from "./visiblePosition";
 import { blockPrefixEnd, codeContainerColumn, lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
+import { takeBlankLineAboveCode } from "../code/codeBlankLine";
 import { settledKeyEdit, withListNumbers, withListNumbersKeepingCode } from "../structure/listNumbersAfter";
 
 export { blockPrefixEnd };
@@ -212,16 +213,22 @@ function readsAsCode(state: EditorState, pos: number): boolean {
   return false;
 }
 
-/** Text that joins a line ending in a bare list marker, as `2.` or `-`,
+/** The line ends at `pos` with a list marker or a heading's hashes, and no
+ *  space after them. */
+function endsInBareMarker(state: EditorState, line: Line, pos: number): boolean {
+  if (/[ \t]/.test(state.sliceDoc(pos - 1, pos))) return false;
+  const { list, heading, headingInItem } = lineStructure(state, line);
+  return list?.markTo === pos || (headingInItem ?? heading)?.markTo === pos;
+}
+
+/** Text that joins a line ending in a bare marker, as `2.`, `-` or `#`,
  *  goes after the space a marker is written with, without the indent it
  *  had: right after the marker it would be text of the item above, or
  *  code. False where the join is not one. */
-
 export function joinAfterBareMarker(view: EditorView, from: number, to: number, direction: "forward" | "backward"): boolean {
   const { state } = view;
   const line = state.doc.lineAt(from);
-  const list = lineStructure(state, line).list;
-  if (!list || list.markTo !== from || /[ \t]/.test(state.sliceDoc(from - 1, from)) || state.doc.lineAt(to).number === line.number) return false;
+  if (!endsInBareMarker(state, line, from) || editChangesTable(state, [{ from, to }]) || state.doc.lineAt(to).number === line.number) return false;
   const rest = state.sliceDoc(to, state.doc.lineAt(to).to);
   if (rest.trim() === "") return false;
   const indent = /^[ \t]*/.exec(rest)![0].length;
@@ -311,10 +318,11 @@ export function deleteBefore(view: EditorView, pos: number): boolean {
   // on either side of a hidden closing `**`; both must delete just the char).
   const ch = visibleCharBefore(view, pos);
   const line = view.state.doc.lineAt(pos);
-  const { quoteTo, inFence, quoteAfterMarker } = lineStructure(view.state, line);
-  // A quote after a list marker is the innermost mark: it goes on its own.
-  if (quoteAfterMarker && pos > quoteAfterMarker.innermost && (!ch || ch.to <= quoteAfterMarker.to)) {
-    return applyDeletion(view, quoteAfterMarker.innermost, quoteAfterMarker.to);
+  const { quoteTo, inFence, marksAfterMarker } = lineStructure(view.state, line);
+  // A quote or a heading after a list marker is the innermost mark: it goes
+  // on its own.
+  if (marksAfterMarker && pos > marksAfterMarker.innermost && (!ch || ch.to <= marksAfterMarker.to)) {
+    return applyDeletion(view, marksAfterMarker.innermost, marksAfterMarker.to);
   }
   if (!ch) return true; // nothing visible before the caret (doc/line 1 start)
   // The previous visible char is on an earlier line. This is a line-join, not
@@ -344,6 +352,7 @@ export function deleteBefore(view: EditorView, pos: number): boolean {
     const under = hasText(view.state, line) ? tableUnder(view.state, above) : null;
     if (under && (tableEndingOn(view.state, above) || joinedReadsAsRow(view.state, line, true))) return tableDeleteStep(view, under, pos, under.to);
     if (joinsHeader(view.state, above, line)) return true;
+    if (takeBlankLineAboveCode(view, above, line, "backward")) return true;
     const joined = blockPrefixEnd(view.state, line);
     return joinAfterBareMarker(view, line.from - 1, joined, "backward") || applyDeletion(view, line.from - 1, joined);
   }
@@ -408,6 +417,7 @@ export function deleteAfter(view: EditorView, pos: number): boolean {
     const tableBelowGap = afterNext && !hasText(state, next) ? tableStartingOn(state, afterNext) : null;
     if (tableBelowGap && closingGapBreaksTable(state, line, tableBelowGap)) return true;
     if (joinsHeader(state, line, next)) return true;
+    if (takeBlankLineAboveCode(view, line, next, "forward")) return true;
     const end = blockPrefixEnd(state, next);
     const taken = lineStructure(state, next).list;
     // An empty item goes whole, the spaces after its marker too.

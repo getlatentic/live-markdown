@@ -7,7 +7,7 @@
 import { type EditorState, type Line, Prec } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 
-import { lineStructure, type LineStructure } from "../core/lineStructure";
+import { lineStructure, type LineStructure, splitPoint } from "../core/lineStructure";
 import { lineBreakSite } from "../interaction/flankingGuard";
 import { tableBefore } from "../interaction/visibleDelete";
 import { visibleCharBefore } from "../interaction/visiblePosition";
@@ -33,10 +33,10 @@ function backspaceAt(view: EditorView, { pos, line, structure }: Press, kind: Li
   }
   const start = textStart(structure);
   const before = visibleCharBefore(view, pos);
-  // A quote after the list marker is the line's innermost mark, taken by
-  // the rule for the caret in the line, not the list's.
-  const quote = structure.quoteAfterMarker;
-  if (quote && pos > quote.innermost && (!before || before.to <= quote.to)) return "middle";
+  // A quote or a heading after the list marker is the line's innermost mark,
+  // taken by the rule for the caret in the line, not the list's.
+  const marks = structure.marksAfterMarker;
+  if (marks && pos > marks.innermost && (!before || before.to <= marks.to)) return "middle";
   if (before && before.to > start) return pos === line.to ? "end" : "middle";
   return view.state.sliceDoc(start, line.to).trim() === "" ? "blank" : "start";
 }
@@ -82,6 +82,10 @@ export function lineKey(view: EditorView, key: "Backspace" | "Delete" | "Enter" 
   // starts: the marks in front of it belong to the line, not to the split.
   const pos = key === "Enter" && IN_FRONT_OF_TEXT.has(at) ? textStart(structure) : from;
   if (pos !== from) at = "start";
+  if (key === "Enter" && main.empty) {
+    const splitsAt = splitPoint(state, line, structure, pos);
+    if (splitsAt !== pos) at = caretAt(state, line, splitsAt);
+  }
   const press: Press = { pos, to: main.empty ? pos : main.to, line, structure };
   if (key === "Backspace" && main.empty) at = backspaceAt(view, press, kind);
   return run(view, key, press, kind, at);
