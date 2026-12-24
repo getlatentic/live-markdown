@@ -10,11 +10,13 @@ import { EditorSelection, EditorState, Prec, type SelectionRange, type Transacti
 import { type Command, keymap } from "@codemirror/view";
 
 import { textStartFrom } from "../core/textStart";
+import { inOpenNumber, openNumberRange, opensNumber } from "../list/numberEditing";
 
 export const lineStartCaret = EditorState.transactionFilter.of((tr: Transaction) => {
   if (tr.docChanged || !tr.selection || !tr.isUserEvent("select")) return tr;
   if (tr.selection.ranges.length > 1 || !tr.selection.main.empty) return tr;
   const caret = tr.selection.main;
+  if (opensNumber(tr) || inOpenNumber(tr.startState, caret.head)) return tr;
   const target = restingPlace(tr, caret);
   if (target === caret.head) return tr;
   const moved = EditorSelection.cursor(target, 1, caret.bidiLevel ?? undefined, caret.goalColumn);
@@ -32,11 +34,12 @@ function restingPlace(tr: Transaction, caret: SelectionRange): number {
   return stepsBack && line.from > 0 ? line.from - 1 : start;
 }
 
-/** The keys that go to the start of a line end at its text, and stay there.
+/** The keys that go to the start of a line end at its text, and stay there;
+ *  in an ordered number open for editing, at the number's first digit.
  *  They run before the stock ones, which would step in front of the marker. */
 const toTextStart: Command = (view) => {
   const { empty, head } = view.state.selection.main;
-  const start = empty ? textStartFrom(view.state, head) : null;
+  const start = empty ? (openNumberRange(view.state)?.from ?? textStartFrom(view.state, head)) : null;
   if (start === null) return false;
   if (start !== head) view.dispatch({ selection: EditorSelection.cursor(start), userEvent: "select", scrollIntoView: true });
   return true;

@@ -28,6 +28,11 @@
   put the caret in front of the hidden `#`, `-` or `>`, so the next letter
   turned the heading, list item or quote into plain text. The same goes for a
   letter typed as a note opens.
+- **Whole lines pasted at the start of a line's text go above it.** The first
+  one landed behind the marker, and the line lost its own.
+- **Enter confirms a list number opened with a click.** It split the item.
+- **Source mode treats a line's markers as text.** Left stepped over a visible
+  `- `, and typing over a selected `# Head` left the `#` behind.
 
 ## [0.8.3] - 2026-12-24
 

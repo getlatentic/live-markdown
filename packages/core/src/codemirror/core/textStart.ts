@@ -7,6 +7,7 @@
 import type { EditorState, Line } from "@codemirror/state";
 
 import { lineStructure, nestedMarkersEnd } from "./lineStructure";
+import { markersHidden } from "./markersHidden";
 
 /** The longest run at the start of a line that can be markers. */
 const CAN_BE_MARKERS = /^[ \t]*(?:[>#*+-]|\d{1,9}[.)])[ \t>#*+\-\d.)[\]xX]*/;
@@ -24,8 +25,9 @@ export function textStart(state: EditorState, line: Line): number {
 }
 
 /** The start of the text of the line `pos` is on when `pos` is in front of
- *  it or at it, else null. */
+ *  it or at it, else null. Null too while the markers show. */
 export function textStartFrom(state: EditorState, pos: number): number | null {
+  if (!markersHidden(state)) return null;
   const line = state.doc.lineAt(pos);
   const markers = CAN_BE_MARKERS.exec(line.text);
   if (!markers || pos - line.from > markers[0].length) return null;

@@ -40,7 +40,7 @@ export const budget: Record<string, Record<BudgetedScenario, WorkCount>> = {
     typeCut: { treeSteps: 2493, linesRead: 546, charsRead: 27043, collectionSteps: 553, domNodesAdded: 0, widgetsBuilt: 0 },
     caret: { treeSteps: 47, linesRead: 16, charsRead: 741.3, collectionSteps: 12, domNodesAdded: 0, widgetsBuilt: 0 },
     enter: { treeSteps: 2716.2, linesRead: 521.5, charsRead: 25360, collectionSteps: 606, domNodesAdded: 1, widgetsBuilt: 0 },
-    paste: { treeSteps: 94054, linesRead: 956, charsRead: 440996, collectionSteps: 1293, domNodesAdded: 41, widgetsBuilt: 0 },
+    paste: { treeSteps: 94054, linesRead: 956, charsRead: 440996, collectionSteps: 1293, domNodesAdded: 41, widgetsBuilt: 0.5 },
   },
   paragraph: {
     type: { treeSteps: 755, linesRead: 534.5, charsRead: 47780.8, collectionSteps: 734.4, domNodesAdded: 0, widgetsBuilt: 0 },

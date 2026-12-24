@@ -230,7 +230,7 @@ function keyPlugin(surface: CellEditingSurface) {
         view.state.doc.length,
       );
       view.focus();
-      view.dispatch({ selection: { anchor: pos }, scrollIntoView: true });
+      view.dispatch({ selection: { anchor: pos }, scrollIntoView: true, userEvent: "select" });
     };
     document.addEventListener("keydown", onKeyDown, true);
     return {

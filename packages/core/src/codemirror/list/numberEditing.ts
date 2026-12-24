@@ -7,7 +7,7 @@
  * leaves it, or Enter or Escape confirms it.
  */
 
-import { EditorSelection, Prec, StateEffect, StateField, type EditorState, type Extension } from "@codemirror/state";
+import { EditorSelection, Prec, StateEffect, StateField, type EditorState, type Extension, type Transaction } from "@codemirror/state";
 import { EditorView, keymap, type ViewUpdate } from "@codemirror/view";
 
 /** An ordered marker's text. No digits at all keeps an emptied number open while the new one is typed. */
@@ -42,6 +42,16 @@ export function openNumberRange(state: EditorState): { from: number; to: number 
   const from = state.field(openNumberField, false);
   return from === null || from === undefined ? null : markerAt(state, from);
 }
+
+/** Whether `pos` is in the number open for editing, where the marker is the
+ *  text being edited. */
+export function inOpenNumber(state: EditorState, pos: number): boolean {
+  const number = openNumberRange(state);
+  return number !== null && pos >= number.from && pos <= number.to;
+}
+
+/** Whether `tr` opens a number. */
+export const opensNumber = (tr: Transaction): boolean => tr.effects.some((effect) => effect.is(openNumber));
 
 /** Whether a number opened or closed, which changes how it draws. */
 export function openNumberChanged(update: ViewUpdate): boolean {

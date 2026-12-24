@@ -21,6 +21,10 @@ import { editorDialect } from "./editorDialect";
 
 /** Typing rules, and the keys that belong to lists and code blocks. */
 export const lineEditing: Extension[] = [
+  // A click on an ordered item's number opens it for editing; Enter or
+  // Escape confirms it (numberEditing.ts). Before the line keys, whose Enter
+  // splits the item.
+  numberEditing,
   // Enter, Tab and Shift-Tab: the line-key table decides
   // (lineKeys/table.ts). Backspace joins it through `deleteNormalizerKeymap`.
   lineKeysKeymap,
@@ -33,9 +37,6 @@ export const lineEditing: Extension[] = [
   // Text typed beside a drawn formula or diagram goes on its own line, off
   // the `$$` or fence line it would break (blockEdgeTyping.ts).
   blockEdgeTyping,
-  // A click on an ordered item's number opens it for editing; Enter or
-  // Escape confirms it (numberEditing.ts).
-  numberEditing,
   // A line continuing a list item draws under the item's text
   // (continuationIndent.ts).
   continuationIndent,

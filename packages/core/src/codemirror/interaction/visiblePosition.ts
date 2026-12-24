@@ -27,6 +27,7 @@ import { EditorView } from "@codemirror/view";
 
 import { isContentWidget } from "../core/contentWidget";
 import { lineStructure, nestedMarkersEnd } from "../core/lineStructure";
+import { markersHidden } from "../core/markersHidden";
 import { tableField } from "../table/tableField";
 
 type RangeQueryable = {
@@ -198,9 +199,10 @@ export function previousVisiblePosition(view: EditorView, pos: number): number {
   return fromText && line.from === 0 && amongMarkers(view, 0) ? nestedMarkersEnd(view.state, line) : afterLineMarker(view, 0);
 }
 
-/** `pos` is in front of a marker its line starts with, where a letter would
+/** `pos` is in front of a hidden marker its line starts with, where a letter would
  *  turn the marker into text. In code, what looks like one is code. */
 function amongMarkers(view: EditorView, pos: number): boolean {
+  if (!markersHidden(view.state)) return false;
   const line = view.state.doc.lineAt(pos);
   return pos < nestedMarkersEnd(view.state, line) && !lineStructure(view.state, line).inCode;
 }
