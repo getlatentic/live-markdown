@@ -14,11 +14,11 @@
  * the operation applies to every line. (Useful for bullet/quote.)
  */
 
-import { EditorSelection, type ChangeSpec, type EditorState, type Line, Prec } from "@codemirror/state";
+import { EditorSelection, type ChangeSpec, type EditorState, findColumn, type Line, Prec } from "@codemirror/state";
 import { type Command, EditorView, keymap } from "@codemirror/view";
 
 import { fenceContentFrom } from "../code/fenceContent";
-import { blockPrefixEnd, lineStructure, type LineStructure } from "../core/lineStructure";
+import { blockPrefixEnd, codeContainerColumn, lineStructure, type LineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 
 /** The slice of Lezer's SyntaxNode the code-block toggle walks. */
@@ -250,20 +250,22 @@ function fence(view: EditorView, firstLine: Line, lastLine: Line): void {
   });
 }
 
+const TAB = 4;
+const CODE_INDENT = 4;
+
 /** The container prefix fence lines take from `line`. Indented code counts
- *  its 4 spaces as content: a fence indented that far is not a fence. */
+ *  its 4 columns of indent as content: a fence indented that far is not a
+ *  fence. */
 function fencePrefix(state: EditorState, line: Line): string {
-  const contentFrom = lineStructure(state, line).contentFrom;
-  const prefix = state.sliceDoc(line.from, contentFrom);
-  return indentedCodeAt(state, line) ? withoutCodeIndent(prefix) : prefix;
+  const end = indentedCodeAt(state, line) ? codeIndent(state, line).from : lineStructure(state, line).contentFrom;
+  return state.sliceDoc(line.from, end);
 }
 
-/** `prefix` without the indent that makes indented code: its last 4 spaces,
- *  or the tab that stands for them. */
-function withoutCodeIndent(prefix: string): string {
-  if (prefix.endsWith("\t")) return prefix.slice(0, -1);
-  const spaces = prefix.length - prefix.trimEnd().length;
-  return prefix.slice(0, prefix.length - Math.min(4, spaces));
+/** The indent that makes `line` indented code: the 4 columns after its
+ *  container's. Any further indent is code. */
+function codeIndent(state: EditorState, line: Line): { from: number; to: number } {
+  const column = codeContainerColumn(state, line);
+  return { from: line.from + findColumn(line.text, column, TAB), to: line.from + findColumn(line.text, column + CODE_INDENT, TAB) };
 }
 
 /** Inside a fence the indent of indented code would be code: each line of
@@ -273,9 +275,8 @@ function codeIndents(state: EditorState, firstLine: Line, lastLine: Line): Chang
   for (let number = firstLine.number; number <= lastLine.number; number++) {
     const line = state.doc.line(number);
     if (!indentedCodeAt(state, line)) continue;
-    const prefix = state.sliceDoc(line.from, lineStructure(state, line).contentFrom);
-    const kept = withoutCodeIndent(prefix).length;
-    if (kept < prefix.length) changes.push({ from: line.from + kept, to: line.from + prefix.length });
+    const indent = codeIndent(state, line);
+    if (indent.to > indent.from) changes.push(indent);
   }
   return changes;
 }
