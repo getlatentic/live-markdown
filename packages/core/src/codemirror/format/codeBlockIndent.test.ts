@@ -49,6 +49,53 @@ it.each([
   expect(after).toEqual([{ ...before, fenced: true }]);
 });
 
+it.each([
+  ["-  -\tp\n\n            a"],
+  ["- -\tp\n\n         a"],
+  ["* >  1.\n  >         h"],
+  ["- >   - p\n  >\n  >           a\n  >           b"],
+])("keeps the code of %j, whose markers share a line", (doc) => {
+  const [before] = codeBlocks(doc);
+  expect(codeBlocks(toggled(doc, doc.length))).toEqual([{ ...before, fenced: true }]);
+});
+
+it("keeps the code under markers that share a line", () => {
+  const gap = fc.constantFrom(" ", "  ", "   ", "\t");
+  const marker = fc.constantFrom("-", "1.", "12.", ">");
+  const markers = fc.array(fc.tuple(marker, gap), { minLength: 1, maxLength: 4 });
+  const width = fc.integer({ min: 4, max: 9 });
+  let checked = 0;
+  fc.assert(
+    fc.property(markers, fc.array(width, { minLength: 1, maxLength: 3 }), fc.boolean(), (marks, widths, tabs) => {
+      const first = marks.map((parts) => parts.join("")).join("") + "p";
+      // Continuation lines keep the quote marks where they stand and blank the item markers.
+      const under = marks.map(([mark, space]) => (mark === ">" ? mark : " ".repeat(mark.length)) + space).join("");
+      const lines = widths.map((n, i) => under + (tabs && i % 2 ? "\t".repeat(Math.ceil(n / 4)) : " ".repeat(n)) + `code${i}`);
+      const doc = [first, under.trimEnd(), ...lines].join("\n");
+      const before = codeBlocks(doc);
+      if (before.length !== 1 || before[0].code.split("\n").length !== lines.length + 1) return;
+      checked++;
+      expect(codeBlocks(toggled(doc, doc.length)), JSON.stringify(doc)).toEqual([{ ...before[0], fenced: true }]);
+    }),
+    { numRuns: 2000, seed: 71 },
+  );
+  expect(checked).toBeGreaterThan(300);
+});
+
+it("puts the caret in the code, past the marks of its container", () => {
+  const view = makeEditor("p\n\n> qc", 3);
+  blockCommands.toggleCodeBlock(view);
+  expect(text(view).slice(view.state.selection.main.head)).toBe("qc\n> ```");
+});
+
+it("fences the whole of a fenced block the selection ends in", () => {
+  const doc = "p\n\n```\nx\n```";
+  const view = makeEditor(doc, 0);
+  view.dispatch({ selection: { anchor: 0, head: doc.indexOf("x") + 1 } });
+  blockCommands.toggleCodeBlock(view);
+  expect(text(view)).toBe("````\np\n\n```\nx\n```\n````");
+});
+
 it("fences an item whose text starts with code whole, marker and all", () => {
   expect(toggled("-     a\n      b", 7)).toBe("```\n-     a\n      b\n```");
 });

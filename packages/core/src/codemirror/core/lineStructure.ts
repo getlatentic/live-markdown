@@ -9,7 +9,7 @@
  */
 
 import { countColumn, type EditorState, type Line } from "@codemirror/state";
-import { containerEnd } from "./containerColumns";
+import { containerEnds } from "./containerColumns";
 import { treeAt } from "./treeAt";
 
 export interface LineListInfo {
@@ -246,7 +246,7 @@ export function codeContainerColumn(state: EditorState, line: Line): number {
   const open = state.doc.lineAt(code.from);
   // A fence's own indent is part of its opening line, not code's prefix.
   if (code.name === "FencedCode" && open.number === line.number) return 0;
-  if (code.name === "CodeBlock") return containerEnd(state, line, code).column;
+  if (code.name === "CodeBlock") return containerEnds(state, code)(line).column;
   return countColumn(open.text, TAB, code.from - open.from);
 }
 

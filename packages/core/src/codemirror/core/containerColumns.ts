@@ -39,43 +39,53 @@ export function skipColumns(text: string, from: Place, count: number): Place {
   return { index, column };
 }
 
-/** The columns an item's content is indented by, from where its container's
- *  content starts on the marker's line. */
-function itemWidth(text: string, container: Place, mark: { from: number; to: number }): number {
-  const indent = skipColumns(text, container, WIDEST_INDENT);
-  const afterMark = { index: mark.to, column: indent.column + (mark.to - mark.from) };
-  const content = skipColumns(text, afterMark, Infinity);
-  const gap = content.column - afterMark.column;
-  const own = content.index < text.length && gap <= WIDEST_GAP ? gap : 1;
-  return afterMark.column + own - container.column;
+/** Past an item's marker at `mark`, given where its container's content
+ *  starts on that line: where its own content starts, and the columns that
+ *  later lines of the item are indented by. */
+function passMarker(text: string, container: Place, mark: { from: number; to: number }): { content: Place; width: number } {
+  const start = skipColumns(text, container, WIDEST_INDENT);
+  const afterMark = { index: mark.to, column: start.column + (mark.to - mark.from) };
+  const rest = skipColumns(text, afterMark, Infinity);
+  const gap = rest.column - afterMark.column;
+  const own = rest.index < text.length && gap <= WIDEST_GAP ? gap : 1;
+  return { content: skipColumns(text, afterMark, own), width: afterMark.column + own - container.column };
 }
 
-/** The place in `line` where the content of the containers around `block` starts. */
-export function containerEnd(state: EditorState, line: Line, block: { readonly parent: unknown }): Place {
-  const containers: NodeLike[] = [];
-  for (let node = block.parent as NodeLike | null; node; node = node.parent) {
-    if (node.name === "Blockquote" || node.name === "ListItem") containers.unshift(node);
-  }
-  const widths: number[] = [];
-  /** Past the first `count` containers, on a line inside them all. */
-  const pass = (text: string, count: number): Place => {
+function passQuoteMark(text: string, at: Place): Place {
+  const mark = skipColumns(text, at, WIDEST_INDENT);
+  return text[mark.index] === ">" ? skipColumns(text, { index: mark.index + 1, column: mark.column + 1 }, 1) : at;
+}
+
+/** Reads, for any line of `block`, the place where the content of the quotes
+ *  and items around the block starts. The items are measured once. */
+export function containerEnds(state: EditorState, block: { readonly parent: unknown }): (line: Line) => Place {
+  const containers: { markLine: number; mark: { from: number; to: number } | null; width: number }[] = [];
+
+  /** Past the containers known so far, on a line inside them all. An item
+   *  whose marker is on the line is passed with it. */
+  const pass = (line: Line): Place => {
     let at: Place = { index: 0, column: 0 };
-    for (let i = 0; i < count; i++) {
-      if (containers[i].name === "ListItem") {
-        at = skipColumns(text, at, widths[i]);
-        continue;
-      }
-      const mark = skipColumns(text, at, WIDEST_INDENT);
-      if (text[mark.index] !== ">") return at;
-      at = skipColumns(text, { index: mark.index + 1, column: mark.column + 1 }, 1);
+    for (const { mark, markLine, width } of containers) {
+      if (!mark) at = passQuoteMark(line.text, at);
+      else if (markLine === line.number) at = passMarker(line.text, at, mark).content;
+      else at = skipColumns(line.text, at, width);
     }
     return at;
   };
-  containers.forEach((item, i) => {
-    const mark = item.getChild("ListMark");
-    if (!mark) return widths.push(0);
-    const markLine = state.doc.lineAt(mark.from);
-    return widths.push(itemWidth(markLine.text, pass(markLine.text, i), { from: mark.from - markLine.from, to: mark.to - markLine.from }));
-  });
-  return pass(line.text, containers.length);
+
+  const around: NodeLike[] = [];
+  for (let node = block.parent as NodeLike | null; node; node = node.parent) {
+    if (node.name === "Blockquote" || node.name === "ListItem") around.unshift(node);
+  }
+  for (const node of around) {
+    const listMark = node.getChild("ListMark");
+    if (node.name === "Blockquote" || !listMark) {
+      containers.push({ markLine: 0, mark: null, width: 0 });
+      continue;
+    }
+    const line = state.doc.lineAt(listMark.from);
+    const mark = { from: listMark.from - line.from, to: listMark.to - line.from };
+    containers.push({ markLine: line.number, mark, width: passMarker(line.text, pass(line), mark).width });
+  }
+  return pass;
 }
