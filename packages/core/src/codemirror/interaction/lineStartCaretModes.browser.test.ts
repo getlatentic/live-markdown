@@ -62,6 +62,11 @@ describe("source mode, where the markers show", () => {
     ["ab\n- ‸item", ["{ArrowLeft}", "Z"], "ab\n-Z‸ item"],
     ["# Head‸", ["{Shift>}{Home}{/Shift}", "Z"], "Z‸"],
     ["# Head‸", ["{Shift>}{Home}{/Shift}", "{Backspace}"], "‸"],
+    ["ab\n# ‸Head", ["{Backspace}"], "ab\n#‸Head"],
+    ["ab\n- ‸item", ["{Backspace}"], "ab\n-‸item"],
+    ["ab‸\n# Head", ["{Delete}"], "ab‸# Head"],
+    ["a **b‸** c", ["{Backspace}"], "a **‸** c"],
+    ...(mac ? [["p\n# He‸ad", ["{Meta>}{Backspace}{/Meta}"], "p\n‸ad"] as [string, string[], string]] : []),
   ])("%j, %j", async (before, keys, after) => {
     const view = await open(before, "source");
     await press(...keys);
@@ -102,6 +107,11 @@ describe("whole lines pasted at a line's text", () => {
     ["plain te‸xt", "x\n", "x\n‸plain text"],
     ["# He‸ad", "new", "# new‸Head"],
     ["- he‸ad", "x\ny", "- x\ny‸head"],
+    ["p\n\n# ‸", "Title\n", "p\n\n# Title\n‸"],
+    ["p\n\n- ‸", "x\n", "p\n\n- x\n‸"],
+    ["p\n\n- [ ] ‸", "x\n", "p\n\n- [ ] x\n‸"],
+    ["p\n\n1. ‸", "x\n", "p\n\n1. x\n‸"],
+    ["p\n\n> ‸", "a\nb\n", "p\n\n> a\nb\n‸"],
   ])("Home in %j, then a paste of %j", async (before, text, after) => {
     const view = await open(before, "wysiwyg");
     await press("{Home}");
@@ -122,10 +132,21 @@ describe("whole lines pasted at a line's text", () => {
   });
 });
 
-it("the caret leaving a table downwards rests at the next line's text", async () => {
-  const view = await open("| a |\n| - |\n| b |\n# He‸ad", "wysiwyg");
-  await press("{ArrowUp}");
-  expect(view.contentDOM.querySelector(".cm-tablev2-wrap")!.contains(document.activeElement)).toBe(true);
-  await press("{ArrowDown}");
-  expect(marked(view)).toBe("| a |\n| - |\n| b |\n# ‸Head");
+describe("the caret leaving a table downwards rests at the next line's text", () => {
+  const TABLE = "| a |\n| - |\n| b |\n";
+
+  it.each([
+    ["# He‸ad", "{ArrowDown}", "# Z‸Head"],
+    ["# ‸Head", "{ArrowDown}", "# Z‸Head"],
+    ["- ‸item", "{ArrowDown}", "- Z‸item"],
+    ["# ‸Head", "{Tab}", "# Z‸Head"],
+    ["# ‸Head", "{Enter}", "# Z‸Head"],
+    ["pla‸in", "{ArrowDown}", "Z‸plain"],
+  ])("into it from %j, out by %s", async (below, key, after) => {
+    const view = await open(TABLE + below, "wysiwyg");
+    await press("{ArrowUp}");
+    expect(view.contentDOM.querySelector(".cm-tablev2-wrap")!.contains(document.activeElement)).toBe(true);
+    await press(key, "Z");
+    expect(marked(view)).toBe(TABLE + after);
+  });
 });

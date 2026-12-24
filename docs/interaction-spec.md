@@ -72,7 +72,7 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
   click or a move between lines that would leave it there leaves it at the
   line's text (`lineStartCaret.ts`). Home at the text stays; a step back goes
   to the line above. A selection keeps its ends.
-  Whole lines pasted there go above the line. The rule gives way where the
+  Whole lines pasted there go above a line that has text. The rule gives way where the
   marker is what the reader edits: in source mode, and in an ordered number
   opened by a click.
 

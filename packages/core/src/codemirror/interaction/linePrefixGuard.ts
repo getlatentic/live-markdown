@@ -40,17 +40,18 @@ interface Edit {
 
 /** The edit that puts `inserted` over the selection `from`–`to`. A bare caret
  *  at a line's text, or in front of its marker as when a note opens, types
- *  into the text. Whole lines pasted there go above the line: put behind the
- *  marker, the first would take it and the line would lose it. */
+ *  into the text. Whole lines pasted there go above a line with text: put
+ *  behind its marker, the first would take it and the text would lose it. */
 function editOff(state: EditorState, from: number, to: number, inserted: Text): Edit {
   if (from !== to) return { from: selectedTextFrom(state, from, to, inserted.length > 0), to, caret: to };
   const start = inOpenNumber(state, from) ? null : textStartFrom(state, from);
   if (start === null) return { from, to, caret: to };
-  if (inserted.lines === 1) return { from: start, to: start, caret: start };
+  const line = state.doc.lineAt(from);
+  const hasText = state.sliceDoc(start, line.to).trim() !== "";
+  if (inserted.lines === 1 || !hasText) return { from: start, to: start, caret: start };
   const wholeLines = inserted.line(inserted.lines).length === 0;
   if (!wholeLines) return { from, to, caret: to };
-  const above = state.doc.lineAt(from).from;
-  return { from: above, to: above, caret: start };
+  return { from: line.from, to: line.from, caret: start };
 }
 
 /** The edits CodeMirror makes from a selection the user replaces. An IME

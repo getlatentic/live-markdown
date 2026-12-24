@@ -23,6 +23,7 @@ import { Prec } from "@codemirror/state";
 import { EditorView, ViewPlugin, keymap } from "@codemirror/view";
 import { type Extension } from "@codemirror/state";
 
+import { textStartFrom } from "../core/textStart";
 import { showTableMenu } from "../table/tableContextMenu";
 import { exitCaretPos, rowCount } from "../table/tableCellNav";
 import { modelAt } from "../table/tableGeometry";
@@ -230,7 +231,9 @@ function keyPlugin(surface: CellEditingSurface) {
         view.state.doc.length,
       );
       view.focus();
-      view.dispatch({ selection: { anchor: pos }, scrollIntoView: true, userEvent: "select" });
+      // The main caret stayed where it was while the cell was edited, so this
+      // is no step from there: the text of the line is looked up here.
+      view.dispatch({ selection: { anchor: textStartFrom(view.state, pos) ?? pos }, scrollIntoView: true });
     };
     document.addEventListener("keydown", onKeyDown, true);
     return {

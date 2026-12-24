@@ -32,7 +32,8 @@
   one landed behind the marker, and the line lost its own.
 - **Enter confirms a list number opened with a click.** It split the item.
 - **Source mode treats a line's markers as text.** Left stepped over a visible
-  `- `, and typing over a selected `# Head` left the `#` behind.
+  `- `, typing over a selected `# Head` left the `#` behind, and Backspace
+  after a `# ` took the marker and the line break with it.
 
 ## [0.8.3] - 2026-12-24
 
