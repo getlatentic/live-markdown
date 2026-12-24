@@ -91,10 +91,11 @@ function makeToggleHeading(level: 1 | 2 | 3 | 4 | 5 | 6): Command {
   return (view) => {
     const changes: ChangeSpec[] = [];
     for (const entry of structuredLines(view)) {
-      const { info } = entry;
-      if (info.heading && info.heading.level === level) {
+      // A heading in a list item changes level there: the item stays.
+      const heading = entry.info.heading ?? entry.info.headingInItem;
+      if (heading) {
         // Already this level → back to a paragraph.
-        changes.push({ from: info.heading.markFrom, to: info.heading.markTo, insert: "" });
+        changes.push({ from: heading.markFrom, to: heading.markTo, insert: heading.level === level ? "" : marker });
       } else {
         changes.push(swapLineMarker(entry, marker));
       }

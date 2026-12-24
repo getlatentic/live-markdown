@@ -311,10 +311,11 @@ export function deleteBefore(view: EditorView, pos: number): boolean {
   // on either side of a hidden closing `**`; both must delete just the char).
   const ch = visibleCharBefore(view, pos);
   const line = view.state.doc.lineAt(pos);
-  const { quoteTo, inFence, quoteAfterMarker } = lineStructure(view.state, line);
-  // A quote after a list marker is the innermost mark: it goes on its own.
-  if (quoteAfterMarker && pos > quoteAfterMarker.innermost && (!ch || ch.to <= quoteAfterMarker.to)) {
-    return applyDeletion(view, quoteAfterMarker.innermost, quoteAfterMarker.to);
+  const { quoteTo, inFence, marksAfterMarker } = lineStructure(view.state, line);
+  // A quote or a heading after a list marker is the innermost mark: it goes
+  // on its own.
+  if (marksAfterMarker && pos > marksAfterMarker.innermost && (!ch || ch.to <= marksAfterMarker.to)) {
+    return applyDeletion(view, marksAfterMarker.innermost, marksAfterMarker.to);
   }
   if (!ch) return true; // nothing visible before the caret (doc/line 1 start)
   // The previous visible char is on an earlier line. This is a line-join, not

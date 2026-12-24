@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **A heading inside a list item keeps its hashes together.** Backspace in
+  front of `- # Head` took the hidden `#` signs one at a time, and Delete from
+  the line above left them in the text. Enter there left the heading behind
+  as plain text, the heading buttons wrote a second marker, and bold wrapped
+  the hashes.
+
 ## [0.8.3] - 2026-12-24
 
 ### Fixed

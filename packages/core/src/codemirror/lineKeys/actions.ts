@@ -12,7 +12,7 @@ import { backspaceAtItem, type Unmark } from "../structure/backspaceAtItem";
 import { enterInItem } from "../structure/enterInItem";
 import { settledKeyEdit, withListNumbers } from "../structure/listNumbersAfter";
 
-import { blockPrefixEnd, lineStructure, type LineStructure, paragraphContainerAbove } from "../core/lineStructure";
+import { blockPrefixEnd, lineStructure, type LineStructure, paragraphContainerAbove, splitPoint } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { selectedTextFrom } from "../interaction/linePrefixGuard";
 import { applyDeletion, deleteAfter, deleteBefore, joinAfterBareMarker, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
@@ -212,9 +212,12 @@ const leaveItemQuote: Run = (view, press) => enterInModel(view, press, false);
 function enterInModel(view: EditorView, press: Press, task: boolean): boolean {
   const { line, structure } = press;
   const { state } = view;
-  const pos = Math.max(press.pos, structure.list?.markTo ?? 0);
-  const entered = enterInItem(state, pos, pastMarkerAt(state, line, Math.max(press.to, pos)), task);
-  return entered ? enter(view, entered.changes, entered.caret) : false;
+  const own = Math.max(press.pos, structure.list?.markTo ?? 0);
+  const pos = press.pos === press.to ? splitPoint(state, line, structure, own) : own;
+  const to = pos === own ? pastMarkerAt(state, line, Math.max(press.to, pos)) : pos;
+  const entered = enterInItem(state, pos, to, task);
+  // The caret stays at the text, past the hashes that moved down with it.
+  return entered ? enter(view, entered.changes, entered.caret + own - pos) : false;
 }
 
 /** A line of a quote written without its mark gets one when it is split,
