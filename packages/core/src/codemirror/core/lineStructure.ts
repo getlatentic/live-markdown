@@ -230,7 +230,7 @@ function blockMarkAt(tree: ReturnType<typeof treeAt>, pos: number): NodeLike | n
  *  an item when the caret stands at the heading's text (`- # ‸Head`), so the
  *  heading moves down whole; else at `pos`. */
 export function splitPoint(state: EditorState, line: Line, { headingInItem }: LineStructure, pos: number): number {
-  if (!headingInItem || pos <= headingInItem.markFrom || pos > headingInItem.markTo) return pos;
+  if (!headingInItem || pos <= headingInItem.markFrom || state.sliceDoc(headingInItem.markTo, pos).trim() !== "") return pos;
   return state.sliceDoc(headingInItem.markTo, line.to).trim() === "" ? pos : headingInItem.markFrom;
 }
 

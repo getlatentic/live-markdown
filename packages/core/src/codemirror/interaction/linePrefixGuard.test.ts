@@ -32,6 +32,16 @@ describe("a selection that starts in front of the line's marker", () => {
     expect(marked(view)).toBe("# Plan‸\n\nBody");
   });
 
+  it.each([
+    ["- > «#\nT»two", "- > z‸two"],
+    ["«- > #\nT»two", "- > z‸two"],
+    ["«- #\nT»two", "- z‸two"],
+  ])("typing over a heading with no text or space leaves no hash behind: %j", (before, after) => {
+    view = mount(before);
+    type(view, "z");
+    expect(marked(view)).toBe(after);
+  });
+
   it("pasting replaces the selected title and the line stays a heading", () => {
     view = mount("«## Untitled»");
     paste(view, { text: "Plan" });

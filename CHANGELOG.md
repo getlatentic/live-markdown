@@ -12,6 +12,9 @@
 - **The code block button works on deeply indented code.** With two tabs or
   eight spaces the fences were indented as far as the code, so they showed as
   text.
+- **Right and Delete at the start of a marked line act on its text.** In front
+  of `> # Head` they stopped behind the hidden `#`, so typing or deleting
+  there turned the heading into text.
 
 ## [0.8.3] - 2026-12-24
 

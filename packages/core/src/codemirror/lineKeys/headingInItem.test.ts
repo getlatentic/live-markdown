@@ -63,6 +63,7 @@ describe("Enter in front of a heading in an item", () => {
     ["1. ## ‸Head", "1.\n2. ## ‸Head"],
     ["> - # ‸Head", "> -\n> - # ‸Head"],
     ["- > # ‸Head", "- >\n  > # ‸Head"],
+    ["- #  ‸Head", "-\n- #  ‸Head"],
   ])("moves the text down whole, as in an item with none: %j gives %j", (before, after) => {
     expect(pressed("Enter", before)).toBe(after);
   });
