@@ -340,7 +340,7 @@ export const editorBaseTheme = EditorView.theme({
     backgroundColor: "var(--cds-highlight, #d0e2ff)",
   },
 
-  // Hover inserters (tablev2/tableV2HoverControls.ts). The wrapper reserves a top + left
+  // Hover inserters (tablev2/tableV2HoverControls.ts). The wrapper keeps space above and a left
   // padding gutter; JS parks the two "+" circles in it — clear of the grid, so
   // they never clip at a corner or sit under the header.
   ".cm-table-wrap": {
@@ -348,10 +348,10 @@ export const editorBaseTheme = EditorView.theme({
     // Vertical spacing is PADDING, never margin — the same rule the headings and
     // lists above follow. CM6 measures a block widget's height from its border
     // box (margins excluded), so a margin here under-measures the table and
-    // drifts every click below it down onto the next line. The top padding
-    // doubles as the hover-"+" gutter.
-    paddingTop: "2.5em",
-    paddingBottom: "0.5em",
+    // drifts every click below it down onto the next line. The same above and
+    // below, and no less than the hover-"+" that stands in the space above.
+    paddingTop: "max(1.5em, 1.5rem)",
+    paddingBottom: "max(1.5em, 1.5rem)",
     paddingLeft: "2em",
   },
 
