@@ -10,6 +10,11 @@ export interface Style {
   /** What opens and closes it, as the note writes it. */
   readonly open: string;
   readonly close: string;
+  /** How it is written once its text changes, where that differs: the text of
+   *  `[text][]` is also the name of its address. */
+  readonly part?: Style;
+  /** Two that meet stay two: `[[a]]` and `[[b]]` name different notes. */
+  readonly alone?: true;
 }
 
 /** A style over `from` to `to` of the text; never empty. */
@@ -32,7 +37,7 @@ export interface Inline {
 export const FLANKED: ReadonlySet<string> = new Set(["StrongEmphasis", "Emphasis", "Strikethrough"]);
 
 const sameStyle = (a: Style, b: Style): boolean =>
-  a === b || (a.name === b.name && (FLANKED.has(a.name) || a.name === "InlineCode" || (a.open === b.open && a.close === b.close)));
+  !a.alone && !b.alone && (a === b || (a.name === b.name && (FLANKED.has(a.name) || a.name === "InlineCode" || (a.open === b.open && a.close === b.close))));
 
 /** `inline` with `insert` in place of `from` to `to`. The new text has the
  *  styles that cover the place it starts in. Two of a kind the edit brings
@@ -40,17 +45,20 @@ const sameStyle = (a: Style, b: Style): boolean =>
 export function replaced(inline: Inline, from: number, to: number, insert: string): Inline {
   const shift = insert.length - (to - from);
   const atoms = inline.atoms.filter((atom) => atom.to <= from || atom.from >= to).map((atom) => (atom.from >= to ? { from: atom.from + shift, to: atom.to + shift } : atom));
-  const covers: Cover[] = [];
-  for (const cover of inline.covers) {
+  const kept: { was: Cover; now: Cover }[] = [];
+  for (const was of inline.covers) {
     // Typed over a whole bold word, text is bold.
-    const goesOn = insert !== "" && cover.from <= from && (from < cover.to || (from === to && from === cover.to));
-    const start = cover.from < from || goesOn ? cover.from : Math.max(cover.from, to) + shift;
-    const end = cover.to > to ? cover.to + shift : cover.to > from || goesOn ? (goesOn ? from + insert.length : from) : cover.to;
-    // Italic in italic over the same letters is italic.
-    const twice = covers.some((other) => FLANKED.has(cover.style.name) && other.style.name === cover.style.name && other.from <= start && end <= other.to);
-    if (start < end && !(twice && (start !== cover.from || end !== cover.to))) covers.push({ style: cover.style, from: start, to: end });
+    const goesOn = insert !== "" && was.from <= from && (from < was.to || (from === to && from === was.to));
+    const start = was.from < from || goesOn ? was.from : Math.max(was.from, to) + shift;
+    const end = was.to > to ? was.to + shift : goesOn ? from + insert.length : Math.min(was.to, from);
+    if (start >= end) continue;
+    // Italic in italic, left with the same letters, is italic.
+    const twice = FLANKED.has(was.style.name) && kept.some((outer) => outer.was.style.name === was.style.name && outer.now.from === start && outer.now.to === end && (outer.was.from !== was.from || outer.was.to !== was.to));
+    if (twice) continue;
+    const isChanged = goesOn || (was.from < to && was.to > from);
+    kept.push({ was, now: { style: isChanged && was.style.part ? was.style.part : was.style, from: start, to: end } });
   }
-  const edited = { text: inline.text.slice(0, from) + insert + inline.text.slice(to), covers, atoms };
+  const edited = { text: inline.text.slice(0, from) + insert + inline.text.slice(to), covers: kept.map(({ now }) => now), atoms };
   return from === to ? edited : joinedAt(edited, from + insert.length);
 }
 

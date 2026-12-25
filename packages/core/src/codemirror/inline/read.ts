@@ -8,12 +8,14 @@ import type { EditorState } from "@codemirror/state";
 import { closeMarker, type InlineSpan, openMarker, spansIn } from "../core/inlineSpan";
 import type { NodeLike } from "../core/paint";
 import { treeAt } from "../core/treeAt";
-import type { Cover, Inline } from "./model";
+import type { Cover, Inline, Style } from "./model";
 
-const ATOMS: ReadonlySet<string> = new Set(["Escape", "Entity", "Image", "Autolink", "URL", "HTMLTag", "HardBreak", "QuoteMark", "TaskMarker", "HeaderMark", "Comment", "ProcessingInstruction"]);
+const ATOMS: ReadonlySet<string> = new Set(["Escape", "Entity", "Image", "Autolink", "URL", "HTMLTag", "HardBreak", "QuoteMark", "ListMark", "TaskMarker", "HeaderMark", "Comment", "ProcessingInstruction"]);
 
 export interface Read {
   inline: Inline;
+  /** The spans the covers were read from, in the same order. */
+  spans: readonly InlineSpan[];
   /** The offset in the text of a position in the document: how much of the
    *  text stands in front of it. */
   offsetOf: (pos: number) => number;
@@ -33,10 +35,14 @@ export function read(state: EditorState, from: number, to: number): Read {
 
   const offsetOf = (pos: number) => pos - from - hidden.reduce((length, marker) => length + Math.max(0, Math.min(pos, marker.to) - marker.from), 0);
   const covers = spans.map((span): Cover => ({ style: styleOf(state, span), from: offsetOf(span.textFrom), to: offsetOf(span.textTo) }));
-  return { inline: { text, covers, atoms: atomsIn(state, from, to, spans).map((atom) => ({ from: offsetOf(atom.from), to: offsetOf(atom.to) })) }, offsetOf };
+  return { inline: { text, covers, atoms: atomsIn(state, from, to, spans).map((atom) => ({ from: offsetOf(atom.from), to: offsetOf(atom.to) })) }, spans, offsetOf };
 }
 
-const styleOf = (state: EditorState, span: InlineSpan) => ({ name: span.name, open: openMarker(state, span), close: closeMarker(state, span) });
+function styleOf(state: EditorState, span: InlineSpan): Style {
+  const written = { name: span.name, open: openMarker(state, span), close: closeMarker(state, span) };
+  if (!span.part || (span.part.open === written.open && span.part.close === written.close)) return written;
+  return span.name === "Link" ? { ...written, part: { name: span.name, ...span.part } } : { ...written, alone: true };
+}
 
 function atomsIn(state: EditorState, from: number, to: number, spans: readonly InlineSpan[]): { from: number; to: number }[] {
   const atoms: { from: number; to: number }[] = [];
