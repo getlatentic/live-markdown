@@ -37,6 +37,8 @@ The files below are the same rules seen from outside: every state the editor can
 | `table-keys.tsv` | The keys inside a table: one rule per cell, caret place and key. |
 | `seen-exceptions.tsv` | Edits that still show a hidden marker or lose text. One row per edit and document. Only to get shorter. |
 | `LineKeysRules.tla` | The same rules as TLA+ data. Generated. |
+| `InlineEdit.lean` | The proof of the edit of styled text ([inline core](../../../docs/inline-core.md)). Check it with `lean +leanprover/lean4:v4.36.0 InlineEdit.lean`. |
+| `inline-edit.tsv` | What the proved definition answers, for `inline/model.test.ts`. Made with `--run` in the same command. |
 | `LineKeys.tla`, `LineKeys.cfg` | The model and the properties TLC checks. Written by hand. |
 
 ## State
