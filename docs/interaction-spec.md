@@ -118,7 +118,14 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
   heading's hashes after a list marker (`- > a`, `- # a`) go first, whole,
   and the item stays; Delete that joins such a line takes every marker.
 - **8.3** A deletion that empties a styled span removes the whole construct
-  — markers included — never leaving `****` husks.
+  — markers included — never leaving `****` husks. A selection that cuts
+  through a span leaves the rest of it styled: the marker it covers is written
+  again at the cut, or at the nearest place in the text where CommonMark reads
+  it as one: past a space, or past a sign with a letter behind it, as in
+  `**a**.d` (`interaction/cutEdge.ts`). Two spans of a kind
+  that meet become one, so Backspace undoes Enter. Delete, cut, and text typed
+  or pasted over a selection all follow this (`interaction/removal.ts`), and
+  the new text takes the style the selection starts in.
 - **8.2b** A heading below an empty line: Backspace at its start removes the
   empty line and the heading stays a heading (Word/Docs convention).
 - **8.2c** A heading below a line with text joins that line in one press and
@@ -165,14 +172,16 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
   **outside** its markers — `**Compose** ` — because CommonMark makes a
   whitespace-flanked delimiter literal (I1). Hops outward through nesting.
   Inline code is exempt: no flanking rule, edge spaces meaningful. (#94)
-- **9.3** Enter mid-construct: emphasis, inline code, and link text all
-  legitimately span a soft line break in CommonMark — the construct stays
-  valid and the conformance matrix asserts it survives the parse. The rule
-  has teeth only for genuinely single-line constructs: wikilinks (regex-
-  scanned today; conformance deferred until the `WikiLink` grammar node
-  lands, #61) and table cells (handled by the cell subview's single-line
-  filter). For those, Enter must split into valid halves or move the break
-  outside — never emit a broken half-construct (I1).
+- **9.3** Enter in styled text. A break inside a paragraph or a quote leaves
+  bold, italic, struck text, inline code and a link as they are: each may span
+  a soft line break. A break that starts a new block (a list item, or the line
+  after a heading) closes the markers on the first line and opens them again
+  on the next, so both halves keep the style. At the edge of the text, the
+  break goes outside the markers (I1). Shift-Enter follows the same rule
+  (`interaction/lineBreak.ts`). A highlight and a wikilink end with their
+  line, so any break closes them. Each half of `[[note]]` still links to the
+  note: `[[note|no]]` and `[[note|te]]`. Table cells are one line (the cell
+  editor filters breaks).
 - **9.4** Splitting a list/task item at its content start yields a valid
   empty item above (task: `- [ ] ` with its space — the grammar's minimal
   parseable spelling) and moves the content down with its marker and state.

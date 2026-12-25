@@ -32,6 +32,7 @@
 import { horizontalRuleRule } from "./hrWidget";
 import { htmlBlockRule, htmlInlineRule } from "../html/htmlWidget";
 import { imageRule } from "../image/imageWidget";
+import { inlineSpan } from "./inlineSpan";
 import { linkHasVisibleLabel, linkResolves } from "./linkResolution";
 import { listMarkRule } from "../list/bulletWidget";
 import {
@@ -148,7 +149,13 @@ export const NODE_RULES: NodeRules = {
   // link's brackets are content, and hiding them rewrote the document on screen.
   LinkMark: (ctx) => {
     const link = parentLink(ctx);
-    return link && !linkResolves(link, ctx.state) ? none : { paint: "hide" };
+    if (link && !linkResolves(link, ctx.state)) return none;
+    // From the `]` to the link's end is one hidden piece. In parts, the caret
+    // would stop between them, where a letter goes into the address unseen.
+    const closesText = link && ctx.state.sliceDoc(ctx.from, ctx.to + 1) === "](";
+    const span = closesText ? inlineSpan(ctx.state, link) : null;
+    if (span?.textTo === ctx.from) return { paint: "hide", range: { from: span.textTo, to: span.to }, expandSpace: false };
+    return { paint: "hide" };
   },
   QuoteMark: blockMark, // `>`
   ListMark: listMarkRule, // `-`/`1.` → bullet / number / nothing beside a checkbox

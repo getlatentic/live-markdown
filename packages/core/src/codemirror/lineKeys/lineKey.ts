@@ -8,7 +8,8 @@ import { type EditorState, type Line, Prec } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 
 import { lineStructure, type LineStructure, splitPoint } from "../core/lineStructure";
-import { lineBreakSite } from "../interaction/flankingGuard";
+import { lineBreakSite } from "../interaction/lineBreak";
+import { softBreak } from "../interaction/softBreak";
 import { tableBefore } from "../interaction/visibleDelete";
 import { visibleCharBefore } from "../interaction/visiblePosition";
 import { openNumberRange } from "../list/numberEditing";
@@ -73,7 +74,8 @@ export function lineKey(view: EditorView, key: "Backspace" | "Delete" | "Enter" 
   const { state } = view;
   const { main } = state.selection;
   // Enter at the edge of styled text splits the line outside its markers.
-  const from = key === "Enter" && main.empty ? lineBreakSite(state, main.from) : main.from;
+  const from = key === "Enter" ? lineBreakSite(state, main.from) : main.from;
+  const to = key === "Enter" ? Math.max(from, lineBreakSite(state, main.to)) : main.to;
   const line = state.doc.lineAt(from);
   const structure = lineStructure(state, line);
   const kind = kindOfLine(state, line.number);
@@ -86,7 +88,7 @@ export function lineKey(view: EditorView, key: "Backspace" | "Delete" | "Enter" 
     const splitsAt = splitPoint(state, line, structure, pos);
     if (splitsAt !== pos) at = caretAt(state, line, splitsAt);
   }
-  const press: Press = { pos, to: main.empty ? pos : main.to, line, structure };
+  const press: Press = { pos, to: main.empty ? pos : to, line, structure };
   if (key === "Backspace" && main.empty) at = backspaceAt(view, press, kind);
   return run(view, key, press, kind, at);
 }
@@ -141,11 +143,11 @@ function ownStructure(state: EditorState, line: Line, typedTo: number): LineStru
   return outer.list && outer.list.markTo <= list.markFrom ? outer : structure;
 }
 
-/** Enter, Tab and Shift-Tab by the table, ahead of every other binding.
+/** Enter, Tab and Shift-Tab by the table, and Shift-Enter, ahead of every other binding.
  *  Backspace and Delete are bound in `deleteNormalizerKeymap`. */
 export const lineKeysKeymap = Prec.highest(
   keymap.of([
-    { key: "Enter", run: (view) => lineKey(view, "Enter") },
+    { key: "Enter", run: (view) => lineKey(view, "Enter"), shift: softBreak },
     { key: "Tab", run: (view) => lineKey(view, "Tab"), shift: (view) => lineKey(view, "Shift-Tab") },
   ]),
 );

@@ -175,11 +175,11 @@ describe("visibleBackspace — line-join keeps inline markers", () => {
 describe("visibleDeleteForward — forward line-join keeps inline markers", () => {
   afterEach(destroyEditors);
 
-  it("Delete at the end of bold keeps both lines' ** markers", () => {
+  it("Delete at the end of bold joins the next line's bold into one", () => {
     const doc = "**A**\n**B**";
     const view = makeEditor(doc, doc.indexOf("\n")); // caret at end of line 1
     visibleDeleteForward(view);
-    expect(text(view)).toBe("**A****B**"); // markers intact, just the newline gone
+    expect(text(view)).toBe("**AB**"); // `**A****B**` would show its middle markers
   });
 
   it("Delete at a bullet line's end joins the next item, dropping its bullet not its bold", () => {
