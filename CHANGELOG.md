@@ -4,6 +4,13 @@
 
 ### Fixed
 
+- **Bold, italic and code stay on while you type.** Turned on with nothing
+  selected, bold ended at the first space, and italic inside bold showed the
+  asterisks of both. The format now lasts until it is turned off or the caret
+  moves, and the note does not change before something is typed.
+- **The heading and task buttons work on a quote or a heading in a list
+  item.** On `- > text` they wrote `# > text` and `- [ ] > text`, where the
+  marks showed as text.
 - **Enter inside bold keeps both halves bold.** In a list item or a heading,
   Enter in the middle of bold, italic, struck text, inline code or a link left
   half of the markers on each line, so they showed as text. Each line now has

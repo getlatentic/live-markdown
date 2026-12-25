@@ -1,7 +1,7 @@
 /**
  * @browser: bold, italic and code pressed with nothing selected, in the whole
- * component with real keys: no marker shows, what is typed next has the
- * format, and nothing is left when nothing is typed.
+ * component with real keys: the note stays as it is until something is typed,
+ * what is typed has the format, and no marker shows.
  */
 
 import type { EditorView } from "@codemirror/view";
@@ -49,7 +49,7 @@ const LINES = ["- a\n- ‸", "1. ‸", "- [ ] ‸", "# ‸", "> ‸", "‸", "ab
 describe.each([["bold", BOLD, "**"], ["italic", ITALIC, "*"], ["code", CODE, "`"]])("%s", (_name, key, marker) => {
   it.each(LINES)("in %j shows no marker, and formats what is typed", async (before) => {
     const view = await pressing(before, [key]);
-    expect(marked(view)).toBe(before.replace(CARET, marker + CARET + marker));
+    expect(marked(view)).toBe(before);
     expect(view.contentDOM.textContent).not.toContain(marker);
     expect(view.contentDOM.querySelector("hr")).toBeNull();
     expect(view.coordsAtPos(view.state.selection.main.head)).not.toBeNull();
@@ -81,6 +81,9 @@ it.each([
   ["ab ‸ cd", [BOLD, ITALIC, ITALIC, "x"], "ab **x‸** cd"],
   ["ab ‸ cd", [BOLD, ITALIC, "{ArrowUp}"], null],
   ["**a** ‸", [BOLD, BOLD], "**a** ‸"],
+  ["‸", [BOLD, "hello big world", BOLD, " and on"], "**hello big world** and on‸"],
+  ["**bo‸ld**", [ITALIC, "x y"], "**bo*x y‸*ld**"],
+  ["‸", [BOLD, "a, b.", UNDO], "‸"],
 ])("%j, %j", async (before, keys, after) => {
   const view = await pressing(before, keys as string[]);
   if (after === null) expect(view.state.doc.toString()).toBe((before as string).replace(CARET, ""));

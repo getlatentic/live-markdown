@@ -11,17 +11,17 @@
  * Cmd+K (link popover) is Phase 2.8 — it needs a UI affordance and
  * is intentionally not bound here.
  *
- * These commands work uniformly on collapsed selections (where they
- * just insert the markers and place the caret between them) and on
- * non-collapsed selections (where they wrap the visible content).
+ * With nothing selected they say what the next letters look like
+ * (typingFormat.ts); with a selection they wrap the visible content.
  */
 
 import { EditorSelection, Prec, type ChangeSet, type ChangeSpec, type EditorState, type Extension } from "@codemirror/state";
 import { type Command, EditorView, keymap } from "@codemirror/view";
 import { blockPrefixEnd, lineStructure } from "../core/lineStructure";
+import { markersHidden } from "../core/markersHidden";
 import { textStartFrom } from "../core/textStart";
 import { treeAt } from "../core/treeAt";
-import { insertPair, removePair } from "./emptyPairs";
+import { toggleTyping, toggleWrittenPair } from "./typingFormat";
 
 type SyntaxNodeLike = {
   readonly name: string;
@@ -245,9 +245,10 @@ function makeToggleCommand(spec: FormatSpec): Command {
     // Code is text as written: the key is taken and changes nothing.
     if (lineStructure(view.state, line).inCode) return true;
 
-    // The markers an empty pair stands beside can be a neighbour's, so the
-    // pair is asked for first.
-    if (sel.empty && removePair(view, spec.markName)) return true;
+    if (sel.empty) {
+      const at = textStartFrom(view.state, sel.head) ?? sel.head;
+      if (markersHidden(view.state) && toggleTyping(view, { name: spec.markName, marker: spec.opener }, at)) return true;
+    }
 
     // Case 1: caret/selection sits inside an existing instance of this
     // construct → strip the markers (toggle off).
@@ -260,10 +261,9 @@ function makeToggleCommand(spec: FormatSpec): Command {
       return true;
     }
 
-    // Case 2: wrap. Collapsed selection inserts markers + places caret
-    // between them; ranged selection wraps the content.
+    // Case 2: wrap the selection.
     if (sel.empty) {
-      insertPair(view, textStartFrom(view.state, sel.head) ?? sel.head, spec.opener, spec.markName);
+      toggleWrittenPair(view, spec.opener);
       return true;
     }
     // The line's markers stay outside: `**- item**` is no list item. Shrink

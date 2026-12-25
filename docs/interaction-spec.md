@@ -191,9 +191,11 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
 - **9.6** In-cell edits escape what the cell grammar requires (`\|`), and
   fence wrapping sizes its markers past the content's longest run (#85).
 - **9.7** A format toggle with nothing selected acts at the line's text, never
-  in front of its marker. Its markers stay hidden until something is typed
-  between them, and go when the caret leaves first. Source mode shows and
-  keeps them.
+  in front of its marker, and leaves the note as it is: the markers are
+  written with the first letter typed. The format stays on, through spaces and
+  signs, until it is toggled again or the caret goes elsewhere. A space stays
+  outside the markers until a letter follows it (9.2). Source mode writes the
+  markers at once (`format/typingFormat.ts`).
 
 ## §10 Conformance
 

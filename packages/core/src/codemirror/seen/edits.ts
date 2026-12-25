@@ -44,4 +44,12 @@ export const EDITS: readonly Edit[] = [
   key("Backspace", "Backspace", oneGoesAtMost),
   key("Delete", "Delete", oneGoesAtMost),
   { name: "a letter", run: (view) => type(view, TYPED), allows: theTypedLetterComes },
+  ...Object.entries(formatCommands).map(([name, command]) => ({
+    name: `${name}, a letter`,
+    run: (view: EditorView) => {
+      command(view);
+      type(view, TYPED);
+    },
+    allows: theTypedLetterComes,
+  })),
 ];

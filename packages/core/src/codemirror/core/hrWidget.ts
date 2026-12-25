@@ -50,8 +50,7 @@ function ruleAroundCaret(state: EditorState): { from: number; to: number } | nul
  * `---` → a styled `<hr>` widget, except while the caret is inside it. A
  * widget has no place for a caret between its characters: the browser draws
  * the caret after it and types there. Only an edit puts the caret inside (a
- * dash typed in front of a rule, the `****` of an empty bold), and then the
- * source shows, with the caret where the next key goes.
+ * dash typed in front of a rule), and then the source shows, with the caret where the next key goes.
  */
 export const horizontalRuleRule: NodeRule = (ctx) => {
   const open = ruleAroundCaret(ctx.state);
