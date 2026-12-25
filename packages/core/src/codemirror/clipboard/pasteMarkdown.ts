@@ -13,9 +13,17 @@
 import { EditorView, keymap } from "@codemirror/view";
 import { type Extension } from "@codemirror/state";
 
+import { putBesideBlock } from "../interaction/blockEdgeTyping";
 import { htmlToMarkdown, isComposeClipboardHtml } from "./htmlToMarkdown";
 
+function pasteBesideBlock(view: EditorView, text: string): boolean {
+  const { main, ranges } = view.state.selection;
+  const plain = text.replace(/\r\n?/g, "\n");
+  return ranges.length === 1 && main.empty && plain.trim() !== "" && !view.state.readOnly && putBesideBlock(view, main.from, plain, "input.paste");
+}
+
 function insertText(view: EditorView, text: string): void {
+  if (pasteBesideBlock(view, text)) return;
   view.dispatch(view.state.replaceSelection(text), {
     userEvent: "input.paste",
     scrollIntoView: true,
@@ -30,9 +38,12 @@ const pasteHandler = EditorView.domEventHandlers({
     // Image bytes → the image pipeline, not text conversion.
     if (data.files.length > 0) return false;
     const html = data.getData("text/html");
-    if (!html || isComposeClipboardHtml(html)) return false;
-    const markdown = htmlToMarkdown(html);
-    if (!markdown) return false;
+    const markdown = html && !isComposeClipboardHtml(html) ? htmlToMarkdown(html) : "";
+    if (!markdown) {
+      if (!pasteBesideBlock(view, data.getData("text/plain"))) return false;
+      event.preventDefault();
+      return true;
+    }
     event.preventDefault();
     insertText(view, markdown);
     return true;

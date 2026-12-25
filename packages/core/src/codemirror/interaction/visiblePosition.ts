@@ -22,11 +22,11 @@
  * caret may rest on, not inside it.
  */
 
-import { findClusterBreak } from "@codemirror/state";
+import { findClusterBreak, type EditorState, type Line } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 
 import { isContentWidget } from "../core/contentWidget";
-import { lineStructure, nestedMarkersEnd } from "../core/lineStructure";
+import { blockPrefixEnd, lineStructure, nestedMarkersEnd } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
 import { tableField } from "../table/tableField";
 
@@ -49,14 +49,16 @@ function atomicSets(view: EditorView): RangeQueryable[] {
   return view.state.facet(EditorView.atomicRanges).map((ranges) => ranges(view));
 }
 
-/** The first atomic range at `p` that `match` accepts, or null. */
 /** Drawn content is one visible character: a content widget, or a block
  *  (a formula, a diagram) whose hidden source spans lines. Skipping a block
  *  as markup would land on the line break past it, and a delete there would
  *  join lines inside the block. Tables have their own steps (`tableEdgeAt`). */
 function isContent(view: EditorView, from: number, to: number, value: unknown): boolean {
-  return isContentWidget(value) || isBlock(view, from, to);
+  return isContentWidget(value) || (isBlock(view, from, to) && !isTable(view, from, to));
 }
+
+/** Drawn over lines, not over part of one. */
+const isBlock = (view: EditorView, from: number, to: number): boolean => view.state.doc.lineAt(from).to < to;
 
 function isTable(view: EditorView, from: number, to: number): boolean {
   let found = false;
@@ -68,6 +70,7 @@ function isTable(view: EditorView, from: number, to: number): boolean {
   return found;
 }
 
+/** The first atomic range at `p` that `match` accepts, or null. */
 function findAtom(view: EditorView, p: number, match: (from: number, to: number) => boolean): Atom | null {
   let found: Atom | null = null;
   for (const set of atomicSets(view)) {
@@ -81,16 +84,18 @@ function findAtom(view: EditorView, p: number, match: (from: number, to: number)
   return found;
 }
 
-/** A drawn block (a formula, a diagram; not a table) with an edge at `pos`
- *  that is also the edge of its line: where the caret rests beside it. */
-export function drawnBlockEdgeAt(view: EditorView, pos: number): { from: number; to: number } | null {
-  const line = view.state.doc.lineAt(pos);
-  const atEdge = (from: number, to: number) => (from === pos && pos === line.from) || (to === pos && pos === line.to);
-  return findAtom(view, pos, (from, to) => atEdge(from, to) && isBlock(view, from, to));
+/** Past the line's own marker and the spaces it is indented by. */
+export function pastPrefix(state: EditorState, line: Line): number {
+  return Math.max(blockPrefixEnd(state, line), line.from + /^[ \t]*/.exec(line.text)![0].length);
 }
 
-function isBlock(view: EditorView, from: number, to: number): boolean {
-  return view.state.doc.lineAt(from).to < to && !isTable(view, from, to);
+/** A drawn block (a formula, a diagram, a table) with an edge at `pos` that
+ *  is also the edge of its line's text: where the caret rests beside it. */
+export function drawnBlockEdgeAt(view: EditorView, pos: number): { from: number; to: number } | null {
+  const line = view.state.doc.lineAt(pos);
+  const textFrom = pastPrefix(view.state, line);
+  const atEdge = (from: number, to: number) => (line.from <= from && from <= pos && pos <= textFrom) || (to === pos && pos === line.to);
+  return findAtom(view, pos, (from, to) => atEdge(from, to) && isBlock(view, from, to));
 }
 
 /** The atomic range strictly containing `p` (inline marker or table), or null. */
