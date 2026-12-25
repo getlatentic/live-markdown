@@ -5,7 +5,7 @@
  * with the editor's own parser, and the first that says the same is taken.
  */
 
-import { type Cover, type Inline } from "./model";
+import { type Cover, FLANKED, type Inline, joined } from "./model";
 import { print, type Printed, settled } from "./print";
 
 /** A character that could be a marker or a part of one. */
@@ -35,7 +35,21 @@ const WAYS: readonly ((inline: Inline) => Inline)[] = [
   settled,
   (inline) => settled(escaped(settled(inline), true)),
   (inline) => settled(escaped(settled(inline), false)),
+  (inline) => settled(escaped(settled(offSigns(inline)), false)),
 ];
+
+/** `inline` with no bold, italic or struck sign at the end of a style. Where
+ *  two styles cross at a sign there may be no markers that say so. */
+function offSigns(inline: Inline): Inline {
+  const covers = inline.covers.flatMap((cover) => {
+    if (!FLANKED.has(cover.style.name)) return [cover];
+    const text = inline.text.slice(cover.from, cover.to);
+    const from = cover.from + /^[\s\p{P}\p{S}]*/u.exec(text)![0].length;
+    const to = cover.to - /[\s\p{P}\p{S}]*$/u.exec(text)![0].length;
+    return from < to ? [{ ...cover, from, to }] : [];
+  });
+  return joined({ ...inline, covers });
+}
 
 /** `inline` with a backslash before the characters that could be markers:
  *  those that touch the end of a style, or all of them. */

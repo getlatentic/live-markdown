@@ -63,7 +63,7 @@ export function replaced(inline: Inline, from: number, to: number, insert: strin
     kept.push({ was, now: { style: isChanged && was.style.edited ? was.style.edited : was.style, from: start, to: end } });
   }
   const edited = { text: inline.text.slice(0, from) + insert + inline.text.slice(to), covers: kept.map(({ now }) => now), atoms };
-  return from === to ? edited : joinedAt(edited, from + insert.length);
+  return from === to ? edited : joined(edited, from + insert.length);
 }
 
 /** The text of `a` with that of `b` behind it. */
@@ -73,29 +73,32 @@ export function followed(a: Inline, b: Inline): Inline {
   return { text: a.text + b.text, covers: [...a.covers, ...b.covers.map(moved)], atoms: [...a.atoms, ...b.atoms.map(moved)] };
 }
 
-/** The covers that end and start at `seam`, where two of a kind are one. */
-function joinedAt(inline: Inline, seam: number): Inline {
+/** `inline` with two of a kind that meet as one, everywhere or at `seam`. */
+export function joined(inline: Inline, seam?: number): Inline {
   const covers = [...inline.covers];
   for (let i = 0; i < covers.length; i++) {
-    const next = covers.findIndex((other, j) => j > i && other.from === seam && covers[i].to === seam && sameStyle(covers[i].style, other.style));
+    const next = covers.findIndex((other, j) => j > i && other.from === covers[i].to && (seam === undefined || other.from === seam) && sameStyle(covers[i].style, other.style));
     if (next < 0) continue;
     covers[i] = { ...covers[i], to: covers[next].to };
     covers.splice(next, 1);
+    i -= 1;
   }
   return { ...inline, covers: nested(covers) };
 }
 
-/** Outer first; of two that cross, the one that starts later ends early. */
+/** Outer first. Of two that cross, one is split where the other ends or
+ *  starts, so that every letter keeps its styles: a link stays whole. */
 export function nested(covers: readonly Cover[]): Cover[] {
-  const open: Cover[] = [];
-  return [...covers]
-    .map((cover, i) => ({ cover, i }))
-    .sort((a, b) => a.cover.from - b.cover.from || b.cover.to - a.cover.to || a.i - b.i)
-    .flatMap(({ cover }) => {
-      while (open.length && open[open.length - 1].to <= cover.from) open.pop();
-      const outer = open[open.length - 1];
-      const kept = outer && cover.to > outer.to ? { ...cover, to: outer.to } : cover;
-      open.push(kept);
-      return [kept];
-    });
+  const sorted = [...covers].sort((a, b) => a.from - b.from || b.to - a.to);
+  for (let i = 0; i < sorted.length; i++) {
+    const outer = sorted[i];
+    const j = sorted.findIndex((other, k) => k > i && other.from < outer.to && other.from > outer.from && other.to > outer.to);
+    if (j < 0) continue;
+    const inner = sorted[j];
+    const splits = FLANKED.has(inner.style.name) ? { cover: inner, at: outer.to } : { cover: outer, at: inner.from };
+    const { half = splits.cover.style } = splits.cover.style;
+    const rest = sorted.filter((cover) => cover !== splits.cover);
+    return nested([...rest, { style: half, from: splits.cover.from, to: splits.at }, { style: half, from: splits.at, to: splits.cover.to }]);
+  }
+  return sorted;
 }
