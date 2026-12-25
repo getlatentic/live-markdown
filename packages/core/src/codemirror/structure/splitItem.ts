@@ -10,16 +10,24 @@ import type { Item, ModelLine, Region } from "./model";
 import { digitsOf, MAX_DIGITS, numberLike } from "./markers";
 import { startsParagraph } from "./startsParagraph";
 
+/** The markers that close styled text at the end of one line and open it
+ *  again on the next (`interaction/lineBreak.ts`). */
+export interface Markers {
+  close: string;
+  open: string;
+}
+
 export interface Split {
-  /** The text the new item starts with. */
+  /** The text the new line holds after the caret. */
   after: string;
   /** The region's line the new item is marked on. */
   made: number;
 }
 
 /** Split the item marked on the line at `index` at offset `at` of its
- *  text, `task` when it has a box. Null when no item is marked on the line. */
-export function splitItem(region: Region, index: number, at: number, task: boolean): Split | null {
+ *  text, `task` when it has a box, with the markers `cut` writes at both
+ *  sides of the split. Null when no item is marked on the line. */
+export function splitItem(region: Region, index: number, at: number, task: boolean, cut: Markers): Split | null {
   const line = region.lines[index];
   const item = ownItem(line);
   if (!item) return null;
@@ -27,7 +35,8 @@ export function splitItem(region: Region, index: number, at: number, task: boole
   // Spaces at the split go: the line above ends at its text, the new one
   // starts at its own. A task's line keeps what is before the caret whole.
   const after = text.slice(at).trimStart();
-  line.text = task ? text.slice(0, at) : text.slice(0, at).trimEnd();
+  const before = text.slice(0, at);
+  line.text = (task && !cut.close ? before : before.trimEnd()) + cut.close;
   // An item the key empties is written again, as its marker alone.
   if (line.text === "" && line.source !== null) region.lines[index] = { ...line, source: null, read: null };
   const added = newItemAfter(item);
@@ -35,7 +44,7 @@ export function splitItem(region: Region, index: number, at: number, task: boole
   const made: ModelLine = {
     containers: [...line.containers.slice(0, depth), added],
     marks: new Set([added]),
-    text: (task ? "[ ] " : "") + after,
+    text: (task ? "[ ] " : "") + cut.open + after,
     written: depth + 1,
     continuesParagraph: false,
     startsLeaf: true,

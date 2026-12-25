@@ -7,6 +7,8 @@
 
 import type { EditorState } from "@codemirror/state";
 
+import { headingTextEnd } from "../core/lineStructure";
+import { lineBreakAt } from "../interaction/lineBreak";
 import type { Region } from "./model";
 import { printRegion } from "./print";
 import { readSpan } from "./read";
@@ -33,8 +35,15 @@ function enterIn(state: EditorState, from: number, to: number, task: boolean, ow
   const region = readSpan(state, window.first, window.last);
   const index = own.first - region.firstLine;
   const offset = offsetIn(state, region, from);
-  deleteSelection(region, index, own.last - region.firstLine, Math.max(0, offset), restAfter(state, region, to, own));
-  const split = splitQuote(region, index, offset) ?? splitItem(region, index, Math.max(0, offset), task);
+  // A heading is one line, so the text after it is a block of its own. Its
+  // closing hashes stay with neither half.
+  const heading = region.lines[index].leaf.startsWith("ATXHeading");
+  const cutsHeading = heading && region.lines[index].text.slice(0, Math.max(0, offset)).trim() !== "";
+  const rest = restAfter(state, region, to, own);
+  const last = state.doc.lineAt(to);
+  const closing = cutsHeading ? last.to - headingTextEnd(state, last, to) : 0;
+  deleteSelection(region, index, own.last - region.firstLine, Math.max(0, offset), rest.slice(0, rest.length - closing));
+  const split = splitQuote(region, index, offset, lineBreakAt(state, from, to, heading)) ?? splitItem(region, index, Math.max(0, offset), task, lineBreakAt(state, from, to, true));
   if (split === null) return null;
   const { after, made } = split;
   // A caret inside the spaces after the marker splits them: the new item

@@ -12,8 +12,9 @@ import { backspaceAtItem, type Unmark } from "../structure/backspaceAtItem";
 import { enterInItem } from "../structure/enterInItem";
 import { settledKeyEdit, withListNumbers } from "../structure/listNumbersAfter";
 
-import { blockPrefixEnd, lineStructure, type LineStructure, paragraphContainerAbove, splitPoint } from "../core/lineStructure";
+import { blockPrefixEnd, headingTextEnd, lineStructure, type LineStructure, paragraphContainerAbove, splitPoint } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
+import { lineBreakAt } from "../interaction/lineBreak";
 import { selectedTextFrom } from "../interaction/linePrefixGuard";
 import { applyDeletion, deleteAfter, deleteBefore, joinAfterBareMarker, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
 import { type ItemNode, itemBefore, itemMarkedAt } from "../list/itemNumbers";
@@ -154,16 +155,22 @@ const leaveList: Run = (view, { line, structure }) => {
 
 /**
  * Split the line: what stands before `from` stays, `carried` starts the new
- * line, and the selection goes. Text split in front of a space starts the
- * new line without it.
+ * line, and the selection goes. Styled text cut in two is closed on one line
+ * and opened on the next. Text split in front of a space starts the new line
+ * without it.
  */
-function split(view: EditorView, { to }: Press, from: number, upper: string, carried: string): boolean {
+function split(view: EditorView, { pos, to, structure }: Press, from: number, upper: string, carried: string): boolean {
   const { state } = view;
   const rest = state.doc.lineAt(to);
   const inText = state.sliceDoc(rest.from, to).trim() !== "";
   const spaces = inText ? (/^[ \t]+(?=\S)/.exec(state.sliceDoc(to, rest.to))?.[0].length ?? 0) : 0;
-  const insert = upper + state.lineBreak + carried;
-  return enter(view, { from, to: to + spaces, insert }, from + insert.length);
+  // A heading is one line: what follows it is a block of its own.
+  const heading = Boolean(structure.heading ?? structure.headingInItem);
+  const cut = lineBreakAt(state, pos, to, heading);
+  const textEndsAt = heading ? headingTextEnd(state, rest, to) : rest.to;
+  const start = Math.min(from, cut.from);
+  const insert = cut.close + upper + state.lineBreak + carried + cut.open;
+  return enter(view, [{ from: start, to: Math.min(Math.max(to + spaces, cut.to), textEndsAt), insert }, { from: textEndsAt, to: rest.to }], start + insert.length);
 }
 
 /** Where the text before `pos` on its line ends, apart from spaces. */

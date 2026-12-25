@@ -234,6 +234,14 @@ export function splitPoint(state: EditorState, line: Line, { headingInItem }: Li
   return state.sliceDoc(headingInItem.markTo, line.to).trim() === "" ? pos : headingInItem.markFrom;
 }
 
+/** Where the text after `pos` in a heading ends: before its closing hashes,
+ *  which are a marker of the heading and not of its text. */
+export function headingTextEnd(state: EditorState, line: Line, pos: number): number {
+  const closing = /[ \t]+#+[ \t]*$/.exec(line.text);
+  const end = closing ? line.from + closing.index : line.to;
+  return closing && end >= pos && treeAt(state, line.to).resolveInner(end + /^[ \t]+/.exec(closing[0])![0].length, 1).name === "HeaderMark" ? end : line.to;
+}
+
 /** The column a code line's container content starts at: for a fenced
  *  block the fence's column, for an indented one where the content of the
  *  quotes and items around it does. Zero on a line in no code block. */

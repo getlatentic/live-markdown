@@ -6,7 +6,7 @@
  */
 
 import type { ModelLine, Region } from "./model";
-import type { Split } from "./splitItem";
+import type { Markers, Split } from "./splitItem";
 
 /** The line's innermost container is a quote that stands inside an item. */
 function endsInQuoteOfItem(line: ModelLine): boolean {
@@ -17,17 +17,17 @@ function endsInQuoteOfItem(line: ModelLine): boolean {
 /** Enter at offset `at` of the text of the line at `index`. Null when the
  *  line is not in a quote inside an item, or the caret is in front of its
  *  text, where the whole line goes on in the new item. */
-export function splitQuote(region: Region, index: number, at: number): Split | null {
+export function splitQuote(region: Region, index: number, at: number, cut: Markers): Split | null {
   const line = region.lines[index];
   if (at < 0 || !endsInQuoteOfItem(line)) return null;
   if (line.text.trim() === "") return leaveQuote(region, index);
   const after = line.text.slice(at).trimStart();
-  line.text = line.text.slice(0, at).trimEnd();
+  line.text = line.text.slice(0, at).trimEnd() + cut.close;
   if (line.text === "" && line.source !== null) region.lines[index] = { ...line, source: null, read: null };
   region.lines.splice(index + 1, 0, {
     containers: [...line.containers],
     marks: new Set(),
-    text: after,
+    text: cut.open + after,
     written: line.containers.length,
     continuesParagraph: false,
     startsLeaf: true,

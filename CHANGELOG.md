@@ -4,6 +4,17 @@
 
 ### Fixed
 
+- **Enter inside bold keeps both halves bold.** In a list item or a heading,
+  Enter in the middle of bold, italic, struck text, inline code or a link left
+  half of the markers on each line, so they showed as text. Each line now has
+  its own. Backspace joins the two halves again, and so does deleting the text
+  between two bold words.
+- **Enter in a heading with closing hashes leaves none on the new line.**
+  `# Title #` split in two showed the last `#` as text.
+- **Shift-Enter at the edge of styled text breaks outside its markers.** It
+  put them on two lines, where they showed as text.
+- **The arrow keys pass the end of a link in one step.** They stopped inside
+  its hidden address, where a letter typed changed the address unseen.
 - **A heading inside a list item keeps its hashes together.** Backspace in
   front of `- # Head` took the hidden `#` signs one at a time, and Delete from
   the line above left them in the text. Enter there left the heading behind
