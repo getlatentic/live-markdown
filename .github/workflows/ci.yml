@@ -97,10 +97,12 @@ jobs:
           curl -fsSL -o elan-init.sh https://raw.githubusercontent.com/leanprover/elan/v4.4.0/elan-init.sh
           sh elan-init.sh -y --default-toolchain leanprover/lean4:v4.36.0
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Check the edit of styled text
+      - name: Check the edits of styled text
         working-directory: packages/core/model
         run: lean InlineEdit.lean
       # `model.test.ts` holds the editor to these answers.
       - name: Check that its answers are the ones the tests read
         working-directory: packages/core/model
-        run: lean --run InlineEdit.lean | diff - inline-edit.tsv
+        run: |
+          lean --run InlineEdit.lean | diff - inline-edit.tsv
+          lean --run InlineEdit.lean styles | diff - inline-styles.tsv

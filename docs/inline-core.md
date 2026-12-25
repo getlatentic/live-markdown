@@ -49,7 +49,9 @@ cut one in half, leave one alone or put a letter inside one.
   letters and their styles must be the ones the edit asked for.
 - **A proof.** `packages/core/model/InlineEdit.lean` proves the step from old
   ranges to new ones for text of any length: letters beside the edit keep
-  their styles, new letters have the right ones, and styles still nest.
+  their styles, new letters have the right ones, and styles still nest. A
+  style put on letters is on those and where it was before, one taken off is
+  on none of them, and splitting one that crosses another moves no letter.
   `model.test.ts` holds the code to the proved definition's answers.
 - **One printer.** `onePrinter.test.ts` fails when another file writes a
   marker of styled text.
@@ -65,7 +67,7 @@ one cuts it.
 
 ## Whole notes
 
-`noteLaws.test.ts` runs the buttons, Backspace, typing, a paste and Enter on
-selections across every pair of blocks. It uses none of the core to judge them:
+`noteStyleLaws.test.ts` and `noteEditLaws.test.ts` run the buttons, Backspace, typing, a paste and Enter on
+selections across every pair of blocks. They use none of the core to judge them:
 each letter in a note is a different one, so the parser's tree and the drawn
 page show what became of it.
