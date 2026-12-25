@@ -14,6 +14,10 @@
   selected, bold ended at the first space, and italic inside bold showed the
   asterisks of both. The format now lasts until it is turned off or the caret
   moves, and the note does not change before something is typed.
+- **A file keeps its line endings.** Saving a file with Windows line endings
+  gave every line a Unix one, so Git showed all of it as changed; with front
+  matter it was left with both. New lines get the ending most lines have, and in
+  a mixed file the others keep theirs. Selection ranges count both characters.
 - **A very long paragraph with links opens at once.** A line of 100 KB could
   freeze the page for 14 seconds in WebKit: where the drawn part of the line
   ended inside a link's hidden address, all of it was drawn, three times over.

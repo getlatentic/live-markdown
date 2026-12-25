@@ -1,5 +1,6 @@
 import { type EditorState } from "@codemirror/state";
 
+import { fileText } from "../lineEndings";
 import { type SourceRange } from "../types";
 
 /**
@@ -8,11 +9,11 @@ import { type SourceRange } from "../types";
  * line:col, comment anchoring). CodeMirror, though, indexes the document in
  * UTF-16 code units. Convert at the one boundary where a range leaves the
  * editor (the selection snapshot, the table excerpt) so a multi-byte character
- * before the position doesn't skew the reported offset. For all-ASCII text the
- * two coincide and this is the identity.
+ * before the position doesn't skew the reported offset, and neither does a
+ * two-character line ending. For ASCII text with "\n" endings the two coincide.
  */
 export function byteOffsetAt(state: EditorState, pos: number): number {
-  const prefix = state.sliceDoc(0, pos);
+  const prefix = fileText(state, 0, pos);
   let bytes = 0;
   for (let i = 0; i < prefix.length; ) {
     const codePoint = prefix.codePointAt(i)!;

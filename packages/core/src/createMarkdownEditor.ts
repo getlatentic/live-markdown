@@ -8,6 +8,7 @@ import { Annotation, EditorState, type Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 
 import { parseFrontmatter, serializeMarkdown, type MarkdownDocument } from "./frontmatter";
+import { fileText, keepLineEndings, lineEndingsOf } from "./lineEndings";
 import type { DocumentTextChange } from "./types";
 import type { RenderClipboardHtml } from "./codemirror/clipboard/copyRich";
 import {
@@ -137,10 +138,10 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
     this.settings = settings;
     this.filePath = filePath;
     this.builtMode = settings.mode ?? "wysiwyg";
-    const parsed = parseFrontmatter(value);
-    this.head = { frontmatter: parsed.frontmatter, separator: parsed.separator };
+    const { body, ...head } = parseFrontmatter(value);
+    this.head = head;
     this.lastHash = hashString(value);
-    const state = this.buildState(parsed.body);
+    const state = this.buildState(body);
     if (filePath !== undefined) this.remember(filePath, state, this.lastHash);
     this.view = new EditorView({ state, parent });
     if (draft != null && draft !== value) this.typeOver(parseFrontmatter(draft).body);
@@ -152,7 +153,7 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
   }
 
   getValue(): string {
-    return serializeMarkdown({ ...this.head, body: this.view.state.doc.toString() });
+    return serializeMarkdown({ ...this.head, body: fileText(this.view.state) });
   }
 
   setValue(value: string): void {
@@ -166,8 +167,8 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
       return;
     }
     this.leaveDocument();
-    const parsed = parseFrontmatter(value);
-    this.head = { frontmatter: parsed.frontmatter, separator: parsed.separator };
+    const { body, ...head } = parseFrontmatter(value);
+    this.head = head;
     this.lastHash = hash;
     this.filePath = filePath;
     const key = filePath ?? "";
@@ -175,7 +176,7 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
     if (cached && this.syncedHash.get(key) === hash) {
       this.view.setState(cached);
     } else {
-      const state = this.buildState(parsed.body);
+      const state = this.buildState(body);
       this.remember(key, state, hash);
       this.view.setState(state);
     }
@@ -190,7 +191,7 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
     this.builtMode = mode;
     this.states.clear();
     this.syncedHash.clear();
-    const state = this.buildState(this.view.state.doc.toString());
+    const state = this.buildState(fileText(this.view.state));
     if (this.filePath !== undefined) this.remember(this.filePath, state, this.lastHash);
     this.view.setState(state);
   }
@@ -211,15 +212,16 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
 
   /** Replace the body as the user would: the change listener sees an edit. */
   private typeOver(body: string): void {
-    this.view.dispatch({ changes: { from: 0, to: this.view.state.doc.length, insert: body } });
+    this.view.dispatch({ changes: { from: 0, to: this.view.state.doc.length, insert: body }, effects: lineEndingsOf(body) });
   }
 
   private replaceContent(value: string, hash: string): void {
-    const parsed = parseFrontmatter(value);
-    this.head = { frontmatter: parsed.frontmatter, separator: parsed.separator };
+    const { body, ...head } = parseFrontmatter(value);
+    this.head = head;
     this.lastHash = hash;
     this.view.dispatch({
-      changes: { from: 0, to: this.view.state.doc.length, insert: parsed.body },
+      changes: { from: 0, to: this.view.state.doc.length, insert: body },
+      effects: lineEndingsOf(body),
       annotations: programmaticSwap.of(true),
     });
     if (this.filePath !== undefined) this.syncedHash.set(this.filePath, hash);
@@ -275,6 +277,7 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
     return EditorState.create({
       doc: body,
       extensions: [
+        keepLineEndings(body),
         ...editingSurface(merged.grammar),
         ...documentFacets(this.settings, this.filePath),
         ...hostSeams(() => this.settings),
