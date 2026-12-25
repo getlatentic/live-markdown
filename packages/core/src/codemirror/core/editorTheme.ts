@@ -442,6 +442,12 @@ export const editorBaseTheme = EditorView.theme({
   ".cm-math-inline": {
     fontFamily: "KaTeX_Main, serif",
   },
+  // KaTeX positions this element, and WebKit then paints the formula where it
+  // stood before the text in front of it changed. Only its MathML, which the
+  // editor does not write, needs the position.
+  ".cm-math-inline > .katex": {
+    position: "static",
+  },
   // A block widget is measured by its border box, so it spaces itself with
   // padding: a margin is left out of the editor's line heights, and every
   // line below would be drawn lower than the editor thinks. `flow-root`
