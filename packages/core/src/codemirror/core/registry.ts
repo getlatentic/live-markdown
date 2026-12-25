@@ -113,7 +113,7 @@ export const NODE_RULES: NodeRules = {
       ? { paint: "hide" }
       : { paint: "mark", className: "cm-link" };
   },
-  LinkLabel: raw("visible inside Link; parent mark styles it"),
+  LinkLabel: raw("hidden with the `]` in front of it (LinkMark); text in a definition"),
   LinkTitle: hideAlways(), // `[text](URL "title")` — title never visible
   // CodeMirror estimates the height of unseen lines from the metrics of a
   // short, unmarked line on screen. A code line has the code font, so as the
@@ -150,9 +150,10 @@ export const NODE_RULES: NodeRules = {
   LinkMark: (ctx) => {
     const link = parentLink(ctx);
     if (link && !linkResolves(link, ctx.state)) return none;
-    // From the `]` to the link's end is one hidden piece. In parts, the caret
-    // would stop between them, where a letter goes into the address unseen.
-    const closesText = link && ctx.state.sliceDoc(ctx.from, ctx.to + 1) === "](";
+    // From the `]` to the link's end is one hidden piece: its address, or the
+    // name of it. In parts, the caret would stop between them, where a letter
+    // goes into the address unseen.
+    const closesText = link && /^\][([]$/.test(ctx.state.sliceDoc(ctx.from, ctx.to + 1));
     const span = closesText ? inlineSpan(ctx.state, link) : null;
     if (span?.textTo === ctx.from) return { paint: "hide", range: { from: span.textTo, to: span.to }, expandSpace: false };
     return { paint: "hide" };
