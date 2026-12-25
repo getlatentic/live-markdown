@@ -36,6 +36,9 @@
   `[name]`. Typing in `[text][]` keeps the link.
 - **Text from an input method keeps its format when a key follows at once.**
   With bold on, a space or Enter right after a composed word left it plain.
+- **Text put on the empty line under a table is a paragraph.** With no empty
+  line between, Markdown reads it as one more row. Typing or pasting there now
+  leaves an empty line. Text that starts with `|` is still a row.
 - **Bold, italic and code leave a wikilink's target and a formula alone.** They
   wrote their markers inside. A wikilink cut at its edge still links to its
   note.

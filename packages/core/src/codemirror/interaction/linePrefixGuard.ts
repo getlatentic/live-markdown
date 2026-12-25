@@ -15,6 +15,7 @@ import { inText, isOwnName, spansTouching } from "../core/inlineSpan";
 import { blockPrefixEnd } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
 import { textStartFrom } from "../core/textStart";
+import { treeAt } from "../core/treeAt";
 import { inOpenNumber } from "../list/numberEditing";
 import { replaceStyled } from "../inline/edit";
 import { dropStyled, excerpt, styledExcerpt } from "../inline/excerpt";
@@ -55,6 +56,11 @@ function editOff(state: EditorState, from: number, to: number, inserted: Text): 
     const { caret, ...edit } = replaceStyled(state, selectedTextFrom(state, from, to, inserted.length > 0), to, inserted.toString());
     return { ...edit, caret: { inInsert: caret } };
   }
+  if (from === to && wouldBeRow(state, from, inserted)) {
+    const { from: lineFrom, to: end } = state.doc.lineAt(from);
+    const insert = state.lineBreak + state.sliceDoc(lineFrom, end) + inserted.toString();
+    return { from: end, to: end, insert, caret: { inInsert: insert.length } };
+  }
   const start = inOpenNumber(state, from) ? null : textStartFrom(state, from);
   if (start === null) return { from, to, insert: inserted, caret: { follows: to } };
   const line = state.doc.lineAt(from);
@@ -63,6 +69,21 @@ function editOff(state: EditorState, from: number, to: number, inserted: Text): 
   const wholeLines = inserted.line(inserted.lines).length === 0;
   if (!wholeLines) return { from, to, insert: inserted, caret: { follows: to } };
   return { from: line.from, to: line.from, insert: inserted, caret: { follows: start } };
+}
+
+const quoteDepth = (text: string): number => /^[\s>]*/.exec(text)![0].split(">").length - 1;
+
+/** Whether text put on the empty line at `pos` would be read as a row of the
+ *  table right above it. Text that starts with a pipe is meant as one. */
+function wouldBeRow(state: EditorState, pos: number, inserted: Text): boolean {
+  const line = state.doc.lineAt(pos);
+  if (!markersHidden(state) || line.number === 1 || /^\s*(\||$)/.test(inserted.line(1).text)) return false;
+  // A line with a marker of its own is no row, nor is one in another quote.
+  if (!/^[\s>]*$/.test(line.text) || quoteDepth(line.text) !== quoteDepth(state.doc.line(line.number - 1).text)) return false;
+  const above = line.from - 1;
+  let node: { readonly name: string; readonly parent: typeof node } | null = treeAt(state, above).resolveInner(above, -1);
+  while (node && node.name !== "Table") node = node.parent;
+  return node !== null;
 }
 
 /** The edits CodeMirror makes from a selection the user replaces. An IME
