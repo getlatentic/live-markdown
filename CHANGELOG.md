@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Bold, italic and code act on the letters you select.** With part of a bold
+  word selected, the button took bold off the whole word. It now comes off the
+  selected letters. A selection that is only partly bold becomes bold.
+
 ### Fixed
 
 - **Bold, italic and code stay on while you type.** Turned on with nothing
@@ -23,6 +29,9 @@
   took one marker of the two when it was deleted, cut, typed over or pasted
   over, and the other showed as text. A selection dragged to another place
   takes its style along.
+- **A dragged or copied piece of styled text is whole markdown.** Dropped into
+  other styled text it broke the markers there, and the letter in both of two
+  italics was copied as bold.
 - **The caret stays out of a link's title on the next line.** A letter typed
   there broke the link.
 - **Enter in a heading with closing hashes leaves none on the new line.**

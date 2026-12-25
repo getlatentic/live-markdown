@@ -24,8 +24,9 @@ The editor is organized as a compiler whose program is the markdown source:
 - **Middle**: commands are tree-queried, source-emitted transforms — they
   read node ranges (marker positions, construct extents) and emit minimal
   source edits whose re-parse yields the intended tree (`blockCommands`,
-  `formatCommands`, `deleteNormalizer`, `flankingGuard`, `listContinuation`,
-  `fenceAutoClose`).
+  `deleteNormalizer`, `flankingGuard`, `listContinuation`,
+  `fenceAutoClose`). Edits of styled text work on letters and styles
+  ([the inline core](inline-core.md)).
 - **Back-end**: the decoration registry maps every node type to its visual
   treatment (`registry.ts` — audited for completeness against the parser's
   node set), rendered as CM decorations/widgets.
@@ -119,13 +120,11 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
   and the item stays; Delete that joins such a line takes every marker.
 - **8.3** A deletion that empties a styled span removes the whole construct
   — markers included — never leaving `****` husks. A selection that cuts
-  through a span leaves the rest of it styled: the marker it covers is written
-  again at the cut, or at the nearest place in the text where CommonMark reads
-  it as one: past a space, or past a sign with a letter behind it, as in
-  `**a**.d` (`interaction/cutEdge.ts`). Two spans of a kind
+  through a span leaves the rest of it styled. Two spans of a kind
   that meet become one, so Backspace undoes Enter. Delete, cut, and text typed
-  or pasted over a selection all follow this (`interaction/removal.ts`), and
-  the new text takes the style the selection starts in.
+  or pasted over a selection all follow this (`inline/edit.ts`), and
+  the new text takes the style the selection starts in. Copied or dragged
+  elsewhere, a part of a span keeps its style (`inline/excerpt.ts`).
 - **8.2b** A heading below an empty line: Backspace at its start removes the
   empty line and the heading stays a heading (Word/Docs convention).
 - **8.2c** A heading below a line with text joins that line in one press and
@@ -178,7 +177,7 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
   after a heading) closes the markers on the first line and opens them again
   on the next, so both halves keep the style. At the edge of the text, the
   break goes outside the markers (I1). Shift-Enter follows the same rule
-  (`interaction/lineBreak.ts`). A highlight and a wikilink end with their
+  (`inline/break.ts`). A highlight and a wikilink end with their
   line, so any break closes them. Each half of `[[note]]` still links to the
   note: `[[note|no]]` and `[[note|te]]`. Table cells are one line (the cell
   editor filters breaks).
@@ -196,6 +195,10 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
   signs, until it is toggled again or the caret goes elsewhere. A space stays
   outside the markers until a letter follows it (9.2). Source mode writes the
   markers at once (`format/typingFormat.ts`).
+- **9.8** A format toggle with a selection acts on the selected letters. When
+  all of them have the format it comes off them, and stays on the rest of the
+  word or sentence. When some do not, all of them get it, as in Word, Docs and
+  Notion (`inline/restyle.ts`).
 
 ## §10 Conformance
 
