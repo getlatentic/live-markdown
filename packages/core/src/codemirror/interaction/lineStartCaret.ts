@@ -2,11 +2,11 @@
  * A caret the user sends to the start of a line rests at the line's text. In
  * front of the hidden marker (`# `, `- `, `> `) it looks the same, but a
  * letter typed there turns the marker into text. Keys, clicks and moves
- * between lines all come through here; a selection keeps its ends, which
- * `linePrefixGuard` answers for.
+ * between lines all come through here; a selection that reaches the text keeps
+ * its ends, which `linePrefixGuard` answers for.
  */
 
-import { EditorSelection, EditorState, Prec, type SelectionRange, type Transaction } from "@codemirror/state";
+import { EditorSelection, EditorState, Prec, type SelectionRange, type Transaction, type TransactionSpec } from "@codemirror/state";
 import { type Command, keymap } from "@codemirror/view";
 
 import { textStartFrom } from "../core/textStart";
@@ -14,7 +14,8 @@ import { inOpenNumber, openNumberRange, opensNumber } from "../list/numberEditin
 
 export const lineStartCaret = EditorState.transactionFilter.of((tr: Transaction) => {
   if (tr.docChanged || !tr.selection || !tr.isUserEvent("select")) return tr;
-  if (tr.selection.ranges.length > 1 || !tr.selection.main.empty) return tr;
+  if (tr.selection.ranges.length > 1) return tr;
+  if (!tr.selection.main.empty) return tr.isUserEvent("select.pointer") ? withoutMarkerAlone(tr, tr.selection.main) : tr;
   const caret = tr.selection.main;
   if (opensNumber(tr) || inOpenNumber(tr.startState, caret.head)) return tr;
   const target = restingPlace(tr, caret);
@@ -22,6 +23,15 @@ export const lineStartCaret = EditorState.transactionFilter.of((tr: Transaction)
   const moved = EditorSelection.cursor(target, 1, caret.bidiLevel ?? undefined, caret.goalColumn);
   return [tr, { selection: EditorSelection.create([moved]), sequential: true }];
 });
+
+/** The pointer cannot select a marker the reader does not see: a press that
+ *  moves a little beside the text is a click. An ordered number is seen, so a
+ *  drag over it selects it. */
+function withoutMarkerAlone(tr: Transaction, { from, to }: SelectionRange): Transaction | readonly TransactionSpec[] {
+  const start = textStartFrom(tr.startState, to);
+  if (start === null || from < tr.startState.doc.lineAt(to).from || /\d/.test(tr.startState.sliceDoc(from, to))) return tr;
+  return [tr, { selection: EditorSelection.cursor(start), sequential: true }];
+}
 
 function restingPlace(tr: Transaction, caret: SelectionRange): number {
   const { startState } = tr;
