@@ -13,14 +13,21 @@ import { keymap } from "@codemirror/view";
 import type { MarkdownConfig } from "@lezer/markdown";
 
 import { fenceAutoCloseKeymap, fenceCaretGuard, fenceTabKeymap, fenceTypeAutoClose } from "./code";
-import { blockCommandsKeymap, formatCommandsKeymap } from "./format";
-import { blockEdgeTyping, cursorModelKeymap, deleteNormalizerKeymap, flankingGuard, groupDeleteKeymap, linePrefixGuard, selectionSync } from "./interaction";
+import { blockCommandsKeymap, emptyFormatPairs, formatCommandsKeymap } from "./format";
+import { blockEdgeTyping, cursorModelKeymap, deleteNormalizerKeymap, flankingGuard, groupDeleteKeymap, linePrefixGuard, lineStartCaret, lineStartKeymap, selectionSync } from "./interaction";
 import { lineKeysKeymap, typedMarkers } from "./lineKeys/lineKey";
 import { continuationIndent, numberEditing } from "./list";
 import { editorDialect } from "./editorDialect";
 
 /** Typing rules, and the keys that belong to lists and code blocks. */
 export const lineEditing: Extension[] = [
+  // Bold pressed with nothing selected waits, hidden, for its text
+  // (emptyPairs.ts). First, so Enter and Backspace act without it.
+  emptyFormatPairs,
+  // A click on an ordered item's number opens it for editing; Enter or
+  // Escape confirms it (numberEditing.ts). Before the line keys, whose Enter
+  // splits the item.
+  numberEditing,
   // Enter, Tab and Shift-Tab: the line-key table decides
   // (lineKeys/table.ts). Backspace joins it through `deleteNormalizerKeymap`.
   lineKeysKeymap,
@@ -33,9 +40,6 @@ export const lineEditing: Extension[] = [
   // Text typed beside a drawn formula or diagram goes on its own line, off
   // the `$$` or fence line it would break (blockEdgeTyping.ts).
   blockEdgeTyping,
-  // A click on an ordered item's number opens it for editing; Enter or
-  // Escape confirms it (numberEditing.ts).
-  numberEditing,
   // A line continuing a list item draws under the item's text
   // (continuationIndent.ts).
   continuationIndent,
@@ -51,6 +55,10 @@ export const lineEditing: Extension[] = [
   // The caret never parks on a fence's marker rows: clicks land on the
   // nearest content edge, arrow motion crosses out of the block (§12.9).
   fenceCaretGuard,
+  // A caret at the start of a line rests at the line's text, never in front
+  // of its hidden marker (lineStartCaret.ts). Last, so it runs first: the
+  // fence rule above has the last word on the row it ends on.
+  lineStartCaret,
 ];
 
 /** The grammar, with what a host's modules add to it, and the stock keys
@@ -93,6 +101,8 @@ export const visibleTextKeys: Extension[] = [
   // Cursor model: arrow/shift+arrow → next visible source
   // position, skipping hidden markdown syntax in one step.
   cursorModelKeymap,
+  // Home and Cmd-Left at a line's text stay there (lineStartCaret.ts).
+  lineStartKeymap,
   // Backspace / Delete: removes visible content; collapses an
   // emptied styled span (no dangling `****`).
   deleteNormalizerKeymap,

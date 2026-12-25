@@ -3,9 +3,11 @@
  * line-key table chooses their rule (`lineKeys/table.ts`).
  */
 
+import { deleteCharBackward, deleteCharForward } from "@codemirror/commands";
 import { Prec } from "@codemirror/state";
 import { keymap, type Command } from "@codemirror/view";
 
+import { markersHidden } from "../core/markersHidden";
 import { lineKey } from "../lineKeys/lineKey";
 
 export * from "./visibleDelete";
@@ -20,9 +22,10 @@ export const visibleDeleteForward: Command = (view) => {
   return (sel.empty && sel.head >= view.state.doc.length) || lineKey(view, "Delete");
 };
 
+/** While the markers show, these keys take one character, whatever it is. */
 export const deleteNormalizerKeymap = Prec.high(
   keymap.of([
-    { key: "Backspace", run: visibleBackspace },
-    { key: "Delete", run: visibleDeleteForward },
+    { key: "Backspace", run: (view) => (markersHidden(view.state) ? visibleBackspace : deleteCharBackward)(view) },
+    { key: "Delete", run: (view) => (markersHidden(view.state) ? visibleDeleteForward : deleteCharForward)(view) },
   ]),
 );

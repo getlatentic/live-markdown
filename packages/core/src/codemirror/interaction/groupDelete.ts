@@ -11,6 +11,7 @@ import { CharCategory, Prec, type EditorState, type Line } from "@codemirror/sta
 import { type Command, type EditorView, keymap } from "@codemirror/view";
 
 import { lineStructure } from "../core/lineStructure";
+import { markersHidden } from "../core/markersHidden";
 import { deleteVisible, visibleBackspace, visibleDeleteForward, type TextRange } from "./deleteNormalizer";
 import { visibleCharAfter, visibleCharBefore } from "./visiblePosition";
 
@@ -46,10 +47,12 @@ function oneWord(state: EditorState, pos: number, chars: TextRange[]): TextRange
   return chars.slice(0, end);
 }
 
-/** With nothing of the line left to take, the key does what the plain one does: its marker, or the join. */
+/** With nothing of the line left to take, the key does what the plain one does: its marker, or the join.
+ *  While the markers show, the stock keys below these act on the source. */
 function deleting(direction: Direction, unit: "word" | "line"): Command {
   const plain = direction === "backward" ? visibleBackspace : visibleDeleteForward;
   return (view) => {
+    if (!markersHidden(view.state)) return false;
     const { main } = view.state.selection;
     if (!main.empty) return plain(view);
     const chars = visibleChars(view, main.head, direction);

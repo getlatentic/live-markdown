@@ -36,6 +36,7 @@ import { isContentWidget } from "./contentWidget";
 import { nodeRulesFacet, type NodeLike, type NodeRules } from "./paint";
 import { ruleCaretChanged } from "./hrWidget";
 import { linkDefinitions } from "./linkResolution";
+import { hidesMarkers } from "./markersHidden";
 import { NODE_RULES } from "./registry";
 import { openNumberChanged } from "../list/numberEditing";
 import { visitRange } from "./visitRange";
@@ -261,6 +262,7 @@ export const markdownDecorationsPlugin = ViewPlugin.fromClass(
   {
     decorations: (v) => v.decorations,
     provide: (plugin) => [
+      hidesMarkers.of(true),
       EditorView.atomicRanges.of((view) => view.plugin(plugin)?.atomic ?? Decoration.none),
       linkDefinitions,
     ],

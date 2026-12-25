@@ -19,6 +19,7 @@ import { type Command, EditorView, keymap } from "@codemirror/view";
 
 import { fenceContentFrom } from "../code/fenceContent";
 import { blockPrefixEnd, lineStructure, type LineStructure } from "../core/lineStructure";
+import { textStartFrom } from "../core/textStart";
 import { treeAt } from "../core/treeAt";
 import { codeIndents, fencePrefix, indentedCodeAt, sharedPrefix } from "./indentedCode";
 
@@ -50,12 +51,21 @@ function eachLineInSelection(view: EditorView): Line[] {
   return lines;
 }
 
+/** Move a caret that a command left in front of its line's marker to the text.
+ *  Asked of the tree after the edit, which says what is a marker now. */
+function caretToText(view: EditorView): void {
+  const { empty, head } = view.state.selection.main;
+  const start = empty ? textStartFrom(view.state, head) : null;
+  if (start !== null && start !== head) view.dispatch({ selection: EditorSelection.cursor(start), userEvent: "select" });
+}
+
 function dispatchLineChanges(view: EditorView, changes: ChangeSpec[], userEvent: string): boolean {
   if (changes.length === 0) return true;
   const changeSet = view.state.changes(changes);
   // Map the selection with assoc +1 so the caret rides forward over a prepended
   // marker, staying with the user's text rather than stranding before it.
   view.dispatch({ changes: changeSet, selection: view.state.selection.map(changeSet, 1), userEvent });
+  caretToText(view);
   return true;
 }
 
@@ -207,7 +217,8 @@ function fencedCodeAt(state: EditorState, pos: number): { from: number; to: numb
 /** Take the fence lines off the block the caret is in. An unclosed block has
  *  only its opening fence to take. What stands before the opening fence (a
  *  list marker, `> `) stays, and the first content line moves up behind it in
- *  place of its own container prefix, which spans as wide as that. */
+ *  place of its own container prefix, which spans as wide as that. What was
+ *  code can be a marker now, so the caret goes to its line's text. */
 function unfence(view: EditorView, block: { marks: { from: number; to: number }[] }): void {
   const doc = view.state.doc;
   const open = block.marks[0];
@@ -221,6 +232,7 @@ function unfence(view: EditorView, block: { marks: { from: number; to: number }[
   const changes: ChangeSpec[] = [{ from: open.from, to: firstContentFrom(view.state, opener, open.from) }];
   if (closer && closer.number !== opener.number) changes.push({ from: closer.from - 1, to: closer.to });
   view.dispatch({ changes, userEvent: "input.format.code-block" });
+  caretToText(view);
 }
 
 /** Where the content of the line after `opener` starts. */

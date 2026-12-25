@@ -24,6 +24,24 @@
   line below lost its indent or its `>` and left the code block.
 - **The code block button fences a selection that runs out of a list or a quote
   as one block.** The closing fence opened a second block around the text below.
+- **Cmd-Left, Home and a click at the left edge go to the line's text.** They
+  put the caret in front of the hidden `#`, `-` or `>`, so the next letter
+  turned the heading, list item or quote into plain text. The same goes for a
+  letter typed as a note opens.
+- **Whole lines pasted at the start of a line's text go above it.** The first
+  one landed behind the marker, and the line lost its own.
+- **Bold, italic and code go behind a line's marker.** With the caret in front
+  of an empty `- `, they gave `****- ` and the bullet became text. Turning a
+  code block off left the caret there.
+- **Bold, italic and code show no markers before you type.** With nothing
+  selected the asterisks showed, or a rule was drawn where they filled a line.
+  They are hidden now, and go when the caret leaves without typing.
+- **A click beside a list item no longer selects its hidden marker.** It did
+  when the pointer moved a little during the click.
+- **Enter confirms a list number opened with a click.** It split the item.
+- **Source mode treats a line's markers as text.** Left stepped over a visible
+  `- `, typing over a selected `# Head` left the `#` behind, and Backspace
+  after a `# ` took the marker and the line break with it.
 
 ## [0.8.3] - 2026-12-24
 

@@ -1,0 +1,36 @@
+/**
+ * Where a line's text starts, behind the markers in front of it. Asked for
+ * every caret move and letter, so the line's first characters are looked at
+ * before its syntax tree: a caret in the text costs no tree work.
+ */
+
+import type { EditorState, Line } from "@codemirror/state";
+
+import { lineStructure, nestedMarkersEnd } from "./lineStructure";
+import { markersHidden } from "./markersHidden";
+
+/** The longest run at the start of a line that can be markers. */
+const CAN_BE_MARKERS = /^[ \t]*(?:[>#*+-]|\d{1,9}[.)])[ \t>#*+\-\d.)[\]xX]*/;
+
+/** Past every marker of `line`; the line's own start where it has none, and
+ *  in code, where what looks like a marker is code. Text put behind hashes
+ *  with no space after them would turn them into text, so those are not
+ *  passed. */
+export function textStart(state: EditorState, line: Line): number {
+  if (!CAN_BE_MARKERS.test(line.text)) return line.from;
+  const structure = lineStructure(state, line);
+  if (structure.inCode) return line.from;
+  const end = nestedMarkersEnd(state, line, structure);
+  return end - (/#+$/.exec(state.sliceDoc(line.from, end))?.[0].length ?? 0);
+}
+
+/** The start of the text of the line `pos` is on when `pos` is in front of
+ *  it or at it, else null. Null too while the markers show. */
+export function textStartFrom(state: EditorState, pos: number): number | null {
+  if (!markersHidden(state)) return null;
+  const line = state.doc.lineAt(pos);
+  const markers = CAN_BE_MARKERS.exec(line.text);
+  if (!markers || pos - line.from > markers[0].length) return null;
+  const start = textStart(state, line);
+  return pos <= start ? start : null;
+}

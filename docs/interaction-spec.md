@@ -68,6 +68,13 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
   plain text after a trailing construct is reached by →/End (which stays
   outside) or by toggling the format off. Not yet implemented; tracked with
   the toolbar-pressed-state implications in the conformance matrix.
+- **6.5** A caret never rests in front of a line's hidden marker: a key, a
+  click or a move between lines that would leave it there leaves it at the
+  line's text (`lineStartCaret.ts`). Home at the text stays; a step back goes
+  to the line above. A selection keeps its ends.
+  Whole lines pasted there go above a line that has text. The rule gives way where the
+  marker is what the reader edits: in source mode, and in an ordered number
+  opened by a click.
 
 ## §7 Pointer
 
@@ -174,6 +181,10 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
   content below is released, not swallowed. (#91)
 - **9.6** In-cell edits escape what the cell grammar requires (`\|`), and
   fence wrapping sizes its markers past the content's longest run (#85).
+- **9.7** A format toggle with nothing selected acts at the line's text, never
+  in front of its marker. Its markers stay hidden until something is typed
+  between them, and go when the caret leaves first. Source mode shows and
+  keeps them.
 
 ## §10 Conformance
 

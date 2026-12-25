@@ -12,4 +12,5 @@ export * from "./flankingGuard";
 export * from "./visiblePosition";
 export * from "./groupDelete";
 export * from "./linePrefixGuard";
+export * from "./lineStartCaret";
 export * from "./selectionSync";
