@@ -321,6 +321,10 @@ export const editorBaseTheme = EditorView.theme({
     overflowWrap: "break-word",
     wordBreak: "normal",
   },
+  // A row of empty cells is as tall as a line of text, to be seen and clicked.
+  ".cm-table-widget th:empty::before, .cm-table-widget td:empty::before": {
+    content: '"\\200b"',
+  },
   ".cm-table-widget thead th": {
     background: "var(--cds-layer-accent-01, #e8e8e8)",
     fontWeight: "600",

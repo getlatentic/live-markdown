@@ -9,6 +9,7 @@ import { EditorView } from "@codemirror/view";
 import { userEvent } from "@vitest/browser/context";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { editorBaseTheme } from "../core/editorTheme";
 import { modChord } from "../core/testKeys";
 import { editingStack } from "../editingStack";
 import { editorDialect } from "../editorDialect";
@@ -33,7 +34,7 @@ async function dragged(from: CellRef, to: CellRef, table = TABLE): Promise<Edito
     state: EditorState.create({
       doc: note(table),
       selection: EditorSelection.cursor(5),
-      extensions: [markdown({ base: markdownLanguage, extensions: [...editorDialect] }), editingStack, tableV2(surface), tableV2Interaction(surface)],
+      extensions: [markdown({ base: markdownLanguage, extensions: [...editorDialect] }), editingStack, editorBaseTheme, tableV2(surface), tableV2Interaction(surface)],
     }),
   }));
   v.focus();
@@ -102,6 +103,15 @@ describe("cells selected by a drag", () => {
     expect(doc()).toBe(note("|  |  |\n| - | - |\n|  |  |"));
     expect(selected()).toBe(4);
     expect(v.state.selection.main.head).toBe(5);
+  });
+
+  it("keep their height when they are emptied", async () => {
+    await all();
+    const heights = () => [...document.querySelectorAll("tr")].map((row) => Math.round(row.getBoundingClientRect().height));
+    const before = heights();
+    await userEvent.keyboard("{Backspace}");
+    expect(selected()).toBe(4);
+    expect(heights()).toEqual(before);
   });
 
   it("stay as they are where emptying them would change the table", async () => {

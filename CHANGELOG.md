@@ -14,6 +14,7 @@
   selected, bold ended at the first space, and italic inside bold showed the
   asterisks of both. The format now lasts until it is turned off or the caret
   moves, and the note does not change before something is typed.
+- **A row of empty cells keeps its height.** It shrank to a thin strip.
 - **Keys and buttons act on the selected cells of a table.** After a drag over
   cells they acted at the hidden caret: Backspace took a letter from the text
   elsewhere in the note. Bold, italic and code now go on each cell, Backspace,
