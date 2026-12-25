@@ -4,6 +4,8 @@
  * selection's start at the line's start. Typing, pasting, cutting or deleting
  * over such a selection replaces only the text the reader saw selected, and
  * the line keeps its marker, as a word processor keeps a paragraph's style.
+ * Bold, a link or code cut through by the selection keeps its markers too
+ * (removal.ts).
  */
 
 import { EditorSelection, EditorState, Transaction, type ChangeSpec, type Text } from "@codemirror/state";
@@ -12,6 +14,7 @@ import { blockPrefixEnd } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
 import { textStartFrom } from "../core/textStart";
 import { inOpenNumber } from "../list/numberEditing";
+import { removal } from "./removal";
 
 /** Where the visible text of the selection `from`–`to` starts: past the
  *  marker of the line it starts on, when it starts in front of the marker and
@@ -30,12 +33,14 @@ export function selectedTextFrom(state: EditorState, from: number, to: number, t
   return from < textFrom && to > prefixEnd ? textFrom : from;
 }
 
-/** An edit moved off a line's marker: what it replaces, and the place in the
- *  text before it that the caret follows. */
+/** An edit that leaves the markers: what it replaces, with what, and where the
+ *  caret goes: an offset into `insert`, or a place in the text before the
+ *  edit that it follows. */
 interface Edit {
   from: number;
   to: number;
-  caret: number;
+  insert: string | Text;
+  caret: { inInsert: number } | { follows: number };
 }
 
 /** The edit that puts `inserted` over the selection `from`–`to`. A bare caret
@@ -43,15 +48,18 @@ interface Edit {
  *  into the text. Whole lines pasted there go above a line with text: put
  *  behind its marker, the first would take it and the text would lose it. */
 function editOff(state: EditorState, from: number, to: number, inserted: Text): Edit {
-  if (from !== to) return { from: selectedTextFrom(state, from, to, inserted.length > 0), to, caret: to };
+  if (from !== to) {
+    const { caret, ...edit } = removal(state, selectedTextFrom(state, from, to, inserted.length > 0), to, inserted.toString());
+    return { ...edit, caret: { inInsert: caret } };
+  }
   const start = inOpenNumber(state, from) ? null : textStartFrom(state, from);
-  if (start === null) return { from, to, caret: to };
+  if (start === null) return { from, to, insert: inserted, caret: { follows: to } };
   const line = state.doc.lineAt(from);
   const hasText = state.sliceDoc(start, line.to).trim() !== "";
-  if (inserted.lines === 1 || !hasText) return { from: start, to: start, caret: start };
+  if (inserted.lines === 1 || !hasText) return { from: start, to: start, insert: inserted, caret: { follows: start } };
   const wholeLines = inserted.line(inserted.lines).length === 0;
-  if (!wholeLines) return { from, to, caret: to };
-  return { from: line.from, to: line.from, caret: start };
+  if (!wholeLines) return { from, to, insert: inserted, caret: { follows: to } };
+  return { from: line.from, to: line.from, insert: inserted, caret: { follows: start } };
 }
 
 /** The edits CodeMirror makes from a selection the user replaces. An IME
@@ -69,19 +77,20 @@ export const linePrefixGuard = EditorState.transactionFilter.of((tr: Transaction
   const selected = startState.selection.ranges;
 
   const changes: ChangeSpec[] = [];
-  const caretsBefore: number[] = [];
+  const edits: Edit[] = [];
   let moved = false;
   tr.changes.iterChanges((fromA, toA, _fromB, _toB, inserted) => {
     const replaced = selected.some((range) => range.from === fromA && range.to === toA);
-    const edit = replaced ? editOff(startState, fromA, toA, inserted) : { from: fromA, to: toA, caret: toA };
-    if (replaced) caretsBefore.push(edit.caret);
-    moved ||= edit.from !== fromA || edit.caret !== toA;
-    changes.push({ from: edit.from, to: edit.to, insert: inserted });
+    if (!replaced) return void changes.push({ from: fromA, to: toA, insert: inserted });
+    const edit = editOff(startState, fromA, toA, inserted);
+    edits.push(edit);
+    changes.push({ from: edit.from, to: edit.to, insert: edit.insert });
+    moved ||= edit.from !== fromA || edit.to !== toA || edit.insert.length !== inserted.length || ("follows" in edit.caret && edit.caret.follows !== toA);
   });
   if (!moved) return tr;
 
   const changeSet = startState.changes(changes);
-  const carets = caretsBefore.map((pos) => EditorSelection.cursor(changeSet.mapPos(pos, 1)));
+  const carets = edits.map(({ from, caret }) => EditorSelection.cursor("follows" in caret ? changeSet.mapPos(caret.follows, 1) : changeSet.mapPos(from, -1) + caret.inInsert));
   return {
     changes: changeSet,
     selection: EditorSelection.create(carets),

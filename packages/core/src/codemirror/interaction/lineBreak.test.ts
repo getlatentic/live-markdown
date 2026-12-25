@@ -116,6 +116,21 @@ describe("Enter in text that needs more than its markers", () => {
   });
 });
 
+describe("what a second look found", () => {
+  it.each(["# ``a`‸b``", "# ``a‸`b``"])("Backspace gives split code back as it was: %s", (before) => {
+    expect(pressing(before, "Enter", "Backspace")).toBe(before);
+  });
+
+  it.each([
+    ["- # ab ‸##", "Enter", "- # ab\n- ‸"],
+    ["# ab‸cd ##", { key: "Enter", shift: true }, "# ab\n‸cd"],
+    ["- [te‸xt][]\n\n[text]: u", "Enter", "- [te][text]\n- [‸xt][text]\n\n[text]: u"],
+    ["- [te‸xt]\n\n[text]: u", "Enter", "- [te][text]\n- [‸xt][text]\n\n[text]: u"],
+  ] as const)("%s", (before, key, after) => {
+    expect(pressing(before, key)).toBe(after);
+  });
+});
+
 describe("while the markers show", () => {
   /** The document after a key, in an editor that hides nothing. */
   function pressingRaw(doc: string, anchor: number, head: number, key: Parameters<typeof press>[1]): string {

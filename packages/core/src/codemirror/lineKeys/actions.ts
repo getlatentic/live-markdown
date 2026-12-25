@@ -170,7 +170,8 @@ function split(view: EditorView, { pos, to, structure }: Press, from: number, up
   const textEndsAt = heading ? headingTextEnd(state, rest, to) : rest.to;
   const start = Math.min(from, cut.from);
   const insert = cut.close + upper + state.lineBreak + carried + cut.open;
-  return enter(view, [{ from: start, to: Math.min(Math.max(to + spaces, cut.to), textEndsAt), insert }, { from: textEndsAt, to: rest.to }], start + insert.length);
+  const longer = cut.renames.reduce((sum, { from: at, to: end, insert: by }) => (end <= start ? sum + by.length - (end - at) : sum), 0);
+  return enter(view, [...cut.renames, { from: start, to: Math.min(Math.max(to + spaces, cut.to), textEndsAt), insert }, { from: textEndsAt, to: rest.to }], start + longer + insert.length);
 }
 
 /** Where the text before `pos` on its line ends, apart from spaces. */

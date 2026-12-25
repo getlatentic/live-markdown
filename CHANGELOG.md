@@ -8,7 +8,13 @@
   Enter in the middle of bold, italic, struck text, inline code or a link left
   half of the markers on each line, so they showed as text. Each line now has
   its own. Backspace joins the two halves again, and so does deleting the text
-  between two bold words.
+  between two bold words. Highlights and wikilinks split the same way.
+- **Removing part of a styled word keeps the rest styled.** A selection that
+  started outside bold, a link or code and ended inside it, or the reverse,
+  took one marker of the two when it was deleted, cut, typed over or pasted
+  over, and the other showed as text.
+- **The caret stays out of a link's title on the next line.** A letter typed
+  there broke the link.
 - **Enter in a heading with closing hashes leaves none on the new line.**
   `# Title #` split in two showed the last `#` as text.
 - **Shift-Enter at the edge of styled text breaks outside its markers.** It

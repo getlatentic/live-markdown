@@ -15,20 +15,18 @@
  */
 
 import { EditorSelection, EditorState, type Transaction } from "@codemirror/state";
-import { spansAround } from "../core/inlineSpan";
+import { FLANKING, spansAround } from "../core/inlineSpan";
 
 // Exported from this module up to 0.8.3, and the module path is part of the
 // published surface (api/0.4.7.json).
 export { lineBreakSite } from "./lineBreak";
-
-const FLANKING_SENSITIVE = new Set(["StrongEmphasis", "Emphasis", "Strikethrough"]);
 
 /** Where whitespace typed at `pos` must land so no construct's marker is
  *  made text, hopping outward through nested constructs (`***x***` needs two
  *  hops). `pos` itself when it is not at the edge of one's text. */
 function siteOutsideFlanking(state: EditorState, pos: number, side: "textFrom" | "textTo"): number {
   for (;;) {
-    const span = spansAround(state, pos).find((around) => FLANKING_SENSITIVE.has(around.name) && around[side] === pos);
+    const span = spansAround(state, pos).find((around) => FLANKING.has(around.name) && around[side] === pos);
     if (!span) return pos;
     pos = side === "textTo" ? span.to : span.from;
   }

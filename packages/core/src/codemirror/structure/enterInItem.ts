@@ -8,12 +8,12 @@
 import type { EditorState } from "@codemirror/state";
 
 import { headingTextEnd } from "../core/lineStructure";
-import { lineBreakAt } from "../interaction/lineBreak";
+import { firstHalf, lineBreakAt, secondHalf } from "../interaction/lineBreak";
 import type { Region } from "./model";
 import { printRegion } from "./print";
 import { readSpan } from "./read";
 import { type Baseline, type Edited, settle } from "./settle";
-import { splitItem } from "./splitItem";
+import { type Cut, splitItem } from "./splitItem";
 import { splitQuote } from "./splitQuote";
 import { type Grow, inGrowingWindow, isGrow, type Lines } from "./window";
 
@@ -43,7 +43,7 @@ function enterIn(state: EditorState, from: number, to: number, task: boolean, ow
   const last = state.doc.lineAt(to);
   const closing = cutsHeading ? last.to - headingTextEnd(state, last, to) : 0;
   deleteSelection(region, index, own.last - region.firstLine, Math.max(0, offset), rest.slice(0, rest.length - closing));
-  const split = splitQuote(region, index, offset, lineBreakAt(state, from, to, heading)) ?? splitItem(region, index, Math.max(0, offset), task, lineBreakAt(state, from, to, true));
+  const split = splitQuote(region, index, offset, cutAt(state, from, to, heading)) ?? splitItem(region, index, Math.max(0, offset), task, cutAt(state, from, to, true));
   if (split === null) return null;
   const { after, made } = split;
   // A caret inside the spaces after the marker splits them: the new item
@@ -54,6 +54,11 @@ function enterIn(state: EditorState, from: number, to: number, task: boolean, ow
   if (settled === null || isGrow(settled)) return settled;
   const caret = printed.lineStarts[made] + printed.texts[made].length - after.length;
   return { changes: settled.changes, caret: settled.then.mapPos(caret, 1) };
+}
+
+function cutAt(state: EditorState, from: number, to: number, newBlock: boolean): Cut {
+  const cut = lineBreakAt(state, from, to, newBlock);
+  return { first: (before) => firstHalf(before, from, cut), second: (after) => secondHalf(after, to, cut), open: cut.open };
 }
 
 /** What follows the selection's end `to` on its line: the line's text past

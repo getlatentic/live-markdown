@@ -10,10 +10,13 @@ import type { Item, ModelLine, Region } from "./model";
 import { digitsOf, MAX_DIGITS, numberLike } from "./markers";
 import { startsParagraph } from "./startsParagraph";
 
-/** The markers that close styled text at the end of one line and open it
- *  again on the next (`interaction/lineBreak.ts`). */
-export interface Markers {
-  close: string;
+/** How styled text is cut in two (`interaction/lineBreak.ts`). */
+export interface Cut {
+  /** The first line, from the text before the cut. */
+  first: (before: string) => string;
+  /** The second, from the text after it, without {@link open}. */
+  second: (after: string) => string;
+  /** The markers that open the second. */
   open: string;
 }
 
@@ -25,18 +28,17 @@ export interface Split {
 }
 
 /** Split the item marked on the line at `index` at offset `at` of its
- *  text, `task` when it has a box, with the markers `cut` writes at both
- *  sides of the split. Null when no item is marked on the line. */
-export function splitItem(region: Region, index: number, at: number, task: boolean, cut: Markers): Split | null {
+ *  text, `task` when it has a box, its styled text cut as `cut` says. Null when no item is marked on the line. */
+export function splitItem(region: Region, index: number, at: number, task: boolean, cut: Cut): Split | null {
   const line = region.lines[index];
   const item = ownItem(line);
   if (!item) return null;
   const text = line.text;
   // Spaces at the split go: the line above ends at its text, the new one
   // starts at its own. A task's line keeps what is before the caret whole.
-  const after = text.slice(at).trimStart();
+  const after = cut.second(text.slice(at)).trimStart();
   const before = text.slice(0, at);
-  line.text = (task && !cut.close ? before : before.trimEnd()) + cut.close;
+  line.text = task ? cut.first(before) : cut.first(before).trimEnd();
   // An item the key empties is written again, as its marker alone.
   if (line.text === "" && line.source !== null) region.lines[index] = { ...line, source: null, read: null };
   const added = newItemAfter(item);

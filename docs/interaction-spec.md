@@ -118,7 +118,12 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
   heading's hashes after a list marker (`- > a`, `- # a`) go first, whole,
   and the item stays; Delete that joins such a line takes every marker.
 - **8.3** A deletion that empties a styled span removes the whole construct
-  — markers included — never leaving `****` husks.
+  — markers included — never leaving `****` husks. A selection that cuts
+  through a span leaves the rest of it styled: the marker it covers is written
+  again at the cut, with a space there moved outside it. Two spans of a kind
+  that meet become one, so Backspace undoes Enter. Delete, cut, and text typed
+  or pasted over a selection all follow this (`interaction/removal.ts`), and
+  the new text takes the style the selection starts in.
 - **8.2b** A heading below an empty line: Backspace at its start removes the
   empty line and the heading stays a heading (Word/Docs convention).
 - **8.2c** A heading below a line with text joins that line in one press and
@@ -170,11 +175,11 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
   a soft line break. A break that starts a new block (a list item, or the line
   after a heading) closes the markers on the first line and opens them again
   on the next, so both halves keep the style. At the edge of the text, the
-  break goes outside the markers (I1). Shift-Enter follows the same rule. A
-  delete that brings two halves together takes the markers between them, so
-  Backspace undoes Enter (`interaction/lineBreak.ts`). Table cells are one
-  line (the cell editor filters breaks). Wikilinks and highlights are scanned,
-  not parsed (#61), and Enter inside one still breaks it.
+  break goes outside the markers (I1). Shift-Enter follows the same rule
+  (`interaction/lineBreak.ts`). A highlight and a wikilink end with their
+  line, so any break closes them. Each half of `[[note]]` still links to the
+  note: `[[note|no]]` and `[[note|te]]`. Table cells are one line (the cell
+  editor filters breaks).
 - **9.4** Splitting a list/task item at its content start yields a valid
   empty item above (task: `- [ ] ` with its space — the grammar's minimal
   parseable spelling) and moves the content down with its marker and state.

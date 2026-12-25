@@ -57,6 +57,14 @@ export const wikilinkTargetsFacet = Facet.define<
   combine: (vals) => vals[0] ?? new Set(),
 });
 
+/** The part of a wikilink's body the reader sees: `alias` in `target|alias`,
+ *  and `target` where there is no alias or an empty one. */
+export function wikilinkLabel(body: string): { from: number; to: number } {
+  const pipe = body.indexOf("|");
+  if (pipe === -1) return { from: 0, to: body.length };
+  return body.slice(pipe + 1).trim() === "" ? { from: 0, to: pipe } : { from: pipe + 1, to: body.length };
+}
+
 /**
  * Build the decoration set for the visible viewport. Walks visible
  * ranges, scans each line's text for `[[…]]` matches, and emits
@@ -80,21 +88,10 @@ function buildDecorations(view: EditorView): { decorations: DecorationSet; atomi
       const matchEnd = matchStart + match[0].length;
       if (inCode(tree, matchStart) || inCode(tree, matchEnd - 2)) continue;
       const bodyStart = matchStart + 2; // after `[[`
-      const bodyEnd = matchEnd - 2; // before `]]`
 
-      // Compute the visible-label range. `[[target|alias]]` shows
-      // `alias`; `[[target]]` shows `target`.
-      const pipe = body.indexOf("|");
-      let labelStart = bodyStart;
-      let labelEnd = bodyEnd;
-      if (pipe !== -1) {
-        const aliasRaw = body.slice(pipe + 1);
-        if (aliasRaw.trim() !== "") {
-          labelStart = bodyStart + pipe + 1;
-        } else {
-          labelEnd = bodyStart + pipe;
-        }
-      }
+      const label = wikilinkLabel(body);
+      const labelStart = bodyStart + label.from;
+      const labelEnd = bodyStart + label.to;
 
       // Hide `[[` (and the `target|` prefix if there's an alias).
       builder.push(HIDE.range(matchStart, labelStart));

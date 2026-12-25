@@ -235,11 +235,12 @@ export function splitPoint(state: EditorState, line: Line, { headingInItem }: Li
 }
 
 /** Where the text after `pos` in a heading ends: before its closing hashes,
- *  which are a marker of the heading and not of its text. */
+ *  which are a marker of the heading and not of its text; at `pos` where that
+ *  is among them. */
 export function headingTextEnd(state: EditorState, line: Line, pos: number): number {
   const closing = /[ \t]+#+[ \t]*$/.exec(line.text);
   const end = closing ? line.from + closing.index : line.to;
-  return closing && end >= pos && treeAt(state, line.to).resolveInner(end + /^[ \t]+/.exec(closing[0])![0].length, 1).name === "HeaderMark" ? end : line.to;
+  return closing && treeAt(state, line.to).resolveInner(end + /^[ \t]+/.exec(closing[0])![0].length, 1).name === "HeaderMark" ? Math.max(end, pos) : line.to;
 }
 
 /** The column a code line's container content starts at: for a fenced
