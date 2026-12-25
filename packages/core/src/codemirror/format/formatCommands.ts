@@ -19,6 +19,7 @@
 import { EditorSelection, Prec, StateEffect, StateField, type ChangeSet, type ChangeSpec, type EditorState, type Extension } from "@codemirror/state";
 import { type Command, EditorView, keymap } from "@codemirror/view";
 import { blockPrefixEnd, lineStructure } from "../core/lineStructure";
+import { textStartFrom } from "../core/textStart";
 import { treeAt } from "../core/treeAt";
 
 type SyntaxNodeLike = {
@@ -292,10 +293,11 @@ function makeToggleCommand(spec: FormatSpec): Command {
     // between them; ranged selection wraps the content.
     if (sel.empty) {
       const insert = spec.opener + spec.closer;
+      const at = textStartFrom(view.state, sel.head) ?? sel.head;
       view.dispatch({
-        changes: { from: sel.head, insert },
-        selection: EditorSelection.cursor(sel.head + spec.opener.length),
-        effects: setEmptyPair.of({ from: sel.head, to: sel.head + insert.length, markName: spec.markName }),
+        changes: { from: at, insert },
+        selection: EditorSelection.cursor(at + spec.opener.length),
+        effects: setEmptyPair.of({ from: at, to: at + insert.length, markName: spec.markName }),
         userEvent: "input.format.wrap",
       });
       return true;

@@ -30,6 +30,9 @@
   letter typed as a note opens.
 - **Whole lines pasted at the start of a line's text go above it.** The first
   one landed behind the marker, and the line lost its own.
+- **Bold, italic and code go behind a line's marker.** With the caret in front
+  of an empty `- `, they gave `****- ` and the bullet became text. Turning a
+  code block off left the caret there.
 - **Enter confirms a list number opened with a click.** It split the item.
 - **Source mode treats a line's markers as text.** Left stepped over a visible
   `- `, typing over a selected `# Head` left the `#` behind, and Backspace

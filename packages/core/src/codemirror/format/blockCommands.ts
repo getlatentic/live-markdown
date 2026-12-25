@@ -19,6 +19,7 @@ import { type Command, EditorView, keymap } from "@codemirror/view";
 
 import { fenceContentFrom } from "../code/fenceContent";
 import { blockPrefixEnd, lineStructure, type LineStructure } from "../core/lineStructure";
+import { textStartFrom } from "../core/textStart";
 import { treeAt } from "../core/treeAt";
 import { codeIndents, fencePrefix, indentedCodeAt, sharedPrefix } from "./indentedCode";
 
@@ -207,7 +208,8 @@ function fencedCodeAt(state: EditorState, pos: number): { from: number; to: numb
 /** Take the fence lines off the block the caret is in. An unclosed block has
  *  only its opening fence to take. What stands before the opening fence (a
  *  list marker, `> `) stays, and the first content line moves up behind it in
- *  place of its own container prefix, which spans as wide as that. */
+ *  place of its own container prefix, which spans as wide as that. What was
+ *  code can be a marker now, so the caret goes to its line's text. */
 function unfence(view: EditorView, block: { marks: { from: number; to: number }[] }): void {
   const doc = view.state.doc;
   const open = block.marks[0];
@@ -221,6 +223,9 @@ function unfence(view: EditorView, block: { marks: { from: number; to: number }[
   const changes: ChangeSpec[] = [{ from: open.from, to: firstContentFrom(view.state, opener, open.from) }];
   if (closer && closer.number !== opener.number) changes.push({ from: closer.from - 1, to: closer.to });
   view.dispatch({ changes, userEvent: "input.format.code-block" });
+  const { empty, head } = view.state.selection.main;
+  const start = empty ? textStartFrom(view.state, head) : null;
+  if (start !== null && start !== head) view.dispatch({ selection: EditorSelection.cursor(start), userEvent: "select" });
 }
 
 /** Where the content of the line after `opener` starts. */
