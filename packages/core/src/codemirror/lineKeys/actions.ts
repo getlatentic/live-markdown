@@ -16,7 +16,7 @@ import { blockPrefixEnd, headingTextEnd, lineStructure, type LineStructure, para
 import { treeAt } from "../core/treeAt";
 import { breakStyled } from "../inline/break";
 import { selectedTextFrom } from "../interaction/linePrefixGuard";
-import { applyDeletion, deleteAfter, deleteBefore, joinAfterBareMarker, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
+import { applyDeletion, deleteAcross, deleteAfter, deleteBefore, joinAfterBareMarker, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
 import { type ItemNode, itemBefore, itemMarkedAt } from "../list/itemNumbers";
 import { indentListItem, outdentListItem } from "../list/listIndent";
 import { closingGapBreaksTable, tableStartingOn } from "../table/tableJoinGuard";
@@ -337,6 +337,7 @@ const moveHeadingDown: Run = (view, { pos, line, structure }) => {
 function deleteSelection(view: EditorView, { pos, to }: Press): boolean {
   const from = selectedTextFrom(view.state, pos, to);
   return (
+    deleteAcross(view, from, to) ||
     selectionBreaksTable(view.state, pos, to) ||
     selectionBreaksTable(view.state, from, to) ||
     applyDeletion(view, from, to, true)

@@ -44,6 +44,7 @@ import { visibleCharAfter, visibleCharBefore } from "./visiblePosition";
 import { blockPrefixEnd, codeContainerColumn, lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { takeBlankLineAboveCode } from "../code/codeBlankLine";
+import { replaceAcross } from "../structure/replaceAcross";
 import { settledKeyEdit, withListNumbers, withListNumbersKeepingCode } from "../structure/listNumbersAfter";
 
 export { blockPrefixEnd };
@@ -92,6 +93,17 @@ export function deleteVisible(view: EditorView, ranges: readonly TextRange[], di
     userEvent: `delete.${direction}`,
     scrollIntoView: true,
   });
+  return true;
+}
+
+/** Delete a selection with an end in a code block, which keeps its fences.
+ *  False where it has none: its text goes, and what is left joins. */
+export function deleteAcross(view: EditorView, from: number, to: number): boolean {
+  const edited = replaceAcross(view.state, from, to);
+  if (!edited) return false;
+  if (edited !== "refused") {
+    view.dispatch({ changes: edited.changes, selection: EditorSelection.cursor(edited.caret), userEvent: "delete.backward", scrollIntoView: true });
+  }
   return true;
 }
 

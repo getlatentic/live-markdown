@@ -175,11 +175,10 @@ it.each([
   expect(after(before, act)).toBe(before);
 });
 
-it("a selection that would leave a lone fence is not cut or typed over", () => {
+it("a selection from bold into code leaves the bold its markers and the code its fences", () => {
   const before = "**bo«ld**\n\n```\nco»de\n```\n\nafter";
-  expect(after(before, typed("z"))).toBe(before);
-  expect(after(before, pasted("```"))).toBe(before);
-  expect(after(before, (view) => void press(view, "Enter"))).toBe(before);
-  expect(after(before, (view) => void press(view, { key: "Enter", shift: true }))).toBe(before);
-  expect(after(before, (view) => view.dispatch(view.state.replaceSelection(""), { userEvent: "delete.cut" }))).toBe(before);
+  expect(after(before, typed("z"))).toBe("**boz‸**\n```\nde\n```\n\nafter");
+  expect(after(before, (view) => view.dispatch(view.state.replaceSelection(""), { userEvent: "delete.cut" }))).toBe("**bo‸**\n```\nde\n```\n\nafter");
+  expect(after(before, (view) => void press(view, "Enter"))).toBe("**bo**\n‸\n```\nde\n```\n\nafter");
+  expect(after(before, (view) => void press(view, { key: "Enter", shift: true }))).toBe("**bo**\n‸\n```\nde\n```\n\nafter");
 });

@@ -30,9 +30,6 @@ describe.each(Object.entries(EDITS))("%s over a selection of a note", (_name, ed
       if (has < had) return null;
       return changed(before, after, [...before.styles.keys()].filter((letter) => !taken.has(letter)));
     });
-    // Only an edit that would leave one fence of a code block is refused.
-    expect({ wrong, all }).toEqual({ wrong: [], all: 3504 });
-    expect(still.filter((note) => !note.includes("```"))).toEqual([]);
-    expect(still).toHaveLength(228);
+    expect({ wrong, all, still }).toEqual({ wrong: [], all: 3504, still: [] });
   });
 });

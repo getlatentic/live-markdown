@@ -15,10 +15,11 @@ import { inText, isOwnName, spansTouching } from "../core/inlineSpan";
 import { blockPrefixEnd } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
 import { textStartFrom } from "../core/textStart";
-import { treeAt } from "../core/treeAt";
 import { inOpenNumber } from "../list/numberEditing";
 import { replaceStyled } from "../inline/edit";
 import { dropStyled, excerpt, styledExcerpt } from "../inline/excerpt";
+import { replaceAcross } from "../structure/replaceAcross";
+import { joinsBlockAbove } from "../structure/underBlock";
 
 /** Where the visible text of the selection `from`–`to` starts: past the
  *  marker of the line it starts on, when it starts in front of the marker and
@@ -56,7 +57,7 @@ function editOff(state: EditorState, from: number, to: number, inserted: Text): 
     const { caret, ...edit } = replaceStyled(state, selectedTextFrom(state, from, to, inserted.length > 0), to, inserted.toString());
     return { ...edit, caret: { inInsert: caret } };
   }
-  if (from === to && wouldBeRow(state, from, inserted)) {
+  if (from === to && joinsBlockAbove(state, from, inserted.toString())) {
     const { from: lineFrom, to: end } = state.doc.lineAt(from);
     const insert = state.lineBreak + state.sliceDoc(lineFrom, end) + inserted.toString();
     return { from: end, to: end, insert, caret: { inInsert: insert.length } };
@@ -69,21 +70,6 @@ function editOff(state: EditorState, from: number, to: number, inserted: Text): 
   const wholeLines = inserted.line(inserted.lines).length === 0;
   if (!wholeLines) return { from, to, insert: inserted, caret: { follows: to } };
   return { from: line.from, to: line.from, insert: inserted, caret: { follows: start } };
-}
-
-const quoteDepth = (text: string): number => /^[\s>]*/.exec(text)![0].split(">").length - 1;
-
-/** Whether text put on the empty line at `pos` would be read as a row of the
- *  table right above it. Text that starts with a pipe is meant as one. */
-function wouldBeRow(state: EditorState, pos: number, inserted: Text): boolean {
-  const line = state.doc.lineAt(pos);
-  if (!markersHidden(state) || line.number === 1 || /^\s*(\||$)/.test(inserted.line(1).text)) return false;
-  // A line with a marker of its own is no row, nor is one in another quote.
-  if (!/^[\s>]*$/.test(line.text) || quoteDepth(line.text) !== quoteDepth(state.doc.line(line.number - 1).text)) return false;
-  const above = line.from - 1;
-  let node: { readonly name: string; readonly parent: typeof node } | null = treeAt(state, above).resolveInner(above, -1);
-  while (node && node.name !== "Table") node = node.parent;
-  return node !== null;
 }
 
 /** The edits CodeMirror makes from a selection the user replaces. An IME
@@ -136,8 +122,27 @@ function leavesLoneFence(state: EditorState, tr: Transaction): boolean {
   return splitsFence(state, taken);
 }
 
+/** What is typed, pasted or cut over a selection with an end in a code
+ *  block, null for any other edit. */
+function replacedAcross(tr: Transaction): TransactionSpec | readonly [] | null {
+  const { startState } = tr;
+  const { main, ranges } = startState.selection;
+  if (ranges.length > 1 || !tr.docChanged || !takesSelection(tr) || !replacesSelection(tr)) return null;
+  const edits: { from: number; to: number; inserted: Text }[] = [];
+  tr.changes.iterChanges((from, to, _fromB, _toB, inserted) => void edits.push({ from, to, inserted }));
+  const [edit] = edits;
+  if (edits.length !== 1 || edit.from !== main.from || edit.to !== main.to) return null;
+  const from = selectedTextFrom(startState, main.from, main.to, edit.inserted.length > 0);
+  const edited = replaceAcross(startState, from, main.to, edit.inserted.toString());
+  if (edited === null) return null;
+  if (edited === "refused") return [];
+  return { changes: edited.changes, selection: EditorSelection.cursor(edited.caret), effects: tr.effects, userEvent: tr.annotation(Transaction.userEvent), scrollIntoView: tr.scrollIntoView };
+}
+
 export const linePrefixGuard = EditorState.transactionFilter.of((tr: Transaction) => {
   const { startState } = tr;
+  const across = replacedAcross(tr);
+  if (across) return across;
   if (leavesLoneFence(startState, tr)) return [];
   if (tr.isUserEvent("move.drop")) return movedSelection(tr);
   if (!replacesSelection(tr)) return tr;
