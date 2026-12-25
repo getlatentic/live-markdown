@@ -13,13 +13,14 @@ import { breakStyled } from "./break";
 import { read } from "./read";
 
 const GRAMMAR = markdown({ base: markdownLanguage, extensions: [...editorDialect] });
-const PARTS = ["a", " ", ".", "**", "*", "_", "`"];
+const MARKS = ["a", " ", ".", "**", "*", "_", "`"];
+const LINKS = ["a", " ", "**", "~~", "`", "[", "](u)"];
 
 const stateOf = (doc: string) => EditorState.create({ doc, extensions: [GRAMMAR, hidesMarkers.of(true)] });
 
-function* words(length: number): Generator<string> {
+function* words(parts: readonly string[], length: number): Generator<string> {
   if (length === 0) return void (yield "");
-  for (const rest of words(length - 1)) for (const part of PARTS) yield rest + part;
+  for (const rest of words(parts, length - 1)) for (const part of parts) yield rest + part;
 }
 
 /** Each character a reader sees, a letter with the styles it is in. A sign
@@ -53,12 +54,14 @@ const STARTS_BLOCK = /^(?:[*_] |(?:[*_] *){3,}$|```|[*_]$)/;
 
 describe("a break at every place in every note of 5 parts", () => {
   it.each([
-    ["starts a new block", "# x", "\n\n# ", true],
-    ["stays in the paragraph", "x", "\n", false],
-  ])("%s", (_name, lead, between, newBlock) => {
+    ["starts a new block", MARKS, "# x", "\n\n# ", true],
+    ["stays in the paragraph", MARKS, "x", "\n", false],
+    ["starts a new block", LINKS, "# x", "\n\n# ", true],
+    ["stays in the paragraph", LINKS, "x", "\n", false],
+  ])("%s: %j", (_name, parts, lead, between, newBlock) => {
     const wrong: string[] = [];
     let all = 0;
-    for (const source of words(5)) {
+    for (const source of words(parts, 5)) {
       const doc = lead + source;
       const state = stateOf(doc);
       const before = letters(doc);

@@ -94,13 +94,14 @@ describe("styled text", () => {
 });
 
 describe("an edit of the note", () => {
-  const PARTS = ["a", " ", ".", "**", "*", "_", "`"];
+  const MARKS = ["a", " ", ".", "**", "*", "_", "`"];
+  const LINKS = ["a", " ", "**", "~~", "`", "[", "](u)"];
 
-  it.each([["", 5], ["b", 4], [".", 4]] as const)("is the edit of its styled text: %j in place of every selection in every note of %i parts", (insert, length) => {
+  it.each([["", 5, MARKS], ["b", 4, MARKS], [".", 4, MARKS], ["", 5, LINKS], ["b", 4, LINKS], [".", 4, LINKS]] as const)("is the edit of its styled text: %j in place of every selection in every note of %i parts of %j", (insert, length, parts) => {
     const wrong: string[] = [];
     let plain = 0;
     let all = 0;
-    for (const source of words(PARTS, length)) {
+    for (const source of words(parts, length)) {
       const styled = readText(source);
       for (let from = 0; from < styled.text.length; from++) {
         for (let to = from + 1; to <= styled.text.length; to++) {

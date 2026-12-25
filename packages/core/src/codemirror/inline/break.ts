@@ -58,10 +58,14 @@ export function breakStyled(state: EditorState, from: number, to: number, newBlo
   if (!newBlock && first === last) {
     const goesOn = left.inline.covers.filter((cover, i) => cover.from < start && cover.to > end && !left.spans[i].oneLine);
     const wanted = across(left.inline, start, end, goesOn);
-    const whole = written(wanted, readAs);
-    const breakAt = seamIn(wanted, whole.inline, start);
-    const above = whole.source.slice(0, whole.before(breakAt));
-    return aroundBreak(state, { first, last, from, to }, above, whole.source.slice(above.length + 1), opened(whole.inline, breakAt + 1, cut.length - goesOn.length));
+    const whole = checked(wanted, readAs);
+    // Null where the next line would start a block, as code from its `~~~`
+    // on: then the styles end here too.
+    if (whole) {
+      const breakAt = seamIn(wanted, whole.inline, start);
+      const above = whole.source.slice(0, whole.before(breakAt));
+      return aroundBreak(state, { first, last, from, to }, above, whole.source.slice(above.length + 1), opened(whole.inline, breakAt + 1, cut.length - goesOn.length));
+    }
   }
   const above = written(head, readAs);
   const below = written(tail, readsAt(state, Math.min(marksTo, from), last.to));
