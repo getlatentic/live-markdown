@@ -4,7 +4,7 @@
  *  off or the caret moves. */
 
 import type { EditorView } from "@codemirror/view";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { caretContext } from "../caretContext";
 import { marked, mount, press, type, unmount } from "../lineKeys/drive";
@@ -90,6 +90,15 @@ describe("a format turned on", () => {
     expect([before, on, typed, off]).toEqual([false, true, true, false]);
   });
 
+  it("stays on when the caret is put where it is", () => {
+    const view = mount("a ‸");
+    B(view);
+    view.dispatch({ selection: view.state.selection });
+    type(view, "b");
+    expect(marked(view)).toBe("a **b‸**");
+    unmount(view);
+  });
+
   it("formats what an input method composed, once it is done", async () => {
     // The wait lets the editor measure its text, and jsdom has no layout.
     Range.prototype.getClientRects ??= () => [] as unknown as DOMRectList;
@@ -100,8 +109,7 @@ describe("a format turned on", () => {
     view.dispatch({ changes: { from: 2, to: 3, insert: "に" }, selection: { anchor: 3 }, userEvent: "input.type.compose" });
     expect(view.state.doc.toString()).toBe("a に");
     view.contentDOM.dispatchEvent(new CompositionEvent("compositionend"));
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    expect(marked(view)).toBe("a **に‸**");
+    await vi.waitFor(() => expect(marked(view)).toBe("a **に‸**"), 5000);
     unmount(view);
   });
 

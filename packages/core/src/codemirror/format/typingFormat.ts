@@ -33,7 +33,7 @@ const typingField = StateField.define<Typing | null>({
   update(typing, tr) {
     const set = tr.effects.find((effect) => effect.is(setTyping));
     if (set) return set.value;
-    if (!typing || (!tr.docChanged && !tr.selection)) return typing;
+    if (!typing || (!tr.docChanged && tr.newSelection.eq(tr.startState.selection))) return typing;
     if (tr.isUserEvent("input.type.compose")) return composing(typing, tr);
     // A letter taken back is typed again in the same format.
     if (tr.isUserEvent("delete.backward") && typing.typed) return { ...typing, gap: null };
