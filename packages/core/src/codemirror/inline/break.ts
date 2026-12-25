@@ -11,7 +11,7 @@ import { sameEnd, sameStart } from "./alike";
 import { type Blocks, blocksOf, readsAt } from "./block";
 import { checked, hasSigns } from "./checked";
 import { seamIn } from "./edit";
-import { type Cover, followed, type Inline } from "./model";
+import { type Cover, followed, type Inline, part } from "./model";
 import { print, settled } from "./print";
 
 export interface LineBreak {
@@ -23,16 +23,6 @@ export interface LineBreak {
   after: string;
   /** Where the text of `after` starts, past the markers. */
   caret: number;
-}
-
-/** The part of `inline` from `from` to `to`. */
-function part(inline: Inline, from: number, to: number): Inline {
-  const inside = <T extends { from: number; to: number }>(range: T): T => ({ ...range, from: Math.max(range.from, from) - from, to: Math.min(range.to, to) - from });
-  const covers = inline.covers.filter((cover) => cover.from < to && cover.to > from).map((cover): Cover => {
-    const isCut = cover.from < from || cover.to > to;
-    return { ...inside(cover), style: isCut && cover.style.half ? cover.style.half : cover.style };
-  });
-  return { text: inline.text.slice(from, to), covers, atoms: inline.atoms.filter((atom) => atom.from >= from && atom.to <= to).map(inside) };
 }
 
 /** A break in place of `from` to `to`. `newBlock` when the next line is a

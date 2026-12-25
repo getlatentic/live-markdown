@@ -20,12 +20,14 @@ export interface Checked extends Printed {
 }
 
 /** `inline` written so that `reads` gives it back. Null where no way of
- *  writing it does, and the edit that asks for it must not be made. */
-export function checked(inline: Inline, reads: (source: string) => Inline): Checked | null {
+ *  writing it does, and the edit that asks for it must not be made. With
+ *  `isExact`, a sign that was text stays text. */
+export function checked(inline: Inline, reads: (source: string) => Inline, isExact = false): Checked | null {
   for (const way of WAYS) {
     const tried = way(inline);
     const printed = print(tried);
-    if (saysTheSame(tried, reads(printed.source))) return { ...printed, inline: tried };
+    const got = reads(printed.source);
+    if (saysTheSame(tried, got) && !(isExact && got.text !== tried.text)) return { ...printed, inline: tried };
   }
   return null;
 }

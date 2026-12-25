@@ -39,7 +39,7 @@ import { armedTable, setArmedTable } from "../table/tableArmed";
 import { editChangesTable } from "../table/tableExtent";
 import { tableField } from "../table/tableField";
 import { closingGapBreaksTable, hasText, joinedReadsAsRow, joinsHeader, readsAsRow, tableEndingOn, tableStartingOn, tableUnder } from "../table/tableJoinGuard";
-import { removal } from "./removal";
+import { replaceStyled } from "../inline/edit";
 import { visibleCharAfter, visibleCharBefore } from "./visiblePosition";
 import { blockPrefixEnd, codeContainerColumn, lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
@@ -76,7 +76,7 @@ export function deleteVisible(view: EditorView, ranges: readonly TextRange[], di
   const taken = ranges.filter((range) => range.from < range.to);
   if (taken.length === 0) return true;
   // What stands between two runs is hidden.
-  const { caret, ...change } = removal(view.state, Math.min(...taken.map((range) => range.from)), Math.max(...taken.map((range) => range.to)));
+  const { caret, ...change } = replaceStyled(view.state, Math.min(...taken.map((range) => range.from)), Math.max(...taken.map((range) => range.to)));
   const deletions = [change];
   // Nothing goes that would change a table it does not take whole.
   if (editChangesTable(view.state, deletions)) return true;
@@ -99,7 +99,7 @@ export function deleteVisible(view: EditorView, ranges: readonly TextRange[], di
  *  ordered items after it numbered as the joined document reads them. */
 function joinTakingMarker(view: EditorView, lineEnd: number, textFrom: number): boolean {
   const { state } = view;
-  const { from, to, insert, caret } = removal(state, lineEnd, textFrom);
+  const { from, to, insert, caret } = replaceStyled(state, lineEnd, textFrom);
   if (editChangesTable(state, [{ from, to }])) return true;
   // A task's text that starts a block would stop being text without its box.
   const taken = lineStructure(state, state.doc.lineAt(to)).list;

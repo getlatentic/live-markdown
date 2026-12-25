@@ -6,7 +6,7 @@ import { inText } from "../core/inlineSpan";
 import { blockAround, readsAt } from "./block";
 import { checked } from "./checked";
 import { placesIn, type Replacement, trimmed } from "./edit";
-import type { Inline, Style } from "./model";
+import { inserted, type Style } from "./model";
 import { read } from "./read";
 import { withoutStyle, withStyle } from "./style";
 
@@ -39,16 +39,4 @@ export function typedIn(state: EditorState, { from, to, text, gap }: { from: num
     change: trimmed(state, { from: block.from, to: block.to, insert: written.source, caret: written.after(last + 1) }),
     gap: on.every(has) ? null : block.from + written.before(places[since]),
   };
-}
-
-/** `inline` with `text` put in at `at`, in the covers for which `takes` is
- *  true where it stands at the end of one. */
-function inserted(inline: Inline, at: number, text: string, takes: (cover: number) => boolean): Inline {
-  const covers = inline.covers.map((cover, i) => {
-    const isIn = cover.from <= at && at <= cover.to && takes(i);
-    const style = isIn && cover.style.edited ? cover.style.edited : cover.style;
-    return { style, from: cover.from >= at && !isIn ? cover.from + text.length : cover.from, to: cover.to > at || isIn ? cover.to + text.length : cover.to };
-  });
-  const atoms = inline.atoms.map((atom) => (atom.from >= at ? { from: atom.from + text.length, to: atom.to + text.length } : atom));
-  return { text: inline.text.slice(0, at) + text + inline.text.slice(at), covers, atoms };
 }

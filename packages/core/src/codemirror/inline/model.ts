@@ -42,6 +42,19 @@ export const FLANKED: ReadonlySet<string> = new Set(["StrongEmphasis", "Emphasis
 const sameStyle = (a: Style, b: Style): boolean =>
   !a.alone && !b.alone && (a === b || (a.name === b.name && (FLANKED.has(a.name) || a.name === "InlineCode" || (a.open === b.open && a.close === b.close))));
 
+/** A cover before an edit and after it. */
+interface Moved {
+  readonly was: Cover;
+  readonly now: Cover;
+}
+
+/** The covers after an edit. Italic in italic, left with the same letters, is
+ *  italic: written twice it would be bold. */
+const once = (moved: readonly Moved[]): Cover[] =>
+  moved
+    .filter(({ was, now }, i) => !FLANKED.has(was.style.name) || !moved.slice(0, i).some((outer) => outer.was.style.name === was.style.name && outer.now.from === now.from && outer.now.to === now.to && (outer.was.from !== was.from || outer.was.to !== was.to)))
+    .map(({ now }) => now);
+
 /** `inline` with `insert` in place of `from` to `to`. The new text has the
  *  styles of the first letter it replaces, or at a caret those of the letter
  *  in front. Two of a kind the edit brings together become one.
@@ -49,21 +62,40 @@ const sameStyle = (a: Style, b: Style): boolean =>
 export function replaced(inline: Inline, from: number, to: number, insert: string): Inline {
   const shift = insert.length - (to - from);
   const atoms = inline.atoms.filter((atom) => atom.to <= from || atom.from >= to).map((atom) => (atom.from >= to ? { from: atom.from + shift, to: atom.to + shift } : atom));
-  const kept: { was: Cover; now: Cover }[] = [];
+  const kept: Moved[] = [];
   for (const was of inline.covers) {
     // Typed over a whole bold word, text is bold.
     const goesOn = insert !== "" && (from < to ? was.from <= from && from < was.to : was.from < from && from <= was.to);
     const start = was.from < from || goesOn ? was.from : Math.max(was.from, to) + shift;
     const end = was.to > to ? was.to + shift : goesOn ? from + insert.length : Math.min(was.to, from);
     if (start >= end) continue;
-    // Italic in italic, left with the same letters, is italic.
-    const twice = FLANKED.has(was.style.name) && kept.some((outer) => outer.was.style.name === was.style.name && outer.now.from === start && outer.now.to === end && (outer.was.from !== was.from || outer.was.to !== was.to));
-    if (twice) continue;
     const isChanged = goesOn || (was.from < to && was.to > from);
     kept.push({ was, now: { style: isChanged && was.style.edited ? was.style.edited : was.style, from: start, to: end } });
   }
-  const edited = { text: inline.text.slice(0, from) + insert + inline.text.slice(to), covers: kept.map(({ now }) => now), atoms };
+  const edited = { text: inline.text.slice(0, from) + insert + inline.text.slice(to), covers: once(kept), atoms };
   return from === to ? edited : joined(edited, from + insert.length);
+}
+
+/** The part of `inline` from `from` to `to`. */
+export function part(inline: Inline, from: number, to: number): Inline {
+  const inside = <T extends { from: number; to: number }>(range: T): T => ({ ...range, from: Math.max(range.from, from) - from, to: Math.min(range.to, to) - from });
+  const covers = inline.covers.filter((cover) => cover.from < to && cover.to > from).map((cover): Moved => {
+    const isCut = cover.from < from || cover.to > to;
+    return { was: cover, now: { ...inside(cover), style: isCut && cover.style.half ? cover.style.half : cover.style } };
+  });
+  return { text: inline.text.slice(from, to), covers: once(covers), atoms: inline.atoms.filter((atom) => atom.from >= from && atom.to <= to).map(inside) };
+}
+
+/** `inline` with `text` put in at `at`, in the covers for which `takes` is
+ *  true where it stands at the end of one. */
+export function inserted(inline: Inline, at: number, text: string, takes: (cover: number) => boolean): Inline {
+  const covers = inline.covers.map((cover, i) => {
+    const isIn = cover.from <= at && at <= cover.to && takes(i);
+    const style = isIn && cover.style.edited ? cover.style.edited : cover.style;
+    return { style, from: cover.from >= at && !isIn ? cover.from + text.length : cover.from, to: cover.to > at || isIn ? cover.to + text.length : cover.to };
+  });
+  const atoms = inline.atoms.map((atom) => (atom.from >= at ? { from: atom.from + text.length, to: atom.to + text.length } : atom));
+  return { text: inline.text.slice(0, at) + text + inline.text.slice(at), covers, atoms };
 }
 
 /** The text of `a` with that of `b` behind it. */

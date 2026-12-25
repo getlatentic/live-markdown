@@ -14,7 +14,8 @@ import { blockPrefixEnd } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
 import { textStartFrom } from "../core/textStart";
 import { inOpenNumber } from "../list/numberEditing";
-import { excerpt, removal } from "./removal";
+import { replaceStyled } from "../inline/edit";
+import { dropStyled, excerpt, styledExcerpt } from "../inline/excerpt";
 
 /** Where the visible text of the selection `from`–`to` starts: past the
  *  marker of the line it starts on, when it starts in front of the marker and
@@ -49,7 +50,7 @@ interface Edit {
  *  behind its marker, the first would take it and the text would lose it. */
 function editOff(state: EditorState, from: number, to: number, inserted: Text): Edit {
   if (from !== to) {
-    const { caret, ...edit } = removal(state, selectedTextFrom(state, from, to, inserted.length > 0), to, inserted.toString());
+    const { caret, ...edit } = replaceStyled(state, selectedTextFrom(state, from, to, inserted.length > 0), to, inserted.toString());
     return { ...edit, caret: { inInsert: caret } };
   }
   const start = inOpenNumber(state, from) ? null : textStartFrom(state, from);
@@ -82,14 +83,16 @@ function movedSelection(tr: Transaction): Transaction | TransactionSpec {
     else if (from !== main.from || to !== main.to || inserted.length > 0) elsewhere += 1;
   });
   if (ranges.length > 1 || drops.length !== 1 || elsewhere > 0) return tr;
-  const { from, to, insert } = removal(state, main.from, main.to);
   const [at] = drops;
-  // Dropped among the markers the removal writes again.
-  if (at > from && at < to) return tr;
-  const text = state.toText(excerpt(state, main.from, main.to));
-  const changes = state.changes([{ from, to, insert }, { from: at, insert: text }]);
-  const end = changes.mapPos(at, 1);
-  return { changes, selection: EditorSelection.range(end - text.length, end), userEvent: "move.drop", scrollIntoView: tr.scrollIntoView };
+  const { caret: _, ...removed } = replaceStyled(state, main.from, main.to);
+  const leaving = state.changes(removed);
+  const left = state.update({ changes: leaving }).state;
+  const place = leaving.mapPos(at, at < main.from ? -1 : 1);
+  const piece = styledExcerpt(state, main.from, main.to);
+  const text = excerpt(state, main.from, main.to);
+  const { change, start } = (piece && markersHidden(state) && dropStyled(left, place, piece)) || { change: { from: place, to: place, insert: text, caret: text.length }, start: place };
+  const arriving = left.changes({ from: change.from, to: change.to, insert: change.insert });
+  return { changes: leaving.compose(arriving), selection: EditorSelection.range(start, change.from + change.caret), userEvent: "move.drop", scrollIntoView: tr.scrollIntoView };
 }
 
 export const linePrefixGuard = EditorState.transactionFilter.of((tr: Transaction) => {
