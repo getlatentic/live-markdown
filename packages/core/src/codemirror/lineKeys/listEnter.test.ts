@@ -190,11 +190,13 @@ describe("Enter over a selection across ordered items", () => {
 });
 
 describe("Enter over a selection whose deletion changes the lines after it", () => {
-  // Deleting into a fence leaves its closing line opening one; deleting a
-  // heading's mark lets the line after it continue the text. The split
-  // keeps the lines as the deletion leaves them.
+  it("does nothing where one fence of a code block would stay and make code of what follows", () => {
+    expect(entered("- a«b\n\n```\nx»y\n```\npara")).toBe("- a«b\n\n```\nx»y\n```\npara");
+  });
+
+  // Deleting a heading's mark lets the line after it continue the text. The
+  // split keeps the lines as the deletion leaves them.
   it("splits the item", () => {
-    expect(entered("- a«b\n\n```\nx»y\n```\npara")).toBe("- a\n- ‸y\n```\npara");
     expect(entered(">\t1. - «#» h\n\t-a")).toBe(">\t1. - \n>      - ‸h\n\t-a");
   });
 });

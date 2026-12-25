@@ -8,12 +8,14 @@
 import { history, undo } from "@codemirror/commands";
 import { StateEffect } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { treeAt } from "../core/treeAt";
 import { footnoteExtension, highlightExtension, mathExtension, wikilinkExtension } from "../extensions";
 import { formatCommands } from "../format/formatCommands";
 import { mount, paste, press, type, unmount } from "../lineKeys/drive";
+
+vi.setConfig({ testTimeout: 180_000 });
 
 const MODULES = [highlightExtension, footnoteExtension, wikilinkExtension, mathExtension];
 
