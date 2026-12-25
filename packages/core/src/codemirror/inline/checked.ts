@@ -70,6 +70,7 @@ function styledLetters({ text, covers, atoms }: Inline): string {
 const WAYS: readonly ((inline: Inline) => Inline)[] = [
   settled,
   (inline) => settled(underscored(inline)),
+  (inline) => settled(setApart(inline)),
   // Italic that has no place left between two pieces of code leaves one.
   (inline) => settled(joined(settled(inline))),
   (inline) => settled(escaped(settled(inline), true)),
@@ -86,10 +87,21 @@ function underscored(inline: Inline): Inline {
     end = cover.to;
     const next = inline.covers.slice(i + 1).find((other) => other.style.open.startsWith("*"));
     if (!next || next.from >= cover.to) return cover;
-    const marker = "_".repeat(cover.style.open.length);
-    return { ...cover, style: { ...cover.style, open: marker, close: marker } };
+    return withUnderscores(cover);
   });
   return { ...inline, covers };
+}
+
+function withUnderscores(cover: Cover): Cover {
+  const marker = "_".repeat(cover.style.open.length);
+  return { ...cover, style: { ...cover.style, open: marker, close: marker } };
+}
+
+/** `inline` with `_` for bold or italic that another of the two follows at
+ *  once: their `*` would be one run. */
+function setApart(inline: Inline): Inline {
+  const starts = new Set(inline.covers.filter(({ style }) => style.open.startsWith("*")).map(({ from }) => from));
+  return { ...inline, covers: inline.covers.map((cover) => (cover.style.open.startsWith("*") && starts.has(cover.to) ? withUnderscores(cover) : cover)) };
 }
 
 /** `inline` with no bold, italic or struck sign at the end of a style. Where

@@ -98,7 +98,7 @@ it("comes off, and goes on again, any part of bold and italic text", () => {
   }
   expect(wrong.filter((edit) => !edit.endsWith("InlineCode"))).toEqual(CROSSING);
   // Code cuts what it stands in, and italic ends against the letter beside it.
-  expect(wrong.filter((edit) => edit.endsWith("InlineCode"))).toHaveLength(18);
+  expect(wrong.filter((edit) => edit.endsWith("InlineCode"))).toHaveLength(14);
 });
 
 describe.each(STYLES)("$name on a selection", (style) => {
