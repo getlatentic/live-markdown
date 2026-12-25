@@ -118,9 +118,21 @@ const typeInFormat = EditorState.transactionFilter.of((tr): Transaction | Transa
   const { startState: state } = tr;
   const typing = state.field(typingField, false);
   const text = typing ? typedText(tr) : null;
-  const { head } = state.selection.main;
-  return (typing && text && inFormat(state, typing, { from: head, to: head, text })) || tr;
+  if (!typing || !text) return tr;
+  // The key that ends a composition can come before its text is formatted.
+  const composed = typing.composed ? inFormat(state, typing, { ...typing.composed, text: null }) : null;
+  if (!composed) return typeNext(state, typing, text) ?? tr;
+  const done = state.update({ ...composed, filter: false });
+  const next = done.state.field(typingField);
+  const typed = next ? typeNext(done.state, next, text) : null;
+  if (!typed?.changes) return tr;
+  return { ...typed, changes: done.changes.compose(done.state.changes(typed.changes)) };
 });
+
+function typeNext(state: EditorState, typing: Typing, text: string): TransactionSpec | null {
+  const { head } = state.selection.main;
+  return inFormat(state, typing, { from: head, to: head, text });
+}
 
 /** Format what an input method wrote: while it composes, a change beside its
  *  text would end the composition. */
@@ -150,12 +162,20 @@ const turnOff: Command = (view) => {
   return true;
 };
 
+/** Enter and the arrows would leave composed text before it is formatted. A
+ *  binding, since CodeMirror passes over key events right after a composition
+ *  in Safari and runs the bindings for what the key did. */
+const formatsFirst = (view: EditorView): boolean => {
+  formatComposed(view);
+  return false;
+};
+
 /** Ahead of the rules for typed text and the keys that delete. */
 export const typingFormat: Extension = [
   typingField,
   composedText,
   Prec.lowest(typeInFormat),
-  Prec.highest(keymap.of([{ key: "Backspace", run: turnOff }, { key: "Mod-z", run: turnOff }])),
+  Prec.highest(keymap.of([{ any: formatsFirst }, { key: "Backspace", run: turnOff }, { key: "Mod-z", run: turnOff }])),
 ];
 
 /** Write `marker` twice at the caret with the caret between, or take the two

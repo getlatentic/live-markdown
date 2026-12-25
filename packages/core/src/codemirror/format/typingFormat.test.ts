@@ -104,4 +104,18 @@ describe("a format turned on", () => {
     expect(marked(view)).toBe("a **に‸**");
     unmount(view);
   });
+
+  it.each([
+    ["a space", (view: EditorView) => type(view, " "), "a **한** ‸"],
+    ["a letter", (view: EditorView) => type(view, "b"), "a **한b‸**"],
+    ["Enter", key("Enter"), "a **한**\n‸"],
+  ])("formats it when %s ends the composition", (_name, act, expected) => {
+    const view = mount("a ‸");
+    B(view);
+    view.dispatch({ changes: { from: 2, insert: "한" }, selection: { anchor: 3 }, userEvent: "input.type.compose.start" });
+    view.contentDOM.dispatchEvent(new CompositionEvent("compositionend"));
+    act(view);
+    expect(marked(view)).toBe(expected);
+    unmount(view);
+  });
 });
