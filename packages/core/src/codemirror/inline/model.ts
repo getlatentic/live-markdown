@@ -40,15 +40,16 @@ const sameStyle = (a: Style, b: Style): boolean =>
   !a.alone && !b.alone && (a === b || (a.name === b.name && (FLANKED.has(a.name) || a.name === "InlineCode" || (a.open === b.open && a.close === b.close))));
 
 /** `inline` with `insert` in place of `from` to `to`. The new text has the
- *  styles that cover the place it starts in. Two of a kind the edit brings
- *  together become one. */
+ *  styles of the first letter it replaces, or at a caret those of the letter
+ *  in front. Two of a kind the edit brings together become one.
+ *  `model/InlineEdit.lean` proves the arithmetic. */
 export function replaced(inline: Inline, from: number, to: number, insert: string): Inline {
   const shift = insert.length - (to - from);
   const atoms = inline.atoms.filter((atom) => atom.to <= from || atom.from >= to).map((atom) => (atom.from >= to ? { from: atom.from + shift, to: atom.to + shift } : atom));
   const kept: { was: Cover; now: Cover }[] = [];
   for (const was of inline.covers) {
     // Typed over a whole bold word, text is bold.
-    const goesOn = insert !== "" && was.from <= from && (from < was.to || (from === to && from === was.to));
+    const goesOn = insert !== "" && (from < to ? was.from <= from && from < was.to : was.from < from && from <= was.to);
     const start = was.from < from || goesOn ? was.from : Math.max(was.from, to) + shift;
     const end = was.to > to ? was.to + shift : goesOn ? from + insert.length : Math.min(was.to, from);
     if (start >= end) continue;
