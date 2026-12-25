@@ -36,6 +36,9 @@
   `[name]`. Typing in `[text][]` keeps the link.
 - **Text from an input method keeps its format when a key follows at once.**
   With bold on, a space or Enter right after a composed word left it plain.
+- **Bold, italic and code with only a hidden marker selected no longer fail.**
+  Shift and an arrow key at the edge of bold text selects its marker, which
+  is not shown. The button then set an invalid selection.
 - **Text put on the empty line under a table is a paragraph.** With no empty
   line between, Markdown reads it as one more row. Typing or pasting there now
   leaves an empty line. Text that starts with `|` is still a row.

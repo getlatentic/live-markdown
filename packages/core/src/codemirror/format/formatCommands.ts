@@ -24,7 +24,7 @@ import { spansTouching } from "../core/inlineSpan";
 import { treeAt } from "../core/treeAt";
 import { visitRange } from "../core/visitRange";
 import type { Style } from "../inline/model";
-import { everyPart, restyle, type TextRange } from "../inline/restyle";
+import { everyPart, holdsText, restyle, type TextRange } from "../inline/restyle";
 import { hasStyle, withoutStyle, withStyle } from "../inline/style";
 import { BOLD, CODE, ITALIC, toggleTyping, toggleWrittenPair } from "./typingFormat";
 
@@ -104,11 +104,10 @@ function clearAround(view: EditorView, { from, to }: TextRange, style: Style): v
 
 /** The style goes off the selected text where all of it has it, and on
  *  otherwise. A style ends with its line, so each line has its own. */
-function toggleSelected(view: EditorView, style: Style): void {
+function toggleSelected(view: EditorView, style: Style, texts: readonly TextRange[]): void {
   const { state } = view;
   const { main } = state.selection;
-  const parts = selectedParts(state, main.from, main.to).map((part) => withoutEdges(state, part, style));
-  if (parts.length === 0) return;
+  const parts = texts.map((part) => withoutEdges(state, part, style));
   const off = everyPart(state, parts, (inline, from, to) => hasStyle(inline, from, to, style.name));
   const toggled = restyle(state, parts, (inline, from, to) => (off ? withoutStyle(inline, from, to, style.name) : withStyle(inline, from, to, style)));
   if (!toggled) return;
@@ -116,14 +115,19 @@ function toggleSelected(view: EditorView, style: Style): void {
 }
 
 function makeToggleCommand(style: Style): Command {
-  return (view) => {
+  return function toggle(view) {
     const { state } = view;
     const { main } = state.selection;
     // Code is text as written: the key is taken and changes nothing.
     if (lineStructure(state, state.doc.lineAt(main.from)).inCode && state.doc.lineAt(main.from).to >= main.to) return true;
     if (!main.empty) {
-      toggleSelected(view, style);
-      return true;
+      const parts = selectedParts(state, main.from, main.to);
+      const texts = parts.filter((part) => holdsText(state, part));
+      if (texts.length > 0) toggleSelected(view, style, texts);
+      if (texts.length > 0 || parts.length === 0) return true;
+      // Hidden markers alone: the reader sees a caret.
+      view.dispatch({ selection: { anchor: main.head } });
+      return toggle(view);
     }
     const at = textStartFrom(state, main.head) ?? main.head;
     if (markersHidden(state) && toggleTyping(view, style, at)) return true;

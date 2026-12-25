@@ -33,6 +33,13 @@ export const everyPart = (state: EditorState, ranges: readonly TextRange[], test
     return test(inline, offsetOf(range.from), offsetOf(range.to));
   });
 
+/** Whether the range holds a letter, not hidden markers alone. */
+export function holdsText(state: EditorState, { from, to }: TextRange): boolean {
+  const block = blockAround(state, from, to);
+  const { offsetOf } = read(state, block.from, block.to);
+  return offsetOf(from) < offsetOf(to);
+}
+
 /** `edit` made to each of `ranges`, which are in order and each in one block.
  *  A block stays as it is where no markdown says the result. Null where that
  *  is so of all of them. */
