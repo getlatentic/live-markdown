@@ -190,8 +190,8 @@ describe("Enter over a selection across ordered items", () => {
 });
 
 describe("Enter over a selection whose deletion changes the lines after it", () => {
-  it("does nothing where one fence of a code block would stay and make code of what follows", () => {
-    expect(entered("- a«b\n\n```\nx»y\n```\npara")).toBe("- a«b\n\n```\nx»y\n```\npara");
+  it("splits the item and leaves a code block its fences", () => {
+    expect(entered("- a«b\n\n```\nx»y\n```\npara")).toBe("- a\n- ‸\n```\ny\n```\npara");
   });
 
   // Deleting a heading's mark lets the line after it continue the text. The

@@ -75,13 +75,14 @@ function unmark(view: EditorView, line: Line, markFrom: number, markTo: number, 
   return edit(view, edited.changes, edited.caret, "delete.backward");
 }
 
-/** The item's further line goes to the margin; where that would change how
+/** The item's further line goes to the margin, or to its quote marks; where that would change how
  *  a line after it reads, the key does nothing. */
 const removeIndent: Run = (view, { line, structure }) => {
   const { state } = view;
-  if (editChangesTable(state, [{ from: line.from, to: structure.contentFrom }])) return true;
-  const changes = settledKeyEdit(state, state.changes({ from: line.from, to: structure.contentFrom }));
-  if (changes) view.dispatch({ changes, selection: EditorSelection.cursor(line.from), userEvent: "delete.backward", scrollIntoView: true });
+  const from = structure.quoteTo ?? line.from;
+  if (editChangesTable(state, [{ from, to: structure.contentFrom }])) return true;
+  const changes = settledKeyEdit(state, state.changes({ from, to: structure.contentFrom }));
+  if (changes) view.dispatch({ changes, selection: EditorSelection.cursor(from), userEvent: "delete.backward", scrollIntoView: true });
   return true;
 };
 

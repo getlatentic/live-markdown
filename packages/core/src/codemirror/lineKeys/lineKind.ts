@@ -34,9 +34,11 @@ export type LineKind =
   | "quotedNestedOrdered"
   | "quotedNestedTask"
   | "continuation" // a line of a list item other than its first, indented under it
+  | "quotedContinuation" // the same, in a quote, indented past its marks
   | "lazy" // the same, written at the margin
   | "quote"
   | "emptyQuote" // a quote mark with no text after it
+  | "quotedGap" // the same, under an item of a list in the quote
   | "lazyQuote" // a line of a quote written without its `>`
   | "indentedQuote" // the same, with spaces in front
   | "fence" // the opening or closing line of a code block
@@ -97,6 +99,25 @@ function isFenceLine(state: EditorState, line: Line, pos: number): boolean {
   return false;
 }
 
+/** `- `: an item's text starts at least this far in, and so do its further lines. */
+const NARROWEST_MARKER = 2;
+
+/** Whether the nearest container of these ancestors is an item, not a quote. */
+const inQuotedItem = (around: string[]): boolean => around.find((name) => name === "ListItem" || name === "Blockquote") === "ListItem";
+
+/** Whether the nearest line of the quote with text, above `line`, is an
+ *  item's of a list in that quote. */
+function underQuotedItem(state: EditorState, line: Line): boolean {
+  for (let n = line.number - 1; n >= 1; n--) {
+    const above = state.doc.line(n);
+    if (!/^[ \t]*>/.test(above.text)) return false;
+    if (/^[ \t>]*$/.test(above.text)) continue;
+    const kind = markedKind(state, above);
+    return kind === "quotedContinuation" || (kind !== null && LIST_LINES.has(kind));
+  }
+  return false;
+}
+
 function markedKind(state: EditorState, line: Line): LineKind | null {
   const structure = lineStructure(state, line);
   const around = ancestors(state, structure.contentFrom);
@@ -113,7 +134,10 @@ function markedKind(state: EditorState, line: Line): LineKind | null {
   }
   if (structure.heading) return "heading";
   if (around.includes("HorizontalRule")) return "rule";
-  if (structure.quote) return state.sliceDoc(structure.contentFrom, line.to).trim() === "" ? "emptyQuote" : "quote";
+  if (structure.quote) {
+    if (state.sliceDoc(structure.contentFrom, line.to).trim() === "") return underQuotedItem(state, line) ? "quotedGap" : "emptyQuote";
+    return inQuotedItem(around) && structure.contentFrom >= (structure.quoteTo ?? line.from) + NARROWEST_MARKER ? "quotedContinuation" : "quote";
+  }
   if (around.includes("ListItem")) return structure.contentFrom > line.from ? "continuation" : "lazy";
   if (around.includes("Blockquote")) return structure.contentFrom > line.from ? "indentedQuote" : "lazyQuote";
   return null;
@@ -132,7 +156,7 @@ export function kindOfLine(state: EditorState, lineNumber: number): LineKind {
 }
 
 const LIST_LINES = new Set<LineKind>([...Object.keys(NESTED), ...Object.values(NESTED), ...Object.values(QUOTED), ...Object.values(QUOTED_NESTED), "continuation", "lazy"] as LineKind[]);
-const QUOTE_LINES = new Set<LineKind>(["quote", "emptyQuote", "lazyQuote", "indentedQuote"]);
+const QUOTE_LINES = new Set<LineKind>(["quote", "quotedContinuation", "emptyQuote", "quotedGap", "lazyQuote", "indentedQuote"]);
 
 /** An empty line takes its kind from the nearest line with text above it. */
 function emptyKind(state: EditorState, lineNumber: number): LineKind {

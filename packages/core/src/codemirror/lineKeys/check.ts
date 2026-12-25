@@ -13,6 +13,9 @@ import { pauses } from "./pause";
 
 const shown = (rule: Rule, after = rule.after): string => `${rule.key} in ${stateOf(rule)}  ${JSON.stringify(rule.before)} -> ${JSON.stringify(after)}`;
 
+/** The document's text with no line's indent, in a quote or out of one. */
+const unindented = (doc: string): string => textOf(doc).replace(/^((?: *>)*) +/gm, "$1");
+
 /** The document after `names` are pressed in turn, starting from `before`. */
 function pressed(modules: readonly MarkdownExtension[], before: string, ...names: string[]): string {
   const view = mount(before, modules);
@@ -76,9 +79,10 @@ export const CHECKS: Record<string, Check> = {
     );
   },
 
+  // A marker may leave a wider indent, whose spaces are hidden and no text.
   "a word deletion takes text away, and adds none": async (found) =>
     of(found, "Word-Backspace", "Word-Delete")
-      .filter((rule) => textOf(rule.after).length > textOf(rule.before).length)
+      .filter((rule) => [textOf, unindented].every((read) => read(rule.after).length > read(rule.before).length))
       .map((rule) => shown(rule)),
 
   // Where the first press put markers in. Inside a span it takes that

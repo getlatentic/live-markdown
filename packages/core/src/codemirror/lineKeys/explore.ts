@@ -14,6 +14,7 @@ import type { MarkdownExtension } from "../extensions/types";
 import { hostLine, namedKindOfLine, namedLineState } from "./hostRules";
 import type { CaretAt } from "./lineKind";
 import { pauses } from "./pause";
+import { ABOVE, BELOW, LINES, ONLY_AS, QUOTED_ITEM_LINE, SETTINGS } from "./pressedLines";
 
 /** A host's modules, with a line of each kind they name: the editor is
  *  explored with them mounted, and their lines among its own. */
@@ -41,74 +42,6 @@ const fixturesFor = ({ modules, lines }: Host): Fixtures => ({
   // marker joins differently, and is pressed in as the caret's line.
   above: [...ABOVE, ...new Set(lines.filter(([, text]) => text !== "").map(([marker, text]) => `${marker}${text}\n`))],
 });
-
-/** What stands two lines up and beyond: the same window in different documents. */
-const SETTINGS = ["", "intro\n\n", "- zero\n", "- zero\n\n", "> said\n"];
-
-const ABOVE = [
-  "",
-  "\n",
-  "some text\n",
-  "# Title\n",
-  "- one\n",
-  "1. one\n",
-  "- [ ] one\n",
-  "- one\n  more\n",
-  "> quoted\n",
-  "```\ncode\n```\n",
-  "- one\n  - two\n",
-  "- one\n  - [ ] two\n",
-  "  indented\n",
-  "| A | B |\n| --- | --- |\n| 1 | 2 |\n",
-  "| A | B |\n| --- | --- |\n| 1 | 2 |\n\n",
-  "---\n",
-  ">\n",
-  "> - one\n",
-  "> 1. one\n",
-  "> - [ ] one\n",
-  "- one\n   1. two\n",
-  "> - one\n>   - two\n",
-  "> 1. one\n>    1. two\n",
-  "> - one\n>   - [ ] two\n",
-];
-
-/** The caret's line, as `[marker, text]`. */
-const LINES: [string, string][] = [
-  ["", ""],
-  ["", "word text"],
-  ["## ", "word text"],
-  ["- ", "word text"],
-  ["1. ", "word text"],
-  ["- [ ] ", "word text"],
-  ["  ", "word text"],
-  ["> ", "word text"],
-  ["- ", ""],
-  ["1. ", ""],
-  ["- [ ] ", ""],
-  ["> ", ""],
-  ["## ", ""],
-  ["  - ", "word text"],
-  ["  - ", ""],
-  ["  - [ ] ", "word text"],
-  ["  - [ ] ", ""],
-  ["", "---"],
-  ["> - ", "word text"],
-  ["> - ", ""],
-  ["> 1. ", ""],
-  ["> - [ ] ", ""],
-  ["> 1. ", "word text"],
-  ["> - [ ] ", "word text"],
-  ["   1. ", "word text"],
-  ["   1. ", ""],
-  [">   - ", "word text"],
-  [">   - ", ""],
-  [">    1. ", "word text"],
-  [">    1. ", ""],
-  [">   - [ ] ", "word text"],
-  [">   - [ ] ", ""],
-];
-
-const BELOW = ["", "\nafter", "\n- after", "\n## After", "\n\nafter", "\n> after", "\n```\ncode\n```"];
 
 type Named = "styled" | "code";
 
@@ -304,6 +237,7 @@ interface Start {
   span?: string;
   /** The caret's line is one a host gave, written with the host's marker. */
   hosts?: boolean;
+  only?: string;
 }
 
 const [OPEN, CLOSE] = SELECTED;
@@ -332,9 +266,9 @@ function selections({ lines, above: lineAbove }: Fixtures): Start[] {
     const first = text.slice(0, text.indexOf(" "));
     for (const above of lineAbove) {
       const hosts = !LINES.some((own) => own[0] === marker && own[1] === text);
-      for (const [span, line] of spans(marker, text)) starts.push({ before: above + line, span, hosts });
+      for (const [span, line] of spans(marker, text)) starts.push({ before: above + line, span, hosts, only: ONLY_AS[marker] });
       const opened = openedIn(above);
-      if (opened) starts.push({ before: `${opened}${marker}${first}${CLOSE}${text.slice(first.length)}`, span: "lines", hosts });
+      if (opened) starts.push({ before: `${opened}${marker}${first}${CLOSE}${text.slice(first.length)}`, span: "lines", hosts, only: ONLY_AS[marker] });
     }
   }
   return starts;
@@ -344,24 +278,26 @@ function documents(at: CaretAt, { beside, settings = SETTINGS }: Key, fixtures: 
   if (at === "selection") return selections(fixtures);
   const lines = IN_FRONT[at]?.() ?? null;
   if (!lines) return carets(at, beside, settings, fixtures);
-  return under(lines, beside, at === "marker" ? [""] : ["", "- zero\n\n"], fixtures.above).map((before) => ({ before }));
+  return under(lines, beside, at === "marker" ? [""] : ["", "- zero\n\n"], fixtures.above).map((before) => ({ before, only: before.includes(IN_FRONT_IN_ITEM) ? ONLY_AS[QUOTED_ITEM_LINE] : undefined }));
 }
 
 const INDENTED = LINES.filter(([marker, text]) => marker.startsWith("  ") && text !== "");
 /** Items indented inside a quote: their indent follows the quote's mark. */
-const QUOTED_INDENTED = LINES.filter(([marker, text]) => marker.startsWith(">   ") && text !== "");
+const QUOTED_INDENTED = LINES.filter(([marker, text]) => marker.startsWith(">   ") && marker !== QUOTED_ITEM_LINE && text !== "");
 /** `line` with the caret on the last space before its item's marker. */
 function beforeItemMarker([marker, text]: readonly [string, string]): string {
   const at = marker.search(/[-*+\d]/) - 1;
   return marker.slice(0, at) + CARET + marker.slice(at) + text;
 }
 
+const IN_FRONT_IN_ITEM = `${QUOTED_ITEM_LINE}${CARET} text`;
+
 /** Lines with the caret in front of their text: where deleting a line's
  *  first word leaves it, and where a step left of an indent puts it. */
 const IN_FRONT: Partial<Record<CaretAt, () => string[]>> = {
   margin: () => INDENTED.map(([marker, text]) => CARET + marker + text),
   indent: () => INDENTED.map(([marker, text]) => ` ${CARET}${marker.slice(1)}${text}`),
-  marker: () => [`> ${CARET} text`, ...QUOTED_INDENTED.map(beforeItemMarker)],
+  marker: () => [`> ${CARET} text`, IN_FRONT_IN_ITEM, ...QUOTED_INDENTED.map(beforeItemMarker)],
 };
 
 /** Each line under every line above, with the lines the key may look at. */
@@ -382,7 +318,7 @@ function carets(at: CaretAt, beside: Key["beside"], settings: string[], { lines,
   for (const [marker, text] of lines) {
     if (text === "" && at !== "start") continue;
     const hosts = !LINES.some((own) => own[0] === marker && own[1] === text);
-    const docs = { push: (before: string) => starts.push({ before, hosts }) };
+    const docs = { push: (before: string) => starts.push({ before, hosts, only: ONLY_AS[marker] }) };
     const offset = caretOffset(marker, text, at);
     const line = (marker + text).slice(0, offset) + CARET + (marker + text).slice(offset);
     if (beside === "below") {
@@ -456,7 +392,8 @@ export async function explore(host: Host = NO_HOST): Promise<Transition[]> {
         // A host's line where its reader does not claim it is plain text
         // with a marker's characters in it, and no state of its own.
         const plain = start.hosts && !step.claimed;
-        if (!plain && step.line !== "table" && (step.at === at || step.at === "blank")) found.push(step);
+        const other = start.only !== undefined && step.line !== start.only;
+        if (!plain && !other && step.line !== "table" && (step.at === at || step.at === "blank")) found.push(step);
       }
     }
     for (const named of key.also ?? []) {

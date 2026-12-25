@@ -5,12 +5,15 @@
  * settles. A task's text that starts a block stays behind its box.
  */
 
-import type { EditorState, Line } from "@codemirror/state";
+import type { ChangeSet, EditorState, Line } from "@codemirror/state";
 
 import { treeAt } from "../core/treeAt";
 import { startsBlock } from "../list/itemLines";
+import { itemWidth } from "./model";
+import { printRegion } from "./print";
+import { readSpan } from "./read";
 import { type Edited, settle } from "./settle";
-import { inGrowingWindow } from "./window";
+import { inGrowingWindow, isGrow, type Lines } from "./window";
 
 /** What the marker becomes: indentation, or nothing. */
 export type Unmark = "indent" | "remove";
@@ -34,8 +37,42 @@ export function backspaceAtItem(state: EditorState, line: Line, markFrom: number
   const caret = markFrom + insert.length;
   if (unmark === "indent" && !proseInItem(state.update({ changes: edit }).state, caret)) return null;
   const own = { first: line.number, last: line.number };
-  const settled = inGrowingWindow(state, own, (window) => settle(state, edit, own, window));
-  return settled ? { changes: settled.changes, caret: settled.then.mapPos(caret, 1) } : null;
+  return inGrowingWindow(state, own, (window) => {
+    const moved = unmark === "indent" ? intoItemAbove(state, line, text, window) : null;
+    const settled = settle(state, moved ?? edit, own, window);
+    if (settled === null || isGrow(settled)) return settled;
+    const at = moved ? moved.mapPos(line.to, 1) - text.length : caret;
+    return { changes: settled.changes, caret: settled.then.mapPos(at, 1) };
+  });
+}
+
+/** The item's lines written in the item above it in its list, whose text is
+ *  at another column. Null where the two are the same or there is none:
+ *  only the marker changes. */
+function intoItemAbove(state: EditorState, line: Line, text: string, window: Lines): ChangeSet | null {
+  const region = readSpan(state, window.first, window.last);
+  const { lines, firstLine } = region;
+  const index = line.number - firstLine;
+  const row = lines[index];
+  const [item] = row.marks;
+  if (row.marks.size !== 1 || lines.some((other) => other.containers.includes(item) && other.source?.includes("\t"))) return null;
+  const depth = row.containers.indexOf(item);
+  const above = lines.slice(0, index).reverse().find((other) => other.leaf !== "blank");
+  const target = above?.containers[depth];
+  if (target?.kind !== "item" || row.containers.slice(0, depth).some((outer, i) => above!.containers[i] !== outer)) return null;
+  if (itemWidth(target) === itemWidth(item)) return null;
+  const wider = Math.max(0, itemWidth(target) - itemWidth(item));
+  for (const own of lines.filter((other) => other.containers.includes(item))) {
+    // A line as far in as the wider item's text stays there. Spaces in code are code.
+    const nested = own.containers[depth + 1];
+    if (nested?.kind === "item") {
+      if (own.marks.has(nested)) nested.indent = Math.max(0, nested.indent - wider);
+    } else if (!nested && !/Code/.test(own.leaf)) own.text = own.text.slice(Math.min(wider, /^ */.exec(own.text)![0].length));
+    own.containers = own.containers.map((container) => (container === item ? target : container));
+  }
+  row.marks.delete(item);
+  row.text = text;
+  return state.changes(printRegion(state, region).changes);
 }
 
 /** `pos` is text inside a list item, not code. */
