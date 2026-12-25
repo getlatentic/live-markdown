@@ -5,3 +5,4 @@
  */
 export * from "./formatCommands";
 export * from "./blockCommands";
+export { emptyFormatPairs } from "./emptyPairs";

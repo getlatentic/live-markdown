@@ -181,6 +181,10 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
   content below is released, not swallowed. (#91)
 - **9.6** In-cell edits escape what the cell grammar requires (`\|`), and
   fence wrapping sizes its markers past the content's longest run (#85).
+- **9.7** A format toggle with nothing selected acts at the line's text, never
+  in front of its marker. Its markers stay hidden until something is typed
+  between them, and go when the caret leaves first. Source mode shows and
+  keeps them.
 
 ## §10 Conformance
 

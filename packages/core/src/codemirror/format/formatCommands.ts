@@ -16,11 +16,12 @@
  * non-collapsed selections (where they wrap the visible content).
  */
 
-import { EditorSelection, Prec, StateEffect, StateField, type ChangeSet, type ChangeSpec, type EditorState, type Extension } from "@codemirror/state";
+import { EditorSelection, Prec, type ChangeSet, type ChangeSpec, type EditorState, type Extension } from "@codemirror/state";
 import { type Command, EditorView, keymap } from "@codemirror/view";
 import { blockPrefixEnd, lineStructure } from "../core/lineStructure";
 import { textStartFrom } from "../core/textStart";
 import { treeAt } from "../core/treeAt";
+import { insertPair, removePair } from "./emptyPairs";
 
 type SyntaxNodeLike = {
   readonly name: string;
@@ -110,30 +111,6 @@ function markerLengths(text: string, spec: FormatSpec): { open: number; close: n
   const marked = text.startsWith(spec.opener) && text.endsWith(spec.closer) && text.length >= spec.opener.length + spec.closer.length;
   return marked ? { open: spec.opener.length, close: spec.closer.length } : null;
 }
-
-/** The empty pair of markers a toggle has just put around the caret. */
-interface EmptyPair {
-  from: number;
-  to: number;
-  markName: string;
-}
-
-const setEmptyPair = StateEffect.define<EmptyPair>();
-
-/**
- * An empty pair is not its construct to the grammar (`****` is no bold), so
- * no node marks it and the text around it can belong to a neighbour's
- * markers. The toggle remembers the pair it made, until anything else
- * happens, and a second press takes that pair away.
- */
-const emptyPair = StateField.define<EmptyPair | null>({
-  create: () => null,
-  update(pair, tr) {
-    const made = tr.effects.find((effect) => effect.is(setEmptyPair));
-    if (made) return made.value;
-    return tr.docChanged || tr.selection ? null : pair;
-  },
-});
 
 /**
  * A toggle as edits to the markers alone: the `open` characters at `from` and
@@ -268,6 +245,10 @@ function makeToggleCommand(spec: FormatSpec): Command {
     // Code is text as written: the key is taken and changes nothing.
     if (lineStructure(view.state, line).inCode) return true;
 
+    // The markers an empty pair stands beside can be a neighbour's, so the
+    // pair is asked for first.
+    if (sel.empty && removePair(view, spec.markName)) return true;
+
     // Case 1: caret/selection sits inside an existing instance of this
     // construct → strip the markers (toggle off).
     // Just outside a marker is the same place on the screen as just inside.
@@ -279,27 +260,10 @@ function makeToggleCommand(spec: FormatSpec): Command {
       return true;
     }
 
-    const pair = view.state.field(emptyPair, false);
-    if (pair && pair.markName === spec.markName) {
-      view.dispatch({
-        changes: { from: pair.from, to: pair.to },
-        selection: EditorSelection.cursor(pair.from),
-        userEvent: "input.format.unwrap",
-      });
-      return true;
-    }
-
     // Case 2: wrap. Collapsed selection inserts markers + places caret
     // between them; ranged selection wraps the content.
     if (sel.empty) {
-      const insert = spec.opener + spec.closer;
-      const at = textStartFrom(view.state, sel.head) ?? sel.head;
-      view.dispatch({
-        changes: { from: at, insert },
-        selection: EditorSelection.cursor(at + spec.opener.length),
-        effects: setEmptyPair.of({ from: at, to: at + insert.length, markName: spec.markName }),
-        userEvent: "input.format.wrap",
-      });
+      insertPair(view, textStartFrom(view.state, sel.head) ?? sel.head, spec.opener, spec.markName);
       return true;
     }
     // The line's markers stay outside: `**- item**` is no list item. Shrink
@@ -319,13 +283,10 @@ export const formatCommands = {
   toggleInlineCode: makeToggleCommand(FORMAT_CODE),
 };
 
-export const formatCommandsKeymap: Extension = [
-  emptyPair,
-  Prec.high(
-    keymap.of([
-      { key: "Mod-b", run: formatCommands.toggleBold },
-      { key: "Mod-i", run: formatCommands.toggleItalic },
-      { key: "Mod-e", run: formatCommands.toggleInlineCode },
-    ]),
-  ),
-];
+export const formatCommandsKeymap: Extension = Prec.high(
+  keymap.of([
+    { key: "Mod-b", run: formatCommands.toggleBold },
+    { key: "Mod-i", run: formatCommands.toggleItalic },
+    { key: "Mod-e", run: formatCommands.toggleInlineCode },
+  ]),
+);

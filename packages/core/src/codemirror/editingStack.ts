@@ -13,7 +13,7 @@ import { keymap } from "@codemirror/view";
 import type { MarkdownConfig } from "@lezer/markdown";
 
 import { fenceAutoCloseKeymap, fenceCaretGuard, fenceTabKeymap, fenceTypeAutoClose } from "./code";
-import { blockCommandsKeymap, formatCommandsKeymap } from "./format";
+import { blockCommandsKeymap, emptyFormatPairs, formatCommandsKeymap } from "./format";
 import { blockEdgeTyping, cursorModelKeymap, deleteNormalizerKeymap, flankingGuard, groupDeleteKeymap, linePrefixGuard, lineStartCaret, lineStartKeymap, selectionSync } from "./interaction";
 import { lineKeysKeymap, typedMarkers } from "./lineKeys/lineKey";
 import { continuationIndent, numberEditing } from "./list";
@@ -21,6 +21,9 @@ import { editorDialect } from "./editorDialect";
 
 /** Typing rules, and the keys that belong to lists and code blocks. */
 export const lineEditing: Extension[] = [
+  // Bold pressed with nothing selected waits, hidden, for its text
+  // (emptyPairs.ts). First, so Enter and Backspace act without it.
+  emptyFormatPairs,
   // A click on an ordered item's number opens it for editing; Enter or
   // Escape confirms it (numberEditing.ts). Before the line keys, whose Enter
   // splits the item.
