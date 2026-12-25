@@ -14,6 +14,13 @@
   selected, bold ended at the first space, and italic inside bold showed the
   asterisks of both. The format now lasts until it is turned off or the caret
   moves, and the note does not change before something is typed.
+- **Text at the edge of a table stays out of it.** With the caret at the end of
+  a table, typed text became one more row and pasted text joined the last cell.
+  It now goes on a line of its own. A note that is only a table can be typed in.
+- **Bold turned on stays on when the caret is set to where it already is.** The
+  next letter was typed without it.
+- **A formula moves with the text in front of it.** On macOS it was drawn over
+  the words before it when they grew wider.
 - **Enter at the start of a list item leaves a bullet above it.** The empty
   item was saved as a bare `-`, which showed as a dash until a space was typed.
 - **The heading and task buttons work on a quote or a heading in a list
@@ -45,8 +52,16 @@
 - **Bold, italic and code leave a wikilink's target and a formula alone.** They
   wrote their markers inside. A wikilink cut at its edge still links to its
   note.
-- **Cutting or typing over a selection with one end in a code block no longer
-  leaves a lone fence,** which made code of the rest of the note.
+- **A selection with an end in a code block can be deleted, cut, typed over and
+  pasted over.** Cutting one left a lone fence, which made code of the rest of
+  the note, and the keys did nothing. The code block now keeps its fences and
+  the code outside the selection, and the text around it keeps its own block.
+- **Three backticks typed or pasted inside a code block stay code.** They ended
+  the block, and the rest of the note turned into code.
+- **Backspace undoes Enter in a list inside a quote in as many presses as
+  outside one.** It took the hidden indent one space at a time.
+- **Joining item 10 back onto item 9 moves the lines below it back too.** They
+  stayed one column too far in.
 - **Bold, italic and code go on each cell of a table that is selected.** The
   markers went across the cells.
 - **A format that would cost a letter another one is not made.** Bold ends at a

@@ -91,13 +91,15 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
   selection because an intermediate sample touched the line's hidden prefix
   or crossed the line's vertical edge.
 
-- **7.5** *(open cells)* Selection across an atomic object's boundary
-  (prose→code block, prose→table): typing over or deleting such a selection
-  must treat the atomic object as a unit — either the whole object is
-  inside the selection (and is removed with it) or the selection stops at
-  its boundary; a delete may never remove PART of a fence pair or table
-  source. Conformance cells tracked in the matrix; behavior to be defined
-  alongside §12.
+- **7.5** Selection across a block's boundary. Deleting, cutting, typing
+  over, pasting over or pressing Enter over a selection with an end in a
+  code block leaves each block what the selection leaves of it: the first
+  keeps the text in front, with what is typed after it, the last keeps the
+  text behind, and the blocks between go. Text and code never join. A code
+  block keeps both fences until all of it goes, and an item whose marker is
+  in the selection keeps the marker on the first line it has left. An empty
+  line goes between two blocks that would read as one. A table goes whole or
+  not at all.
 
 ## §8 Deletion
 
@@ -199,6 +201,10 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
   all of them have the format it comes off them, and stays on the rest of the
   word or sentence. When some do not, all of them get it, as in Word, Docs and
   Notion (`inline/restyle.ts`).
+- **9.9** Text typed or pasted at the edge of a drawn block (a formula, a
+  diagram, a table) goes on lines of its own, in the block's item or quote.
+  Under a table an empty line stays between them, unless the text starts with
+  a pipe: that is one more row (`interaction/blockEdgeTyping.ts`).
 
 ## §10 Conformance
 
@@ -271,6 +277,9 @@ opener with a later fence, swallowing unrelated content (I1).
   UNCLOSED opener still types in place (the language flow for a pasted
   fence); editing an existing tag is a RAW-mode operation. This also closes
   the old gap where lengthening a closed opener re-opened the block.
+- **12.7a Code holds any fence.** An edit that puts a line in the code which
+  would close the block (typed, pasted, or left by a deletion) lengthens the
+  block's own two fences.
 - **12.8 Tab indents in code.** Inside a block's content, Tab inserts an
   indent unit and Shift-Tab removes leading indent — never focus
   navigation. Outside code both decline (lists keep `listIndent`,

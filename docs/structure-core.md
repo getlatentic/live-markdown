@@ -179,14 +179,33 @@ and notes of any length:
 - **`enter_reads`.** After Enter in an item's text, the new item is in the
   same list and every line below stands in the containers it stood in, also
   where the new marker is wider, as from `9.` to `10.`.
+- **`backspace_undoes_enter`.** Joining the new item back gives every line as
+  it was.
+
+`packages/core/model/LeafBlocks.lean` takes the lines inside those prefixes:
+
+- **`reads_blocks`.** Paragraphs, headings, code blocks and tables, with any
+  number of empty lines between them, are read back as the same blocks. An
+  empty line has to stand only where `needsGap` says so.
+- **`fence_holds`.** Fences longer than any run of backticks that starts a
+  line of the code hold that code, whatever it is.
+- **`edit_keeps`, `edit_across_code`.** After an edit from inside one block to
+  inside a later one, every line it keeps is in the block it was in. With a
+  code block at both ends that needs no condition on the code, the selection
+  or the text typed.
 
 `prefixModel.test.ts` holds the editor to the proved definitions: its parser
 reads the notes of `block-prefix.tsv` as the proved reader does, its printer
 writes the same lines, and its Enter gives the notes of `block-enter.tsv`.
 `enterInItem.browser.test.ts` presses that Enter for real.
 
-Outside the proof: tables and code blocks, text that is drawn as a rule
-(`- - -`), empty items, a list's numbers after a change, and lines spelled
+`leafModel.test.ts` holds the editor to the second file: its parser reads the
+4096 notes of `leaf-blocks.tsv` as the proved reader does, and its keys make
+the 3072 edits of `leaf-edits.tsv`. `replaceAcross.test.ts` adds the blocks
+the proof leaves out, in quotes and lists.
+
+Outside the proof: HTML blocks, code marked by its indent, `~~~` fences, a
+selection that ends inside a table, text that is drawn as a rule (`- - -`), empty items, a list's numbers after a change, and lines spelled
 with tabs. The parser checks those after every edit (`settle.ts`).
 
 ## Moving keys over
