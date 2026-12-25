@@ -633,6 +633,48 @@ theorem enter_reads (st : State) (kept outer : List Container) (i p : Nat) (m m'
     · have := rest_sound (kept ++ outer) [] i i m m' p p (isPara text) rest (by simp only [width]; omega) (by simpa [Row.after, Row.containers] using hrest)
       simpa [Row.after, Row.containers, same] using this
 
+/-! ## Backspace after Enter
+
+Backspace at the start of the new item takes its marker, then joins its text
+to the item above, where the lines below it stand again. -/
+
+theorem rest_back (outer more : List Container) (own added : Container) (para : Bool) (rows : List Row)
+    (h : Sound ⟨outer ++ own :: more, para⟩ rows) :
+    moveRest outer.length own (moveRest outer.length added rows) = rows := by
+  induction rows generalizing more para with
+  | nil => rfl
+  | cons r rest ih =>
+    obtain ⟨⟨dropped, ho, _⟩, hrest⟩ := h
+    obtain ⟨kept, new, text⟩ := r
+    simp only at ho
+    by_cases hk : outer.length < kept.length
+    · obtain ⟨inner, rfl⟩ : ∃ inner, kept = outer ++ own :: inner := by
+        rcases List.append_eq_append_iff.mp ho with ⟨a, h1, h2⟩ | ⟨a, h1, _⟩
+        · cases a with
+          | nil => simp at h1; subst h1; simp at hk
+          | cons x xs => simp only [List.cons_append, List.cons.injEq] at h2; exact ⟨xs, by rw [h1, h2.1]⟩
+        · subst h1; simp at hk; omega
+      have := ih (inner ++ new) (isPara text) (by simpa [Row.after, Row.containers] using hrest)
+      simp [moveRest, this]
+    · simp [moveRest, hk]
+
+/-- The second item's text joins the first's, and the lines below that stood
+in the second, at place `k`, stand in `own`. -/
+def join (k : Nat) (own : Container) : List Row → List Row
+  | a :: b :: rest => { a with text := a.text ++ b.text } :: moveRest k own rest
+  | rows => rows
+
+/-- **Backspace undoes Enter.** Whatever the note, the item and the place of
+the caret in its text, the join gives back every line as it was. -/
+theorem backspace_undoes_enter (st : State) (kept outer : List Container) (own added : Container) (before after : Line) (rest : List Row)
+    (h : Sound st (⟨kept, outer ++ [own], before ++ after⟩ :: rest)) :
+    let k := (kept ++ outer).length
+    join k own (⟨kept, outer ++ [own], before⟩ :: ⟨kept ++ outer, [added], after⟩ :: moveRest k added rest)
+      = ⟨kept, outer ++ [own], before ++ after⟩ :: rest := by
+  intro k
+  have := rest_back (kept ++ outer) [] own added _ rest (by simpa [Row.after, Row.containers] using h.2)
+  simp only [join, k, this]
+
 /-! ## What the definitions answer, for `structure/prefixModel.test.ts` -/
 
 def nextMarker (m : Line) : Line :=

@@ -3,11 +3,12 @@
  *  and depth: `block-prefix.tsv` is how its reader reads a note and how its
  *  printer writes it, `block-enter.tsv` what Enter in an item makes of one. */
 
+import type { EditorView } from "@codemirror/view";
 import { expect, it } from "vitest";
 
 import enters from "../../../model/block-enter.tsv?raw";
 import readings from "../../../model/block-prefix.tsv?raw";
-import { mount, press, unmount } from "../lineKeys/drive";
+import { marked, mount, press, unmount } from "../lineKeys/drive";
 import type { ModelLine } from "./model";
 import { printLine } from "./print";
 import { readSpan } from "./read";
@@ -45,5 +46,28 @@ it("splits an item as the proved definition does", () => {
     return made === after.join("\n") ? [] : [{ before, editor: made, proof: after.join("\n") }];
   });
   expect(rows.length).toBeGreaterThan(200);
+  expect(wrong).toEqual([]);
+});
+
+/** What each line of a note stands in, and its text, whatever its columns. */
+const reading = (view: EditorView): string =>
+  readSpan(view.state, 1, view.state.doc.lines).lines.map((line) => `${line.containers.map((container) => (container.kind === "quote" ? ">" : container.marker)).join(" ")}|${line.marks.size}|${line.text.trim()}`).join("\n");
+
+it("takes the split back with Backspace, as the proved definition does", () => {
+  // The marker goes first, then the indent it leaves, then the lines join.
+  // Spaces past the marker's own are text and go one by one before that, so
+  // the lines below such an item may keep a column that reads the same.
+  const wrong = rowsOf(enters).flatMap(([before]) => {
+    const note = before.join("\n");
+    const spaces = / *(?=x‸y(?:\n|$))/.exec(note)![0].length;
+    const view = mount(note);
+    const was = reading(view);
+    press(view, "Enter");
+    for (let presses = 0; presses < 2 + spaces; presses++) press(view, "Backspace");
+    const same = spaces === 1 ? marked(view) === note : reading(view) === was;
+    const editor = marked(view);
+    unmount(view);
+    return same ? [] : [{ note, editor }];
+  });
   expect(wrong).toEqual([]);
 });

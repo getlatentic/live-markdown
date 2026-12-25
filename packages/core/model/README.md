@@ -40,9 +40,12 @@ The files below are the same rules seen from outside: every state the editor can
 | `InlineEdit.lean` | The proof of the edits of styled text: a change of the letters, a style put on or taken off ([inline core](../../../docs/inline-core.md)). Check it with `lean +leanprover/lean4:v4.36.0 InlineEdit.lean`. |
 | `inline-edit.tsv` | What the proved definition answers, for `inline/model.test.ts`. Made with `--run` in the same command. |
 | `inline-styles.tsv` | The same for a style put on, taken off, and split by one it crosses. Made with `styles` at the end of that command. |
-| `BlockPrefix.lean` | The proof that a note's lines, written from their quotes and items, are read back in the same ones, and that Enter in an item keeps every line below in it ([structure core](../../../docs/structure-core.md)). |
+| `BlockPrefix.lean` | The proof that a note's lines, written from their quotes and items, are read back in the same ones, that Enter in an item keeps every line below in it, and that Backspace undoes that Enter ([structure core](../../../docs/structure-core.md)). |
 | `block-prefix.tsv` | How the proved reader and printer read and write 1752 notes, for `structure/prefixModel.test.ts`. Made with `--run`. |
 | `block-enter.tsv` | What Enter makes of an item, by the proved definition. Made with `enter` at the end of that command. |
+| `LeafBlocks.lean` | The proof that paragraphs, headings, code blocks and tables are read back as the blocks they were written from, and that an edit from one block into another leaves every line it keeps in its block ([structure core](../../../docs/structure-core.md)). |
+| `leaf-blocks.tsv` | How the proved reader reads 4096 notes, for `structure/leafModel.test.ts`. Made with `--run`. |
+| `leaf-edits.tsv` | What 3072 edits across blocks make of a note, by the proved definition. Made with `edits` at the end of that command. |
 | `LineKeys.tla`, `LineKeys.cfg` | The model and the properties TLC checks. Written by hand. |
 
 ## State
@@ -95,7 +98,7 @@ Read the diff of `line-keys.tsv` before you commit it.
 - the machine never reaches a state outside the table without leaving the model (`TypeOK`);
 - each state has at most one rule per key (`Deterministic`);
 - Backspace has a rule in every state (`BackspaceCovered`);
-- Enter at the end of a line can be undone by Backspace, in at most two presses (`EnterUndone`). In a list it takes two: the first removes the new item's marker.
+- Enter at the end of a line can be undone by Backspace, in at most two presses (`EnterUndone`). In a list it takes two: the first removes the new item's marker. For Enter in an item's text, `BlockPrefix.lean` proves the same for every note.
 
 A rule's `next` is every covered state that reads as the lines the rule leaves. That is a superset of what the editor does, so a property that holds in the model holds in the editor.
 
@@ -109,7 +112,7 @@ Expect `Model checking completed. No error has been found.`. The run takes about
 
 The model holds the keys the table decides. The other keys are bound to one command each, and the checks above cover them one press at a time.
 
-Code blocks and tables are outside the model. Their keys have their own rules (`interaction-spec.md` §8.4, §12). Text written directly under a table is one more row of it, so the table's fixtures put an empty line between.
+Code blocks and tables are outside this model; `LeafBlocks.lean` has the edits that cross them. Their keys have their own rules (`interaction-spec.md` §8.4, §12). Text written directly under a table is one more row of it, so the table's fixtures put an empty line between.
 
 ## A host's rules
 

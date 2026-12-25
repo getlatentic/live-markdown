@@ -103,7 +103,10 @@ jobs:
       - name: Check the prefixes of lists and quotes
         working-directory: packages/core/model
         run: lean -DwarningAsError=true BlockPrefix.lean
-      # `model.test.ts` and `prefixModel.test.ts` hold the editor to these answers.
+      - name: Check the blocks and the edits across them
+        working-directory: packages/core/model
+        run: lean -DwarningAsError=true LeafBlocks.lean
+      # `model.test.ts`, `prefixModel.test.ts` and `leafModel.test.ts` hold the editor to these answers.
       - name: Check that its answers are the ones the tests read
         working-directory: packages/core/model
         run: |
@@ -111,3 +114,5 @@ jobs:
           lean --run InlineEdit.lean styles | diff - inline-styles.tsv
           lean --run BlockPrefix.lean | diff - block-prefix.tsv
           lean --run BlockPrefix.lean enter | diff - block-enter.tsv
+          lean --run LeafBlocks.lean | diff - leaf-blocks.tsv
+          lean --run LeafBlocks.lean edits | diff - leaf-edits.tsv
