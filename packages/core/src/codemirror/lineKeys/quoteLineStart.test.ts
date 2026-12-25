@@ -94,9 +94,9 @@ describe("a line whose item stands after its parent's marker", () => {
   });
 
   it("Enter at the inner item's start opens an item inside the outer one", () => {
-    expect(pressing("x\n- 1. ‸a", "Enter")).toBe("x\n- 1.\n  2. ‸a");
-    expect(pressing("1. a\n2. 1. ‸b", "Enter")).toBe("1. a\n2. 1.\n   2. ‸b");
-    expect(pressing("> x\n> 1. - ‸a", "Enter")).toBe("> x\n> 1. -\n>    - ‸a");
+    expect(pressing("x\n- 1. ‸a", "Enter")).toBe("x\n- 1. \n  2. ‸a");
+    expect(pressing("1. a\n2. 1. ‸b", "Enter")).toBe("1. a\n2. 1. \n   2. ‸b");
+    expect(pressing("> x\n> 1. - ‸a", "Enter")).toBe("> x\n> 1. - \n>    - ‸a");
   });
 
   it("Enter in its task carries the outer marker as spaces", () => {
@@ -125,8 +125,8 @@ describe("Enter on an empty item after its parent's marker, under text", () => {
 describe("Enter at the start of an ordered item under an item with no text", () => {
   // `- ` is not text: the new item needs no empty line.
   it("opens the item directly above", () => {
-    expect(pressing("- \n  1. ‸a", "Enter")).toBe("- \n  1.\n  2. ‸a");
-    expect(pressing("- x\n- \n  1. ‸a", "Enter")).toBe("- x\n- \n  1.\n  2. ‸a");
+    expect(pressing("- \n  1. ‸a", "Enter")).toBe("- \n  1. \n  2. ‸a");
+    expect(pressing("- x\n- \n  1. ‸a", "Enter")).toBe("- x\n- \n  1. \n  2. ‸a");
   });
 });
 
@@ -150,11 +150,11 @@ describe("Enter on an empty item after its parent's marker, beside text it canno
 describe("Enter above an item under a task's text or a link reference", () => {
   // Both are paragraphs to GitHub: an empty item under one reads as it.
   it("puts an empty line above the new item", () => {
-    expect(pressing("- [ ] text\n  1. ‸a", "Enter")).toBe("- [ ] text\n\n  1.\n  2. ‸a");
+    expect(pressing("- [ ] text\n  1. ‸a", "Enter")).toBe("- [ ] text\n\n  1. \n  2. ‸a");
     expect(pressing("- [ ] text\n  - - ‸", "Enter")).toBe("- [ ] text\n\n  - ‸");
     expect(pressing("[x]: /u\n- - ‸", "Enter")).toBe("[x]: /u\n\n- ‸");
-    expect(pressing("[x]: /u\n1. ‸a", "Enter")).toBe("[x]: /u\n\n1.\n2. ‸a");
-    expect(pressing("> [x]: /u\n> - ‸a", "Enter")).toBe("> [x]: /u\n>\n> -\n> - ‸a");
+    expect(pressing("[x]: /u\n1. ‸a", "Enter")).toBe("[x]: /u\n\n1. \n2. ‸a");
+    expect(pressing("> [x]: /u\n> - ‸a", "Enter")).toBe("> [x]: /u\n>\n> - \n> - ‸a");
   });
 });
 

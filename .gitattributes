@@ -1,0 +1,2 @@
+# The tests read text files as they are on disk, on Windows too.
+* text=auto eol=lf

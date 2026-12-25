@@ -39,11 +39,12 @@ import { armedTable, setArmedTable } from "../table/tableArmed";
 import { editChangesTable } from "../table/tableExtent";
 import { tableField } from "../table/tableField";
 import { closingGapBreaksTable, hasText, joinedReadsAsRow, joinsHeader, readsAsRow, tableEndingOn, tableStartingOn, tableUnder } from "../table/tableJoinGuard";
-import { removal } from "./removal";
+import { replaceStyled } from "../inline/edit";
 import { visibleCharAfter, visibleCharBefore } from "./visiblePosition";
 import { blockPrefixEnd, codeContainerColumn, lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { takeBlankLineAboveCode } from "../code/codeBlankLine";
+import { replaceAcross } from "../structure/replaceAcross";
 import { settledKeyEdit, withListNumbers, withListNumbersKeepingCode } from "../structure/listNumbersAfter";
 
 export { blockPrefixEnd };
@@ -76,7 +77,7 @@ export function deleteVisible(view: EditorView, ranges: readonly TextRange[], di
   const taken = ranges.filter((range) => range.from < range.to);
   if (taken.length === 0) return true;
   // What stands between two runs is hidden.
-  const { caret, ...change } = removal(view.state, Math.min(...taken.map((range) => range.from)), Math.max(...taken.map((range) => range.to)));
+  const { caret, ...change } = replaceStyled(view.state, Math.min(...taken.map((range) => range.from)), Math.max(...taken.map((range) => range.to)));
   const deletions = [change];
   // Nothing goes that would change a table it does not take whole.
   if (editChangesTable(view.state, deletions)) return true;
@@ -95,11 +96,22 @@ export function deleteVisible(view: EditorView, ranges: readonly TextRange[], di
   return true;
 }
 
+/** Delete a selection with an end in a code block, which keeps its fences.
+ *  False where it has none: its text goes, and what is left joins. */
+export function deleteAcross(view: EditorView, from: number, to: number): boolean {
+  const edited = replaceAcross(view.state, from, to);
+  if (!edited) return false;
+  if (edited !== "refused") {
+    view.dispatch({ changes: edited.changes, selection: EditorSelection.cursor(edited.caret), userEvent: "delete.backward", scrollIntoView: true });
+  }
+  return true;
+}
+
 /** Join the next line, whose item's marker the join takes, with the
  *  ordered items after it numbered as the joined document reads them. */
 function joinTakingMarker(view: EditorView, lineEnd: number, textFrom: number): boolean {
   const { state } = view;
-  const { from, to, insert, caret } = removal(state, lineEnd, textFrom);
+  const { from, to, insert, caret } = replaceStyled(state, lineEnd, textFrom);
   if (editChangesTable(state, [{ from, to }])) return true;
   // A task's text that starts a block would stop being text without its box.
   const taken = lineStructure(state, state.doc.lineAt(to)).list;

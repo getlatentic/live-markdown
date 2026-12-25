@@ -139,14 +139,26 @@ function buildDecorations(view: EditorView): BuildResult {
     }
   };
 
+  // The drawn part being walked. A long line is drawn in part, with a
+  // placeholder as tall as the rest, and CodeMirror loses the placeholder when
+  // a replaced range runs into it. So hidden markup stops where the drawn part
+  // does, and a widget that would cross shows as source, out of sight.
+  let drawn = { from: 0, to: 0 };
+
   // CodeMirror throws when a plugin replaces a line break. Hidden markup is
   // hidden line by line, each line's part its own atom, so the caret can still
   // stop on the break. A widget cannot be split: it is left out, and the
   // construct shows as source, its marks included (returns false).
   const replace = (deco: Decoration, from: number, to: number, atomicTo = to): false | undefined => {
     const doc = view.state.doc;
+    const crosses = from < drawn.from || to > drawn.to;
+    if (crosses && deco !== HIDE_MARKER) return false;
+    const hide = (start: number, end: number) => {
+      const [shownFrom, shownTo] = [Math.max(start, drawn.from), Math.min(end, drawn.to)];
+      if (shownTo > shownFrom) markDecs.push(deco.range(shownFrom, shownTo));
+    };
     if (doc.lineAt(from).to >= to) {
-      markDecs.push(deco.range(from, to));
+      hide(from, to);
       atomicDecs.push(deco.range(from, Math.max(to, atomicTo)));
       return undefined;
     }
@@ -156,13 +168,14 @@ function buildDecorations(view: EditorView): BuildResult {
       const end = Math.min(to, line.to);
       const last = line.to >= to;
       const atomEnd = last ? Math.max(end, atomicTo) : end;
-      if (end > start) markDecs.push(deco.range(start, end));
+      if (end > start) hide(start, end);
       if (atomEnd > start) atomicDecs.push(deco.range(start, atomEnd));
       if (last) return undefined;
     }
   };
 
   for (const { from, to } of view.visibleRanges) {
+    drawn = { from, to };
     visitRange(tree, from, to, (node) => {
       const rule = rules[node.name];
       if (!rule) {

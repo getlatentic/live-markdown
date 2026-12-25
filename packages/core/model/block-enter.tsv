@@ -1,0 +1,225 @@
+- x‸y	- x\n- y
+- x‸y\n  more	- x\n- y\n  more
+- x‸y\n  + in	- x\n- y\n  + in
+- x‸y\n  > in	- x\n- y\n  > in
+- x‸y\n\n  more	- x\n- y\n\n  more
+- x‸y\n  + in\n\n  more	- x\n- y\n  + in\n\n  more
+- x‸y\n  + in\n    deep	- x\n- y\n  + in\n    deep
+- x‸y\n\nout	- x\n- y\n\nout
+- x‸y\n  more\n\nout	- x\n- y\n  more\n\nout
+*   x‸y	*   x\n*   y
+*   x‸y\n    more	*   x\n*   y\n    more
+*   x‸y\n    + in	*   x\n*   y\n    + in
+*   x‸y\n    > in	*   x\n*   y\n    > in
+*   x‸y\n\n    more	*   x\n*   y\n\n    more
+*   x‸y\n    + in\n\n    more	*   x\n*   y\n    + in\n\n    more
+*   x‸y\n    + in\n      deep	*   x\n*   y\n    + in\n      deep
+*   x‸y\n\nout	*   x\n*   y\n\nout
+*   x‸y\n    more\n\nout	*   x\n*   y\n    more\n\nout
+1. x‸y	1. x\n2. y
+1. x‸y\n   more	1. x\n2. y\n   more
+1. x‸y\n   + in	1. x\n2. y\n   + in
+1. x‸y\n   > in	1. x\n2. y\n   > in
+1. x‸y\n\n   more	1. x\n2. y\n\n   more
+1. x‸y\n   + in\n\n   more	1. x\n2. y\n   + in\n\n   more
+1. x‸y\n   + in\n     deep	1. x\n2. y\n   + in\n     deep
+1. x‸y\n\nout	1. x\n2. y\n\nout
+1. x‸y\n   more\n\nout	1. x\n2. y\n   more\n\nout
+9. x‸y	9. x\n10. y
+9. x‸y\n   more	9. x\n10. y\n    more
+9. x‸y\n   + in	9. x\n10. y\n    + in
+9. x‸y\n   > in	9. x\n10. y\n    > in
+9. x‸y\n\n   more	9. x\n10. y\n\n    more
+9. x‸y\n   + in\n\n   more	9. x\n10. y\n    + in\n\n    more
+9. x‸y\n   + in\n     deep	9. x\n10. y\n    + in\n      deep
+9. x‸y\n\nout	9. x\n10. y\n\nout
+9. x‸y\n   more\n\nout	9. x\n10. y\n    more\n\nout
+99)  x‸y	99)  x\n100)  y
+99)  x‸y\n     more	99)  x\n100)  y\n      more
+99)  x‸y\n     + in	99)  x\n100)  y\n      + in
+99)  x‸y\n     > in	99)  x\n100)  y\n      > in
+99)  x‸y\n\n     more	99)  x\n100)  y\n\n      more
+99)  x‸y\n     + in\n\n     more	99)  x\n100)  y\n      + in\n\n      more
+99)  x‸y\n     + in\n       deep	99)  x\n100)  y\n      + in\n        deep
+99)  x‸y\n\nout	99)  x\n100)  y\n\nout
+99)  x‸y\n     more\n\nout	99)  x\n100)  y\n      more\n\nout
+> - x‸y	> - x\n> - y
+> - x‸y\n>   more	> - x\n> - y\n>   more
+> - x‸y\n>   + in	> - x\n> - y\n>   + in
+> - x‸y\n>   > in	> - x\n> - y\n>   > in
+> - x‸y\n>\n>   more	> - x\n> - y\n>\n>   more
+> - x‸y\n>   + in\n>\n>   more	> - x\n> - y\n>   + in\n>\n>   more
+> - x‸y\n>   + in\n>     deep	> - x\n> - y\n>   + in\n>     deep
+> - x‸y\n\nout	> - x\n> - y\n\nout
+> - x‸y\n>   more\n\nout	> - x\n> - y\n>   more\n\nout
+> *   x‸y	> *   x\n> *   y
+> *   x‸y\n>     more	> *   x\n> *   y\n>     more
+> *   x‸y\n>     + in	> *   x\n> *   y\n>     + in
+> *   x‸y\n>     > in	> *   x\n> *   y\n>     > in
+> *   x‸y\n>\n>     more	> *   x\n> *   y\n>\n>     more
+> *   x‸y\n>     + in\n>\n>     more	> *   x\n> *   y\n>     + in\n>\n>     more
+> *   x‸y\n>     + in\n>       deep	> *   x\n> *   y\n>     + in\n>       deep
+> *   x‸y\n\nout	> *   x\n> *   y\n\nout
+> *   x‸y\n>     more\n\nout	> *   x\n> *   y\n>     more\n\nout
+> 1. x‸y	> 1. x\n> 2. y
+> 1. x‸y\n>    more	> 1. x\n> 2. y\n>    more
+> 1. x‸y\n>    + in	> 1. x\n> 2. y\n>    + in
+> 1. x‸y\n>    > in	> 1. x\n> 2. y\n>    > in
+> 1. x‸y\n>\n>    more	> 1. x\n> 2. y\n>\n>    more
+> 1. x‸y\n>    + in\n>\n>    more	> 1. x\n> 2. y\n>    + in\n>\n>    more
+> 1. x‸y\n>    + in\n>      deep	> 1. x\n> 2. y\n>    + in\n>      deep
+> 1. x‸y\n\nout	> 1. x\n> 2. y\n\nout
+> 1. x‸y\n>    more\n\nout	> 1. x\n> 2. y\n>    more\n\nout
+> 9. x‸y	> 9. x\n> 10. y
+> 9. x‸y\n>    more	> 9. x\n> 10. y\n>     more
+> 9. x‸y\n>    + in	> 9. x\n> 10. y\n>     + in
+> 9. x‸y\n>    > in	> 9. x\n> 10. y\n>     > in
+> 9. x‸y\n>\n>    more	> 9. x\n> 10. y\n>\n>     more
+> 9. x‸y\n>    + in\n>\n>    more	> 9. x\n> 10. y\n>     + in\n>\n>     more
+> 9. x‸y\n>    + in\n>      deep	> 9. x\n> 10. y\n>     + in\n>       deep
+> 9. x‸y\n\nout	> 9. x\n> 10. y\n\nout
+> 9. x‸y\n>    more\n\nout	> 9. x\n> 10. y\n>     more\n\nout
+> 99)  x‸y	> 99)  x\n> 100)  y
+> 99)  x‸y\n>      more	> 99)  x\n> 100)  y\n>       more
+> 99)  x‸y\n>      + in	> 99)  x\n> 100)  y\n>       + in
+> 99)  x‸y\n>      > in	> 99)  x\n> 100)  y\n>       > in
+> 99)  x‸y\n>\n>      more	> 99)  x\n> 100)  y\n>\n>       more
+> 99)  x‸y\n>      + in\n>\n>      more	> 99)  x\n> 100)  y\n>       + in\n>\n>       more
+> 99)  x‸y\n>      + in\n>        deep	> 99)  x\n> 100)  y\n>       + in\n>         deep
+> 99)  x‸y\n\nout	> 99)  x\n> 100)  y\n\nout
+> 99)  x‸y\n>      more\n\nout	> 99)  x\n> 100)  y\n>       more\n\nout
+- - x‸y	- - x\n  - y
+- - x‸y\n    more	- - x\n  - y\n    more
+- - x‸y\n    + in	- - x\n  - y\n    + in
+- - x‸y\n    > in	- - x\n  - y\n    > in
+- - x‸y\n\n    more	- - x\n  - y\n\n    more
+- - x‸y\n    + in\n\n    more	- - x\n  - y\n    + in\n\n    more
+- - x‸y\n    + in\n      deep	- - x\n  - y\n    + in\n      deep
+- - x‸y\n\nout	- - x\n  - y\n\nout
+- - x‸y\n    more\n\nout	- - x\n  - y\n    more\n\nout
+- *   x‸y	- *   x\n  *   y
+- *   x‸y\n      more	- *   x\n  *   y\n      more
+- *   x‸y\n      + in	- *   x\n  *   y\n      + in
+- *   x‸y\n      > in	- *   x\n  *   y\n      > in
+- *   x‸y\n\n      more	- *   x\n  *   y\n\n      more
+- *   x‸y\n      + in\n\n      more	- *   x\n  *   y\n      + in\n\n      more
+- *   x‸y\n      + in\n        deep	- *   x\n  *   y\n      + in\n        deep
+- *   x‸y\n\nout	- *   x\n  *   y\n\nout
+- *   x‸y\n      more\n\nout	- *   x\n  *   y\n      more\n\nout
+- 1. x‸y	- 1. x\n  2. y
+- 1. x‸y\n     more	- 1. x\n  2. y\n     more
+- 1. x‸y\n     + in	- 1. x\n  2. y\n     + in
+- 1. x‸y\n     > in	- 1. x\n  2. y\n     > in
+- 1. x‸y\n\n     more	- 1. x\n  2. y\n\n     more
+- 1. x‸y\n     + in\n\n     more	- 1. x\n  2. y\n     + in\n\n     more
+- 1. x‸y\n     + in\n       deep	- 1. x\n  2. y\n     + in\n       deep
+- 1. x‸y\n\nout	- 1. x\n  2. y\n\nout
+- 1. x‸y\n     more\n\nout	- 1. x\n  2. y\n     more\n\nout
+- 9. x‸y	- 9. x\n  10. y
+- 9. x‸y\n     more	- 9. x\n  10. y\n      more
+- 9. x‸y\n     + in	- 9. x\n  10. y\n      + in
+- 9. x‸y\n     > in	- 9. x\n  10. y\n      > in
+- 9. x‸y\n\n     more	- 9. x\n  10. y\n\n      more
+- 9. x‸y\n     + in\n\n     more	- 9. x\n  10. y\n      + in\n\n      more
+- 9. x‸y\n     + in\n       deep	- 9. x\n  10. y\n      + in\n        deep
+- 9. x‸y\n\nout	- 9. x\n  10. y\n\nout
+- 9. x‸y\n     more\n\nout	- 9. x\n  10. y\n      more\n\nout
+- 99)  x‸y	- 99)  x\n  100)  y
+- 99)  x‸y\n       more	- 99)  x\n  100)  y\n        more
+- 99)  x‸y\n       + in	- 99)  x\n  100)  y\n        + in
+- 99)  x‸y\n       > in	- 99)  x\n  100)  y\n        > in
+- 99)  x‸y\n\n       more	- 99)  x\n  100)  y\n\n        more
+- 99)  x‸y\n       + in\n\n       more	- 99)  x\n  100)  y\n        + in\n\n        more
+- 99)  x‸y\n       + in\n         deep	- 99)  x\n  100)  y\n        + in\n          deep
+- 99)  x‸y\n\nout	- 99)  x\n  100)  y\n\nout
+- 99)  x‸y\n       more\n\nout	- 99)  x\n  100)  y\n        more\n\nout
+> 1. - x‸y	> 1. - x\n>    - y
+> 1. - x‸y\n>      more	> 1. - x\n>    - y\n>      more
+> 1. - x‸y\n>      + in	> 1. - x\n>    - y\n>      + in
+> 1. - x‸y\n>      > in	> 1. - x\n>    - y\n>      > in
+> 1. - x‸y\n>\n>      more	> 1. - x\n>    - y\n>\n>      more
+> 1. - x‸y\n>      + in\n>\n>      more	> 1. - x\n>    - y\n>      + in\n>\n>      more
+> 1. - x‸y\n>      + in\n>        deep	> 1. - x\n>    - y\n>      + in\n>        deep
+> 1. - x‸y\n\nout	> 1. - x\n>    - y\n\nout
+> 1. - x‸y\n>      more\n\nout	> 1. - x\n>    - y\n>      more\n\nout
+> 1. *   x‸y	> 1. *   x\n>    *   y
+> 1. *   x‸y\n>        more	> 1. *   x\n>    *   y\n>        more
+> 1. *   x‸y\n>        + in	> 1. *   x\n>    *   y\n>        + in
+> 1. *   x‸y\n>        > in	> 1. *   x\n>    *   y\n>        > in
+> 1. *   x‸y\n>\n>        more	> 1. *   x\n>    *   y\n>\n>        more
+> 1. *   x‸y\n>        + in\n>\n>        more	> 1. *   x\n>    *   y\n>        + in\n>\n>        more
+> 1. *   x‸y\n>        + in\n>          deep	> 1. *   x\n>    *   y\n>        + in\n>          deep
+> 1. *   x‸y\n\nout	> 1. *   x\n>    *   y\n\nout
+> 1. *   x‸y\n>        more\n\nout	> 1. *   x\n>    *   y\n>        more\n\nout
+> 1. 1. x‸y	> 1. 1. x\n>    2. y
+> 1. 1. x‸y\n>       more	> 1. 1. x\n>    2. y\n>       more
+> 1. 1. x‸y\n>       + in	> 1. 1. x\n>    2. y\n>       + in
+> 1. 1. x‸y\n>       > in	> 1. 1. x\n>    2. y\n>       > in
+> 1. 1. x‸y\n>\n>       more	> 1. 1. x\n>    2. y\n>\n>       more
+> 1. 1. x‸y\n>       + in\n>\n>       more	> 1. 1. x\n>    2. y\n>       + in\n>\n>       more
+> 1. 1. x‸y\n>       + in\n>         deep	> 1. 1. x\n>    2. y\n>       + in\n>         deep
+> 1. 1. x‸y\n\nout	> 1. 1. x\n>    2. y\n\nout
+> 1. 1. x‸y\n>       more\n\nout	> 1. 1. x\n>    2. y\n>       more\n\nout
+> 1. 9. x‸y	> 1. 9. x\n>    10. y
+> 1. 9. x‸y\n>       more	> 1. 9. x\n>    10. y\n>        more
+> 1. 9. x‸y\n>       + in	> 1. 9. x\n>    10. y\n>        + in
+> 1. 9. x‸y\n>       > in	> 1. 9. x\n>    10. y\n>        > in
+> 1. 9. x‸y\n>\n>       more	> 1. 9. x\n>    10. y\n>\n>        more
+> 1. 9. x‸y\n>       + in\n>\n>       more	> 1. 9. x\n>    10. y\n>        + in\n>\n>        more
+> 1. 9. x‸y\n>       + in\n>         deep	> 1. 9. x\n>    10. y\n>        + in\n>          deep
+> 1. 9. x‸y\n\nout	> 1. 9. x\n>    10. y\n\nout
+> 1. 9. x‸y\n>       more\n\nout	> 1. 9. x\n>    10. y\n>        more\n\nout
+> 1. 99)  x‸y	> 1. 99)  x\n>    100)  y
+> 1. 99)  x‸y\n>         more	> 1. 99)  x\n>    100)  y\n>          more
+> 1. 99)  x‸y\n>         + in	> 1. 99)  x\n>    100)  y\n>          + in
+> 1. 99)  x‸y\n>         > in	> 1. 99)  x\n>    100)  y\n>          > in
+> 1. 99)  x‸y\n>\n>         more	> 1. 99)  x\n>    100)  y\n>\n>          more
+> 1. 99)  x‸y\n>         + in\n>\n>         more	> 1. 99)  x\n>    100)  y\n>          + in\n>\n>          more
+> 1. 99)  x‸y\n>         + in\n>           deep	> 1. 99)  x\n>    100)  y\n>          + in\n>            deep
+> 1. 99)  x‸y\n\nout	> 1. 99)  x\n>    100)  y\n\nout
+> 1. 99)  x‸y\n>         more\n\nout	> 1. 99)  x\n>    100)  y\n>          more\n\nout
+> > - x‸y	> > - x\n> > - y
+> > - x‸y\n> >   more	> > - x\n> > - y\n> >   more
+> > - x‸y\n> >   + in	> > - x\n> > - y\n> >   + in
+> > - x‸y\n> >   > in	> > - x\n> > - y\n> >   > in
+> > - x‸y\n> >\n> >   more	> > - x\n> > - y\n> >\n> >   more
+> > - x‸y\n> >   + in\n> >\n> >   more	> > - x\n> > - y\n> >   + in\n> >\n> >   more
+> > - x‸y\n> >   + in\n> >     deep	> > - x\n> > - y\n> >   + in\n> >     deep
+> > - x‸y\n\nout	> > - x\n> > - y\n\nout
+> > - x‸y\n> >   more\n\nout	> > - x\n> > - y\n> >   more\n\nout
+> > *   x‸y	> > *   x\n> > *   y
+> > *   x‸y\n> >     more	> > *   x\n> > *   y\n> >     more
+> > *   x‸y\n> >     + in	> > *   x\n> > *   y\n> >     + in
+> > *   x‸y\n> >     > in	> > *   x\n> > *   y\n> >     > in
+> > *   x‸y\n> >\n> >     more	> > *   x\n> > *   y\n> >\n> >     more
+> > *   x‸y\n> >     + in\n> >\n> >     more	> > *   x\n> > *   y\n> >     + in\n> >\n> >     more
+> > *   x‸y\n> >     + in\n> >       deep	> > *   x\n> > *   y\n> >     + in\n> >       deep
+> > *   x‸y\n\nout	> > *   x\n> > *   y\n\nout
+> > *   x‸y\n> >     more\n\nout	> > *   x\n> > *   y\n> >     more\n\nout
+> > 1. x‸y	> > 1. x\n> > 2. y
+> > 1. x‸y\n> >    more	> > 1. x\n> > 2. y\n> >    more
+> > 1. x‸y\n> >    + in	> > 1. x\n> > 2. y\n> >    + in
+> > 1. x‸y\n> >    > in	> > 1. x\n> > 2. y\n> >    > in
+> > 1. x‸y\n> >\n> >    more	> > 1. x\n> > 2. y\n> >\n> >    more
+> > 1. x‸y\n> >    + in\n> >\n> >    more	> > 1. x\n> > 2. y\n> >    + in\n> >\n> >    more
+> > 1. x‸y\n> >    + in\n> >      deep	> > 1. x\n> > 2. y\n> >    + in\n> >      deep
+> > 1. x‸y\n\nout	> > 1. x\n> > 2. y\n\nout
+> > 1. x‸y\n> >    more\n\nout	> > 1. x\n> > 2. y\n> >    more\n\nout
+> > 9. x‸y	> > 9. x\n> > 10. y
+> > 9. x‸y\n> >    more	> > 9. x\n> > 10. y\n> >     more
+> > 9. x‸y\n> >    + in	> > 9. x\n> > 10. y\n> >     + in
+> > 9. x‸y\n> >    > in	> > 9. x\n> > 10. y\n> >     > in
+> > 9. x‸y\n> >\n> >    more	> > 9. x\n> > 10. y\n> >\n> >     more
+> > 9. x‸y\n> >    + in\n> >\n> >    more	> > 9. x\n> > 10. y\n> >     + in\n> >\n> >     more
+> > 9. x‸y\n> >    + in\n> >      deep	> > 9. x\n> > 10. y\n> >     + in\n> >       deep
+> > 9. x‸y\n\nout	> > 9. x\n> > 10. y\n\nout
+> > 9. x‸y\n> >    more\n\nout	> > 9. x\n> > 10. y\n> >     more\n\nout
+> > 99)  x‸y	> > 99)  x\n> > 100)  y
+> > 99)  x‸y\n> >      more	> > 99)  x\n> > 100)  y\n> >       more
+> > 99)  x‸y\n> >      + in	> > 99)  x\n> > 100)  y\n> >       + in
+> > 99)  x‸y\n> >      > in	> > 99)  x\n> > 100)  y\n> >       > in
+> > 99)  x‸y\n> >\n> >      more	> > 99)  x\n> > 100)  y\n> >\n> >       more
+> > 99)  x‸y\n> >      + in\n> >\n> >      more	> > 99)  x\n> > 100)  y\n> >       + in\n> >\n> >       more
+> > 99)  x‸y\n> >      + in\n> >        deep	> > 99)  x\n> > 100)  y\n> >       + in\n> >         deep
+> > 99)  x‸y\n\nout	> > 99)  x\n> > 100)  y\n\nout
+> > 99)  x‸y\n> >      more\n\nout	> > 99)  x\n> > 100)  y\n> >       more\n\nout

@@ -17,6 +17,7 @@
 import { EditorSelection, type ChangeSpec, type EditorState, type Line, Prec } from "@codemirror/state";
 import { type Command, EditorView, keymap } from "@codemirror/view";
 
+import { notOnCells } from "../core/selectedCells";
 import { fenceContentFrom } from "../code/fenceContent";
 import { blockPrefixEnd, lineStructure, type LineStructure } from "../core/lineStructure";
 import { textStartFrom } from "../core/textStart";
@@ -95,6 +96,14 @@ function swapLineMarker({ info }: { info: LineStructure }, marker: string): Chan
     : { from: info.contentFrom, insert: marker };
 }
 
+/** Where a marker that needs text right behind it goes on an item whose text
+ *  is a quote or a heading: past the quote marks, in place of the heading.
+ *  Null on any other line. */
+function textInItem({ headingInItem, marksAfterMarker }: LineStructure): { from: number; to: number } | null {
+  if (headingInItem) return { from: headingInItem.markFrom, to: headingInItem.markTo };
+  return marksAfterMarker && { from: marksAfterMarker.to, to: marksAfterMarker.to };
+}
+
 /* -------- Heading -------- */
 
 function makeToggleHeading(level: 1 | 2 | 3 | 4 | 5 | 6): Command {
@@ -108,7 +117,8 @@ function makeToggleHeading(level: 1 | 2 | 3 | 4 | 5 | 6): Command {
         // Already this level → back to a paragraph.
         changes.push({ from: heading.markFrom, to: heading.markTo, insert: heading.level === level ? "" : marker });
       } else {
-        changes.push(swapLineMarker(entry, marker));
+        const inItem = textInItem(entry.info);
+        changes.push(inItem ? { ...inItem, insert: marker } : swapLineMarker(entry, marker));
       }
     }
     return dispatchLineChanges(view, changes, "input.format.heading");
@@ -174,7 +184,10 @@ const toggleTaskList: Command = (view) => {
     if (allTasks) {
       changes.push({ from: info.list!.markFrom, to: info.list!.markTo, insert: "" });
     } else if (!info.list?.task) {
-      changes.push(swapLineMarker(entry, "- [ ] "));
+      const inItem = textInItem(info);
+      // `- [ ] # a` and `- [ ] > a` have no box: a task's text is a paragraph.
+      if (inItem && view.state.sliceDoc(info.list!.markTo, inItem.from).includes(">")) changes.push({ ...inItem, insert: "- [ ] " });
+      else changes.push(swapLineMarker(entry, "- [ ] "), ...(inItem ? [inItem] : []));
     }
   }
   return dispatchLineChanges(view, changes, "input.format.task");
@@ -343,15 +356,15 @@ const insertTable: Command = (view) => {
 };
 
 export const blockCommands = {
-  toggleHeading1: makeToggleHeading(1),
-  toggleHeading2: makeToggleHeading(2),
-  toggleHeading3: makeToggleHeading(3),
-  toggleBulletList,
-  toggleOrderedList,
-  toggleTaskList,
-  toggleBlockquote,
-  toggleCodeBlock,
-  insertTable,
+  toggleHeading1: notOnCells(makeToggleHeading(1)),
+  toggleHeading2: notOnCells(makeToggleHeading(2)),
+  toggleHeading3: notOnCells(makeToggleHeading(3)),
+  toggleBulletList: notOnCells(toggleBulletList),
+  toggleOrderedList: notOnCells(toggleOrderedList),
+  toggleTaskList: notOnCells(toggleTaskList),
+  toggleBlockquote: notOnCells(toggleBlockquote),
+  toggleCodeBlock: notOnCells(toggleCodeBlock),
+  insertTable: notOnCells(insertTable),
 };
 
 export const blockCommandsKeymap = Prec.high(

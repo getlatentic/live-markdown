@@ -27,7 +27,7 @@ export function splitQuote(region: Region, index: number, at: number, cut: Cut):
   region.lines.splice(index + 1, 0, {
     containers: [...line.containers],
     marks: new Set(),
-    text: cut.open + after,
+    text: after,
     written: line.containers.length,
     continuesParagraph: false,
     startsLeaf: true,
@@ -39,7 +39,7 @@ export function splitQuote(region: Region, index: number, at: number, cut: Cut):
     spelled: null,
     forTyping: true,
   });
-  return { after, made: index + 1 };
+  return { after: after.slice(cut.caret), made: index + 1 };
 }
 
 /** The empty line stands in the containers outside the quote. */

@@ -3,6 +3,7 @@ import type { EditorView } from "@codemirror/view";
 
 import { treeAt } from "./core";
 import type { CaretContextSnapshot } from "./extensions/types";
+import { typedFormats } from "./format/typingFormat";
 import { onEditorUpdate } from "./updateBus";
 
 export const EMPTY_CARET_CONTEXT: CaretContextSnapshot = {
@@ -39,6 +40,9 @@ export function caretContext(state: EditorState): CaretContextSnapshot {
     else if (node.name.startsWith("ATXHeading")) context.heading = headingLevel(node.name);
     node = node.parent as typeof node;
   }
+  // Bold turned on or off for what is typed next shows before it is typed.
+  const typed = typedFormats(state);
+  if (typed) for (const name of ["StrongEmphasis", "Emphasis", "InlineCode"]) context[FLAG_OF_NODE[name]] = typed.includes(name);
   // A task item lives inside a bullet list; it is a task, not a bullet.
   if (context.taskList) context.bulletList = false;
   return context;
@@ -62,7 +66,7 @@ export function watchCaretContext(view: EditorView, report: (context: CaretConte
   let current = caretContext(view.state);
   report(current);
   return onEditorUpdate(view, (update) => {
-    if (!update.docChanged && !update.selectionSet) return;
+    if (!update.docChanged && !update.selectionSet && typedFormats(update.state) === typedFormats(update.startState)) return;
     const next = caretContext(update.state);
     if (caretContextsEqual(next, current)) return;
     current = next;

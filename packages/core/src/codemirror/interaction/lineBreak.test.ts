@@ -98,8 +98,8 @@ describe("the arrow keys at a link's end", () => {
 
 describe("Enter in text that needs more than its markers", () => {
   it("keeps a backtick at the split apart from the code's own", () => {
-    expect(pressing("- `` a`‸b ``", "Enter")).toBe("- `` a` ``\n- ``‸b ``");
-    expect(pressing("# `` a‸`b ``", "Enter")).toBe("# `` a``\n`` ‸`b ``");
+    expect(pressing("- `` a`‸b ``", "Enter")).toBe("- `` a` ``\n- `` ‸b ``");
+    expect(pressing("# `` a‸`b ``", "Enter")).toBe("# `` a ``\n`` ‸`b ``");
   });
 
   it("gives both halves of a reference link their reference", () => {
@@ -117,8 +117,11 @@ describe("Enter in text that needs more than its markers", () => {
 });
 
 describe("what a second look found", () => {
-  it.each(["# ``a`‸b``", "# ``a‸`b``"])("Backspace gives split code back as it was: %s", (before) => {
-    expect(pressing(before, "Enter", "Backspace")).toBe(before);
+  it.each([
+    ["# ``a`‸b``", "# `` a`‸b ``"],
+    ["# ``a‸`b``", "# ``a‸`b``"],
+  ])("Backspace gives split code its text back: %s", (before, after) => {
+    expect(pressing(before, "Enter", "Backspace")).toBe(after);
   });
 
   it.each([

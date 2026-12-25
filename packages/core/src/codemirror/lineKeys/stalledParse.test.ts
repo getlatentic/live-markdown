@@ -27,7 +27,7 @@ function stallBudgets(): void {
 
 const CASES: [string, string, string][] = [
   ["Backspace", "intro\n\n- one\n- ‸word text", "intro\n\n- one\n  ‸word text"],
-  ["Backspace", "intro\n\n1. one\n- ‸word text", "intro\n\n1. one\n  ‸word text"],
+  ["Backspace", "intro\n\n1. one\n- ‸word text", "intro\n\n1. one\n   ‸word text"],
   ["Backspace", "intro\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n‸", "intro\n\n| A | B |\n| --- | --- |\n| 1 | 2 |‸\n"],
   ["Backspace", "intro\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n## ‸word text", "intro\n\n| A | B |\n| --- | --- |\n| 1 | 2 |‸\n## word text"],
 ];

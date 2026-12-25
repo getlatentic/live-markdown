@@ -10,14 +10,14 @@ import type { Item, ModelLine, Region } from "./model";
 import { digitsOf, MAX_DIGITS, numberLike } from "./markers";
 import { startsParagraph } from "./startsParagraph";
 
-/** How styled text is cut in two (`interaction/lineBreak.ts`). */
+/** How styled text is cut in two (`inline/break.ts`). */
 export interface Cut {
   /** The first line, from the text before the cut. */
   first: (before: string) => string;
-  /** The second, from the text after it, without {@link open}. */
+  /** The second, from the text after it. */
   second: (after: string) => string;
-  /** The markers that open the second. */
-  open: string;
+  /** Where the second's text starts, past its markers. */
+  caret: number;
 }
 
 export interface Split {
@@ -46,7 +46,7 @@ export function splitItem(region: Region, index: number, at: number, task: boole
   const made: ModelLine = {
     containers: [...line.containers.slice(0, depth), added],
     marks: new Set([added]),
-    text: (task ? "[ ] " : "") + cut.open + after,
+    text: (task ? "[ ] " : "") + after,
     written: depth + 1,
     continuesParagraph: false,
     startsLeaf: true,
@@ -63,7 +63,7 @@ export function splitItem(region: Region, index: number, at: number, task: boole
   if (!keepsRest) moveRestOfItem(region, index, item, added);
   region.lines.splice(place, 0, made);
   if (after === "") startsParagraph(region, place + 1, added);
-  return { after, made: place };
+  return { after: after.slice(cut.caret), made: place };
 }
 
 /** The last line from `index` on that stands in `item`, empty lines past

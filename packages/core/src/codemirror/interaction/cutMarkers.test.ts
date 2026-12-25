@@ -73,9 +73,12 @@ describe("a selection dragged to another place", () => {
   }
 
   it.each([
-    ["**ab«c** d»ef gh", 14, "**ab**ef gh«**c** d»"],
-    ["x «y **ab»c** end", 15, "x **c** end«y **ab**»"],
+    ["**ab«c** d»ef gh", 14, "**ab**ef gh**«c** d»"],
+    ["x «y **ab»c** end", 15, "x **c** end«y **ab»**"],
     ["«ab» cd", 4, " c«ab»d"],
+    ["**ab** «**cd**» e", 3, "**a«cd»b**  e"],
+    ["«**ab**» `cd` e", 9, " `c«ab»d` e"],
+    ["«[ab](u)» c [de](v)", 12, " c [d«ab»e](v)"],
   ])("takes its style along: %s", (before, to, expected) => {
     expect(dragged(before, to).doc).toBe(expected);
   });

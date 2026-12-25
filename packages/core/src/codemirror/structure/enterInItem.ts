@@ -8,7 +8,7 @@
 import type { EditorState } from "@codemirror/state";
 
 import { headingTextEnd } from "../core/lineStructure";
-import { firstHalf, lineBreakAt, secondHalf } from "../interaction/lineBreak";
+import { breakStyled } from "../inline/break";
 import type { Region } from "./model";
 import { printRegion } from "./print";
 import { readSpan } from "./read";
@@ -57,8 +57,13 @@ function enterIn(state: EditorState, from: number, to: number, task: boolean, ow
 }
 
 function cutAt(state: EditorState, from: number, to: number, newBlock: boolean): Cut {
-  const cut = lineBreakAt(state, from, to, newBlock);
-  return { first: (before) => firstHalf(before, from, cut), second: (after) => secondHalf(after, to, cut), open: cut.open };
+  const cut = breakStyled(state, from, to, newBlock);
+  const [after] = cut.after.split("\n");
+  return {
+    first: (text) => text.slice(0, Math.max(0, text.length - (from - cut.from))) + cut.before,
+    second: (text) => after + text.slice(cut.to - to),
+    caret: cut.caret,
+  };
 }
 
 /** What follows the selection's end `to` on its line: the line's text past

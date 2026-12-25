@@ -12,7 +12,7 @@
  *   - keys: a document-capture keydown runs {@link bridgeKey} while an edit is
  *     active — mid-text keys stay native; boundary keys commit and step to the
  *     neighbour cell or exit to the main document (exitCaretPos).
- *   - copy: with a cell selection active, copy yields TSV.
+ *   - keys on selected cells, and copy: selectedCellKeys.ts.
  *   - context menu: right-click on a cell opens the structure menu
  *     (insert/delete row/column) targeting that cell's position.
  *   - entry: ArrowDown/ArrowUp in the MAIN editor next to a table enters its
@@ -37,6 +37,7 @@ import {
 import { cellRefOf, tableStart } from "./cellEditingSurface";
 import { TABLE_WRAP_CLASS } from "./tableWidgetV2";
 import { type BridgeKey, bridgeKey, gridSize } from "./bridgeRules";
+import { selectedCellKeys } from "./selectedCellKeys";
 import {
   CellSelectionController,
   columnRect,
@@ -161,16 +162,8 @@ function pointerPlugin(surface: CellEditingSurface, selection: CellSelectionCont
       });
     };
 
-    const onCopy = (event: ClipboardEvent): void => {
-      const tsv = selection.tsv(view);
-      if (tsv === null) return;
-      event.clipboardData?.setData("text/plain", tsv);
-      event.preventDefault();
-    };
-
     view.dom.addEventListener("mousedown", onMouseDown);
     view.dom.addEventListener("contextmenu", onContextMenu);
-    document.addEventListener("copy", onCopy, true);
     return {
       update(update: { docChanged: boolean }) {
         // Cell geometry changed under the selection: transient by design.
@@ -179,7 +172,6 @@ function pointerPlugin(surface: CellEditingSurface, selection: CellSelectionCont
       destroy() {
         view.dom.removeEventListener("mousedown", onMouseDown);
         view.dom.removeEventListener("contextmenu", onContextMenu);
-        document.removeEventListener("copy", onCopy, true);
         window.removeEventListener("mousemove", onMouseMove, true);
         window.removeEventListener("mouseup", onMouseUp, true);
       },
@@ -270,6 +262,7 @@ export function tableV2Interaction(surface: CellEditingSurface): Extension {
   return [
     pointerPlugin(surface, selection),
     keyPlugin(surface),
+    selectedCellKeys(surface, selection),
     Prec.high(
       keymap.of([
         { key: "ArrowDown", run: (view) => enterTable(view, surface, "down") },

@@ -5,16 +5,21 @@
  * over such a selection replaces only the text the reader saw selected, and
  * the line keeps its marker, as a word processor keeps a paragraph's style.
  * Bold, a link or code cut through by the selection keeps its markers too
- * (removal.ts).
+ * (inline/edit.ts).
  */
 
 import { EditorSelection, EditorState, Transaction, type ChangeSpec, type Text, type TransactionSpec } from "@codemirror/state";
 
+import { splitsFence } from "../code/fenceSplit";
+import { inText, isOwnName, spansTouching } from "../core/inlineSpan";
 import { blockPrefixEnd } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
 import { textStartFrom } from "../core/textStart";
 import { inOpenNumber } from "../list/numberEditing";
-import { excerpt, removal } from "./removal";
+import { replaceStyled } from "../inline/edit";
+import { dropStyled, excerpt, styledExcerpt } from "../inline/excerpt";
+import { replaceAcross } from "../structure/replaceAcross";
+import { joinsBlockAbove } from "../structure/underBlock";
 
 /** Where the visible text of the selection `from`–`to` starts: past the
  *  marker of the line it starts on, when it starts in front of the marker and
@@ -48,9 +53,14 @@ interface Edit {
  *  into the text. Whole lines pasted there go above a line with text: put
  *  behind its marker, the first would take it and the text would lose it. */
 function editOff(state: EditorState, from: number, to: number, inserted: Text): Edit {
-  if (from !== to) {
-    const { caret, ...edit } = removal(state, selectedTextFrom(state, from, to, inserted.length > 0), to, inserted.toString());
+  if (from !== to || (inserted.lines === 1 && inOwnName(state, from))) {
+    const { caret, ...edit } = replaceStyled(state, selectedTextFrom(state, from, to, inserted.length > 0), to, inserted.toString());
     return { ...edit, caret: { inInsert: caret } };
+  }
+  if (from === to && joinsBlockAbove(state, from, inserted.toString())) {
+    const { from: lineFrom, to: end } = state.doc.lineAt(from);
+    const insert = state.lineBreak + state.sliceDoc(lineFrom, end) + inserted.toString();
+    return { from: end, to: end, insert, caret: { inInsert: insert.length } };
   }
   const start = inOpenNumber(state, from) ? null : textStartFrom(state, from);
   if (start === null) return { from, to, insert: inserted, caret: { follows: to } };
@@ -82,20 +92,60 @@ function movedSelection(tr: Transaction): Transaction | TransactionSpec {
     else if (from !== main.from || to !== main.to || inserted.length > 0) elsewhere += 1;
   });
   if (ranges.length > 1 || drops.length !== 1 || elsewhere > 0) return tr;
-  const { from, to, insert } = removal(state, main.from, main.to);
   const [at] = drops;
-  // Dropped among the markers the removal writes again.
-  if (at > from && at < to) return tr;
-  const text = state.toText(excerpt(state, main.from, main.to));
-  const changes = state.changes([{ from, to, insert }, { from: at, insert: text }]);
-  const end = changes.mapPos(at, 1);
-  return { changes, selection: EditorSelection.range(end - text.length, end), userEvent: "move.drop", scrollIntoView: tr.scrollIntoView };
+  const { caret: _, ...removed } = replaceStyled(state, main.from, main.to);
+  const leaving = state.changes(removed);
+  const left = state.update({ changes: leaving }).state;
+  const place = leaving.mapPos(at, at < main.from ? -1 : 1);
+  const piece = styledExcerpt(state, main.from, main.to);
+  const text = excerpt(state, main.from, main.to);
+  const { change, start } = (piece && markersHidden(state) && dropStyled(left, place, piece)) || { change: { from: place, to: place, insert: text, caret: text.length }, start: place };
+  const arriving = left.changes({ from: change.from, to: change.to, insert: change.insert });
+  return { changes: leaving.compose(arriving), selection: EditorSelection.range(start, change.from + change.caret), userEvent: "move.drop", scrollIntoView: tr.scrollIntoView };
+}
+
+/** A letter typed here must leave the name of the link's address as it was. */
+const inOwnName = (state: EditorState, pos: number): boolean =>
+  markersHidden(state) && spansTouching(state, pos).some((span) => inText(span, pos) && isOwnName(state, span));
+
+/** The edits that put something in place of the selection. The buttons that
+ *  write code blocks see to their fences. */
+const takesSelection = (tr: Transaction): boolean =>
+  !tr.startState.selection.main.empty && !tr.isUserEvent("input.format") && ["input", "delete.cut", "move.drop"].some((event) => tr.isUserEvent(event));
+
+/** Whether the edit takes one fence of a code block and leaves the other,
+ *  which would make code of what follows. */
+function leavesLoneFence(state: EditorState, tr: Transaction): boolean {
+  if (!tr.docChanged || !markersHidden(state) || !takesSelection(tr)) return false;
+  const taken: { from: number; to: number }[] = [];
+  tr.changes.iterChanges((from, to) => void (from < to && taken.push({ from, to })));
+  return splitsFence(state, taken);
+}
+
+/** What is typed, pasted or cut over a selection with an end in a code
+ *  block, null for any other edit. */
+function replacedAcross(tr: Transaction): TransactionSpec | readonly [] | null {
+  const { startState } = tr;
+  const { main, ranges } = startState.selection;
+  if (ranges.length > 1 || !tr.docChanged || !takesSelection(tr) || !replacesSelection(tr)) return null;
+  const edits: { from: number; to: number; inserted: Text }[] = [];
+  tr.changes.iterChanges((from, to, _fromB, _toB, inserted) => void edits.push({ from, to, inserted }));
+  const [edit] = edits;
+  if (edits.length !== 1 || edit.from !== main.from || edit.to !== main.to) return null;
+  const from = selectedTextFrom(startState, main.from, main.to, edit.inserted.length > 0);
+  const edited = replaceAcross(startState, from, main.to, edit.inserted.toString());
+  if (edited === null) return null;
+  if (edited === "refused") return [];
+  return { changes: edited.changes, selection: EditorSelection.cursor(edited.caret), effects: tr.effects, userEvent: tr.annotation(Transaction.userEvent), scrollIntoView: tr.scrollIntoView };
 }
 
 export const linePrefixGuard = EditorState.transactionFilter.of((tr: Transaction) => {
+  const { startState } = tr;
+  const across = replacedAcross(tr);
+  if (across) return across;
+  if (leavesLoneFence(startState, tr)) return [];
   if (tr.isUserEvent("move.drop")) return movedSelection(tr);
   if (!replacesSelection(tr)) return tr;
-  const { startState } = tr;
   const selected = startState.selection.ranges;
 
   const changes: ChangeSpec[] = [];
@@ -107,7 +157,7 @@ export const linePrefixGuard = EditorState.transactionFilter.of((tr: Transaction
     const edit = editOff(startState, fromA, toA, inserted);
     edits.push(edit);
     changes.push({ from: edit.from, to: edit.to, insert: edit.insert });
-    moved ||= edit.from !== fromA || edit.to !== toA || edit.insert.length !== inserted.length || ("follows" in edit.caret && edit.caret.follows !== toA);
+    moved ||= edit.from !== fromA || edit.to !== toA || edit.insert.toString() !== inserted.toString() || ("follows" in edit.caret && edit.caret.follows !== toA);
   });
   if (!moved) return tr;
 

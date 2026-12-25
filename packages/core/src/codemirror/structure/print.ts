@@ -26,11 +26,16 @@ function writtenPrefix(line: ModelLine): string {
   return prefix;
 }
 
-/** The spaces an empty item was written with after its marker: an edit
- *  that only renumbers it leaves them, as the user typed them. */
+const EMPTY_ITEM = /(?:[-+*]|\d+[.)])(?:[ \t]+\[[ xX]\])?([ \t]*)$/;
+
+/** The spaces after an empty item's marker. One written empty keeps the
+ *  spaces it has, as the user typed them. One an edit empties gets a space:
+ *  without it the marker is drawn as text, and as a heading's underline
+ *  below a paragraph. */
 function spacesAfterMarker(line: ModelLine): string {
-  if (line.source === null || line.marks.size === 0) return "";
-  return /[ \t]*$/.exec(line.source)![0];
+  const innermost = line.containers[line.written - 1];
+  if (!innermost || innermost.kind === "quote" || !line.marks.has(innermost)) return "";
+  return EMPTY_ITEM.exec(line.source ?? "")?.[1] ?? " ";
 }
 
 export interface Printed {

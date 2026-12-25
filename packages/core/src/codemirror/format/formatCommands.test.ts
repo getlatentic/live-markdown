@@ -46,21 +46,25 @@ describe("formatCommands — toggle bold / italic / code", () => {
   });
 });
 
-describe("formatCommands — a selection that reaches into a construct", () => {
+describe("formatCommands — a selection of a part of styled text", () => {
   afterEach(destroyEditors);
 
   it.each([
-    ["forwards", 0, 4],
-    ["backwards", 4, 0],
-  ])("selected %s, takes the bold off and keeps what was selected", (_direction, anchor, head) => {
-    const view = makeEditor("a**bc**d", 0);
+    ["partly bold, forwards: all of it is bold", "a**bc**d", 0, 4, "**abc**d", "ab"],
+    ["partly bold, backwards", "a**bc**d", 4, 0, "**abc**d", "ab"],
+    ["all bold: only what is selected loses it", "**one two three**", 6, 9, "**one** two **three**", "two"],
+    ["a whole bold word and the text beside it", "a **b** c", 0, 9, "**a b c**", "a b c"],
+    ["across a link's edge", "a [bc](u)", 0, 4, "**a** [**b**c](u)", "a [b"],
+    ["across the edge of italic", "a *b c*", 0, 4, "**a *b*** *c*", "a *b"],
+  ])("%s", (_name, before, anchor, head, after, selected) => {
+    const view = makeEditor(before, 0);
     select(view, anchor, head);
     formatCommands.toggleBold(view);
-    expect(text(view)).toBe("abcd");
-    const { anchor: newAnchor, head: newHead } = view.state.selection.main;
-    expect(anchor < head ? [newAnchor, newHead] : [newHead, newAnchor]).toEqual([0, 2]);
+    expect(text(view)).toBe(after);
+    const { main } = view.state.selection;
+    expect(view.state.sliceDoc(main.from, main.to).split("**").join("")).toBe(selected);
+    expect(main.head < main.anchor).toBe(head < anchor);
   });
-
 });
 
 describe("formatCommands — a whole line with markers", () => {

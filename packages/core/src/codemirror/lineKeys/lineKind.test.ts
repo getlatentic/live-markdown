@@ -23,6 +23,14 @@ describe("line kinds come from the parser", () => {
     expect(kinds("````\n```\nx\n```\n````")).toEqual(["fence", "code", "code", "code", "fence"]);
   });
 
+  it("an empty line of a quote is told apart in a list", () => {
+    expect(kinds("> x\n>\n> - a\n>   more\n>\n>\n> - b")).toEqual(["quote", "emptyQuote", "quotedItem", "quotedContinuation", "quotedGap", "quotedGap", "quotedItem"]);
+  });
+
+  it("a line of a quote is an item's further line only when it is indented under it", () => {
+    expect(kinds("> - a\n>  b\n>")).toEqual(["quotedItem", "quote", "emptyQuote"]);
+  });
+
   it("a fence with an info string is a fence", () => {
     expect(kinds("```ts\nx\n```")).toEqual(["fence", "code", "fence"]);
   });
