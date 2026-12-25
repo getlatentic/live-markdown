@@ -10,17 +10,13 @@
 import { EditorSelection, EditorState, Prec, StateEffect, StateField, type Transaction, type TransactionSpec, type Extension } from "@codemirror/state";
 import { type Command, EditorView, keymap } from "@codemirror/view";
 
-import { closeMarker, FLANKING, type InlineSpan, spansAround, spansTouching } from "../core/inlineSpan";
-
-/** A format by its node's name, and the marker that opens and closes it. */
-export interface TypedFormat {
-  readonly name: string;
-  readonly marker: string;
-}
+import { spansAround, spansTouching } from "../core/inlineSpan";
+import type { Style } from "../inline/model";
+import { typedIn } from "../inline/typed";
 
 interface Typing {
   /** Every format the next letter has. */
-  readonly wanted: readonly TypedFormat[];
+  readonly wanted: readonly Style[];
   /** Where the text typed outside the markers starts, which goes inside with
    *  the next letter that can. */
   readonly gap: number | null;
@@ -59,24 +55,23 @@ function composing(typing: Typing, tr: Transaction): Typing {
  *  the text around the caret. */
 export const typedFormats = (state: EditorState): readonly string[] | null => state.field(typingField, false)?.wanted.map(({ name }) => name) ?? null;
 
-const MARKER: Record<string, string> = { StrongEmphasis: "**", Emphasis: "*", InlineCode: "`" };
-
-/** Code goes inside every other format: markers in it would be code. */
-const withFormat = (wanted: readonly TypedFormat[], format: TypedFormat): TypedFormat[] =>
-  [...wanted, format].sort((a, b) => Number(a.name === "InlineCode") - Number(b.name === "InlineCode"));
+export const BOLD: Style = { name: "StrongEmphasis", open: "**", close: "**" };
+export const ITALIC: Style = { name: "Emphasis", open: "*", close: "*" };
+export const CODE: Style = { name: "InlineCode", open: "`", close: "`" };
+const FORMATS = [BOLD, ITALIC, CODE];
 
 /** Turn `format` on or off for what is typed at `at`. False when the caret is
  *  in text that has it already, which is for the caller to change. */
-export function toggleTyping(view: EditorView, format: TypedFormat, at: number): boolean {
+export function toggleTyping(view: EditorView, format: Style, at: number): boolean {
   const { state } = view;
   const typing = state.field(typingField, false);
   if (typing === undefined) return false;
-  const around = spansAround(state, at).filter((span) => span.name in MARKER);
+  const around = spansAround(state, at).filter((span) => FORMATS.some(({ name }) => name === span.name));
   // Nothing in code has a format of its own.
   if (format.name !== "InlineCode" && around.some((span) => span.name === "InlineCode")) return true;
   // Beside a bold word looks the same as at its start or end.
   if (!typing && spansTouching(state, at).some((span) => span.name === format.name)) return false;
-  const wanted = typing?.wanted ?? around.map((span) => ({ name: span.name, marker: MARKER[span.name] }));
+  const wanted = typing?.wanted ?? FORMATS.filter(({ name }) => around.some((span) => span.name === name));
   const on = wanted.some((each) => each.name === format.name);
   if (on && !typing) return false;
   // Text typed with the format off goes after its closing marker.
@@ -84,7 +79,7 @@ export function toggleTyping(view: EditorView, format: TypedFormat, at: number):
   view.dispatch({
     selection: EditorSelection.cursor(left ? left.to : at),
     effects: setTyping.of({
-      wanted: on ? wanted.filter((each) => each.name !== format.name) : withFormat(wanted, format),
+      wanted: on ? wanted.filter((each) => each.name !== format.name) : [...wanted, format],
       gap: typing?.gap ?? null,
       typed: typing?.typed ?? false,
       composed: null,
@@ -92,72 +87,6 @@ export function toggleTyping(view: EditorView, format: TypedFormat, at: number):
     userEvent: "select.format",
   });
   return true;
-}
-
-const WORD = /[\p{L}\p{N}]/u;
-const SPACE = /^\s+$/;
-
-/** Whether `text`, with no more than its markers around it, is bold between
- *  the characters `before` and `after`: a marker between a letter and a sign
- *  is text. */
-function canBeStyled(text: string, before: string, after: string): boolean {
-  const first = [...text][0];
-  const last = [...text][[...text].length - 1];
-  return !(WORD.test(before) && !WORD.test(first)) && !(WORD.test(after) && !WORD.test(last));
-}
-
-/** The spans of `formats` that end at `end`, outer first, each closing right
- *  after the next. */
-function endingAt(state: EditorState, end: number, formats: readonly TypedFormat[]): InlineSpan[] {
-  const chain: InlineSpan[] = [];
-  for (;;) {
-    const span = spansTouching(state, end).find((each) => each.to === end && each.textTo < end);
-    if (!span || !formats.some(({ name }) => name === span.name) || chain.includes(span)) return chain;
-    chain.push(span);
-    end = span.textTo;
-  }
-}
-
-interface Markers {
-  /** The closing markers that move behind the new text. */
-  moved: { from: number; to: number };
-  open: string;
-  close: string;
-}
-
-/** The markers that give `text`, at `from` to `to`, the formats it lacks, or
- *  null where they would show as text. */
-function markersFor(state: EditorState, typing: Typing, from: number, to: number, text: string): Markers | null {
-  const around = spansAround(state, from);
-  const missing = typing.wanted.filter(({ name }) => !around.some((span) => span.name === name));
-  const gap = typing.gap ?? from;
-  const extended = endingAt(state, gap, missing);
-  const added = missing.filter(({ name }) => !extended.some((span) => span.name === name));
-  const movedFrom = extended.length ? extended[extended.length - 1].textTo : gap;
-  const moved = state.sliceDoc(movedFrom, gap);
-  const flanked = [...added, ...extended].some(({ name }) => FLANKING.has(name));
-  const before = extended.length ? "" : state.sliceDoc(from - 1, from);
-  if (flanked && !canBeStyled(text, before, state.sliceDoc(to, to + 1))) return null;
-  if (text.includes("`") && added.some(({ name }) => name === "InlineCode")) return null;
-  return {
-    moved: { from: movedFrom, to: gap },
-    open: added.map(({ marker }) => marker).join(""),
-    close: [...added].reverse().map(({ marker }) => marker).join("") + moved,
-  };
-}
-
-/** Where `text` typed at `pos` must go so that it leaves no marker beside it
- *  as text: a space goes outside bold, and so does a sign with a letter after
- *  the closing marker. */
-function siteFor(state: EditorState, pos: number, text: string): number {
-  for (;;) {
-    const span = spansAround(state, pos).find((each) => FLANKING.has(each.name) && each.textTo === pos);
-    if (!span) return pos;
-    const outer = pos + closeMarker(state, span).length;
-    const stays = !SPACE.test(text) && canBeStyled(text, "", state.sliceDoc(outer, outer + 1));
-    if (stays) return pos;
-    pos = span.to;
-  }
 }
 
 /** The single piece of text a key types at the caret, or null. */
@@ -169,55 +98,38 @@ function typedText(tr: Transaction): string | null {
   return typed.length === 1 && !typed[0].includes("\n") ? typed[0] : null;
 }
 
+/** The formats that are off. */
+const others = (wanted: readonly Style[]): Style[] => FORMATS.filter(({ name }) => !wanted.some((format) => format.name === name));
+
+function inFormat(state: EditorState, typing: Typing, typed: { from: number; to: number; text: string | null }): TransactionSpec | null {
+  const written = typedIn(state, { ...typed, gap: typing.gap }, typing.wanted, others(typing.wanted));
+  if (!written) return null;
+  const { caret, ...changes } = written.change;
+  return {
+    changes,
+    selection: EditorSelection.cursor(changes.from + caret),
+    effects: setTyping.of({ ...typing, gap: written.gap, typed: true, composed: null }),
+    userEvent: "input.type",
+    scrollIntoView: true,
+  };
+}
+
 const typeInFormat = EditorState.transactionFilter.of((tr): Transaction | TransactionSpec => {
   const { startState: state } = tr;
   const typing = state.field(typingField, false);
   const text = typing ? typedText(tr) : null;
-  if (!typing || !text) return tr;
   const { head } = state.selection.main;
-  const write = (changes: TransactionSpec["changes"], caret: number, gap: number | null): TransactionSpec => ({
-    changes,
-    selection: EditorSelection.cursor(caret),
-    effects: setTyping.of({ ...typing, gap, typed: true }),
-    userEvent: "input.type",
-    scrollIntoView: true,
-  });
-  const markers = SPACE.test(text) ? null : markersFor(state, typing, head, head, text);
-  if (!markers) return outside(head);
-  if (!markers.close && !markers.open) {
-    const site = siteFor(state, head, text);
-    return site === head ? write({ from: head, insert: text }, head + text.length, null) : outside(head);
-  }
-  const { moved, open, close } = markers;
-  // A backtick is a sign: at the end of bold it can stand only where one can.
-  const site = open.startsWith("`") ? siteFor(state, head, open) : head;
-  if (site !== head) return write({ from: site, insert: open + text + close }, site + open.length + text.length, null);
-  const caret = head - (moved.to - moved.from) + open.length + text.length;
-  return write([moved, { from: head, insert: open + text + close }], caret, null);
-
-  function outside(pos: number): TransactionSpec {
-    const site = siteFor(state, pos, text!);
-    return write({ from: site, insert: text! }, site + text!.length, typing!.gap ?? site);
-  }
+  return (typing && text && inFormat(state, typing, { from: head, to: head, text })) || tr;
 });
 
-/** Give what an input method wrote its markers: while it composes, a change
- *  beside its text would end the composition. */
+/** Format what an input method wrote: while it composes, a change beside its
+ *  text would end the composition. */
 function formatComposed(view: EditorView): void {
   const typing = view.state.field(typingField, false);
   if (!typing?.composed || view.composing) return;
   const { from, to } = typing.composed;
-  const text = view.state.sliceDoc(from, to);
-  const done = { ...typing, composed: null };
-  const markers = text.trim() === text && text !== "" ? markersFor(view.state, typing, from, to, text) : null;
-  if (!markers || (!markers.open && !markers.close)) return view.dispatch({ effects: setTyping.of(done) });
-  const { moved, open, close } = markers;
-  view.dispatch({
-    changes: [moved, { from, insert: open }, { from: to, insert: close }],
-    selection: EditorSelection.cursor(to - (moved.to - moved.from) + open.length),
-    effects: setTyping.of({ ...done, gap: null }),
-    userEvent: "input.type",
-  });
+  const formatted = from < to ? inFormat(view.state, typing, { from, to, text: null }) : null;
+  view.dispatch(formatted ?? { effects: setTyping.of({ ...typing, composed: null }) });
 }
 
 /** After CodeMirror has read the composition's last text from the page. */

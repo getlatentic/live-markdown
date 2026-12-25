@@ -7,13 +7,13 @@ import type { EditorState } from "@codemirror/state";
 
 import { type InlineSpan, inText } from "../core/inlineSpan";
 import { markersHidden } from "../core/markersHidden";
-import type { NodeLike } from "../core/paint";
 import { treeAt } from "../core/treeAt";
 import { sameEnd, sameStart } from "./alike";
+import { blocksOf, readsAt } from "./block";
 import { checked } from "./checked";
 import { followed, type Inline, replaced, type Style } from "./model";
 import { print, settled } from "./print";
-import { read, type Read } from "./read";
+import type { Read } from "./read";
 
 export interface Replacement {
   from: number;
@@ -24,52 +24,11 @@ export interface Replacement {
 }
 
 const BREAK: Inline = { text: "\n", covers: [], atoms: [] };
-const TEXT_BLOCK = /^(?:Paragraph|ATXHeading\d|Task|TableCell|LinkReference)$/;
-
-/** The lines of the block of text `pos` is in: no style reaches past them. */
-function blockAround(state: EditorState, pos: number): { from: number; to: number } {
-  let { from, to } = state.doc.lineAt(pos);
-  for (const side of [-1, 1] as const) {
-    for (let node = treeAt(state, pos).resolveInner(pos, side) as unknown as NodeLike | null; node; node = node.parent) {
-      if (!TEXT_BLOCK.test(node.name)) continue;
-      from = Math.min(from, state.doc.lineAt(node.from).from);
-      to = Math.max(to, state.doc.lineAt(node.to).to);
-    }
-  }
-  return { from, to };
-}
 
 /** A caret between a hidden backslash and its sign stands in front of both. */
 function outOfEscape(state: EditorState, pos: number): number {
   const node = treeAt(state, pos).resolveInner(pos, 1);
   return node.name === "Escape" && node.from < pos ? node.from : pos;
-}
-
-export interface Blocks {
-  first: { from: number; to: number };
-  last: { from: number; to: number };
-  left: Read;
-  right: Read;
-}
-
-/** The blocks of text `from` and `to` are in, read. */
-export function blocksOf(state: EditorState, from: number, to: number): Blocks {
-  const first = blockAround(state, from);
-  const last = to <= first.to ? first : blockAround(state, to);
-  const left = read(state, first.from, first.to);
-  return { first, last, left, right: last === first ? left : read(state, last.from, last.to) };
-}
-
-/** How the editor reads a source put in place of `from` to `to`. Only what
- *  differs is replaced, so the parser goes over little more than that. */
-export function readsAt(state: EditorState, from: number, to: number): (source: string) => Inline {
-  const old = state.sliceDoc(from, to);
-  return (source) => {
-    const same = sameStart(old, source);
-    const kept = sameEnd(old, source, Math.min(old.length, source.length) - same);
-    const changes = { from: from + same, to: to - kept, insert: source.slice(same, source.length - kept) };
-    return read(state.update({ changes }).state, from, from + source.length).inline;
-  };
 }
 
 /** `text` in place of `from` to `to`, with no marker left without its pair. */
@@ -84,23 +43,28 @@ export function replaceStyled(state: EditorState, from: number, to: number, text
   const end = right.offsetOf(to) + (last === first ? 0 : left.inline.text.length + BREAK.text.length);
   const wanted = replaced(whole, start, end, text);
 
-  const reads = readsAt(state, first.from, last.to);
+  const reads = readsAt(state, first, last);
   const written = checked(wanted, reads) ?? { ...print(settled(wanted)), inline: settled(wanted) };
   const seam = seamIn(wanted, written.inline, start + text.length);
   const caret = written.after(seam) + passed(state, written.inline, seam, left, right, from, to, text);
   return trimmed(state, { from: first.from, to: last.to, insert: written.source, caret });
 }
 
-/** Where the character offset `at` of `wanted` is in `written`, which may
- *  have more backslashes. */
-export function seamIn(wanted: Inline, written: Inline, at: number): number {
+/** Where each character of `wanted` is in `written`, which may have more
+ *  backslashes. */
+export function placesIn(wanted: Inline, written: Inline): number[] {
+  const places: number[] = [];
   let offset = 0;
-  for (let i = 0; i < at; i++) {
-    while (written.text[offset] !== wanted.text[i]) offset += 1;
+  for (const char of wanted.text.split("")) {
+    while (written.text[offset] !== char) offset += 1;
+    places.push(offset);
     offset += 1;
   }
-  return offset;
+  return places;
 }
+
+/** Where `written` goes on after the first `at` characters of `wanted`. */
+export const seamIn = (wanted: Inline, written: Inline, at: number): number => (at === 0 ? 0 : placesIn(wanted, written)[at - 1] + 1);
 
 /** How far the caret goes past the markers at `seam`: out of the spans it was
  *  behind, and into those it was in. */
@@ -121,7 +85,7 @@ function passed(state: EditorState, inline: Inline, seam: number, left: Read, ri
 }
 
 /** Without what the edit would write again as it stands. */
-function trimmed(state: EditorState, { from, to, insert, caret }: Replacement): Replacement {
+export function trimmed(state: EditorState, { from, to, insert, caret }: Replacement): Replacement {
   const old = state.sliceDoc(from, to);
   const same = sameStart(old, insert, caret);
   const kept = sameEnd(old, insert, Math.min(insert.length - caret, old.length - same));

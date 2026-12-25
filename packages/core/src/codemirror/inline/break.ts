@@ -6,11 +6,11 @@
 
 import type { EditorState } from "@codemirror/state";
 
-import { lineStructure } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
 import { sameEnd, sameStart } from "./alike";
+import { type Blocks, blocksOf, readsAt } from "./block";
 import { checked, hasSigns } from "./checked";
-import { type Blocks, blocksOf, readsAt, seamIn } from "./edit";
+import { seamIn } from "./edit";
 import { type Cover, followed, type Inline } from "./model";
 import { print, settled } from "./print";
 
@@ -52,9 +52,7 @@ export function breakStyled(state: EditorState, from: number, to: number, newBlo
   const head = part(left.inline, 0, start);
   const tail = part(right.inline, end, right.inline.text.length);
 
-  const readAs = readsAt(state, first.from, last.to);
-  // The second half is read behind the marks of its line, which it gets again.
-  const marksTo = textStart(state, first.from);
+  const readAs = readsAt(state, first, last);
   if (!newBlock && first === last) {
     const goesOn = left.inline.covers.filter((cover, i) => cover.from < start && cover.to > end && !left.spans[i].oneLine);
     const wanted = across(left.inline, start, end, goesOn);
@@ -68,7 +66,7 @@ export function breakStyled(state: EditorState, from: number, to: number, newBlo
     }
   }
   const above = written(head, readAs);
-  const below = written(tail, readsAt(state, Math.min(marksTo, from), last.to));
+  const below = written(tail, readAs);
   return aroundBreak(state, { first, last, from, to }, above.source, below.source, opened(below.inline, 0, cut.length));
 }
 
@@ -85,12 +83,6 @@ function across(inline: Inline, start: number, end: number, goesOn: readonly Cov
   const rest = { ...inline, covers: inline.covers.filter((cover) => !goesOn.includes(cover)) };
   const { text, covers, atoms } = followed(followed(part(rest, 0, start), { text: "\n", covers: [], atoms: [] }), part(rest, end, inline.text.length));
   return { text, covers: [...goesOn.map((cover) => ({ ...cover, to: cover.to - end + start + 1 })), ...covers].sort((a, b) => a.from - b.from || b.to - a.to), atoms };
-}
-
-/** Where the text of the line that starts at `lineFrom` starts. */
-function textStart(state: EditorState, lineFrom: number): number {
-  const { list, contentFrom } = lineStructure(state, state.doc.lineAt(lineFrom));
-  return list?.markTo ?? contentFrom;
 }
 
 const written = (inline: Inline, reads: (source: string) => Inline) => checked(inline, reads) ?? { ...print(settled(inline)), inline: settled(inline) };

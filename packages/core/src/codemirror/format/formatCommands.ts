@@ -12,144 +12,30 @@
  * is intentionally not bound here.
  *
  * With nothing selected they say what the next letters look like
- * (typingFormat.ts); with a selection they wrap the visible content.
+ * (typingFormat.ts); with a selection they style the selected letters.
  */
 
-import { EditorSelection, Prec, type ChangeSet, type ChangeSpec, type EditorState, type Extension } from "@codemirror/state";
+import { EditorSelection, Prec, type ChangeSet, type EditorState, type Extension } from "@codemirror/state";
 import { type Command, EditorView, keymap } from "@codemirror/view";
 import { blockPrefixEnd, lineStructure } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
 import { textStartFrom } from "../core/textStart";
-import { treeAt } from "../core/treeAt";
-import { toggleTyping, toggleWrittenPair } from "./typingFormat";
-
-type SyntaxNodeLike = {
-  readonly name: string;
-  readonly from: number;
-  readonly to: number;
-  readonly parent: SyntaxNodeLike | null;
-};
-
-interface FormatSpec {
-  readonly markName: string; // Lezer node name for the wrapping construct
-  readonly opener: string;
-  readonly closer: string;
-  /** CommonMark's flanking rules make emphasis delimiters literal when the
-   * opener is followed — or the closer preceded — by whitespace: `**compose **`
-   * is plain text, not bold. Specs with this flag wrap only the selection's
-   * non-whitespace core, leaving edge spaces outside the markers (Word /
-   * Pages / Obsidian behavior). Code spans have no flanking rule and may
-   * meaningfully contain edge spaces, so they wrap verbatim. */
-  readonly keepEdgeWhitespaceOutside: boolean;
-}
-
-const FORMAT_BOLD: FormatSpec = {
-  markName: "StrongEmphasis",
-  opener: "**",
-  closer: "**",
-  keepEdgeWhitespaceOutside: true,
-};
-const FORMAT_ITALIC: FormatSpec = {
-  markName: "Emphasis",
-  opener: "*",
-  closer: "*",
-  keepEdgeWhitespaceOutside: true,
-};
-const FORMAT_CODE: FormatSpec = {
-  markName: "InlineCode",
-  opener: "`",
-  closer: "`",
-  keepEdgeWhitespaceOutside: false,
-};
-
-function nearestAncestor(
-  view: EditorView,
-  pos: number,
-  name: string,
-  side: 1 | -1 = 1,
-): { from: number; to: number } | null {
-  let node: SyntaxNodeLike | null = treeAt(view.state, pos).resolveInner(
-    pos,
-    side,
-  ) as unknown as SyntaxNodeLike;
-  while (node) {
-    if (node.name === name) return { from: node.from, to: node.to };
-    node = node.parent;
-  }
-  return null;
-}
-
-/**
- * The markers for a code span around `core`, per CommonMark: the backtick
- * fence must be LONGER than any backtick run inside the content (`` `a`b` `` is
- * broken source), and content that starts or ends with a backtick needs one
- * space of padding — the renderer strips exactly one space from each side.
- */
-function codeSpanMarkers(core: string): { open: string; close: string } {
-  const runs = core.match(/`+/g) ?? [];
-  const longest = runs.reduce((max, run) => Math.max(max, run.length), 0);
-  const fence = "`".repeat(longest + 1);
-  const pad = core.startsWith("`") || core.endsWith("`") ? " " : "";
-  return { open: fence + pad, close: pad + fence };
-}
-
-/** How long the markers of the code span `text` are: the actual fence off the
- *  source (any run length), plus the one-space padding pair the grammar treats
- *  as invisible. Null when the text isn't a well-formed span. */
-function codeSpanMarkerLengths(text: string): { open: number; close: number } | null {
-  const fence = /^`+/.exec(text)?.[0];
-  if (!fence || !text.endsWith(fence) || text.length < fence.length * 2) return null;
-  const content = text.slice(fence.length, text.length - fence.length);
-  const pad = content.startsWith(" ") && content.endsWith(" ") && content.trim() !== "" ? 1 : 0;
-  return { open: fence.length + pad, close: fence.length + pad };
-}
-
-/** How long the markers of `text`, one instance of `spec`'s construct, are.
- *  Null when the text does not carry them. */
-function markerLengths(text: string, spec: FormatSpec): { open: number; close: number } | null {
-  if (spec.markName === "InlineCode") return codeSpanMarkerLengths(text);
-  const marked = text.startsWith(spec.opener) && text.endsWith(spec.closer) && text.length >= spec.opener.length + spec.closer.length;
-  return marked ? { open: spec.opener.length, close: spec.closer.length } : null;
-}
-
-/**
- * A toggle as edits to the markers alone: the `open` characters at `from` and
- * the `close` characters before `to` become `newOpen` and `newClose`. The
- * content between them is never part of a change, so undo and redo map a
- * selection on it to the same text. One replacement of the whole span would
- * map it onto the span's edges, and redo would bring it back inverted.
- */
-interface Rewrap {
-  from: number;
-  to: number;
-  open: number;
-  close: number;
-  newOpen: string;
-  newClose: string;
-}
-
-function rewrapChanges(edit: Rewrap): ChangeSpec[] {
-  return [
-    { from: edit.from, to: edit.from + edit.open, insert: edit.newOpen },
-    { from: edit.to - edit.close, to: edit.to, insert: edit.newClose },
-  ];
-}
+import { spansTouching } from "../core/inlineSpan";
+import type { Style } from "../inline/model";
+import { everyPart, restyle, type TextRange } from "../inline/restyle";
+import { hasStyle, withoutStyle, withStyle } from "../inline/style";
+import { BOLD, CODE, ITALIC, toggleTyping, toggleWrittenPair } from "./typingFormat";
 
 /** `from`–`to` selected in the direction the user selected `sel`. */
 function selectLike(sel: { anchor: number; head: number }, from: number, to: number): EditorSelection {
   return sel.head < sel.anchor ? EditorSelection.single(to, from) : EditorSelection.single(from, to);
 }
 
-/** Where the content of `edit` stands once `changes` (which include it) apply. */
-function contentAfter(edit: Rewrap, changes: { mapPos(pos: number, assoc?: number): number }): { from: number; to: number } {
-  return { from: changes.mapPos(edit.from + edit.open, 1), to: changes.mapPos(edit.to - edit.close, -1) };
-}
-
 /** The selected text of each line from `from` to `to`, starting where the
  *  line's own text starts, after every marker that starts it. Code keeps its
  *  text as written. */
-function selectedParts(state: EditorState, from: number, to: number): { from: number; to: number }[] {
-  const parts: { from: number; to: number }[] = [];
+function selectedParts(state: EditorState, from: number, to: number): TextRange[] {
+  const parts: TextRange[] = [];
   for (let n = state.doc.lineAt(from).number; n <= state.doc.lineAt(to).number; n++) {
     const line = state.doc.line(n);
     const structure = lineStructure(state, line);
@@ -160,53 +46,12 @@ function selectedParts(state: EditorState, from: number, to: number): { from: nu
   return parts;
 }
 
-/** The construct `node` with its markers taken away. Null when its text
- *  does not carry them. */
-function unwrapping(state: EditorState, node: { from: number; to: number }, spec: FormatSpec): Rewrap | null {
-  const lengths = markerLengths(state.sliceDoc(node.from, node.to), spec);
-  return lengths && { ...node, ...lengths, newOpen: "", newClose: "" };
-}
-
-/** The construct `part` stands in, with its markers taken away. */
-function unwrappingPart(view: EditorView, part: { from: number }, spec: FormatSpec): Rewrap | null {
-  const node = nearestAncestor(view, part.from + 1, spec.markName);
-  return node && unwrapping(view.state, node, spec);
-}
-
-/** `part` inside the construct's markers, with the spaces at its edges left
- *  outside where the grammar wants them there. Null when only spaces remain. */
-function wrapping(state: EditorState, part: { from: number; to: number }, spec: FormatSpec): Rewrap | null {
-  const text = state.sliceDoc(part.from, part.to);
-  const leading = spec.keepEdgeWhitespaceOutside ? text.length - text.trimStart().length : 0;
-  const trailing = spec.keepEdgeWhitespaceOutside ? text.length - text.trimEnd().length : 0;
-  const core = text.slice(leading, text.length - trailing);
-  if (!core) return null;
-  const markers = spec.markName === "InlineCode" ? codeSpanMarkers(core) : { open: spec.opener, close: spec.closer };
-  return { from: part.from + leading, to: part.to - trailing, open: 0, close: 0, newOpen: markers.open, newClose: markers.close };
-}
-
-/**
- * Emphasis cannot cross from one block into the next: markers around a
- * selection of several lines would be plain asterisks. Each line's selected
- * text is toggled on its own. The construct goes off where every line has
- * it, and on for the lines that lack it otherwise.
- */
-function toggleLines(view: EditorView, spec: FormatSpec): boolean {
-  const { state } = view;
-  const sel = state.selection.main;
-  const parts = selectedParts(state, sel.from, sel.to);
-  const off = parts.map((part) => unwrappingPart(view, part, spec));
-  const unwrap = off.every((edit): edit is Rewrap => edit !== null);
-  const edits = unwrap ? off : parts.flatMap((part, i) => {
-    const on = off[i] ? null : wrapping(state, part, spec);
-    return on ? [on] : [];
-  });
-  if (edits.length === 0) return true;
-  const changes = state.changes(edits.flatMap(rewrapChanges));
-  const from = contentAfter(edits[0], changes).from;
-  const to = contentAfter(edits[edits.length - 1], changes).to;
-  dispatchToggle(view, changes, selectLike(sel, from, to), unwrap ? "input.format.unwrap" : "input.format.wrap");
-  return true;
+/** `part` without the spaces at its ends, which bold and italic leave out;
+ *  code keeps them. */
+function withoutEdges(state: EditorState, { from, to }: TextRange, style: Style): TextRange {
+  if (style.name === CODE.name) return { from, to };
+  const text = state.sliceDoc(from, to);
+  return { from: from + text.length - text.trimStart().length, to: to - (text.length - text.trimEnd().length) };
 }
 
 /**
@@ -221,66 +66,59 @@ function dispatchToggle(view: EditorView, changes: ChangeSet, selection: EditorS
   if (!redone.eq(selection)) view.dispatch({ selection, userEvent: "select" });
 }
 
-/** Apply one rewrap. A caret keeps its place in the content. New markers
- *  select their content; markers taken away leave the selected text as it
- *  was, which may reach past the construct. */
-function dispatchRewrap(view: EditorView, edit: Rewrap, userEvent: string): void {
-  const sel = view.state.selection.main;
-  const changes = view.state.changes(rewrapChanges(edit));
-  const content = contentAfter(edit, changes);
-  const unwrap = edit.newOpen === "" && edit.newClose === "";
-  const selection = sel.empty
-    ? EditorSelection.single(Math.min(content.to, Math.max(content.from, changes.mapPos(sel.head, -1))))
-    : unwrap
-      ? EditorSelection.create([sel.map(changes)])
-      : selectLike(sel, content.from, content.to);
-  dispatchToggle(view, changes, selection, userEvent);
+/** The text of the construct the caret stands in or beside. */
+function constructAt(state: EditorState, pos: number, style: Style): TextRange | null {
+  const span = spansTouching(state, pos).find(({ name }) => name === style.name);
+  return span ? { from: span.textFrom, to: span.textTo } : null;
 }
 
-function makeToggleCommand(spec: FormatSpec): Command {
+/** Take the style off the construct around the caret, which keeps its place
+ *  in the text. */
+function clearAround(view: EditorView, { from, to }: TextRange, style: Style): void {
+  const { state } = view;
+  const cleared = restyle(state, [{ from, to }], (inline, start, end) => withoutStyle(inline, start, end, style.name));
+  if (!cleared) return;
+  const changes = state.changes(cleared.changes);
+  const caret = Math.min(cleared.to, Math.max(cleared.from, changes.mapPos(state.selection.main.head, -1)));
+  dispatchToggle(view, changes, EditorSelection.single(caret), "input.format.unwrap");
+}
+
+/** The style goes off the selected text where all of it has it, and on
+ *  otherwise. A style ends with its line, so each line has its own. */
+function toggleSelected(view: EditorView, style: Style): void {
+  const { state } = view;
+  const { main } = state.selection;
+  const parts = selectedParts(state, main.from, main.to).map((part) => withoutEdges(state, part, style));
+  if (parts.length === 0) return;
+  const off = everyPart(state, parts, (inline, from, to) => hasStyle(inline, from, to, style.name));
+  const toggled = restyle(state, parts, (inline, from, to) => (off ? withoutStyle(inline, from, to, style.name) : withStyle(inline, from, to, style)));
+  if (!toggled) return;
+  dispatchToggle(view, state.changes(toggled.changes), selectLike(main, toggled.from, toggled.to), off ? "input.format.unwrap" : "input.format.wrap");
+}
+
+function makeToggleCommand(style: Style): Command {
   return (view) => {
-    const sel = view.state.selection.main;
-    const line = view.state.doc.lineAt(sel.from);
-    if (line.number !== view.state.doc.lineAt(sel.to).number) return toggleLines(view, spec);
+    const { state } = view;
+    const { main } = state.selection;
     // Code is text as written: the key is taken and changes nothing.
-    if (lineStructure(view.state, line).inCode) return true;
-
-    if (sel.empty) {
-      const at = textStartFrom(view.state, sel.head) ?? sel.head;
-      if (markersHidden(view.state) && toggleTyping(view, { name: spec.markName, marker: spec.opener }, at)) return true;
-    }
-
-    // Case 1: caret/selection sits inside an existing instance of this
-    // construct → strip the markers (toggle off).
-    // Just outside a marker is the same place on the screen as just inside.
-    // Either end of a selection may stand in one, whichever way it was made.
-    const existing = nearestAncestor(view, sel.from, spec.markName, 1) ?? nearestAncestor(view, sel.to, spec.markName, -1);
-    const off = existing && unwrapping(view.state, existing, spec);
-    if (off) {
-      dispatchRewrap(view, off, "input.format.unwrap");
+    if (lineStructure(state, state.doc.lineAt(main.from)).inCode && state.doc.lineAt(main.from).to >= main.to) return true;
+    if (!main.empty) {
+      toggleSelected(view, style);
       return true;
     }
-
-    // Case 2: wrap the selection.
-    if (sel.empty) {
-      toggleWrittenPair(view, spec.opener);
-      return true;
-    }
-    // The line's markers stay outside: `**- item**` is no list item. Shrink
-    // the wrap to the selection's non-whitespace core where the grammar
-    // demands it — wrapping edge spaces would emit markdown the parser is
-    // REQUIRED to treat as literal text (see keepEdgeWhitespaceOutside).
-    const [part] = selectedParts(view.state, sel.from, sel.to);
-    const on = part && wrapping(view.state, part, spec);
-    if (on) dispatchRewrap(view, on, "input.format.wrap");
+    const at = textStartFrom(state, main.head) ?? main.head;
+    if (markersHidden(state) && toggleTyping(view, style, at)) return true;
+    const construct = constructAt(state, main.head, style);
+    if (construct) clearAround(view, construct, style);
+    else toggleWrittenPair(view, style.open);
     return true;
   };
 }
 
 export const formatCommands = {
-  toggleBold: makeToggleCommand(FORMAT_BOLD),
-  toggleItalic: makeToggleCommand(FORMAT_ITALIC),
-  toggleInlineCode: makeToggleCommand(FORMAT_CODE),
+  toggleBold: makeToggleCommand(BOLD),
+  toggleItalic: makeToggleCommand(ITALIC),
+  toggleInlineCode: makeToggleCommand(CODE),
 };
 
 export const formatCommandsKeymap: Extension = Prec.high(

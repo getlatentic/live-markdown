@@ -44,7 +44,7 @@ describe("a format turned on", () => {
     ["‸", [B, I, "a b"], "***a b‸***"],
     ["‸", [B, "a ", I, "b"], "**a *b‸***"],
     ["‸", [B, "a ", I, "b", I, "c"], "**a *b*c‸**"],
-    ["‸", [B, I, "a ", I, "b"], "***a*** **b‸**"],
+    ["‸", [B, I, "a ", I, "b"], "***a* b‸**"],
     ["‸", [C, "a b"], "`a b‸`"],
     ["**bo‸ld**", [I, "x y"], "**bo*x y‸*ld**"],
     ["**bold‸**", [I, "x"], "**bold*x‸***"],
@@ -91,6 +91,9 @@ describe("a format turned on", () => {
   });
 
   it("formats what an input method composed, once it is done", async () => {
+    // The wait lets the editor measure its text, and jsdom has no layout.
+    Range.prototype.getClientRects ??= () => [] as unknown as DOMRectList;
+    Range.prototype.getBoundingClientRect ??= () => new DOMRect();
     const view = mount("a ‸");
     B(view);
     view.dispatch({ changes: { from: 2, insert: "n" }, selection: { anchor: 3 }, userEvent: "input.type.compose.start" });
