@@ -205,6 +205,12 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
   diagram, a table) goes on lines of its own, in the block's item or quote.
   Under a table an empty line stays between them, unless the text starts with
   a pipe: that is one more row (`interaction/blockEdgeTyping.ts`).
+- **9.10** While cells of a table are selected by a drag or from the menu, the
+  table has the focus, and nothing happens at the caret in the text. Formats go
+  on or off each selected cell. Backspace, Delete and a cut empty the cells,
+  unless the table would lose a row or column by it. A typed letter replaces
+  the first cell's text; Enter, Tab and the arrows go into it. Escape lets the
+  cells go. Commands for lines do nothing (`tablev2/selectedCellKeys.ts`).
 
 ## §10 Conformance
 

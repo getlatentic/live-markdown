@@ -20,11 +20,12 @@ import { type Command, EditorView, keymap } from "@codemirror/view";
 import { blockPrefixEnd, lineStructure } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
 import { textStartFrom } from "../core/textStart";
+import { editSelectedCells } from "../core/selectedCells";
 import { spansTouching } from "../core/inlineSpan";
 import { treeAt } from "../core/treeAt";
 import { visitRange } from "../core/visitRange";
 import type { Style } from "../inline/model";
-import { everyPart, holdsText, restyle, type TextRange } from "../inline/restyle";
+import { everyPart, holdsText, restyle, type Restyled, type TextRange } from "../inline/restyle";
 import { hasStyle, withoutStyle, withStyle } from "../inline/style";
 import { BOLD, CODE, ITALIC, toggleTyping, toggleWrittenPair } from "./typingFormat";
 
@@ -102,20 +103,34 @@ function clearAround(view: EditorView, { from, to }: TextRange, style: Style): v
   dispatchToggle(view, changes, EditorSelection.single(caret), "input.format.unwrap");
 }
 
-/** The style goes off the selected text where all of it has it, and on
- *  otherwise. A style ends with its line, so each line has its own. */
-function toggleSelected(view: EditorView, style: Style, texts: readonly TextRange[]): void {
-  const { state } = view;
-  const { main } = state.selection;
+/** The style goes off the texts where all of them have it, and on otherwise.
+ *  A style ends with its line, so each line has its own. */
+function toggled(state: EditorState, style: Style, texts: readonly TextRange[]): (Restyled & { userEvent: string }) | null {
   const parts = texts.map((part) => withoutEdges(state, part, style));
   const off = everyPart(state, parts, (inline, from, to) => hasStyle(inline, from, to, style.name));
-  const toggled = restyle(state, parts, (inline, from, to) => (off ? withoutStyle(inline, from, to, style.name) : withStyle(inline, from, to, style)));
-  if (!toggled) return;
-  dispatchToggle(view, state.changes(toggled.changes), selectLike(main, toggled.from, toggled.to), off ? "input.format.unwrap" : "input.format.wrap");
+  const styled = restyle(state, parts, (inline, from, to) => (off ? withoutStyle(inline, from, to, style.name) : withStyle(inline, from, to, style)));
+  return styled && { ...styled, userEvent: off ? "input.format.unwrap" : "input.format.wrap" };
+}
+
+function toggleSelected(view: EditorView, style: Style, texts: readonly TextRange[]): void {
+  const { state } = view;
+  const edit = toggled(state, style, texts);
+  if (edit) dispatchToggle(view, state.changes(edit.changes), selectLike(state.selection.main, edit.from, edit.to), edit.userEvent);
+}
+
+/** The style on or off the selected cells of a table. */
+function toggleCells(view: EditorView, style: Style): boolean {
+  const { state } = view;
+  return editSelectedCells(view, (cells) => {
+    const texts = cells.filter((cell) => holdsText(state, cell));
+    const edit = texts.length > 0 ? toggled(state, style, texts) : null;
+    return edit && { changes: edit.changes, userEvent: edit.userEvent };
+  });
 }
 
 function makeToggleCommand(style: Style): Command {
   return function toggle(view) {
+    if (toggleCells(view, style)) return true;
     const { state } = view;
     const { main } = state.selection;
     // Code is text as written: the key is taken and changes nothing.

@@ -17,6 +17,7 @@
 import { EditorSelection, type ChangeSpec, type EditorState, type Line, Prec } from "@codemirror/state";
 import { type Command, EditorView, keymap } from "@codemirror/view";
 
+import { notOnCells } from "../core/selectedCells";
 import { fenceContentFrom } from "../code/fenceContent";
 import { blockPrefixEnd, lineStructure, type LineStructure } from "../core/lineStructure";
 import { textStartFrom } from "../core/textStart";
@@ -355,15 +356,15 @@ const insertTable: Command = (view) => {
 };
 
 export const blockCommands = {
-  toggleHeading1: makeToggleHeading(1),
-  toggleHeading2: makeToggleHeading(2),
-  toggleHeading3: makeToggleHeading(3),
-  toggleBulletList,
-  toggleOrderedList,
-  toggleTaskList,
-  toggleBlockquote,
-  toggleCodeBlock,
-  insertTable,
+  toggleHeading1: notOnCells(makeToggleHeading(1)),
+  toggleHeading2: notOnCells(makeToggleHeading(2)),
+  toggleHeading3: notOnCells(makeToggleHeading(3)),
+  toggleBulletList: notOnCells(toggleBulletList),
+  toggleOrderedList: notOnCells(toggleOrderedList),
+  toggleTaskList: notOnCells(toggleTaskList),
+  toggleBlockquote: notOnCells(toggleBlockquote),
+  toggleCodeBlock: notOnCells(toggleCodeBlock),
+  insertTable: notOnCells(insertTable),
 };
 
 export const blockCommandsKeymap = Prec.high(

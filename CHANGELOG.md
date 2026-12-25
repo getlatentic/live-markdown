@@ -14,6 +14,10 @@
   selected, bold ended at the first space, and italic inside bold showed the
   asterisks of both. The format now lasts until it is turned off or the caret
   moves, and the note does not change before something is typed.
+- **Keys and buttons act on the selected cells of a table.** After a drag over
+  cells they acted at the hidden caret: Backspace took a letter from the text
+  elsewhere in the note. Bold, italic and code now go on each cell, Backspace,
+  Delete and a cut empty the cells, and a letter replaces the first one's text.
 - **Text at the edge of a table stays out of it.** With the caret at the end of
   a table, typed text became one more row and pasted text joined the last cell.
   It now goes on a line of its own. A note that is only a table can be typed in.
