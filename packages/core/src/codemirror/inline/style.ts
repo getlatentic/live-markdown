@@ -37,8 +37,9 @@ export function withStyle(inline: Inline, from: number, to: number, style: Style
   const others = inline.covers.filter((cover) => !isNear(cover));
   const written = near[0]?.style ?? style;
   const whole = { from: Math.min(from, ...near.map((cover) => cover.from)), to: Math.max(to, ...near.map((cover) => cover.to)) };
-  const wikilinks = others.filter((cover) => isPlain(cover.style) && cover.style.name !== CODE);
-  const free = outside(whole, [...cutBy({ ...inline, covers: others }, whole), ...(style.name === CODE ? wikilinks : [])]);
+  // What is drawn of these would be code.
+  const drawn = [...others.filter((cover) => isPlain(cover.style) && cover.style.name !== CODE), ...inline.atoms.filter((atom) => atom.drawn)];
+  const free = outside(whole, [...cutBy({ ...inline, covers: others }, whole), ...(style.name === CODE ? drawn : [])]);
   const parts = style.name === CODE ? free.flatMap((part) => cutAt(part, others.flatMap((cover) => [cover.from, cover.to]))) : free;
   const added = parts.map((part): Cover => ({ ...part, style: written }));
   // Of two on the same letters the last is the inner one.

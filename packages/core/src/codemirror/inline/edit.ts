@@ -9,11 +9,11 @@ import { type InlineSpan, inText } from "../core/inlineSpan";
 import { markersHidden } from "../core/markersHidden";
 import { treeAt } from "../core/treeAt";
 import { sameEnd, sameStart } from "./alike";
-import { type Blocks, blocksOf, readsAt } from "./block";
+import { blocksOf, readsAt } from "./block";
 import { checked } from "./checked";
 import { type Cover, followed, type Inline, isPlain, merged, part, replaced, type Style } from "./model";
 import { print, settled } from "./print";
-import type { Read } from "./read";
+import { drawnWhole, type Read } from "./read";
 
 export interface Replacement {
   from: number;
@@ -31,11 +31,23 @@ function outOfEscape(state: EditorState, pos: number): number {
   return node.name === "Escape" && node.from < pos ? node.from : pos;
 }
 
+/** `from` to `to` with all of a formula or a footnote that it takes a part of
+ *  together with what is beside it. */
+function withWholes(state: EditorState, from: number, to: number): { from: number; to: number } {
+  const wholes = [from, to].flatMap((pos) => drawnWhole(state, state.doc.lineAt(pos).from, state.doc.lineAt(pos).to));
+  for (const whole of wholes) {
+    if (whole.from < from && from < whole.to && whole.to < to) from = whole.from;
+    if (from < whole.from && whole.from < to && to < whole.to) to = whole.to;
+  }
+  return { from, to };
+}
+
 /** `text` in place of `from` to `to`, with no marker left without its pair. */
 export function replaceStyled(state: EditorState, from: number, to: number, text = ""): Replacement {
   if (!markersHidden(state)) return { from, to, insert: text, caret: text.length };
   from = outOfEscape(state, from);
   to = Math.max(from, outOfEscape(state, to));
+  if (from < to) ({ from, to } = withWholes(state, from, to));
   const { first, last, left, right } = blocksOf(state, from, to);
   // What stands between two blocks goes with the edit: a break stands for it.
   const whole = last === first ? left.inline : followed(followed(left.inline, BREAK), right.inline);
@@ -46,25 +58,23 @@ export function replaceStyled(state: EditorState, from: number, to: number, text
   const isLink = (cover: Cover) => cover.style.name === "Link";
   const read = first.isText && last.isText && text.length > 1 ? reads(text) : null;
   const nestsLink = read?.covers.some(isLink) && whole.covers.some((cover) => isLink(cover) && cover.from <= start && start < cover.to);
-  const inPlain = whole.covers.some(({ style, from: a, to: b }) => isPlain(style) && a <= start && start < b);
+  const inPlain = whole.covers.some(({ style, from: a, to: b }) => isPlain(style) && a <= start && start < b) || whole.atoms.some((atom) => atom.from < start && start < atom.to);
   const piece = read && !nestsLink && !inPlain ? read : { text, covers: [], atoms: [] };
-  const wanted = merged(replaced(whole, start, end, piece.text), start, piece);
+  let wanted = merged(replaced(whole, start, end, piece.text), start, piece);
 
   const typed = { from: start, to: start + piece.text.length };
-  const written = checked(wanted, reads, { typed }) ?? (text.includes("\n") ? null : { ...print(settled(wanted)), inline: settled(wanted) });
-  if (!written) return betweenHalves(state, { first, last }, part(whole, 0, start), text, part(whole, end, whole.text.length));
+  const allowed = { typed, lossy: true };
+  let written = checked(wanted, reads, allowed);
+  if (!written && text.includes("\n")) {
+    // Lines that no style can go on past: what is in front of them and what
+    // is behind them each keep their own.
+    wanted = followed(followed(part(whole, 0, start), piece), part(whole, end, whole.text.length));
+    written = checked(wanted, reads, allowed);
+  }
+  written ??= { ...print(settled(wanted)), inline: settled(wanted) };
   const seam = seamIn(wanted, written.inline, typed.to);
   const caret = written.after(seam) + passed(state, written.inline, seam, left, right, from, to, text);
   return trimmed(state, { from: first.from, to: last.to, insert: written.source, caret });
-}
-
-/** Lines that no style can go on past: what is in front of them and what is
- *  behind them each keep their own. */
-function betweenHalves(state: EditorState, { first, last }: Pick<Blocks, "first" | "last">, head: Inline, text: string, tail: Inline): Replacement {
-  const reads = readsAt(state, first, last);
-  const source = (half: Inline) => (checked(half, reads) ?? print(settled(half))).source;
-  const above = source(head) + text;
-  return trimmed(state, { from: first.from, to: last.to, insert: above + source(tail), caret: above.length });
 }
 
 /** Where each character of `wanted` is in `written`, which may have more

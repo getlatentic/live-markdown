@@ -7,7 +7,7 @@
 
 import { type Cover, FLANKED, type Inline, isPlain, joined, type Part } from "./model";
 import { print, type Printed, settled } from "./print";
-import { countWhile } from "./sums";
+import { countWhile, sums } from "./sums";
 
 /** A character that could be a marker or a part of one. */
 const MARKER = /[*_~`=[\]<\\]/;
@@ -25,19 +25,45 @@ export interface Allowed {
   exact?: boolean;
   /** Text the user has just put in, which may complete a link. */
   typed?: Part;
+  /** Where no markdown says all of it, a letter may lose a style: for an edit
+   *  that has to be made, as a delete has. */
+  lossy?: boolean;
 }
 
 /** `inline` written so that `reads` gives it back. Null where no way of
  *  writing it does, and the edit that asks for it must not be made. */
-export function checked(inline: Inline, reads: (source: string) => Inline, { exact = false, typed }: Allowed = {}): Checked | null {
+export function checked(inline: Inline, reads: (source: string) => Inline, { exact = false, typed, lossy = false }: Allowed = {}): Checked | null {
+  const wanted = styledLetters(inline);
+  let second: Checked | null = null;
   for (const way of WAYS) {
     const tried = way(inline);
+    const keepsAll = styledLetters(tried) === wanted;
+    if (!keepsAll && (!lossy || second)) continue;
     const printed = print(tried);
     const got = reads(printed.source);
     // The other ways put signs in, so `typed` is no longer where it was.
-    if (saysTheSame(tried, got, way === settled ? typed : undefined) && !(exact && got.text !== tried.text)) return { ...printed, inline: tried };
+    if (!saysTheSame(tried, got, way === settled ? typed : undefined) || (exact && got.text !== tried.text)) continue;
+    if (keepsAll) return { ...printed, inline: tried };
+    second = { ...printed, inline: tried };
   }
-  return null;
+  return second;
+}
+
+/** The bold, italic and struck letters. A space or a sign at the end of a
+ *  style can do without it, and an entity is a sign. */
+function styledLetters({ text, covers, atoms }: Inline): string {
+  const letters = text.split("").map((char) => (/[\s\p{P}\p{S}]/u.test(char) ? 0 : 1));
+  for (const { from, to } of atoms) if (text[from] === "&") letters.fill(0, from, to);
+  const ordinals = sums(letters);
+  const runs = covers.filter(({ style }) => FLANKED.has(style.name)).map(({ style, from, to }) => ({ name: style.name, from: ordinals[from], to: ordinals[to] })).filter(({ from, to }) => from < to);
+  runs.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : a.from - b.from));
+  const joinedRuns: typeof runs = [];
+  for (const run of runs) {
+    const last = joinedRuns[joinedRuns.length - 1];
+    if (last && last.name === run.name && run.from <= last.to) last.to = Math.max(last.to, run.to);
+    else joinedRuns.push({ ...run });
+  }
+  return joinedRuns.map(({ name, from, to }) => `${name} ${from} ${to}`).join();
 }
 
 /** From the plainest to the surest. */
@@ -109,7 +135,7 @@ function escaped(inline: Inline, atEnds: boolean): Inline {
   return {
     text: written,
     covers: covers.map((cover): Cover => ({ ...cover, from: moved(cover.from), to: moved(cover.to) })),
-    atoms: [...atoms.map(({ from, to }) => ({ from: moved(from), to: moved(to) })), ...places.map((place) => ({ from: moved(place), to: moved(place) + 2 }))].sort((a, b) => a.from - b.from),
+    atoms: [...atoms.map((atom) => ({ ...atom, from: moved(atom.from), to: moved(atom.to) })), ...places.map((place) => ({ from: moved(place), to: moved(place) + 2 }))].sort((a, b) => a.from - b.from),
   };
 }
 

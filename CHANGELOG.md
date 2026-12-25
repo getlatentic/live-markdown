@@ -41,6 +41,12 @@
   note.
 - **Cutting or typing over a selection with one end in a code block no longer
   leaves a lone fence,** which made code of the rest of the note.
+- **Bold, italic and code go on each cell of a table that is selected.** The
+  markers went across the cells.
+- **A format that would cost a letter another one is not made.** Bold ends at a
+  letter only behind a letter, so `[a](u)b` has no bold for the link alone.
+- **Cutting a part of a formula or a footnote together with the text beside it
+  takes all of it.** Its `$` or `]` stayed behind.
 - **The caret stays out of a link's title on the next line.** A letter typed
   there broke the link.
 - **Enter in a heading with closing hashes leaves none on the new line.**

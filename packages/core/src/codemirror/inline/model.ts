@@ -32,13 +32,18 @@ export interface Part {
   readonly to: number;
 }
 
+export interface Atom extends Part {
+  /** Drawn as one thing, as a formula and a footnote are. */
+  readonly drawn?: boolean;
+}
+
 export interface Inline {
   /** The source text without the markers of `covers`. */
   readonly text: string;
   /** Outer first. Two either nest or do not meet. */
   readonly covers: readonly Cover[];
   /** Parts a marker cannot stand in: an escape, an image, a formula. */
-  readonly atoms: readonly Part[];
+  readonly atoms: readonly Atom[];
 }
 
 /** The styles whose markers count only beside certain characters. */
@@ -78,7 +83,7 @@ function once(moved: readonly Moved[]): Cover[] {
  *  `model/InlineEdit.lean` proves the arithmetic. */
 export function replaced(inline: Inline, from: number, to: number, insert: string): Inline {
   const shift = insert.length - (to - from);
-  const atoms = inline.atoms.filter((atom) => atom.to <= from || atom.from >= to).map((atom) => (atom.from >= to ? { from: atom.from + shift, to: atom.to + shift } : atom));
+  const atoms = inline.atoms.filter((atom) => atom.to <= from || atom.from >= to).map((atom) => (atom.from >= to ? { ...atom, from: atom.from + shift, to: atom.to + shift } : atom));
   const kept: Moved[] = [];
   for (const was of inline.covers) {
     // Typed over a whole bold word, text is bold.
@@ -115,7 +120,7 @@ export function inserted(inline: Inline, at: number, text: string, takes: (cover
     return { style, from: cover.from >= at && !isIn ? cover.from + text.length : cover.from, to: cover.to > at || isIn ? cover.to + text.length : cover.to };
   });
   // Text typed in a formula is a part of it.
-  const atoms = inline.atoms.map((atom) => ({ from: atom.from >= at ? atom.from + text.length : atom.from, to: atom.to > at ? atom.to + text.length : atom.to }));
+  const atoms = inline.atoms.map((atom) => ({ ...atom, from: atom.from >= at ? atom.from + text.length : atom.from, to: atom.to > at ? atom.to + text.length : atom.to }));
   return { text: inline.text.slice(0, at) + text + inline.text.slice(at), covers, atoms };
 }
 

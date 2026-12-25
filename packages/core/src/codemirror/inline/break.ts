@@ -46,7 +46,7 @@ export function breakStyled(state: EditorState, from: number, to: number, newBlo
   if (!newBlock && first === last) {
     const goesOn = left.inline.covers.filter((cover, i) => cover.from < start && cover.to > end && !left.spans[i].oneLine);
     const wanted = across(left.inline, start, end, goesOn);
-    const whole = checked(wanted, readAs);
+    const whole = checked(wanted, readAs, { lossy: true });
     // Null where the next line would start a block, as code from its `~~~`
     // on: then the styles end here too.
     if (whole) {
@@ -75,7 +75,7 @@ function across(inline: Inline, start: number, end: number, goesOn: readonly Cov
   return { text, covers: [...goesOn.map((cover) => ({ ...cover, to: cover.to - end + start + 1 })), ...covers].sort((a, b) => a.from - b.from || b.to - a.to), atoms };
 }
 
-const written = (inline: Inline, reads: (source: string) => Inline) => checked(inline, reads) ?? { ...print(settled(inline)), inline: settled(inline) };
+const written = (inline: Inline, reads: (source: string) => Inline) => checked(inline, reads, { lossy: true }) ?? { ...print(settled(inline)), inline: settled(inline) };
 
 /** The length of the markers that open the first `count` styles at `at`. */
 const opened = (inline: Inline, at: number, count: number): number =>

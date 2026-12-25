@@ -51,17 +51,25 @@ function textStart(state: EditorState, pos: number): number {
   return (headingInItem ?? heading ?? list)?.markTo ?? contentFrom;
 }
 
+/** How far to look for a space. */
+const MOST_LETTERS = 60;
+
+const splitsPair = (state: EditorState, pos: number): boolean => /[\uD800-\uDBFF][\uDC00-\uDFFF]/.test(state.sliceDoc(pos - 1, pos + 1));
+
 const isSpace = (state: EditorState, pos: number): boolean => /\s/.test(state.sliceDoc(pos, pos + 1));
 
 /** The first place from `pos` on, or back from it, that stands beside a space
  *  and in no style. A long line is read from one such place to another. */
 function between(state: EditorState, pos: number, limit: number, step: -1 | 1): number {
-  while (pos !== limit) {
+  // Text can go on without a space, as Chinese does.
+  for (let letters = 0; (limit - pos) * step > 0; ) {
     const span = crossed(state, pos);
     if (span) pos = step < 0 ? span.from : span.to;
-    else if (isSpace(state, step < 0 ? pos - 1 : pos)) return pos;
-    else pos += step;
-    if ((limit - pos) * step <= 0) return limit;
+    else if (isSpace(state, step < 0 ? pos - 1 : pos) || (letters > MOST_LETTERS && !splitsPair(state, pos))) return pos;
+    else {
+      pos += step;
+      letters += 1;
+    }
   }
   return limit;
 }

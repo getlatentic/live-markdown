@@ -37,6 +37,10 @@ describe("markdown put in place of a selection stays markdown", () => {
     ["**a«b»c**", "*x*", "**a*x*‸c**"],
     ["`a«b»c`", "**x**", "`a**x**‸c`"],
     ["a «b» c", "![i](u.png)", "a ![i](u.png)‸ c"],
+    ["a <b c=\"«d»\">t</b>", "**q**", "a <b c=\"**q**‸\">t</b>"],
+    ["a <!-- x «y» --> b", "**q**", "a <!-- x **q**‸ --> b"],
+    ["**a.«b»c**", "x\n\ny", "**a**.x\n\ny‸**c**"],
+    ["**a«b».c**", "x\n\ny", "**a**x\n\ny‸.**c**"],
     ["**a «b» c**", "one\n\n- [ ] two *x* [n]\n", "**a** one\n\n- [ ] two *x* [n]\n‸ **c**"],
   ])("%s, %s", (before, text, expected) => {
     expect(after(before, pasted(text))).toBe(expected);
@@ -70,6 +74,8 @@ describe("a reference", () => {
 
   it("keeps its address when its text is typed over", () => {
     expect(after("see [lab«e»l] x\n\n[label]: u", typed("z"))).toBe("see [labz‸l][label] x\n\n[label]: u");
+    expect(after("see [‸ab][] x\n\n[ab]: u", typed("z"))).toBe("see z‸[ab][] x\n\n[ab]: u");
+    expect(after("see [a‸b] x\n\n[ab]: u", typed("z"))).toBe("see [az‸b][ab] x\n\n[ab]: u");
     expect(after("see [lab‸el][] x\n\n[label]: u", typed("z"))).toBe("see [labz‸el][label] x\n\n[label]: u");
   });
 });
@@ -105,8 +111,8 @@ describe("a format", () => {
     expect(after("see [[No«te]] x» y", (view) => [1, 2].forEach(() => formatCommands.toggleBold(view)))).toBe("see [[No«te]] x» y");
   });
 
-  it("makes code of text with a footnote", () => {
-    expect(after("see «a[^1] c» d\n\n[^1]: n", formatCommands.toggleInlineCode)).toBe("see `«a[^1] c»` d\n\n[^1]: n");
+  it("makes code of the text around a footnote", () => {
+    expect(after("see «a[^1] c» d\n\n[^1]: n", formatCommands.toggleInlineCode)).toBe("see `«a`[^1]` c»` d\n\n[^1]: n");
   });
 
   it("writes no marker in a wikilink's target or a formula", () => {
@@ -136,8 +142,37 @@ describe("styled text dragged to where markers are text", () => {
   });
 });
 
+it("Enter in a footnote or a formula breaks behind it", () => {
+  const enter = (view: EditorView) => void press(view, "Enter");
+  expect(after("text[^1‸2] m\n\n[^12]: n", enter)).toBe("text[^12]\n‸m\n\n[^12]: n");
+  expect(after("a $x‸y$ b", enter)).toBe("a $xy$\n‸b");
+});
+
+describe("in a table", () => {
+  it.each([
+    ["«text\n\nab | cd\n--|--\nef | g\n\nend»", "**«text**\n\n**ab** | **cd**\n--|--\n**ef** | **g**\n\n**end»**"],
+    ["> a | b\n> --|--\n> «c | d»", "> a | b\n> --|--\n> **«c** | **d»**"],
+    ["a | b\n--|--\nc«c | d»d", "a | b\n--|--\nc**«c** | **d»**d"],
+    ["«text\n\n| ab | cd |\n| - | - |\n| e | f |\n\nend»", "**«text**\n\n| **ab** | **cd** |\n| - | - |\n| **e** | **f** |\n\n**end»**"],
+  ])("each cell gets the format: %s", (before, expected) => {
+    expect(after(before, formatCommands.toggleBold)).toBe(expected);
+    expect(after(before, (view) => [1, 2].forEach(() => formatCommands.toggleBold(view)))).toBe(before);
+  });
+});
+
+it.each([
+  ["code off", "`a«b»`**[[W]]**", formatCommands.toggleInlineCode],
+  ["code off", "`a«b»`**[c](u)**", formatCommands.toggleInlineCode],
+  ["italic on", "~~ab«cd»~~x", formatCommands.toggleItalic],
+])("a format that would cost a letter another one is not made: %s, %s", (_name, before, act) => {
+  expect(after(before, act)).toBe(before);
+});
+
 it("a selection that would leave a lone fence is not cut or typed over", () => {
   const before = "**bo«ld**\n\n```\nco»de\n```\n\nafter";
   expect(after(before, typed("z"))).toBe(before);
+  expect(after(before, pasted("```"))).toBe(before);
+  expect(after(before, (view) => void press(view, "Enter"))).toBe(before);
+  expect(after(before, (view) => void press(view, { key: "Enter", shift: true }))).toBe(before);
   expect(after(before, (view) => view.dispatch(view.state.replaceSelection(""), { userEvent: "delete.cut" }))).toBe(before);
 });

@@ -34,8 +34,9 @@ export interface InlineSpan {
 export const openMarker = (state: EditorState, span: InlineSpan): string => state.sliceDoc(span.from, span.textFrom);
 export const closeMarker = (state: EditorState, span: InlineSpan): string => state.sliceDoc(span.textTo, span.to);
 
-/** Whether the text of a link is also the name of its address, in `[text][]`. */
-export const isOwnName = (state: EditorState, span: InlineSpan): boolean => span.name === "Link" && closeMarker(state, span) === "][]";
+/** Whether the text of a link is also the name of its address, in `[text][]`
+ *  and `[text]`. */
+export const isOwnName = (state: EditorState, span: InlineSpan): boolean => span.name === "Link" && /^\](?:\[\s*\])?$/.test(closeMarker(state, span));
 
 /** The spans whose markers are text beside a space inside them. */
 export const FLANKING: ReadonlySet<string> = new Set(["StrongEmphasis", "Emphasis", "Strikethrough"]);

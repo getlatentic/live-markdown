@@ -30,8 +30,8 @@ cut one in half, leave one alone or put a letter inside one.
    of writing it that has the same letters and styles is taken: as it is, with
    a backslash before the signs at the end of a style, with one before every
    sign, or with the signs outside the style. Where none does, the edit is
-   not made. Two known toggles have none: bold and italic that cross inside a
-   word (`styleLaws.test.ts`).
+   not made: a style is never dropped to make it fit. A delete, which has to be
+   made, may drop one. `styleLaws.test.ts` lists the toggles with no way.
 6. Only the characters that differ are changed in the note.
 
 | Module         | The edit                                                      |
@@ -62,3 +62,10 @@ checked at step 5 on every edit, since CommonMark's rules are the parser's.
 The blocks around the text belong to the [structure core](structure-core.md).
 An address in `<` and `>` and raw HTML are atoms: a selection that ends inside
 one cuts it.
+
+## Whole notes
+
+`noteLaws.test.ts` runs the buttons, Backspace, typing, a paste and Enter on
+selections across every pair of blocks. It uses none of the core to judge them:
+each letter in a note is a different one, so the parser's tree and the drawn
+page show what became of it.

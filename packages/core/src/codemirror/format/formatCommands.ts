@@ -21,6 +21,8 @@ import { blockPrefixEnd, lineStructure } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
 import { textStartFrom } from "../core/textStart";
 import { spansTouching } from "../core/inlineSpan";
+import { treeAt } from "../core/treeAt";
+import { visitRange } from "../core/visitRange";
 import type { Style } from "../inline/model";
 import { everyPart, restyle, type TextRange } from "../inline/restyle";
 import { hasStyle, withoutStyle, withStyle } from "../inline/style";
@@ -40,10 +42,27 @@ function selectedParts(state: EditorState, from: number, to: number): TextRange[
     const line = state.doc.line(n);
     const structure = lineStructure(state, line);
     const textStart = Math.max(blockPrefixEnd(state, line), structure.contentFrom);
-    const part = { from: Math.max(from, textStart), to: Math.min(to, line.to) };
-    if (!structure.inCode && state.sliceDoc(part.from, part.to).trim() !== "") parts.push(part);
+    if (structure.inCode) continue;
+    const texts = cellsOf(state, line.from, line.to) ?? [{ from: textStart, to: line.to }];
+    for (const text of texts) {
+      const part = { from: Math.max(from, text.from), to: Math.min(to, text.to) };
+      if (part.from < part.to && state.sliceDoc(part.from, part.to).trim() !== "") parts.push(part);
+    }
   }
   return parts;
+}
+
+/** The cells on a line of a table, none on the line under its header, or null
+ *  for a line of anything else. */
+function cellsOf(state: EditorState, from: number, to: number): TextRange[] | null {
+  let isTable = false;
+  const cells: TextRange[] = [];
+  visitRange(treeAt(state, to), from, to, (node) => {
+    isTable ||= node.name === "Table" && node.from < to && from < node.to;
+    if (node.name === "TableCell" && node.from >= from && node.to <= to) cells.push({ from: node.from, to: node.to });
+    return node.name !== "TableCell";
+  });
+  return isTable ? cells : null;
 }
 
 /** `part` without the spaces at its ends, which bold and italic leave out;

@@ -16,7 +16,7 @@ import { print, settled } from "./print";
 export function excerpt(state: EditorState, from: number, to: number): string {
   if (!markersHidden(state)) return state.sliceDoc(from, to);
   const { first, last, left, right } = blocksOf(state, from, to);
-  const source = (inline: Inline, block: Block) => (block.isText ? (checked(inline, readsAt(state, block), { exact: true }) ?? print(settled(inline))).source : inline.text);
+  const source = (inline: Inline, block: Block) => (block.isText ? (checked(inline, readsAt(state, block), { exact: true, lossy: true }) ?? print(settled(inline))).source : inline.text);
   if (first === last) return source(part(left.inline, left.offsetOf(from), right.offsetOf(to)), first);
   const { inline } = left;
   return source(part(inline, left.offsetOf(from), inline.text.length), first) + state.sliceDoc(first.to, last.from) + source(part(right.inline, 0, right.offsetOf(to)), last);
@@ -55,7 +55,7 @@ export function dropStyled(state: EditorState, at: number, piece: Inline): Dropp
   const end = start + piece.text.length;
   const into = inserted(inline, start, piece.text, (i) => inText(spans[i], at));
   const wanted = merged(into, start, piece);
-  const written = checked(wanted, readsAt(state, first));
+  const written = checked(wanted, readsAt(state, first), { lossy: true });
   if (!written) return null;
   const caret = written.after(seamIn(wanted, written.inline, end));
   const change = trimmed(state, { from: first.from, to: first.to, insert: written.source, caret });

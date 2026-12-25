@@ -38,7 +38,9 @@ const STYLES: Style[] = [
   { name: "InlineCode", open: "`", close: "`" },
 ];
 
-function everySelection(length: number, check: (source: string, styled: Inline, from: number, to: number) => string | null): void {
+const NO_WAY = "no way to write it";
+
+function everySelection(length: number, check: (source: string, styled: Inline, from: number, to: number) => string | null, unwritten: readonly string[] = []): void {
   const wrong: string[] = [];
   let all = 0;
   for (const source of words(length)) {
@@ -47,7 +49,9 @@ function everySelection(length: number, check: (source: string, styled: Inline, 
       for (let to = from + 1; to <= styled.text.length; to++) {
         all += 1;
         const problem = check(source, styled, from, to);
-        if (problem) wrong.push(`${JSON.stringify(source)} ${from}-${to}: ${problem}`);
+        const edit = `${JSON.stringify(source)} ${from}-${to}`;
+        if (unwritten.includes(edit) !== (problem === NO_WAY)) wrong.push(`${edit}: ${problem ?? "is written"}`);
+        else if (problem && problem !== NO_WAY) wrong.push(`${edit}: ${problem}`);
       }
     }
   }
@@ -68,7 +72,15 @@ describe("the styles of the letters an edit leaves", () => {
 
 /** Bold and italic that cross inside a word. No markers say it: every run of
  *  up to five `*` and `_` between the letters was tried. */
-const UNWRITTEN = ["**a*bc*d** 0-2 StrongEmphasis", "*a**bc**d* 0-2 Emphasis"];
+const CROSSING = ["**a*bc*d** 0-2 StrongEmphasis", "*a**bc**d* 0-2 Emphasis"];
+
+/** Bold and italic end at a letter only behind a letter: not between code or
+ *  a link and a letter that touches it. */
+const AGAINST_A_LETTER: Record<string, string[]> = {
+  StrongEmphasis: ['"a`a`" 1-2', '"a`](u)`" 1-5', '"a[a](u)" 1-2', '"`a`a" 0-1', '"`](u)`a" 0-4', '"[a](u)a" 0-1'],
+  Emphasis: ['"a`a`" 1-2', '"a`](u)`" 1-5', '"a[a](u)" 1-2', '"`a`a" 0-1', '"`](u)`a" 0-4', '"[a](u)a" 0-1'],
+  InlineCode: ['"a**a**" 1-2', '"a*a*" 1-2', '"**a**a" 0-1', '"*a*a" 0-1'],
+};
 
 it("comes off, and goes on again, any part of bold and italic text", () => {
   const wrong: string[] = [];
@@ -84,7 +96,9 @@ it("comes off, and goes on again, any part of bold and italic text", () => {
       }
     }
   }
-  expect(wrong).toEqual(UNWRITTEN);
+  expect(wrong.filter((edit) => !edit.endsWith("InlineCode"))).toEqual(CROSSING);
+  // Code cuts what it stands in, and italic ends against the letter beside it.
+  expect(wrong.filter((edit) => edit.endsWith("InlineCode"))).toHaveLength(18);
 });
 
 describe.each(STYLES)("$name on a selection", (style) => {
@@ -99,7 +113,7 @@ describe.each(STYLES)("$name on a selection", (style) => {
       const inPartOfCode = (at: number) => styled.covers.some((cover) => cover.style.name === "InlineCode" && cover.from <= at && at < cover.to && !(from <= cover.from && cover.to <= to));
       const isRight = own.every((now, at) => now === (from <= at && at < to && !(on && style.name !== "InlineCode" && inPartOfCode(at)) ? on : had[at]));
       if (!isRight) return `${on ? "on" : "off"}: ${letters(styled).join(" ")} -> ${letters(edited).join(" ")}`;
-      return checked(edited, readText) ? null : `no way to write ${letters(edited).join(" ")}`;
-    });
+      return checked(edited, readText) ? null : NO_WAY;
+    }, AGAINST_A_LETTER[style.name]);
   });
 });
