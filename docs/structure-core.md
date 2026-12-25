@@ -165,6 +165,30 @@ source byte for byte (spec I4), so the user's spacing and numbering style
 survive. Each line is written over the line it was read as. A line an
 operation made goes in after the line before it.
 
+## What is proved
+
+`packages/core/model/BlockPrefix.lean` holds CommonMark's rules for the
+prefix of a line and proves two things, for lists and quotes of any depth
+and notes of any length:
+
+- **`reads_note`.** Lines written from their quotes and items are read back
+  in the same quotes and items. Each line has to be one that can stand under
+  the lines above it (`Fits`): a line that leaves an item under a paragraph
+  needs an empty line first or a marker of its own, and a number other than
+  1 starts no list there.
+- **`enter_reads`.** After Enter in an item's text, the new item is in the
+  same list and every line below stands in the containers it stood in, also
+  where the new marker is wider, as from `9.` to `10.`.
+
+`prefixModel.test.ts` holds the editor to the proved definitions: its parser
+reads the notes of `block-prefix.tsv` as the proved reader does, its printer
+writes the same lines, and its Enter gives the notes of `block-enter.tsv`.
+`enterInItem.browser.test.ts` presses that Enter for real.
+
+Outside the proof: tables and code blocks, text that is drawn as a rule
+(`- - -`), empty items, a list's numbers after a change, and lines spelled
+with tabs. The parser checks those after every edit (`settle.ts`).
+
 ## Moving keys over
 
 A key moves when it passes the line-key model (`model/line-keys.tsv`),

@@ -1,0 +1,1752 @@
+\n	|0|\n|0|	\n
+\nx	|0|\n|0|x	\nx
+\n# h	|0|\n|0|# h	\n# h
+\n  x	|0|\n|0|  x	\n  x
+\n   x	|0|\n|0|   x	\n   x
+\n> x	|0|\n>|0|x	\n> x
+\n>x	|0|\n>|0|x	\n> x
+\n>  x	|0|\n>|0| x	\n>  x
+\n> > x	|0|\n> >|0|x	\n> > x
+\n  > x	|0|\n>|0|x	\n> x
+\n- x	|0|\n0-1|1|x	\n- x
+\n-  x	|0|\n0-2|1|x	\n-  x
+\n+ x	|0|\n0+1|1|x	\n+ x
+\n  - x	|0|\n2-1|1|x	\n  - x
+\n   - x	|0|\n3-1|1|x	\n   - x
+\n1. x	|0|\n01.1|1|x	\n1. x
+\n2. x	|0|\n02.1|1|x	\n2. x
+\n10) x	|0|\n010)1|1|x	\n10) x
+\n> - x	|0|\n> 0-1|1|x	\n> - x
+\n- > x	|0|\n0-1 >|1|x	\n- > x
+\n- - x	|0|\n0-1 0-1|2|x	\n- - x
+\n1. - x	|0|\n01.1 0-1|2|x	\n1. - x
+\n> 1. x	|0|\n> 01.1|1|x	\n> 1. x
+\n- # h	|0|\n0-1|1|# h	\n- # h
+\n>	|0|\n>|0|	\n> 
+\n>   x	|0|\n>|0|  x	\n>   x
+\n   > x	|0|\n>|0|x	\n> x
+x\n	|0|x\n|0|	x\n
+x\nx	|0|x\n|0|x	x\nx
+x\n# h	|0|x\n|0|# h	x\n# h
+x\n  x	|0|x\n|0|  x	x\n  x
+x\n   x	|0|x\n|0|   x	x\n   x
+x\n> x	|0|x\n>|0|x	x\n> x
+x\n>x	|0|x\n>|0|x	x\n> x
+x\n>  x	|0|x\n>|0| x	x\n>  x
+x\n> > x	|0|x\n> >|0|x	x\n> > x
+x\n  > x	|0|x\n>|0|x	x\n> x
+x\n- x	|0|x\n0-1|1|x	x\n- x
+x\n-  x	|0|x\n0-2|1|x	x\n-  x
+x\n+ x	|0|x\n0+1|1|x	x\n+ x
+x\n  - x	|0|x\n2-1|1|x	x\n  - x
+x\n   - x	|0|x\n3-1|1|x	x\n   - x
+x\n1. x	|0|x\n01.1|1|x	x\n1. x
+x\n2. x	|0|x\n|0|2. x	x\n2. x
+x\n10) x	|0|x\n|0|10) x	x\n10) x
+x\n> - x	|0|x\n> 0-1|1|x	x\n> - x
+x\n- > x	|0|x\n0-1 >|1|x	x\n- > x
+x\n- - x	|0|x\n0-1 0-1|2|x	x\n- - x
+x\n1. - x	|0|x\n01.1 0-1|2|x	x\n1. - x
+x\n> 1. x	|0|x\n> 01.1|1|x	x\n> 1. x
+x\n- # h	|0|x\n0-1|1|# h	x\n- # h
+x\n>	|0|x\n>|0|	x\n> 
+x\n>   x	|0|x\n>|0|  x	x\n>   x
+x\n   > x	|0|x\n>|0|x	x\n> x
+# h\n	|0|# h\n|0|	# h\n
+# h\nx	|0|# h\n|0|x	# h\nx
+# h\n# h	|0|# h\n|0|# h	# h\n# h
+# h\n  x	|0|# h\n|0|  x	# h\n  x
+# h\n   x	|0|# h\n|0|   x	# h\n   x
+# h\n> x	|0|# h\n>|0|x	# h\n> x
+# h\n>x	|0|# h\n>|0|x	# h\n> x
+# h\n>  x	|0|# h\n>|0| x	# h\n>  x
+# h\n> > x	|0|# h\n> >|0|x	# h\n> > x
+# h\n  > x	|0|# h\n>|0|x	# h\n> x
+# h\n- x	|0|# h\n0-1|1|x	# h\n- x
+# h\n-  x	|0|# h\n0-2|1|x	# h\n-  x
+# h\n+ x	|0|# h\n0+1|1|x	# h\n+ x
+# h\n  - x	|0|# h\n2-1|1|x	# h\n  - x
+# h\n   - x	|0|# h\n3-1|1|x	# h\n   - x
+# h\n1. x	|0|# h\n01.1|1|x	# h\n1. x
+# h\n2. x	|0|# h\n02.1|1|x	# h\n2. x
+# h\n10) x	|0|# h\n010)1|1|x	# h\n10) x
+# h\n> - x	|0|# h\n> 0-1|1|x	# h\n> - x
+# h\n- > x	|0|# h\n0-1 >|1|x	# h\n- > x
+# h\n- - x	|0|# h\n0-1 0-1|2|x	# h\n- - x
+# h\n1. - x	|0|# h\n01.1 0-1|2|x	# h\n1. - x
+# h\n> 1. x	|0|# h\n> 01.1|1|x	# h\n> 1. x
+# h\n- # h	|0|# h\n0-1|1|# h	# h\n- # h
+# h\n>	|0|# h\n>|0|	# h\n> 
+# h\n>   x	|0|# h\n>|0|  x	# h\n>   x
+# h\n   > x	|0|# h\n>|0|x	# h\n> x
+  x\n	|0|  x\n|0|	  x\n
+  x\nx	|0|  x\n|0|x	  x\nx
+  x\n# h	|0|  x\n|0|# h	  x\n# h
+  x\n  x	|0|  x\n|0|  x	  x\n  x
+  x\n   x	|0|  x\n|0|   x	  x\n   x
+  x\n> x	|0|  x\n>|0|x	  x\n> x
+  x\n>x	|0|  x\n>|0|x	  x\n> x
+  x\n>  x	|0|  x\n>|0| x	  x\n>  x
+  x\n> > x	|0|  x\n> >|0|x	  x\n> > x
+  x\n  > x	|0|  x\n>|0|x	  x\n> x
+  x\n- x	|0|  x\n0-1|1|x	  x\n- x
+  x\n-  x	|0|  x\n0-2|1|x	  x\n-  x
+  x\n+ x	|0|  x\n0+1|1|x	  x\n+ x
+  x\n  - x	|0|  x\n2-1|1|x	  x\n  - x
+  x\n   - x	|0|  x\n3-1|1|x	  x\n   - x
+  x\n1. x	|0|  x\n01.1|1|x	  x\n1. x
+  x\n2. x	|0|  x\n|0|2. x	  x\n2. x
+  x\n10) x	|0|  x\n|0|10) x	  x\n10) x
+  x\n> - x	|0|  x\n> 0-1|1|x	  x\n> - x
+  x\n- > x	|0|  x\n0-1 >|1|x	  x\n- > x
+  x\n- - x	|0|  x\n0-1 0-1|2|x	  x\n- - x
+  x\n1. - x	|0|  x\n01.1 0-1|2|x	  x\n1. - x
+  x\n> 1. x	|0|  x\n> 01.1|1|x	  x\n> 1. x
+  x\n- # h	|0|  x\n0-1|1|# h	  x\n- # h
+  x\n>	|0|  x\n>|0|	  x\n> 
+  x\n>   x	|0|  x\n>|0|  x	  x\n>   x
+  x\n   > x	|0|  x\n>|0|x	  x\n> x
+   x\n	|0|   x\n|0|	   x\n
+   x\nx	|0|   x\n|0|x	   x\nx
+   x\n# h	|0|   x\n|0|# h	   x\n# h
+   x\n  x	|0|   x\n|0|  x	   x\n  x
+   x\n   x	|0|   x\n|0|   x	   x\n   x
+   x\n> x	|0|   x\n>|0|x	   x\n> x
+   x\n>x	|0|   x\n>|0|x	   x\n> x
+   x\n>  x	|0|   x\n>|0| x	   x\n>  x
+   x\n> > x	|0|   x\n> >|0|x	   x\n> > x
+   x\n  > x	|0|   x\n>|0|x	   x\n> x
+   x\n- x	|0|   x\n0-1|1|x	   x\n- x
+   x\n-  x	|0|   x\n0-2|1|x	   x\n-  x
+   x\n+ x	|0|   x\n0+1|1|x	   x\n+ x
+   x\n  - x	|0|   x\n2-1|1|x	   x\n  - x
+   x\n   - x	|0|   x\n3-1|1|x	   x\n   - x
+   x\n1. x	|0|   x\n01.1|1|x	   x\n1. x
+   x\n2. x	|0|   x\n|0|2. x	   x\n2. x
+   x\n10) x	|0|   x\n|0|10) x	   x\n10) x
+   x\n> - x	|0|   x\n> 0-1|1|x	   x\n> - x
+   x\n- > x	|0|   x\n0-1 >|1|x	   x\n- > x
+   x\n- - x	|0|   x\n0-1 0-1|2|x	   x\n- - x
+   x\n1. - x	|0|   x\n01.1 0-1|2|x	   x\n1. - x
+   x\n> 1. x	|0|   x\n> 01.1|1|x	   x\n> 1. x
+   x\n- # h	|0|   x\n0-1|1|# h	   x\n- # h
+   x\n>	|0|   x\n>|0|	   x\n> 
+   x\n>   x	|0|   x\n>|0|  x	   x\n>   x
+   x\n   > x	|0|   x\n>|0|x	   x\n> x
+> x\n	>|0|x\n|0|	> x\n
+> x\nx	>|0|x\n>|0|x	> x\n> x
+> x\n# h	>|0|x\n|0|# h	> x\n# h
+> x\n  x	>|0|x\n>|0|  x	> x\n>   x
+> x\n   x	>|0|x\n>|0|   x	> x\n>    x
+> x\n> x	>|0|x\n>|0|x	> x\n> x
+> x\n>x	>|0|x\n>|0|x	> x\n> x
+> x\n>  x	>|0|x\n>|0| x	> x\n>  x
+> x\n> > x	>|0|x\n> >|0|x	> x\n> > x
+> x\n  > x	>|0|x\n>|0|x	> x\n> x
+> x\n- x	>|0|x\n0-1|1|x	> x\n- x
+> x\n-  x	>|0|x\n0-2|1|x	> x\n-  x
+> x\n+ x	>|0|x\n0+1|1|x	> x\n+ x
+> x\n  - x	>|0|x\n2-1|1|x	> x\n  - x
+> x\n   - x	>|0|x\n3-1|1|x	> x\n   - x
+> x\n1. x	>|0|x\n01.1|1|x	> x\n1. x
+> x\n2. x	>|0|x\n02.1|1|x	> x\n2. x
+> x\n10) x	>|0|x\n010)1|1|x	> x\n10) x
+> x\n> - x	>|0|x\n> 0-1|1|x	> x\n> - x
+> x\n- > x	>|0|x\n0-1 >|1|x	> x\n- > x
+> x\n- - x	>|0|x\n0-1 0-1|2|x	> x\n- - x
+> x\n1. - x	>|0|x\n01.1 0-1|2|x	> x\n1. - x
+> x\n> 1. x	>|0|x\n> 01.1|1|x	> x\n> 1. x
+> x\n- # h	>|0|x\n0-1|1|# h	> x\n- # h
+> x\n>	>|0|x\n>|0|	> x\n>
+> x\n>   x	>|0|x\n>|0|  x	> x\n>   x
+> x\n   > x	>|0|x\n>|0|x	> x\n> x
+>x\n	>|0|x\n|0|	> x\n
+>x\nx	>|0|x\n>|0|x	> x\n> x
+>x\n# h	>|0|x\n|0|# h	> x\n# h
+>x\n  x	>|0|x\n>|0|  x	> x\n>   x
+>x\n   x	>|0|x\n>|0|   x	> x\n>    x
+>x\n> x	>|0|x\n>|0|x	> x\n> x
+>x\n>x	>|0|x\n>|0|x	> x\n> x
+>x\n>  x	>|0|x\n>|0| x	> x\n>  x
+>x\n> > x	>|0|x\n> >|0|x	> x\n> > x
+>x\n  > x	>|0|x\n>|0|x	> x\n> x
+>x\n- x	>|0|x\n0-1|1|x	> x\n- x
+>x\n-  x	>|0|x\n0-2|1|x	> x\n-  x
+>x\n+ x	>|0|x\n0+1|1|x	> x\n+ x
+>x\n  - x	>|0|x\n2-1|1|x	> x\n  - x
+>x\n   - x	>|0|x\n3-1|1|x	> x\n   - x
+>x\n1. x	>|0|x\n01.1|1|x	> x\n1. x
+>x\n2. x	>|0|x\n02.1|1|x	> x\n2. x
+>x\n10) x	>|0|x\n010)1|1|x	> x\n10) x
+>x\n> - x	>|0|x\n> 0-1|1|x	> x\n> - x
+>x\n- > x	>|0|x\n0-1 >|1|x	> x\n- > x
+>x\n- - x	>|0|x\n0-1 0-1|2|x	> x\n- - x
+>x\n1. - x	>|0|x\n01.1 0-1|2|x	> x\n1. - x
+>x\n> 1. x	>|0|x\n> 01.1|1|x	> x\n> 1. x
+>x\n- # h	>|0|x\n0-1|1|# h	> x\n- # h
+>x\n>	>|0|x\n>|0|	> x\n>
+>x\n>   x	>|0|x\n>|0|  x	> x\n>   x
+>x\n   > x	>|0|x\n>|0|x	> x\n> x
+>  x\n	>|0| x\n|0|	>  x\n
+>  x\nx	>|0| x\n>|0|x	>  x\n> x
+>  x\n# h	>|0| x\n|0|# h	>  x\n# h
+>  x\n  x	>|0| x\n>|0|  x	>  x\n>   x
+>  x\n   x	>|0| x\n>|0|   x	>  x\n>    x
+>  x\n> x	>|0| x\n>|0|x	>  x\n> x
+>  x\n>x	>|0| x\n>|0|x	>  x\n> x
+>  x\n>  x	>|0| x\n>|0| x	>  x\n>  x
+>  x\n> > x	>|0| x\n> >|0|x	>  x\n> > x
+>  x\n  > x	>|0| x\n>|0|x	>  x\n> x
+>  x\n- x	>|0| x\n0-1|1|x	>  x\n- x
+>  x\n-  x	>|0| x\n0-2|1|x	>  x\n-  x
+>  x\n+ x	>|0| x\n0+1|1|x	>  x\n+ x
+>  x\n  - x	>|0| x\n2-1|1|x	>  x\n  - x
+>  x\n   - x	>|0| x\n3-1|1|x	>  x\n   - x
+>  x\n1. x	>|0| x\n01.1|1|x	>  x\n1. x
+>  x\n2. x	>|0| x\n02.1|1|x	>  x\n2. x
+>  x\n10) x	>|0| x\n010)1|1|x	>  x\n10) x
+>  x\n> - x	>|0| x\n> 0-1|1|x	>  x\n> - x
+>  x\n- > x	>|0| x\n0-1 >|1|x	>  x\n- > x
+>  x\n- - x	>|0| x\n0-1 0-1|2|x	>  x\n- - x
+>  x\n1. - x	>|0| x\n01.1 0-1|2|x	>  x\n1. - x
+>  x\n> 1. x	>|0| x\n> 01.1|1|x	>  x\n> 1. x
+>  x\n- # h	>|0| x\n0-1|1|# h	>  x\n- # h
+>  x\n>	>|0| x\n>|0|	>  x\n>
+>  x\n>   x	>|0| x\n>|0|  x	>  x\n>   x
+>  x\n   > x	>|0| x\n>|0|x	>  x\n> x
+> > x\n	> >|0|x\n|0|	> > x\n
+> > x\nx	> >|0|x\n> >|0|x	> > x\n> > x
+> > x\n# h	> >|0|x\n|0|# h	> > x\n# h
+> > x\n  x	> >|0|x\n> >|0|  x	> > x\n> >   x
+> > x\n   x	> >|0|x\n> >|0|   x	> > x\n> >    x
+> > x\n> x	> >|0|x\n> >|0|x	> > x\n> > x
+> > x\n>x	> >|0|x\n> >|0|x	> > x\n> > x
+> > x\n>  x	> >|0|x\n> >|0| x	> > x\n> >  x
+> > x\n> > x	> >|0|x\n> >|0|x	> > x\n> > x
+> > x\n  > x	> >|0|x\n> >|0|x	> > x\n> > x
+> > x\n- x	> >|0|x\n0-1|1|x	> > x\n- x
+> > x\n-  x	> >|0|x\n0-2|1|x	> > x\n-  x
+> > x\n+ x	> >|0|x\n0+1|1|x	> > x\n+ x
+> > x\n  - x	> >|0|x\n2-1|1|x	> > x\n  - x
+> > x\n   - x	> >|0|x\n3-1|1|x	> > x\n   - x
+> > x\n1. x	> >|0|x\n01.1|1|x	> > x\n1. x
+> > x\n2. x	> >|0|x\n02.1|1|x	> > x\n2. x
+> > x\n10) x	> >|0|x\n010)1|1|x	> > x\n10) x
+> > x\n> - x	> >|0|x\n> 0-1|1|x	> > x\n> - x
+> > x\n- > x	> >|0|x\n0-1 >|1|x	> > x\n- > x
+> > x\n- - x	> >|0|x\n0-1 0-1|2|x	> > x\n- - x
+> > x\n1. - x	> >|0|x\n01.1 0-1|2|x	> > x\n1. - x
+> > x\n> 1. x	> >|0|x\n> 01.1|1|x	> > x\n> 1. x
+> > x\n- # h	> >|0|x\n0-1|1|# h	> > x\n- # h
+> > x\n>	> >|0|x\n>|0|	> > x\n>
+> > x\n>   x	> >|0|x\n> >|0|  x	> > x\n> >   x
+> > x\n   > x	> >|0|x\n> >|0|x	> > x\n> > x
+  > x\n	>|0|x\n|0|	> x\n
+  > x\nx	>|0|x\n>|0|x	> x\n> x
+  > x\n# h	>|0|x\n|0|# h	> x\n# h
+  > x\n  x	>|0|x\n>|0|  x	> x\n>   x
+  > x\n   x	>|0|x\n>|0|   x	> x\n>    x
+  > x\n> x	>|0|x\n>|0|x	> x\n> x
+  > x\n>x	>|0|x\n>|0|x	> x\n> x
+  > x\n>  x	>|0|x\n>|0| x	> x\n>  x
+  > x\n> > x	>|0|x\n> >|0|x	> x\n> > x
+  > x\n  > x	>|0|x\n>|0|x	> x\n> x
+  > x\n- x	>|0|x\n0-1|1|x	> x\n- x
+  > x\n-  x	>|0|x\n0-2|1|x	> x\n-  x
+  > x\n+ x	>|0|x\n0+1|1|x	> x\n+ x
+  > x\n  - x	>|0|x\n2-1|1|x	> x\n  - x
+  > x\n   - x	>|0|x\n3-1|1|x	> x\n   - x
+  > x\n1. x	>|0|x\n01.1|1|x	> x\n1. x
+  > x\n2. x	>|0|x\n02.1|1|x	> x\n2. x
+  > x\n10) x	>|0|x\n010)1|1|x	> x\n10) x
+  > x\n> - x	>|0|x\n> 0-1|1|x	> x\n> - x
+  > x\n- > x	>|0|x\n0-1 >|1|x	> x\n- > x
+  > x\n- - x	>|0|x\n0-1 0-1|2|x	> x\n- - x
+  > x\n1. - x	>|0|x\n01.1 0-1|2|x	> x\n1. - x
+  > x\n> 1. x	>|0|x\n> 01.1|1|x	> x\n> 1. x
+  > x\n- # h	>|0|x\n0-1|1|# h	> x\n- # h
+  > x\n>	>|0|x\n>|0|	> x\n>
+  > x\n>   x	>|0|x\n>|0|  x	> x\n>   x
+  > x\n   > x	>|0|x\n>|0|x	> x\n> x
+- x\n	0-1|1|x\n0-1|0|	- x\n
+- x\nx	0-1|1|x\n0-1|0|x	- x\n  x
+- x\n# h	0-1|1|x\n|0|# h	- x\n# h
+- x\n  x	0-1|1|x\n0-1|0|x	- x\n  x
+- x\n   x	0-1|1|x\n0-1|0| x	- x\n   x
+- x\n> x	0-1|1|x\n>|0|x	- x\n> x
+- x\n>x	0-1|1|x\n>|0|x	- x\n> x
+- x\n>  x	0-1|1|x\n>|0| x	- x\n>  x
+- x\n> > x	0-1|1|x\n> >|0|x	- x\n> > x
+- x\n  > x	0-1|1|x\n0-1 >|0|x	- x\n  > x
+- x\n- x	0-1|1|x\n0-1|1|x	- x\n- x
+- x\n-  x	0-1|1|x\n0-2|1|x	- x\n-  x
+- x\n+ x	0-1|1|x\n0+1|1|x	- x\n+ x
+- x\n  - x	0-1|1|x\n0-1 0-1|1|x	- x\n  - x
+- x\n   - x	0-1|1|x\n0-1 1-1|1|x	- x\n   - x
+- x\n    - x	0-1|1|x\n0-1 2-1|1|x	- x\n    - x
+- x\n1. x	0-1|1|x\n01.1|1|x	- x\n1. x
+- x\n2. x	0-1|1|x\n02.1|1|x	- x\n2. x
+- x\n10) x	0-1|1|x\n010)1|1|x	- x\n10) x
+- x\n> - x	0-1|1|x\n> 0-1|1|x	- x\n> - x
+- x\n- > x	0-1|1|x\n0-1 >|1|x	- x\n- > x
+- x\n- - x	0-1|1|x\n0-1 0-1|2|x	- x\n- - x
+- x\n1. - x	0-1|1|x\n01.1 0-1|2|x	- x\n1. - x
+- x\n> 1. x	0-1|1|x\n> 01.1|1|x	- x\n> 1. x
+- x\n- # h	0-1|1|x\n0-1|1|# h	- x\n- # h
+- x\n>	0-1|1|x\n>|0|	- x\n> 
+- x\n>   x	0-1|1|x\n>|0|  x	- x\n>   x
+- x\n   > x	0-1|1|x\n0-1 >|0|x	- x\n  > x
+- x\n     x	0-1|1|x\n0-1|0|   x	- x\n     x
+-  x\n	0-2|1|x\n0-2|0|	-  x\n
+-  x\nx	0-2|1|x\n0-2|0|x	-  x\n   x
+-  x\n# h	0-2|1|x\n|0|# h	-  x\n# h
+-  x\n  x	0-2|1|x\n0-2|0|  x	-  x\n     x
+-  x\n   x	0-2|1|x\n0-2|0|x	-  x\n   x
+-  x\n> x	0-2|1|x\n>|0|x	-  x\n> x
+-  x\n>x	0-2|1|x\n>|0|x	-  x\n> x
+-  x\n>  x	0-2|1|x\n>|0| x	-  x\n>  x
+-  x\n> > x	0-2|1|x\n> >|0|x	-  x\n> > x
+-  x\n  > x	0-2|1|x\n>|0|x	-  x\n> x
+-  x\n- x	0-2|1|x\n0-1|1|x	-  x\n- x
+-  x\n-  x	0-2|1|x\n0-2|1|x	-  x\n-  x
+-  x\n+ x	0-2|1|x\n0+1|1|x	-  x\n+ x
+-  x\n  - x	0-2|1|x\n2-1|1|x	-  x\n  - x
+-  x\n   - x	0-2|1|x\n0-2 0-1|1|x	-  x\n   - x
+-  x\n    - x	0-2|1|x\n0-2 1-1|1|x	-  x\n    - x
+-  x\n1. x	0-2|1|x\n01.1|1|x	-  x\n1. x
+-  x\n2. x	0-2|1|x\n02.1|1|x	-  x\n2. x
+-  x\n10) x	0-2|1|x\n010)1|1|x	-  x\n10) x
+-  x\n> - x	0-2|1|x\n> 0-1|1|x	-  x\n> - x
+-  x\n- > x	0-2|1|x\n0-1 >|1|x	-  x\n- > x
+-  x\n- - x	0-2|1|x\n0-1 0-1|2|x	-  x\n- - x
+-  x\n1. - x	0-2|1|x\n01.1 0-1|2|x	-  x\n1. - x
+-  x\n> 1. x	0-2|1|x\n> 01.1|1|x	-  x\n> 1. x
+-  x\n- # h	0-2|1|x\n0-1|1|# h	-  x\n- # h
+-  x\n>	0-2|1|x\n>|0|	-  x\n> 
+-  x\n>   x	0-2|1|x\n>|0|  x	-  x\n>   x
+-  x\n   > x	0-2|1|x\n0-2 >|0|x	-  x\n   > x
+-  x\n     x	0-2|1|x\n0-2|0|  x	-  x\n     x
++ x\n	0+1|1|x\n0+1|0|	+ x\n
++ x\nx	0+1|1|x\n0+1|0|x	+ x\n  x
++ x\n# h	0+1|1|x\n|0|# h	+ x\n# h
++ x\n  x	0+1|1|x\n0+1|0|x	+ x\n  x
++ x\n   x	0+1|1|x\n0+1|0| x	+ x\n   x
++ x\n> x	0+1|1|x\n>|0|x	+ x\n> x
++ x\n>x	0+1|1|x\n>|0|x	+ x\n> x
++ x\n>  x	0+1|1|x\n>|0| x	+ x\n>  x
++ x\n> > x	0+1|1|x\n> >|0|x	+ x\n> > x
++ x\n  > x	0+1|1|x\n0+1 >|0|x	+ x\n  > x
++ x\n- x	0+1|1|x\n0-1|1|x	+ x\n- x
++ x\n-  x	0+1|1|x\n0-2|1|x	+ x\n-  x
++ x\n+ x	0+1|1|x\n0+1|1|x	+ x\n+ x
++ x\n  - x	0+1|1|x\n0+1 0-1|1|x	+ x\n  - x
++ x\n   - x	0+1|1|x\n0+1 1-1|1|x	+ x\n   - x
++ x\n    - x	0+1|1|x\n0+1 2-1|1|x	+ x\n    - x
++ x\n1. x	0+1|1|x\n01.1|1|x	+ x\n1. x
++ x\n2. x	0+1|1|x\n02.1|1|x	+ x\n2. x
++ x\n10) x	0+1|1|x\n010)1|1|x	+ x\n10) x
++ x\n> - x	0+1|1|x\n> 0-1|1|x	+ x\n> - x
++ x\n- > x	0+1|1|x\n0-1 >|1|x	+ x\n- > x
++ x\n- - x	0+1|1|x\n0-1 0-1|2|x	+ x\n- - x
++ x\n1. - x	0+1|1|x\n01.1 0-1|2|x	+ x\n1. - x
++ x\n> 1. x	0+1|1|x\n> 01.1|1|x	+ x\n> 1. x
++ x\n- # h	0+1|1|x\n0-1|1|# h	+ x\n- # h
++ x\n>	0+1|1|x\n>|0|	+ x\n> 
++ x\n>   x	0+1|1|x\n>|0|  x	+ x\n>   x
++ x\n   > x	0+1|1|x\n0+1 >|0|x	+ x\n  > x
++ x\n     x	0+1|1|x\n0+1|0|   x	+ x\n     x
+  - x\n	2-1|1|x\n2-1|0|	  - x\n
+  - x\nx	2-1|1|x\n2-1|0|x	  - x\n    x
+  - x\n# h	2-1|1|x\n|0|# h	  - x\n# h
+  - x\n  x	2-1|1|x\n2-1|0|  x	  - x\n      x
+  - x\n   x	2-1|1|x\n2-1|0|   x	  - x\n       x
+  - x\n> x	2-1|1|x\n>|0|x	  - x\n> x
+  - x\n>x	2-1|1|x\n>|0|x	  - x\n> x
+  - x\n>  x	2-1|1|x\n>|0| x	  - x\n>  x
+  - x\n> > x	2-1|1|x\n> >|0|x	  - x\n> > x
+  - x\n  > x	2-1|1|x\n>|0|x	  - x\n> x
+  - x\n- x	2-1|1|x\n0-1|1|x	  - x\n- x
+  - x\n-  x	2-1|1|x\n0-2|1|x	  - x\n-  x
+  - x\n+ x	2-1|1|x\n0+1|1|x	  - x\n+ x
+  - x\n  - x	2-1|1|x\n2-1|1|x	  - x\n  - x
+  - x\n   - x	2-1|1|x\n3-1|1|x	  - x\n   - x
+  - x\n    - x	2-1|1|x\n2-1 0-1|1|x	  - x\n    - x
+  - x\n1. x	2-1|1|x\n01.1|1|x	  - x\n1. x
+  - x\n2. x	2-1|1|x\n02.1|1|x	  - x\n2. x
+  - x\n10) x	2-1|1|x\n010)1|1|x	  - x\n10) x
+  - x\n> - x	2-1|1|x\n> 0-1|1|x	  - x\n> - x
+  - x\n- > x	2-1|1|x\n0-1 >|1|x	  - x\n- > x
+  - x\n- - x	2-1|1|x\n0-1 0-1|2|x	  - x\n- - x
+  - x\n1. - x	2-1|1|x\n01.1 0-1|2|x	  - x\n1. - x
+  - x\n> 1. x	2-1|1|x\n> 01.1|1|x	  - x\n> 1. x
+  - x\n- # h	2-1|1|x\n0-1|1|# h	  - x\n- # h
+  - x\n>	2-1|1|x\n>|0|	  - x\n> 
+  - x\n>   x	2-1|1|x\n>|0|  x	  - x\n>   x
+  - x\n   > x	2-1|1|x\n>|0|x	  - x\n> x
+  - x\n     x	2-1|1|x\n2-1|0| x	  - x\n     x
+   - x\n	3-1|1|x\n3-1|0|	   - x\n
+   - x\nx	3-1|1|x\n3-1|0|x	   - x\n     x
+   - x\n# h	3-1|1|x\n|0|# h	   - x\n# h
+   - x\n  x	3-1|1|x\n3-1|0|  x	   - x\n       x
+   - x\n   x	3-1|1|x\n3-1|0|   x	   - x\n        x
+   - x\n> x	3-1|1|x\n>|0|x	   - x\n> x
+   - x\n>x	3-1|1|x\n>|0|x	   - x\n> x
+   - x\n>  x	3-1|1|x\n>|0| x	   - x\n>  x
+   - x\n> > x	3-1|1|x\n> >|0|x	   - x\n> > x
+   - x\n  > x	3-1|1|x\n>|0|x	   - x\n> x
+   - x\n- x	3-1|1|x\n0-1|1|x	   - x\n- x
+   - x\n-  x	3-1|1|x\n0-2|1|x	   - x\n-  x
+   - x\n+ x	3-1|1|x\n0+1|1|x	   - x\n+ x
+   - x\n  - x	3-1|1|x\n2-1|1|x	   - x\n  - x
+   - x\n   - x	3-1|1|x\n3-1|1|x	   - x\n   - x
+   - x\n1. x	3-1|1|x\n01.1|1|x	   - x\n1. x
+   - x\n2. x	3-1|1|x\n02.1|1|x	   - x\n2. x
+   - x\n10) x	3-1|1|x\n010)1|1|x	   - x\n10) x
+   - x\n> - x	3-1|1|x\n> 0-1|1|x	   - x\n> - x
+   - x\n- > x	3-1|1|x\n0-1 >|1|x	   - x\n- > x
+   - x\n- - x	3-1|1|x\n0-1 0-1|2|x	   - x\n- - x
+   - x\n1. - x	3-1|1|x\n01.1 0-1|2|x	   - x\n1. - x
+   - x\n> 1. x	3-1|1|x\n> 01.1|1|x	   - x\n> 1. x
+   - x\n- # h	3-1|1|x\n0-1|1|# h	   - x\n- # h
+   - x\n>	3-1|1|x\n>|0|	   - x\n> 
+   - x\n>   x	3-1|1|x\n>|0|  x	   - x\n>   x
+   - x\n   > x	3-1|1|x\n>|0|x	   - x\n> x
+   - x\n     x	3-1|1|x\n3-1|0|x	   - x\n     x
+1. x\n	01.1|1|x\n01.1|0|	1. x\n
+1. x\nx	01.1|1|x\n01.1|0|x	1. x\n   x
+1. x\n# h	01.1|1|x\n|0|# h	1. x\n# h
+1. x\n  x	01.1|1|x\n01.1|0|  x	1. x\n     x
+1. x\n   x	01.1|1|x\n01.1|0|x	1. x\n   x
+1. x\n> x	01.1|1|x\n>|0|x	1. x\n> x
+1. x\n>x	01.1|1|x\n>|0|x	1. x\n> x
+1. x\n>  x	01.1|1|x\n>|0| x	1. x\n>  x
+1. x\n> > x	01.1|1|x\n> >|0|x	1. x\n> > x
+1. x\n  > x	01.1|1|x\n>|0|x	1. x\n> x
+1. x\n- x	01.1|1|x\n0-1|1|x	1. x\n- x
+1. x\n-  x	01.1|1|x\n0-2|1|x	1. x\n-  x
+1. x\n+ x	01.1|1|x\n0+1|1|x	1. x\n+ x
+1. x\n  - x	01.1|1|x\n2-1|1|x	1. x\n  - x
+1. x\n   - x	01.1|1|x\n01.1 0-1|1|x	1. x\n   - x
+1. x\n    - x	01.1|1|x\n01.1 1-1|1|x	1. x\n    - x
+1. x\n1. x	01.1|1|x\n01.1|1|x	1. x\n1. x
+1. x\n2. x	01.1|1|x\n02.1|1|x	1. x\n2. x
+1. x\n10) x	01.1|1|x\n010)1|1|x	1. x\n10) x
+1. x\n> - x	01.1|1|x\n> 0-1|1|x	1. x\n> - x
+1. x\n- > x	01.1|1|x\n0-1 >|1|x	1. x\n- > x
+1. x\n- - x	01.1|1|x\n0-1 0-1|2|x	1. x\n- - x
+1. x\n1. - x	01.1|1|x\n01.1 0-1|2|x	1. x\n1. - x
+1. x\n> 1. x	01.1|1|x\n> 01.1|1|x	1. x\n> 1. x
+1. x\n- # h	01.1|1|x\n0-1|1|# h	1. x\n- # h
+1. x\n>	01.1|1|x\n>|0|	1. x\n> 
+1. x\n>   x	01.1|1|x\n>|0|  x	1. x\n>   x
+1. x\n   > x	01.1|1|x\n01.1 >|0|x	1. x\n   > x
+1. x\n     x	01.1|1|x\n01.1|0|  x	1. x\n     x
+2. x\n	02.1|1|x\n02.1|0|	2. x\n
+2. x\nx	02.1|1|x\n02.1|0|x	2. x\n   x
+2. x\n# h	02.1|1|x\n|0|# h	2. x\n# h
+2. x\n  x	02.1|1|x\n02.1|0|  x	2. x\n     x
+2. x\n   x	02.1|1|x\n02.1|0|x	2. x\n   x
+2. x\n> x	02.1|1|x\n>|0|x	2. x\n> x
+2. x\n>x	02.1|1|x\n>|0|x	2. x\n> x
+2. x\n>  x	02.1|1|x\n>|0| x	2. x\n>  x
+2. x\n> > x	02.1|1|x\n> >|0|x	2. x\n> > x
+2. x\n  > x	02.1|1|x\n>|0|x	2. x\n> x
+2. x\n- x	02.1|1|x\n0-1|1|x	2. x\n- x
+2. x\n-  x	02.1|1|x\n0-2|1|x	2. x\n-  x
+2. x\n+ x	02.1|1|x\n0+1|1|x	2. x\n+ x
+2. x\n  - x	02.1|1|x\n2-1|1|x	2. x\n  - x
+2. x\n   - x	02.1|1|x\n02.1 0-1|1|x	2. x\n   - x
+2. x\n    - x	02.1|1|x\n02.1 1-1|1|x	2. x\n    - x
+2. x\n1. x	02.1|1|x\n01.1|1|x	2. x\n1. x
+2. x\n2. x	02.1|1|x\n02.1|1|x	2. x\n2. x
+2. x\n10) x	02.1|1|x\n010)1|1|x	2. x\n10) x
+2. x\n> - x	02.1|1|x\n> 0-1|1|x	2. x\n> - x
+2. x\n- > x	02.1|1|x\n0-1 >|1|x	2. x\n- > x
+2. x\n- - x	02.1|1|x\n0-1 0-1|2|x	2. x\n- - x
+2. x\n1. - x	02.1|1|x\n01.1 0-1|2|x	2. x\n1. - x
+2. x\n> 1. x	02.1|1|x\n> 01.1|1|x	2. x\n> 1. x
+2. x\n- # h	02.1|1|x\n0-1|1|# h	2. x\n- # h
+2. x\n>	02.1|1|x\n>|0|	2. x\n> 
+2. x\n>   x	02.1|1|x\n>|0|  x	2. x\n>   x
+2. x\n   > x	02.1|1|x\n02.1 >|0|x	2. x\n   > x
+2. x\n     x	02.1|1|x\n02.1|0|  x	2. x\n     x
+10) x\n	010)1|1|x\n010)1|0|	10) x\n
+10) x\nx	010)1|1|x\n010)1|0|x	10) x\n    x
+10) x\n# h	010)1|1|x\n|0|# h	10) x\n# h
+10) x\n  x	010)1|1|x\n010)1|0|  x	10) x\n      x
+10) x\n   x	010)1|1|x\n010)1|0|   x	10) x\n       x
+10) x\n> x	010)1|1|x\n>|0|x	10) x\n> x
+10) x\n>x	010)1|1|x\n>|0|x	10) x\n> x
+10) x\n>  x	010)1|1|x\n>|0| x	10) x\n>  x
+10) x\n> > x	010)1|1|x\n> >|0|x	10) x\n> > x
+10) x\n  > x	010)1|1|x\n>|0|x	10) x\n> x
+10) x\n- x	010)1|1|x\n0-1|1|x	10) x\n- x
+10) x\n-  x	010)1|1|x\n0-2|1|x	10) x\n-  x
+10) x\n+ x	010)1|1|x\n0+1|1|x	10) x\n+ x
+10) x\n  - x	010)1|1|x\n2-1|1|x	10) x\n  - x
+10) x\n   - x	010)1|1|x\n3-1|1|x	10) x\n   - x
+10) x\n    - x	010)1|1|x\n010)1 0-1|1|x	10) x\n    - x
+10) x\n1. x	010)1|1|x\n01.1|1|x	10) x\n1. x
+10) x\n2. x	010)1|1|x\n02.1|1|x	10) x\n2. x
+10) x\n10) x	010)1|1|x\n010)1|1|x	10) x\n10) x
+10) x\n> - x	010)1|1|x\n> 0-1|1|x	10) x\n> - x
+10) x\n- > x	010)1|1|x\n0-1 >|1|x	10) x\n- > x
+10) x\n- - x	010)1|1|x\n0-1 0-1|2|x	10) x\n- - x
+10) x\n1. - x	010)1|1|x\n01.1 0-1|2|x	10) x\n1. - x
+10) x\n> 1. x	010)1|1|x\n> 01.1|1|x	10) x\n> 1. x
+10) x\n- # h	010)1|1|x\n0-1|1|# h	10) x\n- # h
+10) x\n>	010)1|1|x\n>|0|	10) x\n> 
+10) x\n>   x	010)1|1|x\n>|0|  x	10) x\n>   x
+10) x\n   > x	010)1|1|x\n>|0|x	10) x\n> x
+10) x\n     x	010)1|1|x\n010)1|0| x	10) x\n     x
+> - x\n	> 0-1|1|x\n|0|	> - x\n
+> - x\nx	> 0-1|1|x\n> 0-1|0|x	> - x\n>   x
+> - x\n# h	> 0-1|1|x\n|0|# h	> - x\n# h
+> - x\n  x	> 0-1|1|x\n> 0-1|0|  x	> - x\n>     x
+> - x\n   x	> 0-1|1|x\n> 0-1|0|   x	> - x\n>      x
+> - x\n> x	> 0-1|1|x\n> 0-1|0|x	> - x\n>   x
+> - x\n>x	> 0-1|1|x\n> 0-1|0|x	> - x\n>   x
+> - x\n>  x	> 0-1|1|x\n> 0-1|0| x	> - x\n>    x
+> - x\n> > x	> 0-1|1|x\n> >|0|x	> - x\n> > x
+> - x\n  > x	> 0-1|1|x\n> 0-1|0|x	> - x\n>   x
+> - x\n- x	> 0-1|1|x\n0-1|1|x	> - x\n- x
+> - x\n-  x	> 0-1|1|x\n0-2|1|x	> - x\n-  x
+> - x\n+ x	> 0-1|1|x\n0+1|1|x	> - x\n+ x
+> - x\n  - x	> 0-1|1|x\n2-1|1|x	> - x\n  - x
+> - x\n   - x	> 0-1|1|x\n3-1|1|x	> - x\n   - x
+> - x\n1. x	> 0-1|1|x\n01.1|1|x	> - x\n1. x
+> - x\n2. x	> 0-1|1|x\n02.1|1|x	> - x\n2. x
+> - x\n10) x	> 0-1|1|x\n010)1|1|x	> - x\n10) x
+> - x\n> - x	> 0-1|1|x\n> 0-1|1|x	> - x\n> - x
+> - x\n- > x	> 0-1|1|x\n0-1 >|1|x	> - x\n- > x
+> - x\n- - x	> 0-1|1|x\n0-1 0-1|2|x	> - x\n- - x
+> - x\n1. - x	> 0-1|1|x\n01.1 0-1|2|x	> - x\n1. - x
+> - x\n> 1. x	> 0-1|1|x\n> 01.1|1|x	> - x\n> 1. x
+> - x\n- # h	> 0-1|1|x\n0-1|1|# h	> - x\n- # h
+> - x\n>	> 0-1|1|x\n> 0-1|0|	> - x\n>
+> - x\n>   x	> 0-1|1|x\n> 0-1|0|x	> - x\n>   x
+> - x\n   > x	> 0-1|1|x\n> 0-1|0|x	> - x\n>   x
+- > x\n	0-1 >|1|x\n0-1|0|	- > x\n
+- > x\nx	0-1 >|1|x\n0-1 >|0|x	- > x\n  > x
+- > x\n# h	0-1 >|1|x\n|0|# h	- > x\n# h
+- > x\n  x	0-1 >|1|x\n0-1 >|0|x	- > x\n  > x
+- > x\n   x	0-1 >|1|x\n0-1 >|0| x	- > x\n  >  x
+- > x\n> x	0-1 >|1|x\n>|0|x	- > x\n> x
+- > x\n>x	0-1 >|1|x\n>|0|x	- > x\n> x
+- > x\n>  x	0-1 >|1|x\n>|0| x	- > x\n>  x
+- > x\n> > x	0-1 >|1|x\n> >|0|x	- > x\n> > x
+- > x\n  > x	0-1 >|1|x\n0-1 >|0|x	- > x\n  > x
+- > x\n- x	0-1 >|1|x\n0-1|1|x	- > x\n- x
+- > x\n-  x	0-1 >|1|x\n0-2|1|x	- > x\n-  x
+- > x\n+ x	0-1 >|1|x\n0+1|1|x	- > x\n+ x
+- > x\n  - x	0-1 >|1|x\n0-1 0-1|1|x	- > x\n  - x
+- > x\n   - x	0-1 >|1|x\n0-1 1-1|1|x	- > x\n   - x
+- > x\n    - x	0-1 >|1|x\n0-1 2-1|1|x	- > x\n    - x
+- > x\n1. x	0-1 >|1|x\n01.1|1|x	- > x\n1. x
+- > x\n2. x	0-1 >|1|x\n02.1|1|x	- > x\n2. x
+- > x\n10) x	0-1 >|1|x\n010)1|1|x	- > x\n10) x
+- > x\n> - x	0-1 >|1|x\n> 0-1|1|x	- > x\n> - x
+- > x\n- > x	0-1 >|1|x\n0-1 >|1|x	- > x\n- > x
+- > x\n- - x	0-1 >|1|x\n0-1 0-1|2|x	- > x\n- - x
+- > x\n1. - x	0-1 >|1|x\n01.1 0-1|2|x	- > x\n1. - x
+- > x\n> 1. x	0-1 >|1|x\n> 01.1|1|x	- > x\n> 1. x
+- > x\n- # h	0-1 >|1|x\n0-1|1|# h	- > x\n- # h
+- > x\n>	0-1 >|1|x\n>|0|	- > x\n> 
+- > x\n>   x	0-1 >|1|x\n>|0|  x	- > x\n>   x
+- > x\n   > x	0-1 >|1|x\n0-1 >|0|x	- > x\n  > x
+- > x\n     x	0-1 >|1|x\n0-1 >|0|   x	- > x\n  >    x
+- - x\n	0-1 0-1|2|x\n0-1 0-1|0|	- - x\n
+- - x\nx	0-1 0-1|2|x\n0-1 0-1|0|x	- - x\n    x
+- - x\n# h	0-1 0-1|2|x\n|0|# h	- - x\n# h
+- - x\n  x	0-1 0-1|2|x\n0-1 0-1|0|x	- - x\n    x
+- - x\n   x	0-1 0-1|2|x\n0-1 0-1|0| x	- - x\n     x
+- - x\n> x	0-1 0-1|2|x\n>|0|x	- - x\n> x
+- - x\n>x	0-1 0-1|2|x\n>|0|x	- - x\n> x
+- - x\n>  x	0-1 0-1|2|x\n>|0| x	- - x\n>  x
+- - x\n> > x	0-1 0-1|2|x\n> >|0|x	- - x\n> > x
+- - x\n  > x	0-1 0-1|2|x\n0-1 >|0|x	- - x\n  > x
+- - x\n- x	0-1 0-1|2|x\n0-1|1|x	- - x\n- x
+- - x\n-  x	0-1 0-1|2|x\n0-2|1|x	- - x\n-  x
+- - x\n+ x	0-1 0-1|2|x\n0+1|1|x	- - x\n+ x
+- - x\n  - x	0-1 0-1|2|x\n0-1 0-1|1|x	- - x\n  - x
+- - x\n   - x	0-1 0-1|2|x\n0-1 1-1|1|x	- - x\n   - x
+- - x\n    - x	0-1 0-1|2|x\n0-1 0-1 0-1|1|x	- - x\n    - x
+- - x\n1. x	0-1 0-1|2|x\n01.1|1|x	- - x\n1. x
+- - x\n2. x	0-1 0-1|2|x\n02.1|1|x	- - x\n2. x
+- - x\n10) x	0-1 0-1|2|x\n010)1|1|x	- - x\n10) x
+- - x\n> - x	0-1 0-1|2|x\n> 0-1|1|x	- - x\n> - x
+- - x\n- > x	0-1 0-1|2|x\n0-1 >|1|x	- - x\n- > x
+- - x\n- - x	0-1 0-1|2|x\n0-1 0-1|2|x	- - x\n- - x
+- - x\n1. - x	0-1 0-1|2|x\n01.1 0-1|2|x	- - x\n1. - x
+- - x\n> 1. x	0-1 0-1|2|x\n> 01.1|1|x	- - x\n> 1. x
+- - x\n- # h	0-1 0-1|2|x\n0-1|1|# h	- - x\n- # h
+- - x\n>	0-1 0-1|2|x\n>|0|	- - x\n> 
+- - x\n>   x	0-1 0-1|2|x\n>|0|  x	- - x\n>   x
+- - x\n   > x	0-1 0-1|2|x\n0-1 >|0|x	- - x\n  > x
+- - x\n     x	0-1 0-1|2|x\n0-1 0-1|0| x	- - x\n     x
+1. - x\n	01.1 0-1|2|x\n01.1 0-1|0|	1. - x\n
+1. - x\nx	01.1 0-1|2|x\n01.1 0-1|0|x	1. - x\n     x
+1. - x\n# h	01.1 0-1|2|x\n|0|# h	1. - x\n# h
+1. - x\n  x	01.1 0-1|2|x\n01.1 0-1|0|  x	1. - x\n       x
+1. - x\n   x	01.1 0-1|2|x\n01.1 0-1|0|x	1. - x\n     x
+1. - x\n> x	01.1 0-1|2|x\n>|0|x	1. - x\n> x
+1. - x\n>x	01.1 0-1|2|x\n>|0|x	1. - x\n> x
+1. - x\n>  x	01.1 0-1|2|x\n>|0| x	1. - x\n>  x
+1. - x\n> > x	01.1 0-1|2|x\n> >|0|x	1. - x\n> > x
+1. - x\n  > x	01.1 0-1|2|x\n>|0|x	1. - x\n> x
+1. - x\n- x	01.1 0-1|2|x\n0-1|1|x	1. - x\n- x
+1. - x\n-  x	01.1 0-1|2|x\n0-2|1|x	1. - x\n-  x
+1. - x\n+ x	01.1 0-1|2|x\n0+1|1|x	1. - x\n+ x
+1. - x\n  - x	01.1 0-1|2|x\n2-1|1|x	1. - x\n  - x
+1. - x\n   - x	01.1 0-1|2|x\n01.1 0-1|1|x	1. - x\n   - x
+1. - x\n    - x	01.1 0-1|2|x\n01.1 1-1|1|x	1. - x\n    - x
+1. - x\n1. x	01.1 0-1|2|x\n01.1|1|x	1. - x\n1. x
+1. - x\n2. x	01.1 0-1|2|x\n02.1|1|x	1. - x\n2. x
+1. - x\n10) x	01.1 0-1|2|x\n010)1|1|x	1. - x\n10) x
+1. - x\n> - x	01.1 0-1|2|x\n> 0-1|1|x	1. - x\n> - x
+1. - x\n- > x	01.1 0-1|2|x\n0-1 >|1|x	1. - x\n- > x
+1. - x\n- - x	01.1 0-1|2|x\n0-1 0-1|2|x	1. - x\n- - x
+1. - x\n1. - x	01.1 0-1|2|x\n01.1 0-1|2|x	1. - x\n1. - x
+1. - x\n> 1. x	01.1 0-1|2|x\n> 01.1|1|x	1. - x\n> 1. x
+1. - x\n- # h	01.1 0-1|2|x\n0-1|1|# h	1. - x\n- # h
+1. - x\n>	01.1 0-1|2|x\n>|0|	1. - x\n> 
+1. - x\n>   x	01.1 0-1|2|x\n>|0|  x	1. - x\n>   x
+1. - x\n   > x	01.1 0-1|2|x\n01.1 >|0|x	1. - x\n   > x
+1. - x\n     x	01.1 0-1|2|x\n01.1 0-1|0|x	1. - x\n     x
+> 1. x\n	> 01.1|1|x\n|0|	> 1. x\n
+> 1. x\nx	> 01.1|1|x\n> 01.1|0|x	> 1. x\n>    x
+> 1. x\n# h	> 01.1|1|x\n|0|# h	> 1. x\n# h
+> 1. x\n  x	> 01.1|1|x\n> 01.1|0|  x	> 1. x\n>      x
+> 1. x\n   x	> 01.1|1|x\n> 01.1|0|   x	> 1. x\n>       x
+> 1. x\n> x	> 01.1|1|x\n> 01.1|0|x	> 1. x\n>    x
+> 1. x\n>x	> 01.1|1|x\n> 01.1|0|x	> 1. x\n>    x
+> 1. x\n>  x	> 01.1|1|x\n> 01.1|0| x	> 1. x\n>     x
+> 1. x\n> > x	> 01.1|1|x\n> >|0|x	> 1. x\n> > x
+> 1. x\n  > x	> 01.1|1|x\n> 01.1|0|x	> 1. x\n>    x
+> 1. x\n- x	> 01.1|1|x\n0-1|1|x	> 1. x\n- x
+> 1. x\n-  x	> 01.1|1|x\n0-2|1|x	> 1. x\n-  x
+> 1. x\n+ x	> 01.1|1|x\n0+1|1|x	> 1. x\n+ x
+> 1. x\n  - x	> 01.1|1|x\n2-1|1|x	> 1. x\n  - x
+> 1. x\n   - x	> 01.1|1|x\n3-1|1|x	> 1. x\n   - x
+> 1. x\n1. x	> 01.1|1|x\n01.1|1|x	> 1. x\n1. x
+> 1. x\n2. x	> 01.1|1|x\n02.1|1|x	> 1. x\n2. x
+> 1. x\n10) x	> 01.1|1|x\n010)1|1|x	> 1. x\n10) x
+> 1. x\n> - x	> 01.1|1|x\n> 0-1|1|x	> 1. x\n> - x
+> 1. x\n- > x	> 01.1|1|x\n0-1 >|1|x	> 1. x\n- > x
+> 1. x\n- - x	> 01.1|1|x\n0-1 0-1|2|x	> 1. x\n- - x
+> 1. x\n1. - x	> 01.1|1|x\n01.1 0-1|2|x	> 1. x\n1. - x
+> 1. x\n> 1. x	> 01.1|1|x\n> 01.1|1|x	> 1. x\n> 1. x
+> 1. x\n- # h	> 01.1|1|x\n0-1|1|# h	> 1. x\n- # h
+> 1. x\n>	> 01.1|1|x\n> 01.1|0|	> 1. x\n>
+> 1. x\n>   x	> 01.1|1|x\n> 01.1|0|  x	> 1. x\n>      x
+> 1. x\n   > x	> 01.1|1|x\n> 01.1|0|x	> 1. x\n>    x
+- # h\n	0-1|1|# h\n0-1|0|	- # h\n
+- # h\nx	0-1|1|# h\n|0|x	- # h\nx
+- # h\n# h	0-1|1|# h\n|0|# h	- # h\n# h
+- # h\n  x	0-1|1|# h\n0-1|0|x	- # h\n  x
+- # h\n   x	0-1|1|# h\n0-1|0| x	- # h\n   x
+- # h\n> x	0-1|1|# h\n>|0|x	- # h\n> x
+- # h\n>x	0-1|1|# h\n>|0|x	- # h\n> x
+- # h\n>  x	0-1|1|# h\n>|0| x	- # h\n>  x
+- # h\n> > x	0-1|1|# h\n> >|0|x	- # h\n> > x
+- # h\n  > x	0-1|1|# h\n0-1 >|0|x	- # h\n  > x
+- # h\n- x	0-1|1|# h\n0-1|1|x	- # h\n- x
+- # h\n-  x	0-1|1|# h\n0-2|1|x	- # h\n-  x
+- # h\n+ x	0-1|1|# h\n0+1|1|x	- # h\n+ x
+- # h\n  - x	0-1|1|# h\n0-1 0-1|1|x	- # h\n  - x
+- # h\n   - x	0-1|1|# h\n0-1 1-1|1|x	- # h\n   - x
+- # h\n    - x	0-1|1|# h\n0-1 2-1|1|x	- # h\n    - x
+- # h\n1. x	0-1|1|# h\n01.1|1|x	- # h\n1. x
+- # h\n2. x	0-1|1|# h\n02.1|1|x	- # h\n2. x
+- # h\n10) x	0-1|1|# h\n010)1|1|x	- # h\n10) x
+- # h\n> - x	0-1|1|# h\n> 0-1|1|x	- # h\n> - x
+- # h\n- > x	0-1|1|# h\n0-1 >|1|x	- # h\n- > x
+- # h\n- - x	0-1|1|# h\n0-1 0-1|2|x	- # h\n- - x
+- # h\n1. - x	0-1|1|# h\n01.1 0-1|2|x	- # h\n1. - x
+- # h\n> 1. x	0-1|1|# h\n> 01.1|1|x	- # h\n> 1. x
+- # h\n- # h	0-1|1|# h\n0-1|1|# h	- # h\n- # h
+- # h\n>	0-1|1|# h\n>|0|	- # h\n> 
+- # h\n>   x	0-1|1|# h\n>|0|  x	- # h\n>   x
+- # h\n   > x	0-1|1|# h\n0-1 >|0|x	- # h\n  > x
+- # h\n     x	0-1|1|# h\n0-1|0|   x	- # h\n     x
+>\n	>|0|\n|0|	> \n
+>\nx	>|0|\n|0|x	> \nx
+>\n# h	>|0|\n|0|# h	> \n# h
+>\n  x	>|0|\n|0|  x	> \n  x
+>\n   x	>|0|\n|0|   x	> \n   x
+>\n> x	>|0|\n>|0|x	> \n> x
+>\n>x	>|0|\n>|0|x	> \n> x
+>\n>  x	>|0|\n>|0| x	> \n>  x
+>\n> > x	>|0|\n> >|0|x	> \n> > x
+>\n  > x	>|0|\n>|0|x	> \n> x
+>\n- x	>|0|\n0-1|1|x	> \n- x
+>\n-  x	>|0|\n0-2|1|x	> \n-  x
+>\n+ x	>|0|\n0+1|1|x	> \n+ x
+>\n  - x	>|0|\n2-1|1|x	> \n  - x
+>\n   - x	>|0|\n3-1|1|x	> \n   - x
+>\n1. x	>|0|\n01.1|1|x	> \n1. x
+>\n2. x	>|0|\n02.1|1|x	> \n2. x
+>\n10) x	>|0|\n010)1|1|x	> \n10) x
+>\n> - x	>|0|\n> 0-1|1|x	> \n> - x
+>\n- > x	>|0|\n0-1 >|1|x	> \n- > x
+>\n- - x	>|0|\n0-1 0-1|2|x	> \n- - x
+>\n1. - x	>|0|\n01.1 0-1|2|x	> \n1. - x
+>\n> 1. x	>|0|\n> 01.1|1|x	> \n> 1. x
+>\n- # h	>|0|\n0-1|1|# h	> \n- # h
+>\n>	>|0|\n>|0|	> \n>
+>\n>   x	>|0|\n>|0|  x	> \n>   x
+>\n   > x	>|0|\n>|0|x	> \n> x
+>   x\n	>|0|  x\n|0|	>   x\n
+>   x\nx	>|0|  x\n>|0|x	>   x\n> x
+>   x\n# h	>|0|  x\n|0|# h	>   x\n# h
+>   x\n  x	>|0|  x\n>|0|  x	>   x\n>   x
+>   x\n   x	>|0|  x\n>|0|   x	>   x\n>    x
+>   x\n> x	>|0|  x\n>|0|x	>   x\n> x
+>   x\n>x	>|0|  x\n>|0|x	>   x\n> x
+>   x\n>  x	>|0|  x\n>|0| x	>   x\n>  x
+>   x\n> > x	>|0|  x\n> >|0|x	>   x\n> > x
+>   x\n  > x	>|0|  x\n>|0|x	>   x\n> x
+>   x\n- x	>|0|  x\n0-1|1|x	>   x\n- x
+>   x\n-  x	>|0|  x\n0-2|1|x	>   x\n-  x
+>   x\n+ x	>|0|  x\n0+1|1|x	>   x\n+ x
+>   x\n  - x	>|0|  x\n2-1|1|x	>   x\n  - x
+>   x\n   - x	>|0|  x\n3-1|1|x	>   x\n   - x
+>   x\n1. x	>|0|  x\n01.1|1|x	>   x\n1. x
+>   x\n2. x	>|0|  x\n02.1|1|x	>   x\n2. x
+>   x\n10) x	>|0|  x\n010)1|1|x	>   x\n10) x
+>   x\n> - x	>|0|  x\n> 0-1|1|x	>   x\n> - x
+>   x\n- > x	>|0|  x\n0-1 >|1|x	>   x\n- > x
+>   x\n- - x	>|0|  x\n0-1 0-1|2|x	>   x\n- - x
+>   x\n1. - x	>|0|  x\n01.1 0-1|2|x	>   x\n1. - x
+>   x\n> 1. x	>|0|  x\n> 01.1|1|x	>   x\n> 1. x
+>   x\n- # h	>|0|  x\n0-1|1|# h	>   x\n- # h
+>   x\n>	>|0|  x\n>|0|	>   x\n>
+>   x\n>   x	>|0|  x\n>|0|  x	>   x\n>   x
+>   x\n   > x	>|0|  x\n>|0|x	>   x\n> x
+   > x\n	>|0|x\n|0|	> x\n
+   > x\nx	>|0|x\n>|0|x	> x\n> x
+   > x\n# h	>|0|x\n|0|# h	> x\n# h
+   > x\n  x	>|0|x\n>|0|  x	> x\n>   x
+   > x\n   x	>|0|x\n>|0|   x	> x\n>    x
+   > x\n> x	>|0|x\n>|0|x	> x\n> x
+   > x\n>x	>|0|x\n>|0|x	> x\n> x
+   > x\n>  x	>|0|x\n>|0| x	> x\n>  x
+   > x\n> > x	>|0|x\n> >|0|x	> x\n> > x
+   > x\n  > x	>|0|x\n>|0|x	> x\n> x
+   > x\n- x	>|0|x\n0-1|1|x	> x\n- x
+   > x\n-  x	>|0|x\n0-2|1|x	> x\n-  x
+   > x\n+ x	>|0|x\n0+1|1|x	> x\n+ x
+   > x\n  - x	>|0|x\n2-1|1|x	> x\n  - x
+   > x\n   - x	>|0|x\n3-1|1|x	> x\n   - x
+   > x\n1. x	>|0|x\n01.1|1|x	> x\n1. x
+   > x\n2. x	>|0|x\n02.1|1|x	> x\n2. x
+   > x\n10) x	>|0|x\n010)1|1|x	> x\n10) x
+   > x\n> - x	>|0|x\n> 0-1|1|x	> x\n> - x
+   > x\n- > x	>|0|x\n0-1 >|1|x	> x\n- > x
+   > x\n- - x	>|0|x\n0-1 0-1|2|x	> x\n- - x
+   > x\n1. - x	>|0|x\n01.1 0-1|2|x	> x\n1. - x
+   > x\n> 1. x	>|0|x\n> 01.1|1|x	> x\n> 1. x
+   > x\n- # h	>|0|x\n0-1|1|# h	> x\n- # h
+   > x\n>	>|0|x\n>|0|	> x\n>
+   > x\n>   x	>|0|x\n>|0|  x	> x\n>   x
+   > x\n   > x	>|0|x\n>|0|x	> x\n> x
+\n\n	|0|\n|0|\n|0|	\n\n
+\n\nx	|0|\n|0|\n|0|x	\n\nx
+\n\n  x	|0|\n|0|\n|0|  x	\n\n  x
+\n\n> x	|0|\n|0|\n>|0|x	\n\n> x
+\n\n- x	|0|\n|0|\n0-1|1|x	\n\n- x
+\n\n  - x	|0|\n|0|\n2-1|1|x	\n\n  - x
+\n\n2. x	|0|\n|0|\n02.1|1|x	\n\n2. x
+\n\n> - x	|0|\n|0|\n> 0-1|1|x	\n\n> - x
+\n\n- > x	|0|\n|0|\n0-1 >|1|x	\n\n- > x
+\n\n>	|0|\n|0|\n>|0|	\n\n> 
+\nx\n	|0|\n|0|x\n|0|	\nx\n
+\nx\nx	|0|\n|0|x\n|0|x	\nx\nx
+\nx\n  x	|0|\n|0|x\n|0|  x	\nx\n  x
+\nx\n> x	|0|\n|0|x\n>|0|x	\nx\n> x
+\nx\n- x	|0|\n|0|x\n0-1|1|x	\nx\n- x
+\nx\n  - x	|0|\n|0|x\n2-1|1|x	\nx\n  - x
+\nx\n2. x	|0|\n|0|x\n|0|2. x	\nx\n2. x
+\nx\n> - x	|0|\n|0|x\n> 0-1|1|x	\nx\n> - x
+\nx\n- > x	|0|\n|0|x\n0-1 >|1|x	\nx\n- > x
+\nx\n>	|0|\n|0|x\n>|0|	\nx\n> 
+\n  x\n	|0|\n|0|  x\n|0|	\n  x\n
+\n  x\nx	|0|\n|0|  x\n|0|x	\n  x\nx
+\n  x\n  x	|0|\n|0|  x\n|0|  x	\n  x\n  x
+\n  x\n> x	|0|\n|0|  x\n>|0|x	\n  x\n> x
+\n  x\n- x	|0|\n|0|  x\n0-1|1|x	\n  x\n- x
+\n  x\n  - x	|0|\n|0|  x\n2-1|1|x	\n  x\n  - x
+\n  x\n2. x	|0|\n|0|  x\n|0|2. x	\n  x\n2. x
+\n  x\n> - x	|0|\n|0|  x\n> 0-1|1|x	\n  x\n> - x
+\n  x\n- > x	|0|\n|0|  x\n0-1 >|1|x	\n  x\n- > x
+\n  x\n>	|0|\n|0|  x\n>|0|	\n  x\n> 
+\n> x\n	|0|\n>|0|x\n|0|	\n> x\n
+\n> x\nx	|0|\n>|0|x\n>|0|x	\n> x\n> x
+\n> x\n  x	|0|\n>|0|x\n>|0|  x	\n> x\n>   x
+\n> x\n> x	|0|\n>|0|x\n>|0|x	\n> x\n> x
+\n> x\n- x	|0|\n>|0|x\n0-1|1|x	\n> x\n- x
+\n> x\n  - x	|0|\n>|0|x\n2-1|1|x	\n> x\n  - x
+\n> x\n2. x	|0|\n>|0|x\n02.1|1|x	\n> x\n2. x
+\n> x\n> - x	|0|\n>|0|x\n> 0-1|1|x	\n> x\n> - x
+\n> x\n- > x	|0|\n>|0|x\n0-1 >|1|x	\n> x\n- > x
+\n> x\n>	|0|\n>|0|x\n>|0|	\n> x\n>
+\n- x\n	|0|\n0-1|1|x\n0-1|0|	\n- x\n
+\n- x\nx	|0|\n0-1|1|x\n0-1|0|x	\n- x\n  x
+\n- x\n  x	|0|\n0-1|1|x\n0-1|0|x	\n- x\n  x
+\n- x\n> x	|0|\n0-1|1|x\n>|0|x	\n- x\n> x
+\n- x\n- x	|0|\n0-1|1|x\n0-1|1|x	\n- x\n- x
+\n- x\n  - x	|0|\n0-1|1|x\n0-1 0-1|1|x	\n- x\n  - x
+\n- x\n2. x	|0|\n0-1|1|x\n02.1|1|x	\n- x\n2. x
+\n- x\n> - x	|0|\n0-1|1|x\n> 0-1|1|x	\n- x\n> - x
+\n- x\n- > x	|0|\n0-1|1|x\n0-1 >|1|x	\n- x\n- > x
+\n- x\n>	|0|\n0-1|1|x\n>|0|	\n- x\n> 
+\n  - x\n	|0|\n2-1|1|x\n2-1|0|	\n  - x\n
+\n  - x\nx	|0|\n2-1|1|x\n2-1|0|x	\n  - x\n    x
+\n  - x\n  x	|0|\n2-1|1|x\n2-1|0|  x	\n  - x\n      x
+\n  - x\n> x	|0|\n2-1|1|x\n>|0|x	\n  - x\n> x
+\n  - x\n- x	|0|\n2-1|1|x\n0-1|1|x	\n  - x\n- x
+\n  - x\n  - x	|0|\n2-1|1|x\n2-1|1|x	\n  - x\n  - x
+\n  - x\n2. x	|0|\n2-1|1|x\n02.1|1|x	\n  - x\n2. x
+\n  - x\n> - x	|0|\n2-1|1|x\n> 0-1|1|x	\n  - x\n> - x
+\n  - x\n- > x	|0|\n2-1|1|x\n0-1 >|1|x	\n  - x\n- > x
+\n  - x\n>	|0|\n2-1|1|x\n>|0|	\n  - x\n> 
+\n2. x\n	|0|\n02.1|1|x\n02.1|0|	\n2. x\n
+\n2. x\nx	|0|\n02.1|1|x\n02.1|0|x	\n2. x\n   x
+\n2. x\n  x	|0|\n02.1|1|x\n02.1|0|  x	\n2. x\n     x
+\n2. x\n> x	|0|\n02.1|1|x\n>|0|x	\n2. x\n> x
+\n2. x\n- x	|0|\n02.1|1|x\n0-1|1|x	\n2. x\n- x
+\n2. x\n  - x	|0|\n02.1|1|x\n2-1|1|x	\n2. x\n  - x
+\n2. x\n2. x	|0|\n02.1|1|x\n02.1|1|x	\n2. x\n2. x
+\n2. x\n> - x	|0|\n02.1|1|x\n> 0-1|1|x	\n2. x\n> - x
+\n2. x\n- > x	|0|\n02.1|1|x\n0-1 >|1|x	\n2. x\n- > x
+\n2. x\n>	|0|\n02.1|1|x\n>|0|	\n2. x\n> 
+\n> - x\n	|0|\n> 0-1|1|x\n|0|	\n> - x\n
+\n> - x\nx	|0|\n> 0-1|1|x\n> 0-1|0|x	\n> - x\n>   x
+\n> - x\n  x	|0|\n> 0-1|1|x\n> 0-1|0|  x	\n> - x\n>     x
+\n> - x\n> x	|0|\n> 0-1|1|x\n> 0-1|0|x	\n> - x\n>   x
+\n> - x\n- x	|0|\n> 0-1|1|x\n0-1|1|x	\n> - x\n- x
+\n> - x\n  - x	|0|\n> 0-1|1|x\n2-1|1|x	\n> - x\n  - x
+\n> - x\n2. x	|0|\n> 0-1|1|x\n02.1|1|x	\n> - x\n2. x
+\n> - x\n> - x	|0|\n> 0-1|1|x\n> 0-1|1|x	\n> - x\n> - x
+\n> - x\n- > x	|0|\n> 0-1|1|x\n0-1 >|1|x	\n> - x\n- > x
+\n> - x\n>	|0|\n> 0-1|1|x\n> 0-1|0|	\n> - x\n>
+\n- > x\n	|0|\n0-1 >|1|x\n0-1|0|	\n- > x\n
+\n- > x\nx	|0|\n0-1 >|1|x\n0-1 >|0|x	\n- > x\n  > x
+\n- > x\n  x	|0|\n0-1 >|1|x\n0-1 >|0|x	\n- > x\n  > x
+\n- > x\n> x	|0|\n0-1 >|1|x\n>|0|x	\n- > x\n> x
+\n- > x\n- x	|0|\n0-1 >|1|x\n0-1|1|x	\n- > x\n- x
+\n- > x\n  - x	|0|\n0-1 >|1|x\n0-1 0-1|1|x	\n- > x\n  - x
+\n- > x\n2. x	|0|\n0-1 >|1|x\n02.1|1|x	\n- > x\n2. x
+\n- > x\n> - x	|0|\n0-1 >|1|x\n> 0-1|1|x	\n- > x\n> - x
+\n- > x\n- > x	|0|\n0-1 >|1|x\n0-1 >|1|x	\n- > x\n- > x
+\n- > x\n>	|0|\n0-1 >|1|x\n>|0|	\n- > x\n> 
+\n>\n	|0|\n>|0|\n|0|	\n> \n
+\n>\nx	|0|\n>|0|\n|0|x	\n> \nx
+\n>\n  x	|0|\n>|0|\n|0|  x	\n> \n  x
+\n>\n> x	|0|\n>|0|\n>|0|x	\n> \n> x
+\n>\n- x	|0|\n>|0|\n0-1|1|x	\n> \n- x
+\n>\n  - x	|0|\n>|0|\n2-1|1|x	\n> \n  - x
+\n>\n2. x	|0|\n>|0|\n02.1|1|x	\n> \n2. x
+\n>\n> - x	|0|\n>|0|\n> 0-1|1|x	\n> \n> - x
+\n>\n- > x	|0|\n>|0|\n0-1 >|1|x	\n> \n- > x
+\n>\n>	|0|\n>|0|\n>|0|	\n> \n>
+x\n\n	|0|x\n|0|\n|0|	x\n\n
+x\n\nx	|0|x\n|0|\n|0|x	x\n\nx
+x\n\n  x	|0|x\n|0|\n|0|  x	x\n\n  x
+x\n\n> x	|0|x\n|0|\n>|0|x	x\n\n> x
+x\n\n- x	|0|x\n|0|\n0-1|1|x	x\n\n- x
+x\n\n  - x	|0|x\n|0|\n2-1|1|x	x\n\n  - x
+x\n\n2. x	|0|x\n|0|\n02.1|1|x	x\n\n2. x
+x\n\n> - x	|0|x\n|0|\n> 0-1|1|x	x\n\n> - x
+x\n\n- > x	|0|x\n|0|\n0-1 >|1|x	x\n\n- > x
+x\n\n>	|0|x\n|0|\n>|0|	x\n\n> 
+x\nx\n	|0|x\n|0|x\n|0|	x\nx\n
+x\nx\nx	|0|x\n|0|x\n|0|x	x\nx\nx
+x\nx\n  x	|0|x\n|0|x\n|0|  x	x\nx\n  x
+x\nx\n> x	|0|x\n|0|x\n>|0|x	x\nx\n> x
+x\nx\n- x	|0|x\n|0|x\n0-1|1|x	x\nx\n- x
+x\nx\n  - x	|0|x\n|0|x\n2-1|1|x	x\nx\n  - x
+x\nx\n2. x	|0|x\n|0|x\n|0|2. x	x\nx\n2. x
+x\nx\n> - x	|0|x\n|0|x\n> 0-1|1|x	x\nx\n> - x
+x\nx\n- > x	|0|x\n|0|x\n0-1 >|1|x	x\nx\n- > x
+x\nx\n>	|0|x\n|0|x\n>|0|	x\nx\n> 
+x\n  x\n	|0|x\n|0|  x\n|0|	x\n  x\n
+x\n  x\nx	|0|x\n|0|  x\n|0|x	x\n  x\nx
+x\n  x\n  x	|0|x\n|0|  x\n|0|  x	x\n  x\n  x
+x\n  x\n> x	|0|x\n|0|  x\n>|0|x	x\n  x\n> x
+x\n  x\n- x	|0|x\n|0|  x\n0-1|1|x	x\n  x\n- x
+x\n  x\n  - x	|0|x\n|0|  x\n2-1|1|x	x\n  x\n  - x
+x\n  x\n2. x	|0|x\n|0|  x\n|0|2. x	x\n  x\n2. x
+x\n  x\n> - x	|0|x\n|0|  x\n> 0-1|1|x	x\n  x\n> - x
+x\n  x\n- > x	|0|x\n|0|  x\n0-1 >|1|x	x\n  x\n- > x
+x\n  x\n>	|0|x\n|0|  x\n>|0|	x\n  x\n> 
+x\n> x\n	|0|x\n>|0|x\n|0|	x\n> x\n
+x\n> x\nx	|0|x\n>|0|x\n>|0|x	x\n> x\n> x
+x\n> x\n  x	|0|x\n>|0|x\n>|0|  x	x\n> x\n>   x
+x\n> x\n> x	|0|x\n>|0|x\n>|0|x	x\n> x\n> x
+x\n> x\n- x	|0|x\n>|0|x\n0-1|1|x	x\n> x\n- x
+x\n> x\n  - x	|0|x\n>|0|x\n2-1|1|x	x\n> x\n  - x
+x\n> x\n2. x	|0|x\n>|0|x\n02.1|1|x	x\n> x\n2. x
+x\n> x\n> - x	|0|x\n>|0|x\n> 0-1|1|x	x\n> x\n> - x
+x\n> x\n- > x	|0|x\n>|0|x\n0-1 >|1|x	x\n> x\n- > x
+x\n> x\n>	|0|x\n>|0|x\n>|0|	x\n> x\n>
+x\n- x\n	|0|x\n0-1|1|x\n0-1|0|	x\n- x\n
+x\n- x\nx	|0|x\n0-1|1|x\n0-1|0|x	x\n- x\n  x
+x\n- x\n  x	|0|x\n0-1|1|x\n0-1|0|x	x\n- x\n  x
+x\n- x\n> x	|0|x\n0-1|1|x\n>|0|x	x\n- x\n> x
+x\n- x\n- x	|0|x\n0-1|1|x\n0-1|1|x	x\n- x\n- x
+x\n- x\n  - x	|0|x\n0-1|1|x\n0-1 0-1|1|x	x\n- x\n  - x
+x\n- x\n2. x	|0|x\n0-1|1|x\n02.1|1|x	x\n- x\n2. x
+x\n- x\n> - x	|0|x\n0-1|1|x\n> 0-1|1|x	x\n- x\n> - x
+x\n- x\n- > x	|0|x\n0-1|1|x\n0-1 >|1|x	x\n- x\n- > x
+x\n- x\n>	|0|x\n0-1|1|x\n>|0|	x\n- x\n> 
+x\n  - x\n	|0|x\n2-1|1|x\n2-1|0|	x\n  - x\n
+x\n  - x\nx	|0|x\n2-1|1|x\n2-1|0|x	x\n  - x\n    x
+x\n  - x\n  x	|0|x\n2-1|1|x\n2-1|0|  x	x\n  - x\n      x
+x\n  - x\n> x	|0|x\n2-1|1|x\n>|0|x	x\n  - x\n> x
+x\n  - x\n- x	|0|x\n2-1|1|x\n0-1|1|x	x\n  - x\n- x
+x\n  - x\n  - x	|0|x\n2-1|1|x\n2-1|1|x	x\n  - x\n  - x
+x\n  - x\n2. x	|0|x\n2-1|1|x\n02.1|1|x	x\n  - x\n2. x
+x\n  - x\n> - x	|0|x\n2-1|1|x\n> 0-1|1|x	x\n  - x\n> - x
+x\n  - x\n- > x	|0|x\n2-1|1|x\n0-1 >|1|x	x\n  - x\n- > x
+x\n  - x\n>	|0|x\n2-1|1|x\n>|0|	x\n  - x\n> 
+x\n2. x\n	|0|x\n|0|2. x\n|0|	x\n2. x\n
+x\n2. x\nx	|0|x\n|0|2. x\n|0|x	x\n2. x\nx
+x\n2. x\n  x	|0|x\n|0|2. x\n|0|  x	x\n2. x\n  x
+x\n2. x\n> x	|0|x\n|0|2. x\n>|0|x	x\n2. x\n> x
+x\n2. x\n- x	|0|x\n|0|2. x\n0-1|1|x	x\n2. x\n- x
+x\n2. x\n  - x	|0|x\n|0|2. x\n2-1|1|x	x\n2. x\n  - x
+x\n2. x\n2. x	|0|x\n|0|2. x\n|0|2. x	x\n2. x\n2. x
+x\n2. x\n> - x	|0|x\n|0|2. x\n> 0-1|1|x	x\n2. x\n> - x
+x\n2. x\n- > x	|0|x\n|0|2. x\n0-1 >|1|x	x\n2. x\n- > x
+x\n2. x\n>	|0|x\n|0|2. x\n>|0|	x\n2. x\n> 
+x\n> - x\n	|0|x\n> 0-1|1|x\n|0|	x\n> - x\n
+x\n> - x\nx	|0|x\n> 0-1|1|x\n> 0-1|0|x	x\n> - x\n>   x
+x\n> - x\n  x	|0|x\n> 0-1|1|x\n> 0-1|0|  x	x\n> - x\n>     x
+x\n> - x\n> x	|0|x\n> 0-1|1|x\n> 0-1|0|x	x\n> - x\n>   x
+x\n> - x\n- x	|0|x\n> 0-1|1|x\n0-1|1|x	x\n> - x\n- x
+x\n> - x\n  - x	|0|x\n> 0-1|1|x\n2-1|1|x	x\n> - x\n  - x
+x\n> - x\n2. x	|0|x\n> 0-1|1|x\n02.1|1|x	x\n> - x\n2. x
+x\n> - x\n> - x	|0|x\n> 0-1|1|x\n> 0-1|1|x	x\n> - x\n> - x
+x\n> - x\n- > x	|0|x\n> 0-1|1|x\n0-1 >|1|x	x\n> - x\n- > x
+x\n> - x\n>	|0|x\n> 0-1|1|x\n> 0-1|0|	x\n> - x\n>
+x\n- > x\n	|0|x\n0-1 >|1|x\n0-1|0|	x\n- > x\n
+x\n- > x\nx	|0|x\n0-1 >|1|x\n0-1 >|0|x	x\n- > x\n  > x
+x\n- > x\n  x	|0|x\n0-1 >|1|x\n0-1 >|0|x	x\n- > x\n  > x
+x\n- > x\n> x	|0|x\n0-1 >|1|x\n>|0|x	x\n- > x\n> x
+x\n- > x\n- x	|0|x\n0-1 >|1|x\n0-1|1|x	x\n- > x\n- x
+x\n- > x\n  - x	|0|x\n0-1 >|1|x\n0-1 0-1|1|x	x\n- > x\n  - x
+x\n- > x\n2. x	|0|x\n0-1 >|1|x\n02.1|1|x	x\n- > x\n2. x
+x\n- > x\n> - x	|0|x\n0-1 >|1|x\n> 0-1|1|x	x\n- > x\n> - x
+x\n- > x\n- > x	|0|x\n0-1 >|1|x\n0-1 >|1|x	x\n- > x\n- > x
+x\n- > x\n>	|0|x\n0-1 >|1|x\n>|0|	x\n- > x\n> 
+x\n>\n	|0|x\n>|0|\n|0|	x\n> \n
+x\n>\nx	|0|x\n>|0|\n|0|x	x\n> \nx
+x\n>\n  x	|0|x\n>|0|\n|0|  x	x\n> \n  x
+x\n>\n> x	|0|x\n>|0|\n>|0|x	x\n> \n> x
+x\n>\n- x	|0|x\n>|0|\n0-1|1|x	x\n> \n- x
+x\n>\n  - x	|0|x\n>|0|\n2-1|1|x	x\n> \n  - x
+x\n>\n2. x	|0|x\n>|0|\n02.1|1|x	x\n> \n2. x
+x\n>\n> - x	|0|x\n>|0|\n> 0-1|1|x	x\n> \n> - x
+x\n>\n- > x	|0|x\n>|0|\n0-1 >|1|x	x\n> \n- > x
+x\n>\n>	|0|x\n>|0|\n>|0|	x\n> \n>
+  x\n\n	|0|  x\n|0|\n|0|	  x\n\n
+  x\n\nx	|0|  x\n|0|\n|0|x	  x\n\nx
+  x\n\n  x	|0|  x\n|0|\n|0|  x	  x\n\n  x
+  x\n\n> x	|0|  x\n|0|\n>|0|x	  x\n\n> x
+  x\n\n- x	|0|  x\n|0|\n0-1|1|x	  x\n\n- x
+  x\n\n  - x	|0|  x\n|0|\n2-1|1|x	  x\n\n  - x
+  x\n\n2. x	|0|  x\n|0|\n02.1|1|x	  x\n\n2. x
+  x\n\n> - x	|0|  x\n|0|\n> 0-1|1|x	  x\n\n> - x
+  x\n\n- > x	|0|  x\n|0|\n0-1 >|1|x	  x\n\n- > x
+  x\n\n>	|0|  x\n|0|\n>|0|	  x\n\n> 
+  x\nx\n	|0|  x\n|0|x\n|0|	  x\nx\n
+  x\nx\nx	|0|  x\n|0|x\n|0|x	  x\nx\nx
+  x\nx\n  x	|0|  x\n|0|x\n|0|  x	  x\nx\n  x
+  x\nx\n> x	|0|  x\n|0|x\n>|0|x	  x\nx\n> x
+  x\nx\n- x	|0|  x\n|0|x\n0-1|1|x	  x\nx\n- x
+  x\nx\n  - x	|0|  x\n|0|x\n2-1|1|x	  x\nx\n  - x
+  x\nx\n2. x	|0|  x\n|0|x\n|0|2. x	  x\nx\n2. x
+  x\nx\n> - x	|0|  x\n|0|x\n> 0-1|1|x	  x\nx\n> - x
+  x\nx\n- > x	|0|  x\n|0|x\n0-1 >|1|x	  x\nx\n- > x
+  x\nx\n>	|0|  x\n|0|x\n>|0|	  x\nx\n> 
+  x\n  x\n	|0|  x\n|0|  x\n|0|	  x\n  x\n
+  x\n  x\nx	|0|  x\n|0|  x\n|0|x	  x\n  x\nx
+  x\n  x\n  x	|0|  x\n|0|  x\n|0|  x	  x\n  x\n  x
+  x\n  x\n> x	|0|  x\n|0|  x\n>|0|x	  x\n  x\n> x
+  x\n  x\n- x	|0|  x\n|0|  x\n0-1|1|x	  x\n  x\n- x
+  x\n  x\n  - x	|0|  x\n|0|  x\n2-1|1|x	  x\n  x\n  - x
+  x\n  x\n2. x	|0|  x\n|0|  x\n|0|2. x	  x\n  x\n2. x
+  x\n  x\n> - x	|0|  x\n|0|  x\n> 0-1|1|x	  x\n  x\n> - x
+  x\n  x\n- > x	|0|  x\n|0|  x\n0-1 >|1|x	  x\n  x\n- > x
+  x\n  x\n>	|0|  x\n|0|  x\n>|0|	  x\n  x\n> 
+  x\n> x\n	|0|  x\n>|0|x\n|0|	  x\n> x\n
+  x\n> x\nx	|0|  x\n>|0|x\n>|0|x	  x\n> x\n> x
+  x\n> x\n  x	|0|  x\n>|0|x\n>|0|  x	  x\n> x\n>   x
+  x\n> x\n> x	|0|  x\n>|0|x\n>|0|x	  x\n> x\n> x
+  x\n> x\n- x	|0|  x\n>|0|x\n0-1|1|x	  x\n> x\n- x
+  x\n> x\n  - x	|0|  x\n>|0|x\n2-1|1|x	  x\n> x\n  - x
+  x\n> x\n2. x	|0|  x\n>|0|x\n02.1|1|x	  x\n> x\n2. x
+  x\n> x\n> - x	|0|  x\n>|0|x\n> 0-1|1|x	  x\n> x\n> - x
+  x\n> x\n- > x	|0|  x\n>|0|x\n0-1 >|1|x	  x\n> x\n- > x
+  x\n> x\n>	|0|  x\n>|0|x\n>|0|	  x\n> x\n>
+  x\n- x\n	|0|  x\n0-1|1|x\n0-1|0|	  x\n- x\n
+  x\n- x\nx	|0|  x\n0-1|1|x\n0-1|0|x	  x\n- x\n  x
+  x\n- x\n  x	|0|  x\n0-1|1|x\n0-1|0|x	  x\n- x\n  x
+  x\n- x\n> x	|0|  x\n0-1|1|x\n>|0|x	  x\n- x\n> x
+  x\n- x\n- x	|0|  x\n0-1|1|x\n0-1|1|x	  x\n- x\n- x
+  x\n- x\n  - x	|0|  x\n0-1|1|x\n0-1 0-1|1|x	  x\n- x\n  - x
+  x\n- x\n2. x	|0|  x\n0-1|1|x\n02.1|1|x	  x\n- x\n2. x
+  x\n- x\n> - x	|0|  x\n0-1|1|x\n> 0-1|1|x	  x\n- x\n> - x
+  x\n- x\n- > x	|0|  x\n0-1|1|x\n0-1 >|1|x	  x\n- x\n- > x
+  x\n- x\n>	|0|  x\n0-1|1|x\n>|0|	  x\n- x\n> 
+  x\n  - x\n	|0|  x\n2-1|1|x\n2-1|0|	  x\n  - x\n
+  x\n  - x\nx	|0|  x\n2-1|1|x\n2-1|0|x	  x\n  - x\n    x
+  x\n  - x\n  x	|0|  x\n2-1|1|x\n2-1|0|  x	  x\n  - x\n      x
+  x\n  - x\n> x	|0|  x\n2-1|1|x\n>|0|x	  x\n  - x\n> x
+  x\n  - x\n- x	|0|  x\n2-1|1|x\n0-1|1|x	  x\n  - x\n- x
+  x\n  - x\n  - x	|0|  x\n2-1|1|x\n2-1|1|x	  x\n  - x\n  - x
+  x\n  - x\n2. x	|0|  x\n2-1|1|x\n02.1|1|x	  x\n  - x\n2. x
+  x\n  - x\n> - x	|0|  x\n2-1|1|x\n> 0-1|1|x	  x\n  - x\n> - x
+  x\n  - x\n- > x	|0|  x\n2-1|1|x\n0-1 >|1|x	  x\n  - x\n- > x
+  x\n  - x\n>	|0|  x\n2-1|1|x\n>|0|	  x\n  - x\n> 
+  x\n2. x\n	|0|  x\n|0|2. x\n|0|	  x\n2. x\n
+  x\n2. x\nx	|0|  x\n|0|2. x\n|0|x	  x\n2. x\nx
+  x\n2. x\n  x	|0|  x\n|0|2. x\n|0|  x	  x\n2. x\n  x
+  x\n2. x\n> x	|0|  x\n|0|2. x\n>|0|x	  x\n2. x\n> x
+  x\n2. x\n- x	|0|  x\n|0|2. x\n0-1|1|x	  x\n2. x\n- x
+  x\n2. x\n  - x	|0|  x\n|0|2. x\n2-1|1|x	  x\n2. x\n  - x
+  x\n2. x\n2. x	|0|  x\n|0|2. x\n|0|2. x	  x\n2. x\n2. x
+  x\n2. x\n> - x	|0|  x\n|0|2. x\n> 0-1|1|x	  x\n2. x\n> - x
+  x\n2. x\n- > x	|0|  x\n|0|2. x\n0-1 >|1|x	  x\n2. x\n- > x
+  x\n2. x\n>	|0|  x\n|0|2. x\n>|0|	  x\n2. x\n> 
+  x\n> - x\n	|0|  x\n> 0-1|1|x\n|0|	  x\n> - x\n
+  x\n> - x\nx	|0|  x\n> 0-1|1|x\n> 0-1|0|x	  x\n> - x\n>   x
+  x\n> - x\n  x	|0|  x\n> 0-1|1|x\n> 0-1|0|  x	  x\n> - x\n>     x
+  x\n> - x\n> x	|0|  x\n> 0-1|1|x\n> 0-1|0|x	  x\n> - x\n>   x
+  x\n> - x\n- x	|0|  x\n> 0-1|1|x\n0-1|1|x	  x\n> - x\n- x
+  x\n> - x\n  - x	|0|  x\n> 0-1|1|x\n2-1|1|x	  x\n> - x\n  - x
+  x\n> - x\n2. x	|0|  x\n> 0-1|1|x\n02.1|1|x	  x\n> - x\n2. x
+  x\n> - x\n> - x	|0|  x\n> 0-1|1|x\n> 0-1|1|x	  x\n> - x\n> - x
+  x\n> - x\n- > x	|0|  x\n> 0-1|1|x\n0-1 >|1|x	  x\n> - x\n- > x
+  x\n> - x\n>	|0|  x\n> 0-1|1|x\n> 0-1|0|	  x\n> - x\n>
+  x\n- > x\n	|0|  x\n0-1 >|1|x\n0-1|0|	  x\n- > x\n
+  x\n- > x\nx	|0|  x\n0-1 >|1|x\n0-1 >|0|x	  x\n- > x\n  > x
+  x\n- > x\n  x	|0|  x\n0-1 >|1|x\n0-1 >|0|x	  x\n- > x\n  > x
+  x\n- > x\n> x	|0|  x\n0-1 >|1|x\n>|0|x	  x\n- > x\n> x
+  x\n- > x\n- x	|0|  x\n0-1 >|1|x\n0-1|1|x	  x\n- > x\n- x
+  x\n- > x\n  - x	|0|  x\n0-1 >|1|x\n0-1 0-1|1|x	  x\n- > x\n  - x
+  x\n- > x\n2. x	|0|  x\n0-1 >|1|x\n02.1|1|x	  x\n- > x\n2. x
+  x\n- > x\n> - x	|0|  x\n0-1 >|1|x\n> 0-1|1|x	  x\n- > x\n> - x
+  x\n- > x\n- > x	|0|  x\n0-1 >|1|x\n0-1 >|1|x	  x\n- > x\n- > x
+  x\n- > x\n>	|0|  x\n0-1 >|1|x\n>|0|	  x\n- > x\n> 
+  x\n>\n	|0|  x\n>|0|\n|0|	  x\n> \n
+  x\n>\nx	|0|  x\n>|0|\n|0|x	  x\n> \nx
+  x\n>\n  x	|0|  x\n>|0|\n|0|  x	  x\n> \n  x
+  x\n>\n> x	|0|  x\n>|0|\n>|0|x	  x\n> \n> x
+  x\n>\n- x	|0|  x\n>|0|\n0-1|1|x	  x\n> \n- x
+  x\n>\n  - x	|0|  x\n>|0|\n2-1|1|x	  x\n> \n  - x
+  x\n>\n2. x	|0|  x\n>|0|\n02.1|1|x	  x\n> \n2. x
+  x\n>\n> - x	|0|  x\n>|0|\n> 0-1|1|x	  x\n> \n> - x
+  x\n>\n- > x	|0|  x\n>|0|\n0-1 >|1|x	  x\n> \n- > x
+  x\n>\n>	|0|  x\n>|0|\n>|0|	  x\n> \n>
+> x\n\n	>|0|x\n|0|\n|0|	> x\n\n
+> x\n\nx	>|0|x\n|0|\n|0|x	> x\n\nx
+> x\n\n  x	>|0|x\n|0|\n|0|  x	> x\n\n  x
+> x\n\n> x	>|0|x\n|0|\n>|0|x	> x\n\n> x
+> x\n\n- x	>|0|x\n|0|\n0-1|1|x	> x\n\n- x
+> x\n\n  - x	>|0|x\n|0|\n2-1|1|x	> x\n\n  - x
+> x\n\n2. x	>|0|x\n|0|\n02.1|1|x	> x\n\n2. x
+> x\n\n> - x	>|0|x\n|0|\n> 0-1|1|x	> x\n\n> - x
+> x\n\n- > x	>|0|x\n|0|\n0-1 >|1|x	> x\n\n- > x
+> x\n\n>	>|0|x\n|0|\n>|0|	> x\n\n> 
+> x\nx\n	>|0|x\n>|0|x\n|0|	> x\n> x\n
+> x\nx\nx	>|0|x\n>|0|x\n>|0|x	> x\n> x\n> x
+> x\nx\n  x	>|0|x\n>|0|x\n>|0|  x	> x\n> x\n>   x
+> x\nx\n> x	>|0|x\n>|0|x\n>|0|x	> x\n> x\n> x
+> x\nx\n- x	>|0|x\n>|0|x\n0-1|1|x	> x\n> x\n- x
+> x\nx\n  - x	>|0|x\n>|0|x\n2-1|1|x	> x\n> x\n  - x
+> x\nx\n2. x	>|0|x\n>|0|x\n02.1|1|x	> x\n> x\n2. x
+> x\nx\n> - x	>|0|x\n>|0|x\n> 0-1|1|x	> x\n> x\n> - x
+> x\nx\n- > x	>|0|x\n>|0|x\n0-1 >|1|x	> x\n> x\n- > x
+> x\nx\n>	>|0|x\n>|0|x\n>|0|	> x\n> x\n>
+> x\n  x\n	>|0|x\n>|0|  x\n|0|	> x\n>   x\n
+> x\n  x\nx	>|0|x\n>|0|  x\n>|0|x	> x\n>   x\n> x
+> x\n  x\n  x	>|0|x\n>|0|  x\n>|0|  x	> x\n>   x\n>   x
+> x\n  x\n> x	>|0|x\n>|0|  x\n>|0|x	> x\n>   x\n> x
+> x\n  x\n- x	>|0|x\n>|0|  x\n0-1|1|x	> x\n>   x\n- x
+> x\n  x\n  - x	>|0|x\n>|0|  x\n2-1|1|x	> x\n>   x\n  - x
+> x\n  x\n2. x	>|0|x\n>|0|  x\n02.1|1|x	> x\n>   x\n2. x
+> x\n  x\n> - x	>|0|x\n>|0|  x\n> 0-1|1|x	> x\n>   x\n> - x
+> x\n  x\n- > x	>|0|x\n>|0|  x\n0-1 >|1|x	> x\n>   x\n- > x
+> x\n  x\n>	>|0|x\n>|0|  x\n>|0|	> x\n>   x\n>
+> x\n> x\n	>|0|x\n>|0|x\n|0|	> x\n> x\n
+> x\n> x\nx	>|0|x\n>|0|x\n>|0|x	> x\n> x\n> x
+> x\n> x\n  x	>|0|x\n>|0|x\n>|0|  x	> x\n> x\n>   x
+> x\n> x\n> x	>|0|x\n>|0|x\n>|0|x	> x\n> x\n> x
+> x\n> x\n- x	>|0|x\n>|0|x\n0-1|1|x	> x\n> x\n- x
+> x\n> x\n  - x	>|0|x\n>|0|x\n2-1|1|x	> x\n> x\n  - x
+> x\n> x\n2. x	>|0|x\n>|0|x\n02.1|1|x	> x\n> x\n2. x
+> x\n> x\n> - x	>|0|x\n>|0|x\n> 0-1|1|x	> x\n> x\n> - x
+> x\n> x\n- > x	>|0|x\n>|0|x\n0-1 >|1|x	> x\n> x\n- > x
+> x\n> x\n>	>|0|x\n>|0|x\n>|0|	> x\n> x\n>
+> x\n- x\n	>|0|x\n0-1|1|x\n0-1|0|	> x\n- x\n
+> x\n- x\nx	>|0|x\n0-1|1|x\n0-1|0|x	> x\n- x\n  x
+> x\n- x\n  x	>|0|x\n0-1|1|x\n0-1|0|x	> x\n- x\n  x
+> x\n- x\n> x	>|0|x\n0-1|1|x\n>|0|x	> x\n- x\n> x
+> x\n- x\n- x	>|0|x\n0-1|1|x\n0-1|1|x	> x\n- x\n- x
+> x\n- x\n  - x	>|0|x\n0-1|1|x\n0-1 0-1|1|x	> x\n- x\n  - x
+> x\n- x\n2. x	>|0|x\n0-1|1|x\n02.1|1|x	> x\n- x\n2. x
+> x\n- x\n> - x	>|0|x\n0-1|1|x\n> 0-1|1|x	> x\n- x\n> - x
+> x\n- x\n- > x	>|0|x\n0-1|1|x\n0-1 >|1|x	> x\n- x\n- > x
+> x\n- x\n>	>|0|x\n0-1|1|x\n>|0|	> x\n- x\n> 
+> x\n  - x\n	>|0|x\n2-1|1|x\n2-1|0|	> x\n  - x\n
+> x\n  - x\nx	>|0|x\n2-1|1|x\n2-1|0|x	> x\n  - x\n    x
+> x\n  - x\n  x	>|0|x\n2-1|1|x\n2-1|0|  x	> x\n  - x\n      x
+> x\n  - x\n> x	>|0|x\n2-1|1|x\n>|0|x	> x\n  - x\n> x
+> x\n  - x\n- x	>|0|x\n2-1|1|x\n0-1|1|x	> x\n  - x\n- x
+> x\n  - x\n  - x	>|0|x\n2-1|1|x\n2-1|1|x	> x\n  - x\n  - x
+> x\n  - x\n2. x	>|0|x\n2-1|1|x\n02.1|1|x	> x\n  - x\n2. x
+> x\n  - x\n> - x	>|0|x\n2-1|1|x\n> 0-1|1|x	> x\n  - x\n> - x
+> x\n  - x\n- > x	>|0|x\n2-1|1|x\n0-1 >|1|x	> x\n  - x\n- > x
+> x\n  - x\n>	>|0|x\n2-1|1|x\n>|0|	> x\n  - x\n> 
+> x\n2. x\n	>|0|x\n02.1|1|x\n02.1|0|	> x\n2. x\n
+> x\n2. x\nx	>|0|x\n02.1|1|x\n02.1|0|x	> x\n2. x\n   x
+> x\n2. x\n  x	>|0|x\n02.1|1|x\n02.1|0|  x	> x\n2. x\n     x
+> x\n2. x\n> x	>|0|x\n02.1|1|x\n>|0|x	> x\n2. x\n> x
+> x\n2. x\n- x	>|0|x\n02.1|1|x\n0-1|1|x	> x\n2. x\n- x
+> x\n2. x\n  - x	>|0|x\n02.1|1|x\n2-1|1|x	> x\n2. x\n  - x
+> x\n2. x\n2. x	>|0|x\n02.1|1|x\n02.1|1|x	> x\n2. x\n2. x
+> x\n2. x\n> - x	>|0|x\n02.1|1|x\n> 0-1|1|x	> x\n2. x\n> - x
+> x\n2. x\n- > x	>|0|x\n02.1|1|x\n0-1 >|1|x	> x\n2. x\n- > x
+> x\n2. x\n>	>|0|x\n02.1|1|x\n>|0|	> x\n2. x\n> 
+> x\n> - x\n	>|0|x\n> 0-1|1|x\n|0|	> x\n> - x\n
+> x\n> - x\nx	>|0|x\n> 0-1|1|x\n> 0-1|0|x	> x\n> - x\n>   x
+> x\n> - x\n  x	>|0|x\n> 0-1|1|x\n> 0-1|0|  x	> x\n> - x\n>     x
+> x\n> - x\n> x	>|0|x\n> 0-1|1|x\n> 0-1|0|x	> x\n> - x\n>   x
+> x\n> - x\n- x	>|0|x\n> 0-1|1|x\n0-1|1|x	> x\n> - x\n- x
+> x\n> - x\n  - x	>|0|x\n> 0-1|1|x\n2-1|1|x	> x\n> - x\n  - x
+> x\n> - x\n2. x	>|0|x\n> 0-1|1|x\n02.1|1|x	> x\n> - x\n2. x
+> x\n> - x\n> - x	>|0|x\n> 0-1|1|x\n> 0-1|1|x	> x\n> - x\n> - x
+> x\n> - x\n- > x	>|0|x\n> 0-1|1|x\n0-1 >|1|x	> x\n> - x\n- > x
+> x\n> - x\n>	>|0|x\n> 0-1|1|x\n> 0-1|0|	> x\n> - x\n>
+> x\n- > x\n	>|0|x\n0-1 >|1|x\n0-1|0|	> x\n- > x\n
+> x\n- > x\nx	>|0|x\n0-1 >|1|x\n0-1 >|0|x	> x\n- > x\n  > x
+> x\n- > x\n  x	>|0|x\n0-1 >|1|x\n0-1 >|0|x	> x\n- > x\n  > x
+> x\n- > x\n> x	>|0|x\n0-1 >|1|x\n>|0|x	> x\n- > x\n> x
+> x\n- > x\n- x	>|0|x\n0-1 >|1|x\n0-1|1|x	> x\n- > x\n- x
+> x\n- > x\n  - x	>|0|x\n0-1 >|1|x\n0-1 0-1|1|x	> x\n- > x\n  - x
+> x\n- > x\n2. x	>|0|x\n0-1 >|1|x\n02.1|1|x	> x\n- > x\n2. x
+> x\n- > x\n> - x	>|0|x\n0-1 >|1|x\n> 0-1|1|x	> x\n- > x\n> - x
+> x\n- > x\n- > x	>|0|x\n0-1 >|1|x\n0-1 >|1|x	> x\n- > x\n- > x
+> x\n- > x\n>	>|0|x\n0-1 >|1|x\n>|0|	> x\n- > x\n> 
+> x\n>\n	>|0|x\n>|0|\n|0|	> x\n>\n
+> x\n>\nx	>|0|x\n>|0|\n|0|x	> x\n>\nx
+> x\n>\n  x	>|0|x\n>|0|\n|0|  x	> x\n>\n  x
+> x\n>\n> x	>|0|x\n>|0|\n>|0|x	> x\n>\n> x
+> x\n>\n- x	>|0|x\n>|0|\n0-1|1|x	> x\n>\n- x
+> x\n>\n  - x	>|0|x\n>|0|\n2-1|1|x	> x\n>\n  - x
+> x\n>\n2. x	>|0|x\n>|0|\n02.1|1|x	> x\n>\n2. x
+> x\n>\n> - x	>|0|x\n>|0|\n> 0-1|1|x	> x\n>\n> - x
+> x\n>\n- > x	>|0|x\n>|0|\n0-1 >|1|x	> x\n>\n- > x
+> x\n>\n>	>|0|x\n>|0|\n>|0|	> x\n>\n>
+- x\n\n	0-1|1|x\n0-1|0|\n0-1|0|	- x\n\n
+- x\n\nx	0-1|1|x\n0-1|0|\n|0|x	- x\n\nx
+- x\n\n  x	0-1|1|x\n0-1|0|\n0-1|0|x	- x\n\n  x
+- x\n\n> x	0-1|1|x\n0-1|0|\n>|0|x	- x\n\n> x
+- x\n\n- x	0-1|1|x\n0-1|0|\n0-1|1|x	- x\n\n- x
+- x\n\n  - x	0-1|1|x\n0-1|0|\n0-1 0-1|1|x	- x\n\n  - x
+- x\n\n2. x	0-1|1|x\n0-1|0|\n02.1|1|x	- x\n\n2. x
+- x\n\n> - x	0-1|1|x\n0-1|0|\n> 0-1|1|x	- x\n\n> - x
+- x\n\n- > x	0-1|1|x\n0-1|0|\n0-1 >|1|x	- x\n\n- > x
+- x\n\n>	0-1|1|x\n0-1|0|\n>|0|	- x\n\n> 
+- x\nx\n	0-1|1|x\n0-1|0|x\n0-1|0|	- x\n  x\n
+- x\nx\nx	0-1|1|x\n0-1|0|x\n0-1|0|x	- x\n  x\n  x
+- x\nx\n  x	0-1|1|x\n0-1|0|x\n0-1|0|x	- x\n  x\n  x
+- x\nx\n> x	0-1|1|x\n0-1|0|x\n>|0|x	- x\n  x\n> x
+- x\nx\n- x	0-1|1|x\n0-1|0|x\n0-1|1|x	- x\n  x\n- x
+- x\nx\n  - x	0-1|1|x\n0-1|0|x\n0-1 0-1|1|x	- x\n  x\n  - x
+- x\nx\n2. x	0-1|1|x\n0-1|0|x\n02.1|1|x	- x\n  x\n2. x
+- x\nx\n> - x	0-1|1|x\n0-1|0|x\n> 0-1|1|x	- x\n  x\n> - x
+- x\nx\n- > x	0-1|1|x\n0-1|0|x\n0-1 >|1|x	- x\n  x\n- > x
+- x\nx\n>	0-1|1|x\n0-1|0|x\n>|0|	- x\n  x\n> 
+- x\n  x\n	0-1|1|x\n0-1|0|x\n0-1|0|	- x\n  x\n
+- x\n  x\nx	0-1|1|x\n0-1|0|x\n0-1|0|x	- x\n  x\n  x
+- x\n  x\n  x	0-1|1|x\n0-1|0|x\n0-1|0|x	- x\n  x\n  x
+- x\n  x\n> x	0-1|1|x\n0-1|0|x\n>|0|x	- x\n  x\n> x
+- x\n  x\n- x	0-1|1|x\n0-1|0|x\n0-1|1|x	- x\n  x\n- x
+- x\n  x\n  - x	0-1|1|x\n0-1|0|x\n0-1 0-1|1|x	- x\n  x\n  - x
+- x\n  x\n2. x	0-1|1|x\n0-1|0|x\n02.1|1|x	- x\n  x\n2. x
+- x\n  x\n> - x	0-1|1|x\n0-1|0|x\n> 0-1|1|x	- x\n  x\n> - x
+- x\n  x\n- > x	0-1|1|x\n0-1|0|x\n0-1 >|1|x	- x\n  x\n- > x
+- x\n  x\n>	0-1|1|x\n0-1|0|x\n>|0|	- x\n  x\n> 
+- x\n> x\n	0-1|1|x\n>|0|x\n|0|	- x\n> x\n
+- x\n> x\nx	0-1|1|x\n>|0|x\n>|0|x	- x\n> x\n> x
+- x\n> x\n  x	0-1|1|x\n>|0|x\n>|0|  x	- x\n> x\n>   x
+- x\n> x\n> x	0-1|1|x\n>|0|x\n>|0|x	- x\n> x\n> x
+- x\n> x\n- x	0-1|1|x\n>|0|x\n0-1|1|x	- x\n> x\n- x
+- x\n> x\n  - x	0-1|1|x\n>|0|x\n2-1|1|x	- x\n> x\n  - x
+- x\n> x\n2. x	0-1|1|x\n>|0|x\n02.1|1|x	- x\n> x\n2. x
+- x\n> x\n> - x	0-1|1|x\n>|0|x\n> 0-1|1|x	- x\n> x\n> - x
+- x\n> x\n- > x	0-1|1|x\n>|0|x\n0-1 >|1|x	- x\n> x\n- > x
+- x\n> x\n>	0-1|1|x\n>|0|x\n>|0|	- x\n> x\n>
+- x\n- x\n	0-1|1|x\n0-1|1|x\n0-1|0|	- x\n- x\n
+- x\n- x\nx	0-1|1|x\n0-1|1|x\n0-1|0|x	- x\n- x\n  x
+- x\n- x\n  x	0-1|1|x\n0-1|1|x\n0-1|0|x	- x\n- x\n  x
+- x\n- x\n> x	0-1|1|x\n0-1|1|x\n>|0|x	- x\n- x\n> x
+- x\n- x\n- x	0-1|1|x\n0-1|1|x\n0-1|1|x	- x\n- x\n- x
+- x\n- x\n  - x	0-1|1|x\n0-1|1|x\n0-1 0-1|1|x	- x\n- x\n  - x
+- x\n- x\n2. x	0-1|1|x\n0-1|1|x\n02.1|1|x	- x\n- x\n2. x
+- x\n- x\n> - x	0-1|1|x\n0-1|1|x\n> 0-1|1|x	- x\n- x\n> - x
+- x\n- x\n- > x	0-1|1|x\n0-1|1|x\n0-1 >|1|x	- x\n- x\n- > x
+- x\n- x\n>	0-1|1|x\n0-1|1|x\n>|0|	- x\n- x\n> 
+- x\n  - x\n	0-1|1|x\n0-1 0-1|1|x\n0-1 0-1|0|	- x\n  - x\n
+- x\n  - x\nx	0-1|1|x\n0-1 0-1|1|x\n0-1 0-1|0|x	- x\n  - x\n    x
+- x\n  - x\n  x	0-1|1|x\n0-1 0-1|1|x\n0-1 0-1|0|x	- x\n  - x\n    x
+- x\n  - x\n> x	0-1|1|x\n0-1 0-1|1|x\n>|0|x	- x\n  - x\n> x
+- x\n  - x\n- x	0-1|1|x\n0-1 0-1|1|x\n0-1|1|x	- x\n  - x\n- x
+- x\n  - x\n  - x	0-1|1|x\n0-1 0-1|1|x\n0-1 0-1|1|x	- x\n  - x\n  - x
+- x\n  - x\n2. x	0-1|1|x\n0-1 0-1|1|x\n02.1|1|x	- x\n  - x\n2. x
+- x\n  - x\n> - x	0-1|1|x\n0-1 0-1|1|x\n> 0-1|1|x	- x\n  - x\n> - x
+- x\n  - x\n- > x	0-1|1|x\n0-1 0-1|1|x\n0-1 >|1|x	- x\n  - x\n- > x
+- x\n  - x\n>	0-1|1|x\n0-1 0-1|1|x\n>|0|	- x\n  - x\n> 
+- x\n2. x\n	0-1|1|x\n02.1|1|x\n02.1|0|	- x\n2. x\n
+- x\n2. x\nx	0-1|1|x\n02.1|1|x\n02.1|0|x	- x\n2. x\n   x
+- x\n2. x\n  x	0-1|1|x\n02.1|1|x\n02.1|0|  x	- x\n2. x\n     x
+- x\n2. x\n> x	0-1|1|x\n02.1|1|x\n>|0|x	- x\n2. x\n> x
+- x\n2. x\n- x	0-1|1|x\n02.1|1|x\n0-1|1|x	- x\n2. x\n- x
+- x\n2. x\n  - x	0-1|1|x\n02.1|1|x\n2-1|1|x	- x\n2. x\n  - x
+- x\n2. x\n2. x	0-1|1|x\n02.1|1|x\n02.1|1|x	- x\n2. x\n2. x
+- x\n2. x\n> - x	0-1|1|x\n02.1|1|x\n> 0-1|1|x	- x\n2. x\n> - x
+- x\n2. x\n- > x	0-1|1|x\n02.1|1|x\n0-1 >|1|x	- x\n2. x\n- > x
+- x\n2. x\n>	0-1|1|x\n02.1|1|x\n>|0|	- x\n2. x\n> 
+- x\n> - x\n	0-1|1|x\n> 0-1|1|x\n|0|	- x\n> - x\n
+- x\n> - x\nx	0-1|1|x\n> 0-1|1|x\n> 0-1|0|x	- x\n> - x\n>   x
+- x\n> - x\n  x	0-1|1|x\n> 0-1|1|x\n> 0-1|0|  x	- x\n> - x\n>     x
+- x\n> - x\n> x	0-1|1|x\n> 0-1|1|x\n> 0-1|0|x	- x\n> - x\n>   x
+- x\n> - x\n- x	0-1|1|x\n> 0-1|1|x\n0-1|1|x	- x\n> - x\n- x
+- x\n> - x\n  - x	0-1|1|x\n> 0-1|1|x\n2-1|1|x	- x\n> - x\n  - x
+- x\n> - x\n2. x	0-1|1|x\n> 0-1|1|x\n02.1|1|x	- x\n> - x\n2. x
+- x\n> - x\n> - x	0-1|1|x\n> 0-1|1|x\n> 0-1|1|x	- x\n> - x\n> - x
+- x\n> - x\n- > x	0-1|1|x\n> 0-1|1|x\n0-1 >|1|x	- x\n> - x\n- > x
+- x\n> - x\n>	0-1|1|x\n> 0-1|1|x\n> 0-1|0|	- x\n> - x\n>
+- x\n- > x\n	0-1|1|x\n0-1 >|1|x\n0-1|0|	- x\n- > x\n
+- x\n- > x\nx	0-1|1|x\n0-1 >|1|x\n0-1 >|0|x	- x\n- > x\n  > x
+- x\n- > x\n  x	0-1|1|x\n0-1 >|1|x\n0-1 >|0|x	- x\n- > x\n  > x
+- x\n- > x\n> x	0-1|1|x\n0-1 >|1|x\n>|0|x	- x\n- > x\n> x
+- x\n- > x\n- x	0-1|1|x\n0-1 >|1|x\n0-1|1|x	- x\n- > x\n- x
+- x\n- > x\n  - x	0-1|1|x\n0-1 >|1|x\n0-1 0-1|1|x	- x\n- > x\n  - x
+- x\n- > x\n2. x	0-1|1|x\n0-1 >|1|x\n02.1|1|x	- x\n- > x\n2. x
+- x\n- > x\n> - x	0-1|1|x\n0-1 >|1|x\n> 0-1|1|x	- x\n- > x\n> - x
+- x\n- > x\n- > x	0-1|1|x\n0-1 >|1|x\n0-1 >|1|x	- x\n- > x\n- > x
+- x\n- > x\n>	0-1|1|x\n0-1 >|1|x\n>|0|	- x\n- > x\n> 
+- x\n>\n	0-1|1|x\n>|0|\n|0|	- x\n> \n
+- x\n>\nx	0-1|1|x\n>|0|\n|0|x	- x\n> \nx
+- x\n>\n  x	0-1|1|x\n>|0|\n|0|  x	- x\n> \n  x
+- x\n>\n> x	0-1|1|x\n>|0|\n>|0|x	- x\n> \n> x
+- x\n>\n- x	0-1|1|x\n>|0|\n0-1|1|x	- x\n> \n- x
+- x\n>\n  - x	0-1|1|x\n>|0|\n2-1|1|x	- x\n> \n  - x
+- x\n>\n2. x	0-1|1|x\n>|0|\n02.1|1|x	- x\n> \n2. x
+- x\n>\n> - x	0-1|1|x\n>|0|\n> 0-1|1|x	- x\n> \n> - x
+- x\n>\n- > x	0-1|1|x\n>|0|\n0-1 >|1|x	- x\n> \n- > x
+- x\n>\n>	0-1|1|x\n>|0|\n>|0|	- x\n> \n>
+  - x\n\n	2-1|1|x\n2-1|0|\n2-1|0|	  - x\n\n
+  - x\n\nx	2-1|1|x\n2-1|0|\n|0|x	  - x\n\nx
+  - x\n\n  x	2-1|1|x\n2-1|0|\n|0|  x	  - x\n\n  x
+  - x\n\n> x	2-1|1|x\n2-1|0|\n>|0|x	  - x\n\n> x
+  - x\n\n- x	2-1|1|x\n2-1|0|\n0-1|1|x	  - x\n\n- x
+  - x\n\n  - x	2-1|1|x\n2-1|0|\n2-1|1|x	  - x\n\n  - x
+  - x\n\n2. x	2-1|1|x\n2-1|0|\n02.1|1|x	  - x\n\n2. x
+  - x\n\n> - x	2-1|1|x\n2-1|0|\n> 0-1|1|x	  - x\n\n> - x
+  - x\n\n- > x	2-1|1|x\n2-1|0|\n0-1 >|1|x	  - x\n\n- > x
+  - x\n\n>	2-1|1|x\n2-1|0|\n>|0|	  - x\n\n> 
+  - x\nx\n	2-1|1|x\n2-1|0|x\n2-1|0|	  - x\n    x\n
+  - x\nx\nx	2-1|1|x\n2-1|0|x\n2-1|0|x	  - x\n    x\n    x
+  - x\nx\n  x	2-1|1|x\n2-1|0|x\n2-1|0|  x	  - x\n    x\n      x
+  - x\nx\n> x	2-1|1|x\n2-1|0|x\n>|0|x	  - x\n    x\n> x
+  - x\nx\n- x	2-1|1|x\n2-1|0|x\n0-1|1|x	  - x\n    x\n- x
+  - x\nx\n  - x	2-1|1|x\n2-1|0|x\n2-1|1|x	  - x\n    x\n  - x
+  - x\nx\n2. x	2-1|1|x\n2-1|0|x\n02.1|1|x	  - x\n    x\n2. x
+  - x\nx\n> - x	2-1|1|x\n2-1|0|x\n> 0-1|1|x	  - x\n    x\n> - x
+  - x\nx\n- > x	2-1|1|x\n2-1|0|x\n0-1 >|1|x	  - x\n    x\n- > x
+  - x\nx\n>	2-1|1|x\n2-1|0|x\n>|0|	  - x\n    x\n> 
+  - x\n  x\n	2-1|1|x\n2-1|0|  x\n2-1|0|	  - x\n      x\n
+  - x\n  x\nx	2-1|1|x\n2-1|0|  x\n2-1|0|x	  - x\n      x\n    x
+  - x\n  x\n  x	2-1|1|x\n2-1|0|  x\n2-1|0|  x	  - x\n      x\n      x
+  - x\n  x\n> x	2-1|1|x\n2-1|0|  x\n>|0|x	  - x\n      x\n> x
+  - x\n  x\n- x	2-1|1|x\n2-1|0|  x\n0-1|1|x	  - x\n      x\n- x
+  - x\n  x\n  - x	2-1|1|x\n2-1|0|  x\n2-1|1|x	  - x\n      x\n  - x
+  - x\n  x\n2. x	2-1|1|x\n2-1|0|  x\n02.1|1|x	  - x\n      x\n2. x
+  - x\n  x\n> - x	2-1|1|x\n2-1|0|  x\n> 0-1|1|x	  - x\n      x\n> - x
+  - x\n  x\n- > x	2-1|1|x\n2-1|0|  x\n0-1 >|1|x	  - x\n      x\n- > x
+  - x\n  x\n>	2-1|1|x\n2-1|0|  x\n>|0|	  - x\n      x\n> 
+  - x\n> x\n	2-1|1|x\n>|0|x\n|0|	  - x\n> x\n
+  - x\n> x\nx	2-1|1|x\n>|0|x\n>|0|x	  - x\n> x\n> x
+  - x\n> x\n  x	2-1|1|x\n>|0|x\n>|0|  x	  - x\n> x\n>   x
+  - x\n> x\n> x	2-1|1|x\n>|0|x\n>|0|x	  - x\n> x\n> x
+  - x\n> x\n- x	2-1|1|x\n>|0|x\n0-1|1|x	  - x\n> x\n- x
+  - x\n> x\n  - x	2-1|1|x\n>|0|x\n2-1|1|x	  - x\n> x\n  - x
+  - x\n> x\n2. x	2-1|1|x\n>|0|x\n02.1|1|x	  - x\n> x\n2. x
+  - x\n> x\n> - x	2-1|1|x\n>|0|x\n> 0-1|1|x	  - x\n> x\n> - x
+  - x\n> x\n- > x	2-1|1|x\n>|0|x\n0-1 >|1|x	  - x\n> x\n- > x
+  - x\n> x\n>	2-1|1|x\n>|0|x\n>|0|	  - x\n> x\n>
+  - x\n- x\n	2-1|1|x\n0-1|1|x\n0-1|0|	  - x\n- x\n
+  - x\n- x\nx	2-1|1|x\n0-1|1|x\n0-1|0|x	  - x\n- x\n  x
+  - x\n- x\n  x	2-1|1|x\n0-1|1|x\n0-1|0|x	  - x\n- x\n  x
+  - x\n- x\n> x	2-1|1|x\n0-1|1|x\n>|0|x	  - x\n- x\n> x
+  - x\n- x\n- x	2-1|1|x\n0-1|1|x\n0-1|1|x	  - x\n- x\n- x
+  - x\n- x\n  - x	2-1|1|x\n0-1|1|x\n0-1 0-1|1|x	  - x\n- x\n  - x
+  - x\n- x\n2. x	2-1|1|x\n0-1|1|x\n02.1|1|x	  - x\n- x\n2. x
+  - x\n- x\n> - x	2-1|1|x\n0-1|1|x\n> 0-1|1|x	  - x\n- x\n> - x
+  - x\n- x\n- > x	2-1|1|x\n0-1|1|x\n0-1 >|1|x	  - x\n- x\n- > x
+  - x\n- x\n>	2-1|1|x\n0-1|1|x\n>|0|	  - x\n- x\n> 
+  - x\n  - x\n	2-1|1|x\n2-1|1|x\n2-1|0|	  - x\n  - x\n
+  - x\n  - x\nx	2-1|1|x\n2-1|1|x\n2-1|0|x	  - x\n  - x\n    x
+  - x\n  - x\n  x	2-1|1|x\n2-1|1|x\n2-1|0|  x	  - x\n  - x\n      x
+  - x\n  - x\n> x	2-1|1|x\n2-1|1|x\n>|0|x	  - x\n  - x\n> x
+  - x\n  - x\n- x	2-1|1|x\n2-1|1|x\n0-1|1|x	  - x\n  - x\n- x
+  - x\n  - x\n  - x	2-1|1|x\n2-1|1|x\n2-1|1|x	  - x\n  - x\n  - x
+  - x\n  - x\n2. x	2-1|1|x\n2-1|1|x\n02.1|1|x	  - x\n  - x\n2. x
+  - x\n  - x\n> - x	2-1|1|x\n2-1|1|x\n> 0-1|1|x	  - x\n  - x\n> - x
+  - x\n  - x\n- > x	2-1|1|x\n2-1|1|x\n0-1 >|1|x	  - x\n  - x\n- > x
+  - x\n  - x\n>	2-1|1|x\n2-1|1|x\n>|0|	  - x\n  - x\n> 
+  - x\n2. x\n	2-1|1|x\n02.1|1|x\n02.1|0|	  - x\n2. x\n
+  - x\n2. x\nx	2-1|1|x\n02.1|1|x\n02.1|0|x	  - x\n2. x\n   x
+  - x\n2. x\n  x	2-1|1|x\n02.1|1|x\n02.1|0|  x	  - x\n2. x\n     x
+  - x\n2. x\n> x	2-1|1|x\n02.1|1|x\n>|0|x	  - x\n2. x\n> x
+  - x\n2. x\n- x	2-1|1|x\n02.1|1|x\n0-1|1|x	  - x\n2. x\n- x
+  - x\n2. x\n  - x	2-1|1|x\n02.1|1|x\n2-1|1|x	  - x\n2. x\n  - x
+  - x\n2. x\n2. x	2-1|1|x\n02.1|1|x\n02.1|1|x	  - x\n2. x\n2. x
+  - x\n2. x\n> - x	2-1|1|x\n02.1|1|x\n> 0-1|1|x	  - x\n2. x\n> - x
+  - x\n2. x\n- > x	2-1|1|x\n02.1|1|x\n0-1 >|1|x	  - x\n2. x\n- > x
+  - x\n2. x\n>	2-1|1|x\n02.1|1|x\n>|0|	  - x\n2. x\n> 
+  - x\n> - x\n	2-1|1|x\n> 0-1|1|x\n|0|	  - x\n> - x\n
+  - x\n> - x\nx	2-1|1|x\n> 0-1|1|x\n> 0-1|0|x	  - x\n> - x\n>   x
+  - x\n> - x\n  x	2-1|1|x\n> 0-1|1|x\n> 0-1|0|  x	  - x\n> - x\n>     x
+  - x\n> - x\n> x	2-1|1|x\n> 0-1|1|x\n> 0-1|0|x	  - x\n> - x\n>   x
+  - x\n> - x\n- x	2-1|1|x\n> 0-1|1|x\n0-1|1|x	  - x\n> - x\n- x
+  - x\n> - x\n  - x	2-1|1|x\n> 0-1|1|x\n2-1|1|x	  - x\n> - x\n  - x
+  - x\n> - x\n2. x	2-1|1|x\n> 0-1|1|x\n02.1|1|x	  - x\n> - x\n2. x
+  - x\n> - x\n> - x	2-1|1|x\n> 0-1|1|x\n> 0-1|1|x	  - x\n> - x\n> - x
+  - x\n> - x\n- > x	2-1|1|x\n> 0-1|1|x\n0-1 >|1|x	  - x\n> - x\n- > x
+  - x\n> - x\n>	2-1|1|x\n> 0-1|1|x\n> 0-1|0|	  - x\n> - x\n>
+  - x\n- > x\n	2-1|1|x\n0-1 >|1|x\n0-1|0|	  - x\n- > x\n
+  - x\n- > x\nx	2-1|1|x\n0-1 >|1|x\n0-1 >|0|x	  - x\n- > x\n  > x
+  - x\n- > x\n  x	2-1|1|x\n0-1 >|1|x\n0-1 >|0|x	  - x\n- > x\n  > x
+  - x\n- > x\n> x	2-1|1|x\n0-1 >|1|x\n>|0|x	  - x\n- > x\n> x
+  - x\n- > x\n- x	2-1|1|x\n0-1 >|1|x\n0-1|1|x	  - x\n- > x\n- x
+  - x\n- > x\n  - x	2-1|1|x\n0-1 >|1|x\n0-1 0-1|1|x	  - x\n- > x\n  - x
+  - x\n- > x\n2. x	2-1|1|x\n0-1 >|1|x\n02.1|1|x	  - x\n- > x\n2. x
+  - x\n- > x\n> - x	2-1|1|x\n0-1 >|1|x\n> 0-1|1|x	  - x\n- > x\n> - x
+  - x\n- > x\n- > x	2-1|1|x\n0-1 >|1|x\n0-1 >|1|x	  - x\n- > x\n- > x
+  - x\n- > x\n>	2-1|1|x\n0-1 >|1|x\n>|0|	  - x\n- > x\n> 
+  - x\n>\n	2-1|1|x\n>|0|\n|0|	  - x\n> \n
+  - x\n>\nx	2-1|1|x\n>|0|\n|0|x	  - x\n> \nx
+  - x\n>\n  x	2-1|1|x\n>|0|\n|0|  x	  - x\n> \n  x
+  - x\n>\n> x	2-1|1|x\n>|0|\n>|0|x	  - x\n> \n> x
+  - x\n>\n- x	2-1|1|x\n>|0|\n0-1|1|x	  - x\n> \n- x
+  - x\n>\n  - x	2-1|1|x\n>|0|\n2-1|1|x	  - x\n> \n  - x
+  - x\n>\n2. x	2-1|1|x\n>|0|\n02.1|1|x	  - x\n> \n2. x
+  - x\n>\n> - x	2-1|1|x\n>|0|\n> 0-1|1|x	  - x\n> \n> - x
+  - x\n>\n- > x	2-1|1|x\n>|0|\n0-1 >|1|x	  - x\n> \n- > x
+  - x\n>\n>	2-1|1|x\n>|0|\n>|0|	  - x\n> \n>
+2. x\n\n	02.1|1|x\n02.1|0|\n02.1|0|	2. x\n\n
+2. x\n\nx	02.1|1|x\n02.1|0|\n|0|x	2. x\n\nx
+2. x\n\n  x	02.1|1|x\n02.1|0|\n|0|  x	2. x\n\n  x
+2. x\n\n> x	02.1|1|x\n02.1|0|\n>|0|x	2. x\n\n> x
+2. x\n\n- x	02.1|1|x\n02.1|0|\n0-1|1|x	2. x\n\n- x
+2. x\n\n  - x	02.1|1|x\n02.1|0|\n2-1|1|x	2. x\n\n  - x
+2. x\n\n2. x	02.1|1|x\n02.1|0|\n02.1|1|x	2. x\n\n2. x
+2. x\n\n> - x	02.1|1|x\n02.1|0|\n> 0-1|1|x	2. x\n\n> - x
+2. x\n\n- > x	02.1|1|x\n02.1|0|\n0-1 >|1|x	2. x\n\n- > x
+2. x\n\n>	02.1|1|x\n02.1|0|\n>|0|	2. x\n\n> 
+2. x\nx\n	02.1|1|x\n02.1|0|x\n02.1|0|	2. x\n   x\n
+2. x\nx\nx	02.1|1|x\n02.1|0|x\n02.1|0|x	2. x\n   x\n   x
+2. x\nx\n  x	02.1|1|x\n02.1|0|x\n02.1|0|  x	2. x\n   x\n     x
+2. x\nx\n> x	02.1|1|x\n02.1|0|x\n>|0|x	2. x\n   x\n> x
+2. x\nx\n- x	02.1|1|x\n02.1|0|x\n0-1|1|x	2. x\n   x\n- x
+2. x\nx\n  - x	02.1|1|x\n02.1|0|x\n2-1|1|x	2. x\n   x\n  - x
+2. x\nx\n2. x	02.1|1|x\n02.1|0|x\n02.1|1|x	2. x\n   x\n2. x
+2. x\nx\n> - x	02.1|1|x\n02.1|0|x\n> 0-1|1|x	2. x\n   x\n> - x
+2. x\nx\n- > x	02.1|1|x\n02.1|0|x\n0-1 >|1|x	2. x\n   x\n- > x
+2. x\nx\n>	02.1|1|x\n02.1|0|x\n>|0|	2. x\n   x\n> 
+2. x\n  x\n	02.1|1|x\n02.1|0|  x\n02.1|0|	2. x\n     x\n
+2. x\n  x\nx	02.1|1|x\n02.1|0|  x\n02.1|0|x	2. x\n     x\n   x
+2. x\n  x\n  x	02.1|1|x\n02.1|0|  x\n02.1|0|  x	2. x\n     x\n     x
+2. x\n  x\n> x	02.1|1|x\n02.1|0|  x\n>|0|x	2. x\n     x\n> x
+2. x\n  x\n- x	02.1|1|x\n02.1|0|  x\n0-1|1|x	2. x\n     x\n- x
+2. x\n  x\n  - x	02.1|1|x\n02.1|0|  x\n2-1|1|x	2. x\n     x\n  - x
+2. x\n  x\n2. x	02.1|1|x\n02.1|0|  x\n02.1|1|x	2. x\n     x\n2. x
+2. x\n  x\n> - x	02.1|1|x\n02.1|0|  x\n> 0-1|1|x	2. x\n     x\n> - x
+2. x\n  x\n- > x	02.1|1|x\n02.1|0|  x\n0-1 >|1|x	2. x\n     x\n- > x
+2. x\n  x\n>	02.1|1|x\n02.1|0|  x\n>|0|	2. x\n     x\n> 
+2. x\n> x\n	02.1|1|x\n>|0|x\n|0|	2. x\n> x\n
+2. x\n> x\nx	02.1|1|x\n>|0|x\n>|0|x	2. x\n> x\n> x
+2. x\n> x\n  x	02.1|1|x\n>|0|x\n>|0|  x	2. x\n> x\n>   x
+2. x\n> x\n> x	02.1|1|x\n>|0|x\n>|0|x	2. x\n> x\n> x
+2. x\n> x\n- x	02.1|1|x\n>|0|x\n0-1|1|x	2. x\n> x\n- x
+2. x\n> x\n  - x	02.1|1|x\n>|0|x\n2-1|1|x	2. x\n> x\n  - x
+2. x\n> x\n2. x	02.1|1|x\n>|0|x\n02.1|1|x	2. x\n> x\n2. x
+2. x\n> x\n> - x	02.1|1|x\n>|0|x\n> 0-1|1|x	2. x\n> x\n> - x
+2. x\n> x\n- > x	02.1|1|x\n>|0|x\n0-1 >|1|x	2. x\n> x\n- > x
+2. x\n> x\n>	02.1|1|x\n>|0|x\n>|0|	2. x\n> x\n>
+2. x\n- x\n	02.1|1|x\n0-1|1|x\n0-1|0|	2. x\n- x\n
+2. x\n- x\nx	02.1|1|x\n0-1|1|x\n0-1|0|x	2. x\n- x\n  x
+2. x\n- x\n  x	02.1|1|x\n0-1|1|x\n0-1|0|x	2. x\n- x\n  x
+2. x\n- x\n> x	02.1|1|x\n0-1|1|x\n>|0|x	2. x\n- x\n> x
+2. x\n- x\n- x	02.1|1|x\n0-1|1|x\n0-1|1|x	2. x\n- x\n- x
+2. x\n- x\n  - x	02.1|1|x\n0-1|1|x\n0-1 0-1|1|x	2. x\n- x\n  - x
+2. x\n- x\n2. x	02.1|1|x\n0-1|1|x\n02.1|1|x	2. x\n- x\n2. x
+2. x\n- x\n> - x	02.1|1|x\n0-1|1|x\n> 0-1|1|x	2. x\n- x\n> - x
+2. x\n- x\n- > x	02.1|1|x\n0-1|1|x\n0-1 >|1|x	2. x\n- x\n- > x
+2. x\n- x\n>	02.1|1|x\n0-1|1|x\n>|0|	2. x\n- x\n> 
+2. x\n  - x\n	02.1|1|x\n2-1|1|x\n2-1|0|	2. x\n  - x\n
+2. x\n  - x\nx	02.1|1|x\n2-1|1|x\n2-1|0|x	2. x\n  - x\n    x
+2. x\n  - x\n  x	02.1|1|x\n2-1|1|x\n2-1|0|  x	2. x\n  - x\n      x
+2. x\n  - x\n> x	02.1|1|x\n2-1|1|x\n>|0|x	2. x\n  - x\n> x
+2. x\n  - x\n- x	02.1|1|x\n2-1|1|x\n0-1|1|x	2. x\n  - x\n- x
+2. x\n  - x\n  - x	02.1|1|x\n2-1|1|x\n2-1|1|x	2. x\n  - x\n  - x
+2. x\n  - x\n2. x	02.1|1|x\n2-1|1|x\n02.1|1|x	2. x\n  - x\n2. x
+2. x\n  - x\n> - x	02.1|1|x\n2-1|1|x\n> 0-1|1|x	2. x\n  - x\n> - x
+2. x\n  - x\n- > x	02.1|1|x\n2-1|1|x\n0-1 >|1|x	2. x\n  - x\n- > x
+2. x\n  - x\n>	02.1|1|x\n2-1|1|x\n>|0|	2. x\n  - x\n> 
+2. x\n2. x\n	02.1|1|x\n02.1|1|x\n02.1|0|	2. x\n2. x\n
+2. x\n2. x\nx	02.1|1|x\n02.1|1|x\n02.1|0|x	2. x\n2. x\n   x
+2. x\n2. x\n  x	02.1|1|x\n02.1|1|x\n02.1|0|  x	2. x\n2. x\n     x
+2. x\n2. x\n> x	02.1|1|x\n02.1|1|x\n>|0|x	2. x\n2. x\n> x
+2. x\n2. x\n- x	02.1|1|x\n02.1|1|x\n0-1|1|x	2. x\n2. x\n- x
+2. x\n2. x\n  - x	02.1|1|x\n02.1|1|x\n2-1|1|x	2. x\n2. x\n  - x
+2. x\n2. x\n2. x	02.1|1|x\n02.1|1|x\n02.1|1|x	2. x\n2. x\n2. x
+2. x\n2. x\n> - x	02.1|1|x\n02.1|1|x\n> 0-1|1|x	2. x\n2. x\n> - x
+2. x\n2. x\n- > x	02.1|1|x\n02.1|1|x\n0-1 >|1|x	2. x\n2. x\n- > x
+2. x\n2. x\n>	02.1|1|x\n02.1|1|x\n>|0|	2. x\n2. x\n> 
+2. x\n> - x\n	02.1|1|x\n> 0-1|1|x\n|0|	2. x\n> - x\n
+2. x\n> - x\nx	02.1|1|x\n> 0-1|1|x\n> 0-1|0|x	2. x\n> - x\n>   x
+2. x\n> - x\n  x	02.1|1|x\n> 0-1|1|x\n> 0-1|0|  x	2. x\n> - x\n>     x
+2. x\n> - x\n> x	02.1|1|x\n> 0-1|1|x\n> 0-1|0|x	2. x\n> - x\n>   x
+2. x\n> - x\n- x	02.1|1|x\n> 0-1|1|x\n0-1|1|x	2. x\n> - x\n- x
+2. x\n> - x\n  - x	02.1|1|x\n> 0-1|1|x\n2-1|1|x	2. x\n> - x\n  - x
+2. x\n> - x\n2. x	02.1|1|x\n> 0-1|1|x\n02.1|1|x	2. x\n> - x\n2. x
+2. x\n> - x\n> - x	02.1|1|x\n> 0-1|1|x\n> 0-1|1|x	2. x\n> - x\n> - x
+2. x\n> - x\n- > x	02.1|1|x\n> 0-1|1|x\n0-1 >|1|x	2. x\n> - x\n- > x
+2. x\n> - x\n>	02.1|1|x\n> 0-1|1|x\n> 0-1|0|	2. x\n> - x\n>
+2. x\n- > x\n	02.1|1|x\n0-1 >|1|x\n0-1|0|	2. x\n- > x\n
+2. x\n- > x\nx	02.1|1|x\n0-1 >|1|x\n0-1 >|0|x	2. x\n- > x\n  > x
+2. x\n- > x\n  x	02.1|1|x\n0-1 >|1|x\n0-1 >|0|x	2. x\n- > x\n  > x
+2. x\n- > x\n> x	02.1|1|x\n0-1 >|1|x\n>|0|x	2. x\n- > x\n> x
+2. x\n- > x\n- x	02.1|1|x\n0-1 >|1|x\n0-1|1|x	2. x\n- > x\n- x
+2. x\n- > x\n  - x	02.1|1|x\n0-1 >|1|x\n0-1 0-1|1|x	2. x\n- > x\n  - x
+2. x\n- > x\n2. x	02.1|1|x\n0-1 >|1|x\n02.1|1|x	2. x\n- > x\n2. x
+2. x\n- > x\n> - x	02.1|1|x\n0-1 >|1|x\n> 0-1|1|x	2. x\n- > x\n> - x
+2. x\n- > x\n- > x	02.1|1|x\n0-1 >|1|x\n0-1 >|1|x	2. x\n- > x\n- > x
+2. x\n- > x\n>	02.1|1|x\n0-1 >|1|x\n>|0|	2. x\n- > x\n> 
+2. x\n>\n	02.1|1|x\n>|0|\n|0|	2. x\n> \n
+2. x\n>\nx	02.1|1|x\n>|0|\n|0|x	2. x\n> \nx
+2. x\n>\n  x	02.1|1|x\n>|0|\n|0|  x	2. x\n> \n  x
+2. x\n>\n> x	02.1|1|x\n>|0|\n>|0|x	2. x\n> \n> x
+2. x\n>\n- x	02.1|1|x\n>|0|\n0-1|1|x	2. x\n> \n- x
+2. x\n>\n  - x	02.1|1|x\n>|0|\n2-1|1|x	2. x\n> \n  - x
+2. x\n>\n2. x	02.1|1|x\n>|0|\n02.1|1|x	2. x\n> \n2. x
+2. x\n>\n> - x	02.1|1|x\n>|0|\n> 0-1|1|x	2. x\n> \n> - x
+2. x\n>\n- > x	02.1|1|x\n>|0|\n0-1 >|1|x	2. x\n> \n- > x
+2. x\n>\n>	02.1|1|x\n>|0|\n>|0|	2. x\n> \n>
+> - x\n\n	> 0-1|1|x\n|0|\n|0|	> - x\n\n
+> - x\n\nx	> 0-1|1|x\n|0|\n|0|x	> - x\n\nx
+> - x\n\n  x	> 0-1|1|x\n|0|\n|0|  x	> - x\n\n  x
+> - x\n\n> x	> 0-1|1|x\n|0|\n>|0|x	> - x\n\n> x
+> - x\n\n- x	> 0-1|1|x\n|0|\n0-1|1|x	> - x\n\n- x
+> - x\n\n  - x	> 0-1|1|x\n|0|\n2-1|1|x	> - x\n\n  - x
+> - x\n\n2. x	> 0-1|1|x\n|0|\n02.1|1|x	> - x\n\n2. x
+> - x\n\n> - x	> 0-1|1|x\n|0|\n> 0-1|1|x	> - x\n\n> - x
+> - x\n\n- > x	> 0-1|1|x\n|0|\n0-1 >|1|x	> - x\n\n- > x
+> - x\n\n>	> 0-1|1|x\n|0|\n>|0|	> - x\n\n> 
+> - x\nx\n	> 0-1|1|x\n> 0-1|0|x\n|0|	> - x\n>   x\n
+> - x\nx\nx	> 0-1|1|x\n> 0-1|0|x\n> 0-1|0|x	> - x\n>   x\n>   x
+> - x\nx\n  x	> 0-1|1|x\n> 0-1|0|x\n> 0-1|0|  x	> - x\n>   x\n>     x
+> - x\nx\n> x	> 0-1|1|x\n> 0-1|0|x\n> 0-1|0|x	> - x\n>   x\n>   x
+> - x\nx\n- x	> 0-1|1|x\n> 0-1|0|x\n0-1|1|x	> - x\n>   x\n- x
+> - x\nx\n  - x	> 0-1|1|x\n> 0-1|0|x\n2-1|1|x	> - x\n>   x\n  - x
+> - x\nx\n2. x	> 0-1|1|x\n> 0-1|0|x\n02.1|1|x	> - x\n>   x\n2. x
+> - x\nx\n> - x	> 0-1|1|x\n> 0-1|0|x\n> 0-1|1|x	> - x\n>   x\n> - x
+> - x\nx\n- > x	> 0-1|1|x\n> 0-1|0|x\n0-1 >|1|x	> - x\n>   x\n- > x
+> - x\nx\n>	> 0-1|1|x\n> 0-1|0|x\n> 0-1|0|	> - x\n>   x\n>
+> - x\n  x\n	> 0-1|1|x\n> 0-1|0|  x\n|0|	> - x\n>     x\n
+> - x\n  x\nx	> 0-1|1|x\n> 0-1|0|  x\n> 0-1|0|x	> - x\n>     x\n>   x
+> - x\n  x\n  x	> 0-1|1|x\n> 0-1|0|  x\n> 0-1|0|  x	> - x\n>     x\n>     x
+> - x\n  x\n> x	> 0-1|1|x\n> 0-1|0|  x\n> 0-1|0|x	> - x\n>     x\n>   x
+> - x\n  x\n- x	> 0-1|1|x\n> 0-1|0|  x\n0-1|1|x	> - x\n>     x\n- x
+> - x\n  x\n  - x	> 0-1|1|x\n> 0-1|0|  x\n2-1|1|x	> - x\n>     x\n  - x
+> - x\n  x\n2. x	> 0-1|1|x\n> 0-1|0|  x\n02.1|1|x	> - x\n>     x\n2. x
+> - x\n  x\n> - x	> 0-1|1|x\n> 0-1|0|  x\n> 0-1|1|x	> - x\n>     x\n> - x
+> - x\n  x\n- > x	> 0-1|1|x\n> 0-1|0|  x\n0-1 >|1|x	> - x\n>     x\n- > x
+> - x\n  x\n>	> 0-1|1|x\n> 0-1|0|  x\n> 0-1|0|	> - x\n>     x\n>
+> - x\n> x\n	> 0-1|1|x\n> 0-1|0|x\n|0|	> - x\n>   x\n
+> - x\n> x\nx	> 0-1|1|x\n> 0-1|0|x\n> 0-1|0|x	> - x\n>   x\n>   x
+> - x\n> x\n  x	> 0-1|1|x\n> 0-1|0|x\n> 0-1|0|  x	> - x\n>   x\n>     x
+> - x\n> x\n> x	> 0-1|1|x\n> 0-1|0|x\n> 0-1|0|x	> - x\n>   x\n>   x
+> - x\n> x\n- x	> 0-1|1|x\n> 0-1|0|x\n0-1|1|x	> - x\n>   x\n- x
+> - x\n> x\n  - x	> 0-1|1|x\n> 0-1|0|x\n2-1|1|x	> - x\n>   x\n  - x
+> - x\n> x\n2. x	> 0-1|1|x\n> 0-1|0|x\n02.1|1|x	> - x\n>   x\n2. x
+> - x\n> x\n> - x	> 0-1|1|x\n> 0-1|0|x\n> 0-1|1|x	> - x\n>   x\n> - x
+> - x\n> x\n- > x	> 0-1|1|x\n> 0-1|0|x\n0-1 >|1|x	> - x\n>   x\n- > x
+> - x\n> x\n>	> 0-1|1|x\n> 0-1|0|x\n> 0-1|0|	> - x\n>   x\n>
+> - x\n- x\n	> 0-1|1|x\n0-1|1|x\n0-1|0|	> - x\n- x\n
+> - x\n- x\nx	> 0-1|1|x\n0-1|1|x\n0-1|0|x	> - x\n- x\n  x
+> - x\n- x\n  x	> 0-1|1|x\n0-1|1|x\n0-1|0|x	> - x\n- x\n  x
+> - x\n- x\n> x	> 0-1|1|x\n0-1|1|x\n>|0|x	> - x\n- x\n> x
+> - x\n- x\n- x	> 0-1|1|x\n0-1|1|x\n0-1|1|x	> - x\n- x\n- x
+> - x\n- x\n  - x	> 0-1|1|x\n0-1|1|x\n0-1 0-1|1|x	> - x\n- x\n  - x
+> - x\n- x\n2. x	> 0-1|1|x\n0-1|1|x\n02.1|1|x	> - x\n- x\n2. x
+> - x\n- x\n> - x	> 0-1|1|x\n0-1|1|x\n> 0-1|1|x	> - x\n- x\n> - x
+> - x\n- x\n- > x	> 0-1|1|x\n0-1|1|x\n0-1 >|1|x	> - x\n- x\n- > x
+> - x\n- x\n>	> 0-1|1|x\n0-1|1|x\n>|0|	> - x\n- x\n> 
+> - x\n  - x\n	> 0-1|1|x\n2-1|1|x\n2-1|0|	> - x\n  - x\n
+> - x\n  - x\nx	> 0-1|1|x\n2-1|1|x\n2-1|0|x	> - x\n  - x\n    x
+> - x\n  - x\n  x	> 0-1|1|x\n2-1|1|x\n2-1|0|  x	> - x\n  - x\n      x
+> - x\n  - x\n> x	> 0-1|1|x\n2-1|1|x\n>|0|x	> - x\n  - x\n> x
+> - x\n  - x\n- x	> 0-1|1|x\n2-1|1|x\n0-1|1|x	> - x\n  - x\n- x
+> - x\n  - x\n  - x	> 0-1|1|x\n2-1|1|x\n2-1|1|x	> - x\n  - x\n  - x
+> - x\n  - x\n2. x	> 0-1|1|x\n2-1|1|x\n02.1|1|x	> - x\n  - x\n2. x
+> - x\n  - x\n> - x	> 0-1|1|x\n2-1|1|x\n> 0-1|1|x	> - x\n  - x\n> - x
+> - x\n  - x\n- > x	> 0-1|1|x\n2-1|1|x\n0-1 >|1|x	> - x\n  - x\n- > x
+> - x\n  - x\n>	> 0-1|1|x\n2-1|1|x\n>|0|	> - x\n  - x\n> 
+> - x\n2. x\n	> 0-1|1|x\n02.1|1|x\n02.1|0|	> - x\n2. x\n
+> - x\n2. x\nx	> 0-1|1|x\n02.1|1|x\n02.1|0|x	> - x\n2. x\n   x
+> - x\n2. x\n  x	> 0-1|1|x\n02.1|1|x\n02.1|0|  x	> - x\n2. x\n     x
+> - x\n2. x\n> x	> 0-1|1|x\n02.1|1|x\n>|0|x	> - x\n2. x\n> x
+> - x\n2. x\n- x	> 0-1|1|x\n02.1|1|x\n0-1|1|x	> - x\n2. x\n- x
+> - x\n2. x\n  - x	> 0-1|1|x\n02.1|1|x\n2-1|1|x	> - x\n2. x\n  - x
+> - x\n2. x\n2. x	> 0-1|1|x\n02.1|1|x\n02.1|1|x	> - x\n2. x\n2. x
+> - x\n2. x\n> - x	> 0-1|1|x\n02.1|1|x\n> 0-1|1|x	> - x\n2. x\n> - x
+> - x\n2. x\n- > x	> 0-1|1|x\n02.1|1|x\n0-1 >|1|x	> - x\n2. x\n- > x
+> - x\n2. x\n>	> 0-1|1|x\n02.1|1|x\n>|0|	> - x\n2. x\n> 
+> - x\n> - x\n	> 0-1|1|x\n> 0-1|1|x\n|0|	> - x\n> - x\n
+> - x\n> - x\nx	> 0-1|1|x\n> 0-1|1|x\n> 0-1|0|x	> - x\n> - x\n>   x
+> - x\n> - x\n  x	> 0-1|1|x\n> 0-1|1|x\n> 0-1|0|  x	> - x\n> - x\n>     x
+> - x\n> - x\n> x	> 0-1|1|x\n> 0-1|1|x\n> 0-1|0|x	> - x\n> - x\n>   x
+> - x\n> - x\n- x	> 0-1|1|x\n> 0-1|1|x\n0-1|1|x	> - x\n> - x\n- x
+> - x\n> - x\n  - x	> 0-1|1|x\n> 0-1|1|x\n2-1|1|x	> - x\n> - x\n  - x
+> - x\n> - x\n2. x	> 0-1|1|x\n> 0-1|1|x\n02.1|1|x	> - x\n> - x\n2. x
+> - x\n> - x\n> - x	> 0-1|1|x\n> 0-1|1|x\n> 0-1|1|x	> - x\n> - x\n> - x
+> - x\n> - x\n- > x	> 0-1|1|x\n> 0-1|1|x\n0-1 >|1|x	> - x\n> - x\n- > x
+> - x\n> - x\n>	> 0-1|1|x\n> 0-1|1|x\n> 0-1|0|	> - x\n> - x\n>
+> - x\n- > x\n	> 0-1|1|x\n0-1 >|1|x\n0-1|0|	> - x\n- > x\n
+> - x\n- > x\nx	> 0-1|1|x\n0-1 >|1|x\n0-1 >|0|x	> - x\n- > x\n  > x
+> - x\n- > x\n  x	> 0-1|1|x\n0-1 >|1|x\n0-1 >|0|x	> - x\n- > x\n  > x
+> - x\n- > x\n> x	> 0-1|1|x\n0-1 >|1|x\n>|0|x	> - x\n- > x\n> x
+> - x\n- > x\n- x	> 0-1|1|x\n0-1 >|1|x\n0-1|1|x	> - x\n- > x\n- x
+> - x\n- > x\n  - x	> 0-1|1|x\n0-1 >|1|x\n0-1 0-1|1|x	> - x\n- > x\n  - x
+> - x\n- > x\n2. x	> 0-1|1|x\n0-1 >|1|x\n02.1|1|x	> - x\n- > x\n2. x
+> - x\n- > x\n> - x	> 0-1|1|x\n0-1 >|1|x\n> 0-1|1|x	> - x\n- > x\n> - x
+> - x\n- > x\n- > x	> 0-1|1|x\n0-1 >|1|x\n0-1 >|1|x	> - x\n- > x\n- > x
+> - x\n- > x\n>	> 0-1|1|x\n0-1 >|1|x\n>|0|	> - x\n- > x\n> 
+> - x\n>\n	> 0-1|1|x\n> 0-1|0|\n|0|	> - x\n>\n
+> - x\n>\nx	> 0-1|1|x\n> 0-1|0|\n|0|x	> - x\n>\nx
+> - x\n>\n  x	> 0-1|1|x\n> 0-1|0|\n|0|  x	> - x\n>\n  x
+> - x\n>\n> x	> 0-1|1|x\n> 0-1|0|\n>|0|x	> - x\n>\n> x
+> - x\n>\n- x	> 0-1|1|x\n> 0-1|0|\n0-1|1|x	> - x\n>\n- x
+> - x\n>\n  - x	> 0-1|1|x\n> 0-1|0|\n2-1|1|x	> - x\n>\n  - x
+> - x\n>\n2. x	> 0-1|1|x\n> 0-1|0|\n02.1|1|x	> - x\n>\n2. x
+> - x\n>\n> - x	> 0-1|1|x\n> 0-1|0|\n> 0-1|1|x	> - x\n>\n> - x
+> - x\n>\n- > x	> 0-1|1|x\n> 0-1|0|\n0-1 >|1|x	> - x\n>\n- > x
+> - x\n>\n>	> 0-1|1|x\n> 0-1|0|\n> 0-1|0|	> - x\n>\n>
+- > x\n\n	0-1 >|1|x\n0-1|0|\n0-1|0|	- > x\n\n
+- > x\n\nx	0-1 >|1|x\n0-1|0|\n|0|x	- > x\n\nx
+- > x\n\n  x	0-1 >|1|x\n0-1|0|\n0-1|0|x	- > x\n\n  x
+- > x\n\n> x	0-1 >|1|x\n0-1|0|\n>|0|x	- > x\n\n> x
+- > x\n\n- x	0-1 >|1|x\n0-1|0|\n0-1|1|x	- > x\n\n- x
+- > x\n\n  - x	0-1 >|1|x\n0-1|0|\n0-1 0-1|1|x	- > x\n\n  - x
+- > x\n\n2. x	0-1 >|1|x\n0-1|0|\n02.1|1|x	- > x\n\n2. x
+- > x\n\n> - x	0-1 >|1|x\n0-1|0|\n> 0-1|1|x	- > x\n\n> - x
+- > x\n\n- > x	0-1 >|1|x\n0-1|0|\n0-1 >|1|x	- > x\n\n- > x
+- > x\n\n>	0-1 >|1|x\n0-1|0|\n>|0|	- > x\n\n> 
+- > x\nx\n	0-1 >|1|x\n0-1 >|0|x\n0-1|0|	- > x\n  > x\n
+- > x\nx\nx	0-1 >|1|x\n0-1 >|0|x\n0-1 >|0|x	- > x\n  > x\n  > x
+- > x\nx\n  x	0-1 >|1|x\n0-1 >|0|x\n0-1 >|0|x	- > x\n  > x\n  > x
+- > x\nx\n> x	0-1 >|1|x\n0-1 >|0|x\n>|0|x	- > x\n  > x\n> x
+- > x\nx\n- x	0-1 >|1|x\n0-1 >|0|x\n0-1|1|x	- > x\n  > x\n- x
+- > x\nx\n  - x	0-1 >|1|x\n0-1 >|0|x\n0-1 0-1|1|x	- > x\n  > x\n  - x
+- > x\nx\n2. x	0-1 >|1|x\n0-1 >|0|x\n02.1|1|x	- > x\n  > x\n2. x
+- > x\nx\n> - x	0-1 >|1|x\n0-1 >|0|x\n> 0-1|1|x	- > x\n  > x\n> - x
+- > x\nx\n- > x	0-1 >|1|x\n0-1 >|0|x\n0-1 >|1|x	- > x\n  > x\n- > x
+- > x\nx\n>	0-1 >|1|x\n0-1 >|0|x\n>|0|	- > x\n  > x\n> 
+- > x\n  x\n	0-1 >|1|x\n0-1 >|0|x\n0-1|0|	- > x\n  > x\n
+- > x\n  x\nx	0-1 >|1|x\n0-1 >|0|x\n0-1 >|0|x	- > x\n  > x\n  > x
+- > x\n  x\n  x	0-1 >|1|x\n0-1 >|0|x\n0-1 >|0|x	- > x\n  > x\n  > x
+- > x\n  x\n> x	0-1 >|1|x\n0-1 >|0|x\n>|0|x	- > x\n  > x\n> x
+- > x\n  x\n- x	0-1 >|1|x\n0-1 >|0|x\n0-1|1|x	- > x\n  > x\n- x
+- > x\n  x\n  - x	0-1 >|1|x\n0-1 >|0|x\n0-1 0-1|1|x	- > x\n  > x\n  - x
+- > x\n  x\n2. x	0-1 >|1|x\n0-1 >|0|x\n02.1|1|x	- > x\n  > x\n2. x
+- > x\n  x\n> - x	0-1 >|1|x\n0-1 >|0|x\n> 0-1|1|x	- > x\n  > x\n> - x
+- > x\n  x\n- > x	0-1 >|1|x\n0-1 >|0|x\n0-1 >|1|x	- > x\n  > x\n- > x
+- > x\n  x\n>	0-1 >|1|x\n0-1 >|0|x\n>|0|	- > x\n  > x\n> 
+- > x\n> x\n	0-1 >|1|x\n>|0|x\n|0|	- > x\n> x\n
+- > x\n> x\nx	0-1 >|1|x\n>|0|x\n>|0|x	- > x\n> x\n> x
+- > x\n> x\n  x	0-1 >|1|x\n>|0|x\n>|0|  x	- > x\n> x\n>   x
+- > x\n> x\n> x	0-1 >|1|x\n>|0|x\n>|0|x	- > x\n> x\n> x
+- > x\n> x\n- x	0-1 >|1|x\n>|0|x\n0-1|1|x	- > x\n> x\n- x
+- > x\n> x\n  - x	0-1 >|1|x\n>|0|x\n2-1|1|x	- > x\n> x\n  - x
+- > x\n> x\n2. x	0-1 >|1|x\n>|0|x\n02.1|1|x	- > x\n> x\n2. x
+- > x\n> x\n> - x	0-1 >|1|x\n>|0|x\n> 0-1|1|x	- > x\n> x\n> - x
+- > x\n> x\n- > x	0-1 >|1|x\n>|0|x\n0-1 >|1|x	- > x\n> x\n- > x
+- > x\n> x\n>	0-1 >|1|x\n>|0|x\n>|0|	- > x\n> x\n>
+- > x\n- x\n	0-1 >|1|x\n0-1|1|x\n0-1|0|	- > x\n- x\n
+- > x\n- x\nx	0-1 >|1|x\n0-1|1|x\n0-1|0|x	- > x\n- x\n  x
+- > x\n- x\n  x	0-1 >|1|x\n0-1|1|x\n0-1|0|x	- > x\n- x\n  x
+- > x\n- x\n> x	0-1 >|1|x\n0-1|1|x\n>|0|x	- > x\n- x\n> x
+- > x\n- x\n- x	0-1 >|1|x\n0-1|1|x\n0-1|1|x	- > x\n- x\n- x
+- > x\n- x\n  - x	0-1 >|1|x\n0-1|1|x\n0-1 0-1|1|x	- > x\n- x\n  - x
+- > x\n- x\n2. x	0-1 >|1|x\n0-1|1|x\n02.1|1|x	- > x\n- x\n2. x
+- > x\n- x\n> - x	0-1 >|1|x\n0-1|1|x\n> 0-1|1|x	- > x\n- x\n> - x
+- > x\n- x\n- > x	0-1 >|1|x\n0-1|1|x\n0-1 >|1|x	- > x\n- x\n- > x
+- > x\n- x\n>	0-1 >|1|x\n0-1|1|x\n>|0|	- > x\n- x\n> 
+- > x\n  - x\n	0-1 >|1|x\n0-1 0-1|1|x\n0-1 0-1|0|	- > x\n  - x\n
+- > x\n  - x\nx	0-1 >|1|x\n0-1 0-1|1|x\n0-1 0-1|0|x	- > x\n  - x\n    x
+- > x\n  - x\n  x	0-1 >|1|x\n0-1 0-1|1|x\n0-1 0-1|0|x	- > x\n  - x\n    x
+- > x\n  - x\n> x	0-1 >|1|x\n0-1 0-1|1|x\n>|0|x	- > x\n  - x\n> x
+- > x\n  - x\n- x	0-1 >|1|x\n0-1 0-1|1|x\n0-1|1|x	- > x\n  - x\n- x
+- > x\n  - x\n  - x	0-1 >|1|x\n0-1 0-1|1|x\n0-1 0-1|1|x	- > x\n  - x\n  - x
+- > x\n  - x\n2. x	0-1 >|1|x\n0-1 0-1|1|x\n02.1|1|x	- > x\n  - x\n2. x
+- > x\n  - x\n> - x	0-1 >|1|x\n0-1 0-1|1|x\n> 0-1|1|x	- > x\n  - x\n> - x
+- > x\n  - x\n- > x	0-1 >|1|x\n0-1 0-1|1|x\n0-1 >|1|x	- > x\n  - x\n- > x
+- > x\n  - x\n>	0-1 >|1|x\n0-1 0-1|1|x\n>|0|	- > x\n  - x\n> 
+- > x\n2. x\n	0-1 >|1|x\n02.1|1|x\n02.1|0|	- > x\n2. x\n
+- > x\n2. x\nx	0-1 >|1|x\n02.1|1|x\n02.1|0|x	- > x\n2. x\n   x
+- > x\n2. x\n  x	0-1 >|1|x\n02.1|1|x\n02.1|0|  x	- > x\n2. x\n     x
+- > x\n2. x\n> x	0-1 >|1|x\n02.1|1|x\n>|0|x	- > x\n2. x\n> x
+- > x\n2. x\n- x	0-1 >|1|x\n02.1|1|x\n0-1|1|x	- > x\n2. x\n- x
+- > x\n2. x\n  - x	0-1 >|1|x\n02.1|1|x\n2-1|1|x	- > x\n2. x\n  - x
+- > x\n2. x\n2. x	0-1 >|1|x\n02.1|1|x\n02.1|1|x	- > x\n2. x\n2. x
+- > x\n2. x\n> - x	0-1 >|1|x\n02.1|1|x\n> 0-1|1|x	- > x\n2. x\n> - x
+- > x\n2. x\n- > x	0-1 >|1|x\n02.1|1|x\n0-1 >|1|x	- > x\n2. x\n- > x
+- > x\n2. x\n>	0-1 >|1|x\n02.1|1|x\n>|0|	- > x\n2. x\n> 
+- > x\n> - x\n	0-1 >|1|x\n> 0-1|1|x\n|0|	- > x\n> - x\n
+- > x\n> - x\nx	0-1 >|1|x\n> 0-1|1|x\n> 0-1|0|x	- > x\n> - x\n>   x
+- > x\n> - x\n  x	0-1 >|1|x\n> 0-1|1|x\n> 0-1|0|  x	- > x\n> - x\n>     x
+- > x\n> - x\n> x	0-1 >|1|x\n> 0-1|1|x\n> 0-1|0|x	- > x\n> - x\n>   x
+- > x\n> - x\n- x	0-1 >|1|x\n> 0-1|1|x\n0-1|1|x	- > x\n> - x\n- x
+- > x\n> - x\n  - x	0-1 >|1|x\n> 0-1|1|x\n2-1|1|x	- > x\n> - x\n  - x
+- > x\n> - x\n2. x	0-1 >|1|x\n> 0-1|1|x\n02.1|1|x	- > x\n> - x\n2. x
+- > x\n> - x\n> - x	0-1 >|1|x\n> 0-1|1|x\n> 0-1|1|x	- > x\n> - x\n> - x
+- > x\n> - x\n- > x	0-1 >|1|x\n> 0-1|1|x\n0-1 >|1|x	- > x\n> - x\n- > x
+- > x\n> - x\n>	0-1 >|1|x\n> 0-1|1|x\n> 0-1|0|	- > x\n> - x\n>
+- > x\n- > x\n	0-1 >|1|x\n0-1 >|1|x\n0-1|0|	- > x\n- > x\n
+- > x\n- > x\nx	0-1 >|1|x\n0-1 >|1|x\n0-1 >|0|x	- > x\n- > x\n  > x
+- > x\n- > x\n  x	0-1 >|1|x\n0-1 >|1|x\n0-1 >|0|x	- > x\n- > x\n  > x
+- > x\n- > x\n> x	0-1 >|1|x\n0-1 >|1|x\n>|0|x	- > x\n- > x\n> x
+- > x\n- > x\n- x	0-1 >|1|x\n0-1 >|1|x\n0-1|1|x	- > x\n- > x\n- x
+- > x\n- > x\n  - x	0-1 >|1|x\n0-1 >|1|x\n0-1 0-1|1|x	- > x\n- > x\n  - x
+- > x\n- > x\n2. x	0-1 >|1|x\n0-1 >|1|x\n02.1|1|x	- > x\n- > x\n2. x
+- > x\n- > x\n> - x	0-1 >|1|x\n0-1 >|1|x\n> 0-1|1|x	- > x\n- > x\n> - x
+- > x\n- > x\n- > x	0-1 >|1|x\n0-1 >|1|x\n0-1 >|1|x	- > x\n- > x\n- > x
+- > x\n- > x\n>	0-1 >|1|x\n0-1 >|1|x\n>|0|	- > x\n- > x\n> 
+- > x\n>\n	0-1 >|1|x\n>|0|\n|0|	- > x\n> \n
+- > x\n>\nx	0-1 >|1|x\n>|0|\n|0|x	- > x\n> \nx
+- > x\n>\n  x	0-1 >|1|x\n>|0|\n|0|  x	- > x\n> \n  x
+- > x\n>\n> x	0-1 >|1|x\n>|0|\n>|0|x	- > x\n> \n> x
+- > x\n>\n- x	0-1 >|1|x\n>|0|\n0-1|1|x	- > x\n> \n- x
+- > x\n>\n  - x	0-1 >|1|x\n>|0|\n2-1|1|x	- > x\n> \n  - x
+- > x\n>\n2. x	0-1 >|1|x\n>|0|\n02.1|1|x	- > x\n> \n2. x
+- > x\n>\n> - x	0-1 >|1|x\n>|0|\n> 0-1|1|x	- > x\n> \n> - x
+- > x\n>\n- > x	0-1 >|1|x\n>|0|\n0-1 >|1|x	- > x\n> \n- > x
+- > x\n>\n>	0-1 >|1|x\n>|0|\n>|0|	- > x\n> \n>
+>\n\n	>|0|\n|0|\n|0|	> \n\n
+>\n\nx	>|0|\n|0|\n|0|x	> \n\nx
+>\n\n  x	>|0|\n|0|\n|0|  x	> \n\n  x
+>\n\n> x	>|0|\n|0|\n>|0|x	> \n\n> x
+>\n\n- x	>|0|\n|0|\n0-1|1|x	> \n\n- x
+>\n\n  - x	>|0|\n|0|\n2-1|1|x	> \n\n  - x
+>\n\n2. x	>|0|\n|0|\n02.1|1|x	> \n\n2. x
+>\n\n> - x	>|0|\n|0|\n> 0-1|1|x	> \n\n> - x
+>\n\n- > x	>|0|\n|0|\n0-1 >|1|x	> \n\n- > x
+>\n\n>	>|0|\n|0|\n>|0|	> \n\n> 
+>\nx\n	>|0|\n|0|x\n|0|	> \nx\n
+>\nx\nx	>|0|\n|0|x\n|0|x	> \nx\nx
+>\nx\n  x	>|0|\n|0|x\n|0|  x	> \nx\n  x
+>\nx\n> x	>|0|\n|0|x\n>|0|x	> \nx\n> x
+>\nx\n- x	>|0|\n|0|x\n0-1|1|x	> \nx\n- x
+>\nx\n  - x	>|0|\n|0|x\n2-1|1|x	> \nx\n  - x
+>\nx\n2. x	>|0|\n|0|x\n|0|2. x	> \nx\n2. x
+>\nx\n> - x	>|0|\n|0|x\n> 0-1|1|x	> \nx\n> - x
+>\nx\n- > x	>|0|\n|0|x\n0-1 >|1|x	> \nx\n- > x
+>\nx\n>	>|0|\n|0|x\n>|0|	> \nx\n> 
+>\n  x\n	>|0|\n|0|  x\n|0|	> \n  x\n
+>\n  x\nx	>|0|\n|0|  x\n|0|x	> \n  x\nx
+>\n  x\n  x	>|0|\n|0|  x\n|0|  x	> \n  x\n  x
+>\n  x\n> x	>|0|\n|0|  x\n>|0|x	> \n  x\n> x
+>\n  x\n- x	>|0|\n|0|  x\n0-1|1|x	> \n  x\n- x
+>\n  x\n  - x	>|0|\n|0|  x\n2-1|1|x	> \n  x\n  - x
+>\n  x\n2. x	>|0|\n|0|  x\n|0|2. x	> \n  x\n2. x
+>\n  x\n> - x	>|0|\n|0|  x\n> 0-1|1|x	> \n  x\n> - x
+>\n  x\n- > x	>|0|\n|0|  x\n0-1 >|1|x	> \n  x\n- > x
+>\n  x\n>	>|0|\n|0|  x\n>|0|	> \n  x\n> 
+>\n> x\n	>|0|\n>|0|x\n|0|	> \n> x\n
+>\n> x\nx	>|0|\n>|0|x\n>|0|x	> \n> x\n> x
+>\n> x\n  x	>|0|\n>|0|x\n>|0|  x	> \n> x\n>   x
+>\n> x\n> x	>|0|\n>|0|x\n>|0|x	> \n> x\n> x
+>\n> x\n- x	>|0|\n>|0|x\n0-1|1|x	> \n> x\n- x
+>\n> x\n  - x	>|0|\n>|0|x\n2-1|1|x	> \n> x\n  - x
+>\n> x\n2. x	>|0|\n>|0|x\n02.1|1|x	> \n> x\n2. x
+>\n> x\n> - x	>|0|\n>|0|x\n> 0-1|1|x	> \n> x\n> - x
+>\n> x\n- > x	>|0|\n>|0|x\n0-1 >|1|x	> \n> x\n- > x
+>\n> x\n>	>|0|\n>|0|x\n>|0|	> \n> x\n>
+>\n- x\n	>|0|\n0-1|1|x\n0-1|0|	> \n- x\n
+>\n- x\nx	>|0|\n0-1|1|x\n0-1|0|x	> \n- x\n  x
+>\n- x\n  x	>|0|\n0-1|1|x\n0-1|0|x	> \n- x\n  x
+>\n- x\n> x	>|0|\n0-1|1|x\n>|0|x	> \n- x\n> x
+>\n- x\n- x	>|0|\n0-1|1|x\n0-1|1|x	> \n- x\n- x
+>\n- x\n  - x	>|0|\n0-1|1|x\n0-1 0-1|1|x	> \n- x\n  - x
+>\n- x\n2. x	>|0|\n0-1|1|x\n02.1|1|x	> \n- x\n2. x
+>\n- x\n> - x	>|0|\n0-1|1|x\n> 0-1|1|x	> \n- x\n> - x
+>\n- x\n- > x	>|0|\n0-1|1|x\n0-1 >|1|x	> \n- x\n- > x
+>\n- x\n>	>|0|\n0-1|1|x\n>|0|	> \n- x\n> 
+>\n  - x\n	>|0|\n2-1|1|x\n2-1|0|	> \n  - x\n
+>\n  - x\nx	>|0|\n2-1|1|x\n2-1|0|x	> \n  - x\n    x
+>\n  - x\n  x	>|0|\n2-1|1|x\n2-1|0|  x	> \n  - x\n      x
+>\n  - x\n> x	>|0|\n2-1|1|x\n>|0|x	> \n  - x\n> x
+>\n  - x\n- x	>|0|\n2-1|1|x\n0-1|1|x	> \n  - x\n- x
+>\n  - x\n  - x	>|0|\n2-1|1|x\n2-1|1|x	> \n  - x\n  - x
+>\n  - x\n2. x	>|0|\n2-1|1|x\n02.1|1|x	> \n  - x\n2. x
+>\n  - x\n> - x	>|0|\n2-1|1|x\n> 0-1|1|x	> \n  - x\n> - x
+>\n  - x\n- > x	>|0|\n2-1|1|x\n0-1 >|1|x	> \n  - x\n- > x
+>\n  - x\n>	>|0|\n2-1|1|x\n>|0|	> \n  - x\n> 
+>\n2. x\n	>|0|\n02.1|1|x\n02.1|0|	> \n2. x\n
+>\n2. x\nx	>|0|\n02.1|1|x\n02.1|0|x	> \n2. x\n   x
+>\n2. x\n  x	>|0|\n02.1|1|x\n02.1|0|  x	> \n2. x\n     x
+>\n2. x\n> x	>|0|\n02.1|1|x\n>|0|x	> \n2. x\n> x
+>\n2. x\n- x	>|0|\n02.1|1|x\n0-1|1|x	> \n2. x\n- x
+>\n2. x\n  - x	>|0|\n02.1|1|x\n2-1|1|x	> \n2. x\n  - x
+>\n2. x\n2. x	>|0|\n02.1|1|x\n02.1|1|x	> \n2. x\n2. x
+>\n2. x\n> - x	>|0|\n02.1|1|x\n> 0-1|1|x	> \n2. x\n> - x
+>\n2. x\n- > x	>|0|\n02.1|1|x\n0-1 >|1|x	> \n2. x\n- > x
+>\n2. x\n>	>|0|\n02.1|1|x\n>|0|	> \n2. x\n> 
+>\n> - x\n	>|0|\n> 0-1|1|x\n|0|	> \n> - x\n
+>\n> - x\nx	>|0|\n> 0-1|1|x\n> 0-1|0|x	> \n> - x\n>   x
+>\n> - x\n  x	>|0|\n> 0-1|1|x\n> 0-1|0|  x	> \n> - x\n>     x
+>\n> - x\n> x	>|0|\n> 0-1|1|x\n> 0-1|0|x	> \n> - x\n>   x
+>\n> - x\n- x	>|0|\n> 0-1|1|x\n0-1|1|x	> \n> - x\n- x
+>\n> - x\n  - x	>|0|\n> 0-1|1|x\n2-1|1|x	> \n> - x\n  - x
+>\n> - x\n2. x	>|0|\n> 0-1|1|x\n02.1|1|x	> \n> - x\n2. x
+>\n> - x\n> - x	>|0|\n> 0-1|1|x\n> 0-1|1|x	> \n> - x\n> - x
+>\n> - x\n- > x	>|0|\n> 0-1|1|x\n0-1 >|1|x	> \n> - x\n- > x
+>\n> - x\n>	>|0|\n> 0-1|1|x\n> 0-1|0|	> \n> - x\n>
+>\n- > x\n	>|0|\n0-1 >|1|x\n0-1|0|	> \n- > x\n
+>\n- > x\nx	>|0|\n0-1 >|1|x\n0-1 >|0|x	> \n- > x\n  > x
+>\n- > x\n  x	>|0|\n0-1 >|1|x\n0-1 >|0|x	> \n- > x\n  > x
+>\n- > x\n> x	>|0|\n0-1 >|1|x\n>|0|x	> \n- > x\n> x
+>\n- > x\n- x	>|0|\n0-1 >|1|x\n0-1|1|x	> \n- > x\n- x
+>\n- > x\n  - x	>|0|\n0-1 >|1|x\n0-1 0-1|1|x	> \n- > x\n  - x
+>\n- > x\n2. x	>|0|\n0-1 >|1|x\n02.1|1|x	> \n- > x\n2. x
+>\n- > x\n> - x	>|0|\n0-1 >|1|x\n> 0-1|1|x	> \n- > x\n> - x
+>\n- > x\n- > x	>|0|\n0-1 >|1|x\n0-1 >|1|x	> \n- > x\n- > x
+>\n- > x\n>	>|0|\n0-1 >|1|x\n>|0|	> \n- > x\n> 
+>\n>\n	>|0|\n>|0|\n|0|	> \n>\n
+>\n>\nx	>|0|\n>|0|\n|0|x	> \n>\nx
+>\n>\n  x	>|0|\n>|0|\n|0|  x	> \n>\n  x
+>\n>\n> x	>|0|\n>|0|\n>|0|x	> \n>\n> x
+>\n>\n- x	>|0|\n>|0|\n0-1|1|x	> \n>\n- x
+>\n>\n  - x	>|0|\n>|0|\n2-1|1|x	> \n>\n  - x
+>\n>\n2. x	>|0|\n>|0|\n02.1|1|x	> \n>\n2. x
+>\n>\n> - x	>|0|\n>|0|\n> 0-1|1|x	> \n>\n> - x
+>\n>\n- > x	>|0|\n>|0|\n0-1 >|1|x	> \n>\n- > x
+>\n>\n>	>|0|\n>|0|\n>|0|	> \n>\n>

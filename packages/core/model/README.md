@@ -40,6 +40,9 @@ The files below are the same rules seen from outside: every state the editor can
 | `InlineEdit.lean` | The proof of the edits of styled text: a change of the letters, a style put on or taken off ([inline core](../../../docs/inline-core.md)). Check it with `lean +leanprover/lean4:v4.36.0 InlineEdit.lean`. |
 | `inline-edit.tsv` | What the proved definition answers, for `inline/model.test.ts`. Made with `--run` in the same command. |
 | `inline-styles.tsv` | The same for a style put on, taken off, and split by one it crosses. Made with `styles` at the end of that command. |
+| `BlockPrefix.lean` | The proof that a note's lines, written from their quotes and items, are read back in the same ones, and that Enter in an item keeps every line below in it ([structure core](../../../docs/structure-core.md)). |
+| `block-prefix.tsv` | How the proved reader and printer read and write 1752 notes, for `structure/prefixModel.test.ts`. Made with `--run`. |
+| `block-enter.tsv` | What Enter makes of an item, by the proved definition. Made with `enter` at the end of that command. |
 | `LineKeys.tla`, `LineKeys.cfg` | The model and the properties TLC checks. Written by hand. |
 
 ## State
