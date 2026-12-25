@@ -46,6 +46,7 @@ The files below are the same rules seen from outside: every state the editor can
 | `LeafBlocks.lean` | The proof that paragraphs, headings, code blocks and tables are read back as the blocks they were written from, and that an edit from one block into another leaves every line it keeps in its block ([structure core](../../../docs/structure-core.md)). |
 | `leaf-blocks.tsv` | How the proved reader reads 4096 notes, for `structure/leafModel.test.ts`. Made with `--run`. |
 | `leaf-edits.tsv` | What 3072 edits across blocks make of a note, by the proved definition. Made with `edits` at the end of that command. |
+| `LongLine.tla`, `LongLine.cfg`, `LongLineCrossed.cfg` | The model of drawing a very long line. Written by hand. |
 | `LineKeys.tla`, `LineKeys.cfg` | The model and the properties TLC checks. Written by hand. |
 
 ## State
@@ -113,6 +114,12 @@ Expect `Model checking completed. No error has been found.`. The run takes about
 The model holds the keys the table decides. The other keys are bound to one command each, and the checks above cover them one press at a time.
 
 Code blocks and tables are outside this model; `LeafBlocks.lean` has the edits that cross them. Their keys have their own rules (`interaction-spec.md` §8.4, §12). Text written directly under a table is one more row of it, so the table's fixtures put an empty line between.
+
+## Drawing a long line
+
+`LongLine.tla` is about drawing, not about keys. CodeMirror draws a very long line in part, puts a placeholder where the rest goes, measures, and draws again. The model checks that this comes to rest for a line of 40 characters, with a hidden stretch anywhere in it and any first guess at its height, and that all of the line is drawn once at most. `LongLineCrossed.cfg` leaves out the rule that hidden text stops at the edge of the drawn part. TLC must then find a loop, and CI fails if it does not.
+
+The model describes CodeMirror and the browser; it is not read off them. Two tests tie it to the code: `core/hiddenAtTheEdge.test.ts` puts the edge at every place of random lines, and `core/longLine.browser.test.ts` opens a long line in WebKit.
 
 ## A host's rules
 

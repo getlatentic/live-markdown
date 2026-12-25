@@ -86,6 +86,17 @@ jobs:
         run: |
           cp ../LineKeys.tla ../LineKeys.cfg .
           java -cp ../../../../.tools/tla2tools.jar tlc2.TLC -config LineKeys.cfg LineKeys.tla
+      - name: Check that drawing a long line comes to rest
+        working-directory: packages/core/model
+        run: java -cp ../../../.tools/tla2tools.jar tlc2.TLC -config LongLine.cfg LongLine.tla
+      # Without the rule the model must loop, or it no longer describes the bug.
+      # 13 is TLC's exit code for a liveness property that does not hold.
+      - name: Check that it does not without the rule
+        working-directory: packages/core/model
+        run: |
+          code=0
+          java -cp ../../../.tools/tla2tools.jar tlc2.TLC -config LongLineCrossed.cfg LongLine.tla || code=$?
+          test "$code" -eq 13
 
   proof:
     name: proof (Lean)
