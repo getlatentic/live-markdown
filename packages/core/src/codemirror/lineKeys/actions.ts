@@ -293,7 +293,8 @@ const openItemAbove: Run = (view, press) => {
   const { state } = view;
   const { line } = press;
   const item = itemMarkedAt(state, list.markFrom);
-  const marker = state.sliceDoc(line.from, list.markTo).trimEnd();
+  // A marker with no space after it is drawn as text.
+  const marker = `${state.sliceDoc(line.from, list.markTo).trimEnd()} `;
   const inside = containerPrefix(state, line.from, list.markFrom);
   const insert = continuesParagraph(state, line, item) ? gapLine(state, inside) : "";
   const changes = withListNumbers(state, state.changes({ from: line.from, to: list.markFrom, insert: insert + marker + state.lineBreak + inside }));

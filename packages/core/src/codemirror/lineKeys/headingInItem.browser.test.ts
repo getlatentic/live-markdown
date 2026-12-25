@@ -29,7 +29,7 @@ describe("a heading in a list item", () => {
     ["Backspace takes the hashes", "x‸\n- ## Head", "{ArrowRight} {Backspace} Z", "x\n- ZHead"],
     ["a second Backspace takes the item's marker", "x‸\n- ## Head", "{ArrowRight} {Backspace} {Backspace} Z", "x\nZHead"],
     ["Delete joins the text alone", "x‸\n- ## Head", "{Delete} Z", "xZHead"],
-    ["Enter moves it down whole", "- one‸\n- ## Head", "{ArrowRight} {Enter} Z", "- one\n-\n- ## ZHead"],
+    ["Enter moves it down whole", "- one‸\n- ## Head", "{ArrowRight} {Enter} Z", "- one\n- \n- ## ZHead"],
   ])("%s", async (_name, before, keys, expected) => {
     expect(await after(before, keys)).toBe(expected);
   });

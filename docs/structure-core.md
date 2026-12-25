@@ -156,8 +156,9 @@ edit leaves keeps it as written, tabs and a `>` with no space included.
 Otherwise a quote writes `> `. An
 item writes its indent, marker and padding on its marker line, and spaces
 as wide as itself on its other lines. An empty line writes no trailing
-space, except the new item the caret goes to and an empty item that only
-changes its number.
+space, except an item: `- ` keeps the space after its marker, since a bare
+`-` is drawn as text until a space follows it. An item the user left bare
+stays so when only its number changes.
 
 A line whose containers, marks and text are as they were read keeps its
 source byte for byte (spec I4), so the user's spacing and numbering style

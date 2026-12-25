@@ -48,8 +48,8 @@ describe("Enter at the start of an item's second line", () => {
 
 describe("Enter at the start of an item directly under a paragraph", () => {
   it.each([
-    ["a number", "text\n1. ‸one", "text\n\n1.\n2. ‸one"],
-    ["a bullet", "text\n- ‸one", "text\n\n-\n- ‸one"],
+    ["a number", "text\n1. ‸one", "text\n\n1. \n2. ‸one"],
+    ["a bullet", "text\n- ‸one", "text\n\n- \n- ‸one"],
   ])("keeps %s a list item", (_name, doc, opened) => {
     expect(enter(doc)).toBe(opened);
   });
@@ -104,7 +104,7 @@ const tab = (doc: string): string => after(doc, (view) => press(view, "Tab"));
 describe("a key pressed over a selection", () => {
   it.each([
     ["Enter in an item makes the rest the next item", enter, "- one «two» three", "- one\n- ‸three"],
-    ["Enter over a whole item's text leaves an empty item above", enter, "- «one»", "-\n- ‸"],
+    ["Enter over a whole item's text leaves an empty item above", enter, "- «one»", "- \n- ‸"],
     ["Enter across two items splits where the selection began", enter, "- one «two\n- three» four", "- one\n- ‸four"],
     ["Enter in a quote keeps both halves in the quote", enter, "> one «two» three", "> one\n> ‸three"],
     ["Backspace takes the selected text and nothing more", backspace, "- «word» text", "- ‸ text"],
@@ -124,7 +124,7 @@ describe("Enter in a numbered list", () => {
   });
 
   it("opens an item above a nested one after an empty line, where it reads as an item", () => {
-    expect(enter("- one\n   1. ‸two")).toBe("- one\n\n   1.\n   2. ‸two");
+    expect(enter("- one\n   1. ‸two")).toBe("- one\n\n   1. \n   2. ‸two");
   });
 });
 

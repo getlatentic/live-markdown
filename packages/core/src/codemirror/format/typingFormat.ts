@@ -74,8 +74,8 @@ export function toggleTyping(view: EditorView, format: TypedFormat, at: number):
   const around = spansAround(state, at).filter((span) => span.name in MARKER);
   // Nothing in code has a format of its own.
   if (format.name !== "InlineCode" && around.some((span) => span.name === "InlineCode")) return true;
-  // In front of a bold word looks the same as at its start.
-  if (!typing && spansTouching(state, at).some((span) => span.name === format.name && span.from === at)) return false;
+  // Beside a bold word looks the same as at its start or end.
+  if (!typing && spansTouching(state, at).some((span) => span.name === format.name)) return false;
   const wanted = typing?.wanted ?? around.map((span) => ({ name: span.name, marker: MARKER[span.name] }));
   const on = wanted.some((each) => each.name === format.name);
   if (on && !typing) return false;

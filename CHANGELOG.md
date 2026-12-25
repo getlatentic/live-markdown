@@ -8,6 +8,8 @@
   selected, bold ended at the first space, and italic inside bold showed the
   asterisks of both. The format now lasts until it is turned off or the caret
   moves, and the note does not change before something is typed.
+- **Enter at the start of a list item leaves a bullet above it.** The empty
+  item was saved as a bare `-`, which showed as a dash until a space was typed.
 - **The heading and task buttons work on a quote or a heading in a list
   item.** On `- > text` they wrote `# > text` and `- [ ] > text`, where the
   marks showed as text.

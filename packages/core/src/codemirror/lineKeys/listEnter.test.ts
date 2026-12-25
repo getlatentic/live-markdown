@@ -195,7 +195,7 @@ describe("Enter over a selection whose deletion changes the lines after it", () 
   // keeps the lines as the deletion leaves them.
   it("splits the item", () => {
     expect(entered("- a«b\n\n```\nx»y\n```\npara")).toBe("- a\n- ‸y\n```\npara");
-    expect(entered(">\t1. - «#» h\n\t-a")).toBe(">\t1. -\n>      - ‸h\n\t-a");
+    expect(entered(">\t1. - «#» h\n\t-a")).toBe(">\t1. - \n>      - ‸h\n\t-a");
   });
 });
 
@@ -248,7 +248,7 @@ describe("Enter in a list numbered with leading zeros", () => {
   // cannot shrink moves its text, further lines with it.
   it("moves an item's further lines with a wider number", () => {
     expect(entered("8. a‸\n9. b\n   more\n10. c")).toBe("8. a\n9. ‸\n10. b\n    more\n11. c");
-    expect(entered("> q\n8. ‸a\n9. b\n   more\n10. c")).toBe("> q\n8.\n9. ‸a\n10. b\n    more\n11. c");
+    expect(entered("> q\n8. ‸a\n9. b\n   more\n10. c")).toBe("> q\n8. \n9. ‸a\n10. b\n    more\n11. c");
   });
 
   // The list's width holds where a number shrinks back into it.
@@ -257,8 +257,8 @@ describe("Enter in a list numbered with leading zeros", () => {
   });
 
   it("keeps them on Enter at an item's start under text", () => {
-    expect(entered("> q\n01. ‸a\n02. b\n03. c")).toBe("> q\n01.\n02. ‸a\n03. b\n04. c");
-    expect(entered("> q\n009. ‸a\n010. b")).toBe("> q\n009.\n010. ‸a\n011. b");
+    expect(entered("> q\n01. ‸a\n02. b\n03. c")).toBe("> q\n01. \n02. ‸a\n03. b\n04. c");
+    expect(entered("> q\n009. ‸a\n010. b")).toBe("> q\n009. \n010. ‸a\n011. b");
   });
 });
 
@@ -397,18 +397,18 @@ describe("Enter at the start of a nested ordered item after a sibling", () => {
   // Under a sibling the new item needs no empty line; the item moves down
   // and counts on.
   it("opens an item above it and numbers on", () => {
-    expect(entered("1. a\n   1. b\n   2. ‸c")).toBe("1. a\n   1. b\n   2.\n   3. ‸c");
-    expect(entered("> 1. a\n>    1. b\n>    2. ‸c")).toBe("> 1. a\n>    1. b\n>    2.\n>    3. ‸c");
-    expect(entered("> - a\n>    1. ‸c")).toBe("> - a\n>\n>    1.\n>    2. ‸c");
+    expect(entered("1. a\n   1. b\n   2. ‸c")).toBe("1. a\n   1. b\n   2. \n   3. ‸c");
+    expect(entered("> 1. a\n>    1. b\n>    2. ‸c")).toBe("> 1. a\n>    1. b\n>    2. \n>    3. ‸c");
+    expect(entered("> - a\n>    1. ‸c")).toBe("> - a\n>\n>    1. \n>    2. ‸c");
   });
 });
 
 describe("Enter at the start of a list's first item with no text above", () => {
   // An empty item needs an empty line above it only under text.
   it("opens the item directly above", () => {
-    expect(entered("  2. ‸b")).toBe("  2.\n  3. ‸b");
-    expect(entered("- a\n\n   1. ‸b")).toBe("- a\n\n   1.\n   2. ‸b");
-    expect(entered("> 1. a\n>\n>    1. ‸b")).toBe("> 1. a\n>\n>    1.\n>    2. ‸b");
+    expect(entered("  2. ‸b")).toBe("  2. \n  3. ‸b");
+    expect(entered("- a\n\n   1. ‸b")).toBe("- a\n\n   1. \n   2. ‸b");
+    expect(entered("> 1. a\n>\n>    1. ‸b")).toBe("> 1. a\n>\n>    1. \n>    2. ‸b");
   });
 });
 
@@ -437,23 +437,23 @@ describe("Enter on an empty item leaving a list whose items repeat", () => {
 
 describe("Enter in a counting list with a number written twice", () => {
   it("counts on, and the items that repeated the one before repeat the new one", () => {
-    expect(entered("1. top\n   1. a\n   2. b\n   2. ‸c\n   2. d")).toBe("1. top\n   1. a\n   2. b\n   3.\n   3. ‸c\n   3. d");
+    expect(entered("1. top\n   1. a\n   2. b\n   2. ‸c\n   2. d")).toBe("1. top\n   1. a\n   2. b\n   3. \n   3. ‸c\n   3. d");
     expect(entered("1. a\n2. b\n2. c‸")).toBe("1. a\n2. b\n2. c\n3. ‸");
     expect(entered("1. a\n2. b‸\n2. c")).toBe("1. a\n2. b\n3. ‸\n3. c");
-    expect(entered("1. a\n‸2. b\n2. c\n3. d")).toBe("1. a\n2.\n3. ‸b\n3. c\n4. d");
+    expect(entered("1. a\n‸2. b\n2. c\n3. d")).toBe("1. a\n2. \n3. ‸b\n3. c\n4. d");
   });
 });
 
 describe("Enter at the start of an item in a list that repeats one number", () => {
   it("keeps the number", () => {
-    expect(entered("text\n1. ‸a\n1. b")).toBe("text\n\n1.\n1. ‸a\n1. b");
-    expect(entered("1. a\n   1. b\n   1. ‸c\n   1. d")).toBe("1. a\n   1. b\n   1.\n   1. ‸c\n   1. d");
+    expect(entered("text\n1. ‸a\n1. b")).toBe("text\n\n1. \n1. ‸a\n1. b");
+    expect(entered("1. a\n   1. b\n   1. ‸c\n   1. d")).toBe("1. a\n   1. b\n   1. \n   1. ‸c\n   1. d");
   });
 });
 
 describe("Enter in an item whose number widens, with a sub-list", () => {
   it("moves the sub-list with the item's text", () => {
-    expect(pressing("99. ‸h\n    1. g\n    2. f\n100. i", "Enter")).toBe("99.\n100. ‸h\n     1. g\n     2. f\n101. i");
+    expect(pressing("99. ‸h\n    1. g\n    2. f\n100. i", "Enter")).toBe("99. \n100. ‸h\n     1. g\n     2. f\n101. i");
     expect(pressing("99. h‸\n    1. g\n    2. f\n100. i", "Enter")).toBe("99. h\n100. ‸\n     1. g\n     2. f\n101. i");
   });
 });
@@ -475,7 +475,7 @@ describe("Enter in a quoted item whose number widens", () => {
   // In a quote, as outside one, the next line's text column is read past
   // the quote marks.
   it("numbers the new item as outside a quote", () => {
-    expect(pressing("> 1. b\n>    9) ‸x\n>\n> 2. d", "Enter")).toBe("> 1. b\n>\n>    9)\n>    10) ‸x\n>\n> 2. d");
+    expect(pressing("> 1. b\n>    9) ‸x\n>\n> 2. d", "Enter")).toBe("> 1. b\n>\n>    9) \n>    10) ‸x\n>\n> 2. d");
   });
 });
 
