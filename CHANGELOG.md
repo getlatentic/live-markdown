@@ -12,7 +12,8 @@
 - **Removing part of a styled word keeps the rest styled.** A selection that
   started outside bold, a link or code and ended inside it, or the reverse,
   took one marker of the two when it was deleted, cut, typed over or pasted
-  over, and the other showed as text.
+  over, and the other showed as text. A selection dragged to another place
+  takes its style along.
 - **The caret stays out of a link's title on the next line.** A letter typed
   there broke the link.
 - **Enter in a heading with closing hashes leaves none on the new line.**

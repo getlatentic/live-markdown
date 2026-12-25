@@ -8,13 +8,13 @@
  * (removal.ts).
  */
 
-import { EditorSelection, EditorState, Transaction, type ChangeSpec, type Text } from "@codemirror/state";
+import { EditorSelection, EditorState, Transaction, type ChangeSpec, type Text, type TransactionSpec } from "@codemirror/state";
 
 import { blockPrefixEnd } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
 import { textStartFrom } from "../core/textStart";
 import { inOpenNumber } from "../list/numberEditing";
-import { removal } from "./removal";
+import { excerpt, removal } from "./removal";
 
 /** Where the visible text of the selection `from`–`to` starts: past the
  *  marker of the line it starts on, when it starts in front of the marker and
@@ -71,7 +71,29 @@ function replacesSelection(tr: Transaction): boolean {
   return tr.docChanged && !tr.isUserEvent("input.type.compose") && REPLACING.some((event) => tr.isUserEvent(event));
 }
 
+/** A selection dragged elsewhere leaves and arrives with its markers whole. */
+function movedSelection(tr: Transaction): Transaction | TransactionSpec {
+  const { startState: state } = tr;
+  const { main, ranges } = state.selection;
+  const drops: number[] = [];
+  let elsewhere = 0;
+  tr.changes.iterChanges((from, to, _fromB, _toB, inserted) => {
+    if (from === to && inserted.length > 0) drops.push(from);
+    else if (from !== main.from || to !== main.to || inserted.length > 0) elsewhere += 1;
+  });
+  if (ranges.length > 1 || drops.length !== 1 || elsewhere > 0) return tr;
+  const { from, to, insert } = removal(state, main.from, main.to);
+  const [at] = drops;
+  // Dropped among the markers the removal writes again.
+  if (at > from && at < to) return tr;
+  const text = state.toText(excerpt(state, main.from, main.to));
+  const changes = state.changes([{ from, to, insert }, { from: at, insert: text }]);
+  const end = changes.mapPos(at, 1);
+  return { changes, selection: EditorSelection.range(end - text.length, end), userEvent: "move.drop", scrollIntoView: tr.scrollIntoView };
+}
+
 export const linePrefixGuard = EditorState.transactionFilter.of((tr: Transaction) => {
+  if (tr.isUserEvent("move.drop")) return movedSelection(tr);
   if (!replacesSelection(tr)) return tr;
   const { startState } = tr;
   const selected = startState.selection.ranges;

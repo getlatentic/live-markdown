@@ -120,7 +120,9 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
 - **8.3** A deletion that empties a styled span removes the whole construct
   — markers included — never leaving `****` husks. A selection that cuts
   through a span leaves the rest of it styled: the marker it covers is written
-  again at the cut, with a space there moved outside it. Two spans of a kind
+  again at the cut, or at the nearest place in the text where CommonMark reads
+  it as one: past a space, or past a sign with a letter behind it, as in
+  `**a**.d` (`interaction/cutEdge.ts`). Two spans of a kind
   that meet become one, so Backspace undoes Enter. Delete, cut, and text typed
   or pasted over a selection all follow this (`interaction/removal.ts`), and
   the new text takes the style the selection starts in.

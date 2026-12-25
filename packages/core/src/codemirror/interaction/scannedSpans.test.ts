@@ -58,7 +58,7 @@ describe("Backspace", () => {
 });
 
 /** A letter of a line that has text in it, and whether the reader sees it. */
-const HIDDEN = /^(?:- |# )|\(u\)|\[\[e\||[^a-z ]/g;
+const HIDDEN = /^(?:- |# )|\(u\)|\[\[e\||[^a-z! ]/g;
 const seenAt = (line: string): number[] => {
   const hidden = new Set([...line.matchAll(HIDDEN)].flatMap((match) => [...match[0]].map((_, i) => match.index + i)));
   return [...line].flatMap((_, i) => (hidden.has(i) ? [] : [i]));
@@ -73,7 +73,7 @@ describe("a selection taken across spans", () => {
     paste: [(view) => paste(view, { text: "Q" }), "Q"],
   };
 
-  it.each(["**ab** x **cd**", "- **ab** x **cd**", "# a **bc** d", "**ab** *cd* e", "a ==bc== d **ef**", "`ab` c `de`", "[ab](u) c **de**", "**a *bc* d** e", "***ab*** c ***de***", "~~ab~~ [[cd]] [[e|fg]]"])("leaves the rest as it looked: %s", (line) => {
+  it.each(["**ab** x **cd**", "- **ab** x **cd**", "# a **bc** d", "**ab** *cd* e", "a ==bc== d **ef**", "`ab` c `de`", "[ab](u) c **de**", "**a *bc* d** e", "***ab*** c ***de***", "~~ab~~ [[cd]] [[e|fg]]", "a**b!** c **!d**e", "~~!a!~~ b", "_ab_ c __de__", "**[a](u)!** b", "`a` b ``c``", "**`a`** b **==c==**", "a **b ~~c!~~** d"])("leaves the rest as it looked: %s", (line) => {
     const places = seenAt(line);
     const wrong: string[] = [];
     const whole = after(`‸${line}`, () => undefined).seen;
