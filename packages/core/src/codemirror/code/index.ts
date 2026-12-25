@@ -8,5 +8,6 @@ export * from "./codeLangAffordance";
 export * from "./fenceAutoClose";
 export * from "./fenceCaretGuard";
 export * from "./fenceDeleteGuards";
+export * from "./fenceHolds";
 export * from "./fenceTabIndent";
 export * from "./highlightFence";

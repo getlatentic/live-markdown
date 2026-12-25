@@ -12,7 +12,7 @@ import type { Extension } from "@codemirror/state";
 import { keymap } from "@codemirror/view";
 import type { MarkdownConfig } from "@lezer/markdown";
 
-import { fenceAutoCloseKeymap, fenceCaretGuard, fenceTabKeymap, fenceTypeAutoClose } from "./code";
+import { fenceAutoCloseKeymap, fenceCaretGuard, fenceHolds, fenceTabKeymap, fenceTypeAutoClose } from "./code";
 import { blockCommandsKeymap, formatCommandsKeymap, typingFormat } from "./format";
 import { blockEdgeTyping, cursorModelKeymap, deleteNormalizerKeymap, flankingGuard, groupDeleteKeymap, linePrefixGuard, lineStartCaret, lineStartKeymap, selectionSync } from "./interaction";
 import { lineKeysKeymap, typedMarkers } from "./lineKeys/lineKey";
@@ -21,6 +21,10 @@ import { editorDialect } from "./editorDialect";
 
 /** Typing rules, and the keys that belong to lists and code blocks. */
 export const lineEditing: Extension[] = [
+  // An edit that puts a fence in a code block lengthens the block's own
+  // (fenceHolds.ts). First, so it runs last: it reads the edit as the rules
+  // below leave it.
+  fenceHolds,
   // Bold turned on with nothing selected goes on with what is typed next
   // (typingFormat.ts).
   typingFormat,
