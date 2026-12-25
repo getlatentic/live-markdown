@@ -1,13 +1,13 @@
 /** `replaced` is the edit that `model/InlineEdit.lean` proves right for text
  *  of any length: `model/inline-edit.tsv` is what that definition answers. */
 
-import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 
+import answers from "../../../model/inline-edit.tsv?raw";
 import { replaced } from "./model";
 
 const LINK = { name: "Link", open: "[", close: "](u)" };
-const rows = readFileSync(new URL("../../../model/inline-edit.tsv", import.meta.url), "utf8").trim().split("\n");
+const rows = answers.trim().split("\n");
 
 it("edits a cover as the proved definition does", () => {
   const wrong = rows.filter((row) => {

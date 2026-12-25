@@ -10,9 +10,12 @@ export interface Style {
   /** What opens and closes it, as the note writes it. */
   readonly open: string;
   readonly close: string;
+  /** How a half of it is written, where that differs: a half of `[[note]]`
+   *  has to name the note. */
+  readonly half?: Style;
   /** How it is written once its text changes, where that differs: the text of
    *  `[text][]` is also the name of its address. */
-  readonly part?: Style;
+  readonly edited?: Style;
   /** Two that meet stay two: `[[a]]` and `[[b]]` name different notes. */
   readonly alone?: true;
 }
@@ -57,7 +60,7 @@ export function replaced(inline: Inline, from: number, to: number, insert: strin
     const twice = FLANKED.has(was.style.name) && kept.some((outer) => outer.was.style.name === was.style.name && outer.now.from === start && outer.now.to === end && (outer.was.from !== was.from || outer.was.to !== was.to));
     if (twice) continue;
     const isChanged = goesOn || (was.from < to && was.to > from);
-    kept.push({ was, now: { style: isChanged && was.style.part ? was.style.part : was.style, from: start, to: end } });
+    kept.push({ was, now: { style: isChanged && was.style.edited ? was.style.edited : was.style, from: start, to: end } });
   }
   const edited = { text: inline.text.slice(0, from) + insert + inline.text.slice(to), covers: kept.map(({ now }) => now), atoms };
   return from === to ? edited : joinedAt(edited, from + insert.length);

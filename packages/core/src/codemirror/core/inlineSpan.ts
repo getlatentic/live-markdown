@@ -11,6 +11,7 @@ import type { EditorState, Line } from "@codemirror/state";
 import { inCode } from "./codeContext";
 import { inlineScanRulesFacet } from "./inlineScan";
 import { linkResolves } from "./linkResolution";
+import { visitRange } from "./visitRange";
 import type { NodeLike } from "./paint";
 import { treeAt } from "./treeAt";
 
@@ -45,8 +46,13 @@ export function inlineSpan(state: EditorState, node: NodeLike): InlineSpan | nul
   if (!STYLED.has(node.name)) return null;
   const { firstChild: open, lastChild: close } = node;
   if (!open || !close || close.from < open.to) return null;
-  return { name: node.name, from: node.from, to: node.to, textFrom: open.to, textTo: close.from };
+  const padding = node.name === "InlineCode" && isPadded(state.sliceDoc(open.to, close.from)) ? 1 : 0;
+  return { name: node.name, from: node.from, to: node.to, textFrom: open.to + padding, textTo: close.from - padding };
 }
+
+/** Code with a space at both ends has them to keep its backticks apart: they
+ *  are part of the markers, unless there is nothing else in it. */
+export const isPadded = (code: string): boolean => /^[ \n][^]*[ \n]$/.test(code) && /[^ \n]/.test(code);
 
 /** A link: its address or the name of one stands after its text, as in
  *  `[text](url)` and `[text][name]`. In `[text][]` and `[text]` the text is
@@ -123,13 +129,10 @@ export const spansAround = (state: EditorState, pos: number): InlineSpan[] => sp
 /** The spans in `from` to `to`, outer first. */
 export function spansIn(state: EditorState, from: number, to: number): InlineSpan[] {
   const parsed: InlineSpan[] = [];
-  treeAt(state, to).iterate({
-    from,
-    to,
-    enter: (node) => {
-      const span = inlineSpan(state, node.node as unknown as NodeLike);
-      if (span && span.from >= from && span.to <= to) parsed.push(span);
-    },
+  visitRange(treeAt(state, to), from, to, (node) => {
+    const span = inlineSpan(state, node.node as unknown as NodeLike);
+    if (span && span.from >= from && span.to <= to) parsed.push(span);
+    return true;
   });
   const scanned: InlineSpan[] = [];
   for (let line = state.doc.lineAt(from); ; line = state.doc.line(line.number + 1)) {

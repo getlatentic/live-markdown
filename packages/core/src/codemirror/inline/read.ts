@@ -6,7 +6,7 @@
 import type { EditorState } from "@codemirror/state";
 
 import { closeMarker, type InlineSpan, openMarker, spansIn } from "../core/inlineSpan";
-import type { NodeLike } from "../core/paint";
+import { visitRange } from "../core/visitRange";
 import { treeAt } from "../core/treeAt";
 import type { Cover, Inline, Style } from "./model";
 
@@ -41,20 +41,17 @@ export function read(state: EditorState, from: number, to: number): Read {
 function styleOf(state: EditorState, span: InlineSpan): Style {
   const written = { name: span.name, open: openMarker(state, span), close: closeMarker(state, span) };
   if (!span.part || (span.part.open === written.open && span.part.close === written.close)) return written;
-  return span.name === "Link" ? { ...written, part: { name: span.name, ...span.part } } : { ...written, alone: true };
+  const half = { name: span.name, ...span.part };
+  return span.name === "Link" ? { ...written, half, edited: half } : { ...written, half, alone: true };
 }
 
 function atomsIn(state: EditorState, from: number, to: number, spans: readonly InlineSpan[]): { from: number; to: number }[] {
   const atoms: { from: number; to: number }[] = [];
-  treeAt(state, to).iterate({
-    from,
-    to,
-    enter: (node) => {
-      if (!ATOMS.has((node as unknown as NodeLike).name)) return true;
-      const inMarker = spans.some((span) => (span.from <= node.from && node.to <= span.textFrom) || (span.textTo <= node.from && node.to <= span.to));
-      if (!inMarker && node.from >= from && node.to <= to) atoms.push({ from: node.from, to: node.to });
-      return false;
-    },
+  visitRange(treeAt(state, to), from, to, (node) => {
+    if (!ATOMS.has(node.name)) return true;
+    const inMarker = spans.some((span) => (span.from <= node.from && node.to <= span.textFrom) || (span.textTo <= node.from && node.to <= span.to));
+    if (!inMarker && node.from >= from && node.to <= to) atoms.push({ from: node.from, to: node.to });
+    return false;
   });
   return atoms;
 }

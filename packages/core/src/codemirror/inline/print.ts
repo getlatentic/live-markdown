@@ -4,6 +4,7 @@
  * each style in to where its markers work, and `print` writes it down.
  */
 
+import { isPadded } from "../core/inlineSpan";
 import { type Cover, FLANKED, type Inline, type Style } from "./model";
 
 const SIGN = /[\p{P}\p{S}]/u;
@@ -99,8 +100,10 @@ function starred(inline: Inline, covers: readonly Cover[], cover: Cover): Style 
 function codeStyle(style: Style, code: string): Style {
   const runs = new Set((code.match(/`+/g) ?? []).map((run) => run.length));
   const written = /`+/.exec(style.open)![0];
-  const edge = code.startsWith("`") || code.endsWith("`");
-  if (!runs.has(written.length) && !edge) return style;
+  // One more space at each end than the reader is to see is taken off.
+  const edge = code.startsWith("`") || code.endsWith("`") || isPadded(code);
+  const blank = code.trim() === "" && style.open.endsWith(" ");
+  if (!runs.has(written.length) && !edge && !blank) return style;
   const fence = runs.has(written.length) ? "`".repeat(Math.max(...runs) + 1) : written;
   const space = edge ? " " : "";
   return { ...style, open: fence + space, close: space + fence };

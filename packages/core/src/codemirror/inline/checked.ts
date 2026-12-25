@@ -11,6 +11,10 @@ import { print, type Printed, settled } from "./print";
 /** A character that could be a marker or a part of one. */
 const MARKER = /[*_~`=[\]<\\]/;
 
+/** Whether the text has a character that another break or edit beside it
+ *  could make a marker. */
+export const hasSigns = ({ text }: Inline): boolean => MARKER.test(text);
+
 export interface Checked extends Printed {
   inline: Inline;
 }

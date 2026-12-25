@@ -14,7 +14,7 @@ import { settledKeyEdit, withListNumbers } from "../structure/listNumbersAfter";
 
 import { blockPrefixEnd, headingTextEnd, lineStructure, type LineStructure, paragraphContainerAbove, splitPoint } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
-import { lineBreakAt } from "../interaction/lineBreak";
+import { breakStyled } from "../inline/break";
 import { selectedTextFrom } from "../interaction/linePrefixGuard";
 import { applyDeletion, deleteAfter, deleteBefore, joinAfterBareMarker, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
 import { type ItemNode, itemBefore, itemMarkedAt } from "../list/itemNumbers";
@@ -166,12 +166,11 @@ function split(view: EditorView, { pos, to, structure }: Press, from: number, up
   const spaces = inText ? (/^[ \t]+(?=\S)/.exec(state.sliceDoc(to, rest.to))?.[0].length ?? 0) : 0;
   // A heading is one line: what follows it is a block of its own.
   const heading = Boolean(structure.heading ?? structure.headingInItem);
-  const cut = lineBreakAt(state, pos, to, heading);
+  const cut = breakStyled(state, pos, to, heading);
   const textEndsAt = heading ? headingTextEnd(state, rest, to) : rest.to;
   const start = Math.min(from, cut.from);
-  const insert = cut.close + upper + state.lineBreak + carried + cut.open;
-  const longer = cut.renames.reduce((sum, { from: at, to: end, insert: by }) => (end <= start ? sum + by.length - (end - at) : sum), 0);
-  return enter(view, [...cut.renames, { from: start, to: Math.min(Math.max(to + spaces, cut.to), textEndsAt), insert }, { from: textEndsAt, to: rest.to }], start + longer + insert.length);
+  const above = cut.before + upper + state.lineBreak + carried;
+  return enter(view, [{ from: start, to: Math.min(Math.max(to + spaces, cut.to), textEndsAt), insert: above + cut.after }, { from: textEndsAt, to: rest.to }], start + above.length + cut.caret);
 }
 
 /** Where the text before `pos` on its line ends, apart from spaces. */
