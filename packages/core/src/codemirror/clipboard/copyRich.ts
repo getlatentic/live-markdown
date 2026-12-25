@@ -21,6 +21,9 @@ import { Facet, type Extension } from "@codemirror/state";
 import { COMPOSE_CLIPBOARD_ATTR } from "./htmlToMarkdown";
 import { excerpt } from "../inline/excerpt";
 
+/** A selection as markdown of its own. */
+export { excerpt as balancedSlice } from "../inline/excerpt";
+
 /** Host-supplied markdown → HTML renderer for clipboard writes. Null (the
  *  default) copies plain markdown only. Wired like the other host seams —
  *  see hostFacets.ts. */
