@@ -5,7 +5,8 @@
  */
 
 import { isPadded } from "../core/inlineSpan";
-import { type Cover, FLANKED, type Inline, type Style } from "./model";
+import { FLANKED, type Inline, type Part, type Style } from "./model";
+import { countWhile, sums } from "./sums";
 
 const SIGN = /[\p{P}\p{S}]/u;
 const isSpace = (char: string): boolean => char === "" || /\s/.test(char);
@@ -17,81 +18,122 @@ export const marksBetween = (own: string, other: string): boolean => !isSpace(ow
 
 type End = "from" | "to";
 
+interface Placed {
+  style: Style;
+  from: number;
+  to: number;
+  /** Its place among the covers: an outer one comes first. */
+  readonly order: number;
+}
+
+/** The covers by where they start and where they end, each list outer first. */
+class Ends {
+  private readonly at = { from: new Map<number, Placed[]>(), to: new Map<number, Placed[]>() };
+
+  constructor(covers: readonly Placed[]) {
+    for (const cover of covers) for (const end of ["from", "to"] as const) this.add(cover, end);
+  }
+
+  of(end: End, place: number): readonly Placed[] {
+    return this.at[end].get(place) ?? [];
+  }
+
+  move(cover: Placed, end: End, place: number): void {
+    this.remove(cover, end);
+    cover[end] = place;
+    this.add(cover, end);
+  }
+
+  remove(cover: Placed, end: End): void {
+    this.at[end].set(cover[end], this.of(end, cover[end]).filter((other) => other !== cover));
+  }
+
+  private add(cover: Placed, end: End): void {
+    this.at[end].set(cover[end], [...this.of(end, cover[end]), cover].sort((a, b) => a.order - b.order));
+  }
+}
+
 /** `inline` with each style where its markers are read as markers. A style
  *  gives up the spaces and signs at its ends that stop them; one with no
  *  place left goes. */
 export function settled(inline: Inline): Inline {
   // A link or a highlight of nothing but space is none.
-  let covers = inline.covers.filter(({ style, from, to }) => style.name === "InlineCode" || FLANKED.has(style.name) || inline.text.slice(from, to).trim() !== "").map((cover) => ({ ...cover }));
+  let covers = inline.covers
+    .filter(({ style, from, to }) => style.name === "InlineCode" || FLANKED.has(style.name) || inline.text.slice(from, to).trim() !== "")
+    .map((cover, order): Placed => ({ ...cover, order }));
+  const ends = new Ends(covers);
+  const atoms = { from: new Map(inline.atoms.map((atom) => [atom.from, atom])), to: new Map(inline.atoms.map((atom) => [atom.to, atom])) };
   for (let changed = true; changed; ) {
     changed = false;
+    const gone = new Set<Placed>();
     // Inner first: an outer marker stands beside the inner one.
     for (const cover of [...covers].reverse()) {
       if (!FLANKED.has(cover.style.name)) continue;
       for (const end of ["from", "to"] as const) {
-        while (cover.from < cover.to && !stands(inline, covers, cover, end)) {
-          cover[end] = pastNext(inline, covers, cover, end);
+        while (cover.from < cover.to && !stands(inline, ends, cover, end)) {
+          ends.move(cover, end, pastNext(inline, ends, atoms[end].get(cover[end]), cover, end));
           changed = true;
         }
       }
       if (cover.from >= cover.to) {
-        covers = covers.filter((other) => other !== cover);
+        gone.add(cover);
+        for (const end of ["from", "to"] as const) ends.remove(cover, end);
         continue;
       }
       // Another marker character runs together with other neighbours.
-      const style = starred(inline, covers, cover);
+      const style = starred(inline, ends, cover);
       changed ||= style !== cover.style;
       cover.style = style;
     }
+    if (gone.size > 0) covers = covers.filter((cover) => !gone.has(cover));
   }
-  return { ...inline, covers: covers.map((cover) => (cover.style.name === "InlineCode" ? { ...cover, style: codeStyle(cover.style, inline.text.slice(cover.from, cover.to)) } : cover)) };
+  return { ...inline, covers: covers.map(({ style, from, to }) => ({ style: style.name === "InlineCode" ? codeStyle(style, inline.text.slice(from, to)) : style, from, to })) };
 }
 
-const markerAt = (cover: Cover, end: End): string => (end === "from" ? cover.style.open : cover.style.close);
+const markerAt = (cover: Placed, end: End): string => (end === "from" ? cover.style.open : cover.style.close);
 
 /** The characters beside the marker of `cover` at `end`: the one on the side
  *  of its text, and the one past it. Markers written with the same character
  *  run together, so what counts is beyond them. */
-function beside(inline: Inline, covers: readonly Cover[], cover: Cover, end: End): { own: string; other: string } {
+function beside(inline: Inline, ends: Ends, cover: Placed, end: End): { own: string; other: string } {
   const at = cover[end];
   const char = markerAt(cover, end)[0];
-  const index = covers.indexOf(cover);
-  const here = covers.filter((each) => each !== cover && each[end] === at);
-  const inner = here.filter((each) => covers.indexOf(each) > index);
-  const outer = here.filter((each) => covers.indexOf(each) < index).reverse();
+  const here = ends.of(end, at);
+  const inner = here.filter((each) => each.order > cover.order);
+  const outer = here.filter((each) => each.order < cover.order).reverse();
   // Past the marker come the outer ones, then those of what is next to it.
-  const next = covers.filter((each) => each[end === "from" ? "to" : "from"] === at);
-  const past = [...outer.map((each) => markerAt(each, end)), ...next.map((each) => markerAt(each, end === "from" ? "to" : "from"))];
-  const textAt = (offset: number) => inline.text.charAt(offset);
-  const before = textAt(at - 1);
-  const after = textAt(at);
+  const facing = end === "from" ? "to" : "from";
+  const past = [...outer.map((each) => markerAt(each, end)), ...ends.of(facing, at).map((each) => markerAt(each, facing))];
+  const before = inline.text.charAt(at - 1);
+  const after = inline.text.charAt(at);
   const first = (markers: string[], text: string) => markers.find((marker) => marker[0] !== char)?.[0] ?? text;
   return end === "from"
     ? { own: first(inner.map((each) => each.style.open), after), other: first(past, before) }
     : { own: first(inner.map((each) => each.style.close), before), other: first(past, after) };
 }
 
-function stands(inline: Inline, covers: readonly Cover[], cover: Cover, end: End): boolean {
-  const { own, other } = beside(inline, covers, cover, end);
+function stands(inline: Inline, ends: Ends, cover: Placed, end: End): boolean {
+  const { own, other } = beside(inline, ends, cover, end);
   return marksBetween(own, other);
 }
 
 /** The end of `cover` moved in past the next whole thing: a style inside it,
  *  an atom, or a character. */
-function pastNext({ text, atoms }: Inline, covers: readonly Cover[], cover: Cover, end: End): number {
+function pastNext({ text }: Inline, ends: Ends, atom: Part | undefined, cover: Placed, end: End): number {
   const at = cover[end];
-  const whole = [...covers.slice(covers.indexOf(cover) + 1), ...atoms].filter((each) => each[end] === at && each.from >= cover.from && each.to <= cover.to);
+  const inner: Part[] = ends.of(end, at).filter((each) => each.order > cover.order);
+  const whole = (atom ? [...inner, atom] : inner).filter((each) => each.from >= cover.from && each.to <= cover.to);
   if (end === "from") return whole.length ? Math.max(...whole.map((each) => each.to)) : at + (text.codePointAt(at)! > 0xffff ? 2 : 1);
   if (whole.length) return Math.min(...whole.map((each) => each.from));
-  return at - (/[\uD800-\uDBFF][\uDC00-\uDFFF]$/.test(text.slice(cover.from, at)) ? 2 : 1);
+  return at - (/[\uD800-\uDBFF][\uDC00-\uDFFF]$/.test(text.slice(Math.max(cover.from, at - 2), at)) ? 2 : 1);
 }
 
 /** The style written with `*` where it has `_` beside a letter, which would
  *  be text. */
-function starred(inline: Inline, covers: readonly Cover[], cover: Cover): Style {
+function starred(inline: Inline, ends: Ends, cover: Placed): Style {
   const { style } = cover;
   if (!style.open.startsWith("_")) return style;
-  const inWord = (["from", "to"] as const).some((end) => isLetter(beside(inline, covers, cover, end).other));
+  const inWord = (["from", "to"] as const).some((end) => isLetter(beside(inline, ends, cover, end).other));
   const marker = "*".repeat(style.open.length);
   return inWord ? { ...style, open: marker, close: marker } : style;
 }
@@ -134,7 +176,7 @@ export function print({ text, covers }: Inline): Printed {
     done = place;
   }
   source += text.slice(done);
-  const markersUpTo = (offset: number, all: boolean) =>
-    places.filter((place) => place < offset || (all && place === offset)).reduce((length, place) => length + (closes.get(place)?.length ?? 0) + (opens.get(place)?.length ?? 0), 0);
+  const written = sums(places.map((place) => (closes.get(place)?.length ?? 0) + (opens.get(place)?.length ?? 0)));
+  const markersUpTo = (offset: number, all: boolean) => written[countWhile(places.length, (i) => places[i] < offset || (all && places[i] === offset))];
   return { source, before: (offset) => offset + markersUpTo(offset, true), after: (offset) => offset + markersUpTo(offset, false) };
 }

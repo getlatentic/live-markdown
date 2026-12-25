@@ -5,8 +5,9 @@
  * with the editor's own parser, and the first that says the same is taken.
  */
 
-import { type Cover, FLANKED, type Inline, joined } from "./model";
+import { type Cover, FLANKED, type Inline, isPlain, joined, type Part } from "./model";
 import { print, type Printed, settled } from "./print";
+import { countWhile } from "./sums";
 
 /** A character that could be a marker or a part of one. */
 const MARKER = /[*_~`=[\]<\\]/;
@@ -19,15 +20,22 @@ export interface Checked extends Printed {
   inline: Inline;
 }
 
+export interface Allowed {
+  /** Signs that are text stay text. */
+  exact?: boolean;
+  /** Text the user has just put in, which may complete a link. */
+  typed?: Part;
+}
+
 /** `inline` written so that `reads` gives it back. Null where no way of
- *  writing it does, and the edit that asks for it must not be made. With
- *  `isExact`, a sign that was text stays text. */
-export function checked(inline: Inline, reads: (source: string) => Inline, isExact = false): Checked | null {
+ *  writing it does, and the edit that asks for it must not be made. */
+export function checked(inline: Inline, reads: (source: string) => Inline, { exact = false, typed }: Allowed = {}): Checked | null {
   for (const way of WAYS) {
     const tried = way(inline);
     const printed = print(tried);
     const got = reads(printed.source);
-    if (saysTheSame(tried, got) && !(isExact && got.text !== tried.text)) return { ...printed, inline: tried };
+    // The other ways put signs in, so `typed` is no longer where it was.
+    if (saysTheSame(tried, got, way === settled ? typed : undefined) && !(exact && got.text !== tried.text)) return { ...printed, inline: tried };
   }
   return null;
 }
@@ -35,10 +43,28 @@ export function checked(inline: Inline, reads: (source: string) => Inline, isExa
 /** From the plainest to the surest. */
 const WAYS: readonly ((inline: Inline) => Inline)[] = [
   settled,
+  (inline) => settled(underscored(inline)),
+  // Italic that has no place left between two pieces of code leaves one.
+  (inline) => settled(joined(settled(inline))),
   (inline) => settled(escaped(settled(inline), true)),
   (inline) => settled(escaped(settled(inline), false)),
   (inline) => settled(escaped(settled(offSigns(inline)), false)),
 ];
+
+/** `inline` with `_` for bold and italic that hold more of the two. In
+ *  `***a**b**c***` the markers in the middle close the outer ones. */
+function underscored(inline: Inline): Inline {
+  let end = -1;
+  const covers = inline.covers.map((cover, i): Cover => {
+    if (!cover.style.open.startsWith("*") || cover.from < end) return cover;
+    end = cover.to;
+    const next = inline.covers.slice(i + 1).find((other) => other.style.open.startsWith("*"));
+    if (!next || next.from >= cover.to) return cover;
+    const marker = "_".repeat(cover.style.open.length);
+    return { ...cover, style: { ...cover.style, open: marker, close: marker } };
+  });
+  return { ...inline, covers };
+}
 
 /** `inline` with no bold, italic or struck sign at the end of a style. Where
  *  two styles cross at a sign there may be no markers that say so. */
@@ -57,8 +83,9 @@ function offSigns(inline: Inline): Inline {
  *  those that touch the end of a style, or all of them. */
 function escaped(inline: Inline, atEnds: boolean): Inline {
   const { text, covers, atoms } = inline;
-  const isAtom = (at: number) => atoms.some((atom) => atom.from <= at && at < atom.to);
-  const isCode = (at: number) => covers.some(({ style, from, to }) => style.name === "InlineCode" && from <= at && at < to);
+  // The letters a backslash would not stand for a sign in front of.
+  const fixed = new Uint8Array(text.length);
+  for (const { from, to } of [...atoms, ...covers.filter(({ style }) => isPlain(style))]) fixed.fill(1, from, to);
   const ends = new Set(covers.flatMap(({ from, to }) => [from, to]));
   const touchesEnd = (at: number) => {
     let [from, to] = [at, at + 1];
@@ -67,13 +94,18 @@ function escaped(inline: Inline, atEnds: boolean): Inline {
     for (let i = from; i <= to; i++) if (ends.has(i)) return true;
     return false;
   };
-  const places = [...text].length === 0 ? [] : Array.from({ length: text.length }, (_, at) => at).filter((at) => MARKER.test(text[at]) && !isAtom(at) && !isCode(at) && (!atEnds || touchesEnd(at)));
+  const places = Array.from({ length: text.length }, (_, at) => at).filter((at) => MARKER.test(text[at]) && !fixed[at] && (!atEnds || touchesEnd(at)));
   if (places.length === 0) return inline;
   // A place stands in front of its own backslash, so a style that starts
   // there takes it in.
-  const moved = (offset: number) => offset + places.filter((place) => place < offset).length;
+  const moved = (offset: number) => offset + countWhile(places.length, (i) => places[i] < offset);
   let written = "";
-  text.split("").forEach((char, at) => (written += (places.includes(at) ? "\\" : "") + char));
+  let done = 0;
+  for (const place of places) {
+    written += `${text.slice(done, place)}\\`;
+    done = place;
+  }
+  written += text.slice(done);
   return {
     text: written,
     covers: covers.map((cover): Cover => ({ ...cover, from: moved(cover.from), to: moved(cover.to) })),
@@ -82,14 +114,22 @@ function escaped(inline: Inline, atEnds: boolean): Inline {
 }
 
 /** Whether `got` has every letter and style of `wanted`. A `*` that was text
- *  may have found its pair: a space taken out of `*a *` makes it italic. */
-export function saysTheSame(wanted: Inline, got: Inline): boolean {
+ *  may have found its pair: a space taken out of `*a *` makes it italic. So
+ *  may the brackets that `typed` completes. */
+export function saysTheSame(wanted: Inline, got: Inline, typed?: Part): boolean {
+  const completes = (i: number, close: string) => typed && i < typed.to && typed.from < i + close.length && wanted.text.startsWith(close, i);
   const at: number[] = [];
   let taken = 0;
   for (let i = 0; i < wanted.text.length; i++) {
     at.push(taken);
     if (wanted.text[i] === got.text[taken]) taken += 1;
-    else if (!MARKER.test(wanted.text[i])) return false;
+    else {
+      const link = got.covers.find((cover) => cover.style.name === "Link" && cover.to === taken && completes(i, cover.style.close));
+      const length = link?.style.close.length ?? 1;
+      if (!link && !MARKER.test(wanted.text[i])) return false;
+      for (let hidden = 1; hidden < length; hidden++) at.push(taken);
+      i += length - 1;
+    }
   }
   at.push(taken);
   if (taken !== got.text.length) return false;

@@ -10,6 +10,8 @@
 
 import { EditorSelection, EditorState, Transaction, type ChangeSpec, type Text, type TransactionSpec } from "@codemirror/state";
 
+import { splitsFence } from "../code/fenceSplit";
+import { isOwnName, spansAround } from "../core/inlineSpan";
 import { blockPrefixEnd } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
 import { textStartFrom } from "../core/textStart";
@@ -49,7 +51,7 @@ interface Edit {
  *  into the text. Whole lines pasted there go above a line with text: put
  *  behind its marker, the first would take it and the text would lose it. */
 function editOff(state: EditorState, from: number, to: number, inserted: Text): Edit {
-  if (from !== to) {
+  if (from !== to || (inserted.lines === 1 && inOwnName(state, from))) {
     const { caret, ...edit } = replaceStyled(state, selectedTextFrom(state, from, to, inserted.length > 0), to, inserted.toString());
     return { ...edit, caret: { inInsert: caret } };
   }
@@ -95,10 +97,30 @@ function movedSelection(tr: Transaction): Transaction | TransactionSpec {
   return { changes: leaving.compose(arriving), selection: EditorSelection.range(start, change.from + change.caret), userEvent: "move.drop", scrollIntoView: tr.scrollIntoView };
 }
 
+/** A letter typed here must leave the name of the link's address as it was. */
+const inOwnName = (state: EditorState, pos: number): boolean =>
+  markersHidden(state) && spansAround(state, pos).some((span) => span.textFrom < pos && isOwnName(state, span));
+
+const FENCE = /```|~~~/;
+
+/** Whether the edit takes one fence of a code block and leaves the other,
+ *  which would make code of what follows. */
+function leavesLoneFence(state: EditorState, tr: Transaction): boolean {
+  if (!markersHidden(state)) return false;
+  const taken: { from: number; to: number }[] = [];
+  let writesFence = false;
+  tr.changes.iterChanges((from, to, _fromB, _toB, inserted) => {
+    if (from < to) taken.push({ from, to });
+    writesFence ||= FENCE.test(inserted.toString());
+  });
+  return taken.length > 0 && !writesFence && splitsFence(state, taken);
+}
+
 export const linePrefixGuard = EditorState.transactionFilter.of((tr: Transaction) => {
   if (tr.isUserEvent("move.drop")) return movedSelection(tr);
   if (!replacesSelection(tr)) return tr;
   const { startState } = tr;
+  if (leavesLoneFence(startState, tr)) return [];
   const selected = startState.selection.ranges;
 
   const changes: ChangeSpec[] = [];

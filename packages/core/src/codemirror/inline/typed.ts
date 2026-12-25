@@ -22,7 +22,7 @@ export interface Typed {
  *  null, with the styles `on` and without those `off`. What was typed since
  *  `gap` gets the styles `on` too. Null where no markdown says it. */
 export function typedIn(state: EditorState, { from, to, text, gap }: { from: number; to: number; text: string | null; gap: number | null }, on: readonly Style[], off: readonly Style[]): Typed | null {
-  const block = blockAround(state, from);
+  const block = blockAround(state, from, to);
   const { inline, spans, offsetOf } = read(state, block.from, block.to);
   const start = offsetOf(from);
   const end = text === null ? offsetOf(to) : start + text.length;

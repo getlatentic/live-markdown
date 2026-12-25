@@ -66,6 +66,27 @@ describe("the styles of the letters an edit leaves", () => {
   });
 });
 
+/** Bold and italic that cross inside a word. No markers say it: every run of
+ *  up to five `*` and `_` between the letters was tried. */
+const UNWRITTEN = ["**a*bc*d** 0-2 StrongEmphasis", "*a**bc**d* 0-2 Emphasis"];
+
+it("comes off, and goes on again, any part of bold and italic text", () => {
+  const wrong: string[] = [];
+  for (const source of ["***abcd***", "**a*bc*d**", "*a**bc**d*", "***ab*cd**", "***ab**cd*", "**ab***cd*", "**a** *b* ***c***"]) {
+    const styled = readText(source);
+    for (const { name, ...style } of STYLES) {
+      for (let from = 0; from < styled.text.length; from++) {
+        for (let to = from + 1; to <= styled.text.length; to++) {
+          for (const edited of [withoutStyle(styled, from, to, name), withStyle(styled, from, to, { name, ...style })]) {
+            if (!checked(edited, readText)) wrong.push(`${source} ${from}-${to} ${name}`);
+          }
+        }
+      }
+    }
+  }
+  expect(wrong).toEqual(UNWRITTEN);
+});
+
 describe.each(STYLES)("$name on a selection", (style) => {
   it("changes that style on those letters and nothing else", () => {
     everySelection(4, (_source, styled, from, to) => {

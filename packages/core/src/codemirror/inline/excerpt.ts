@@ -5,17 +5,18 @@ import type { EditorState } from "@codemirror/state";
 
 import { inText } from "../core/inlineSpan";
 import { markersHidden } from "../core/markersHidden";
+import { treeAt } from "../core/treeAt";
 import { type Block, blocksOf, readsAt } from "./block";
 import { checked } from "./checked";
 import { type Replacement, seamIn, trimmed } from "./edit";
-import { type Inline, inserted, joined, nested, part } from "./model";
+import { type Inline, inserted, merged, part } from "./model";
 import { print, settled } from "./print";
 
 /** `from` to `to` as markdown of its own. */
 export function excerpt(state: EditorState, from: number, to: number): string {
   if (!markersHidden(state)) return state.sliceDoc(from, to);
   const { first, last, left, right } = blocksOf(state, from, to);
-  const source = (inline: Inline, block: Block) => (block.isText ? (checked(inline, readsAt(state, block), true) ?? print(settled(inline))).source : inline.text);
+  const source = (inline: Inline, block: Block) => (block.isText ? (checked(inline, readsAt(state, block), { exact: true }) ?? print(settled(inline))).source : inline.text);
   if (first === last) return source(part(left.inline, left.offsetOf(from), right.offsetOf(to)), first);
   const { inline } = left;
   return source(part(inline, left.offsetOf(from), inline.text.length), first) + state.sliceDoc(first.to, last.from) + source(part(right.inline, 0, right.offsetOf(to)), last);
@@ -27,6 +28,8 @@ export function styledExcerpt(state: EditorState, from: number, to: number): Inl
   return first === last && first.isText ? part(left.inline, left.offsetOf(from), left.offsetOf(to)) : null;
 }
 
+const LITERAL: ReadonlySet<string> = new Set(["FencedCode", "CodeBlock", "HTMLBlock"]);
+
 export interface Dropped {
   /** Its caret stands behind the piece. */
   change: Replacement;
@@ -34,20 +37,24 @@ export interface Dropped {
   start: number;
 }
 
+/** Whether markers are text at `pos`: in code and in HTML. */
+function isLiteral(state: EditorState, pos: number): boolean {
+  for (let node: { name: string; parent: unknown } | null = treeAt(state, pos).resolveInner(pos, 1); node; node = node.parent as typeof node) {
+    if (LITERAL.has(node.name)) return true;
+  }
+  return false;
+}
+
 /** `piece` put in at `at`, in the styles it has and those it lands in. Null
  *  where no markdown says it. */
 export function dropStyled(state: EditorState, at: number, piece: Inline): Dropped | null {
+  if (isLiteral(state, at)) return { change: { from: at, to: at, insert: piece.text, caret: piece.text.length }, start: at };
   const { first, left } = blocksOf(state, at, at);
   const { inline, spans, offsetOf } = left;
   const start = offsetOf(at);
   const end = start + piece.text.length;
   const into = inserted(inline, start, piece.text, (i) => inText(spans[i], at));
-  const around = new Set(into.covers.filter((cover) => cover.from <= start && end <= cover.to).map(({ style }) => style.name));
-  // Bold in bold is bold; in code there is only code, and no link in a link.
-  const kept = around.has("InlineCode") ? [] : piece.covers.filter(({ style }) => !around.has(style.name));
-  const covers = nested([...into.covers, ...kept.map((cover) => ({ ...cover, from: cover.from + start, to: cover.to + start }))]);
-  const atoms = [...into.atoms, ...piece.atoms.map((atom) => ({ from: atom.from + start, to: atom.to + start }))].sort((a, b) => a.from - b.from);
-  const wanted = joined(joined({ text: into.text, covers, atoms }, start), end);
+  const wanted = merged(into, start, piece);
   const written = checked(wanted, readsAt(state, first));
   if (!written) return null;
   const caret = written.after(seamIn(wanted, written.inline, end));

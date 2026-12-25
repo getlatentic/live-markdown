@@ -1,25 +1,29 @@
 /** Putting a style on letters and taking it off. */
 
-import { type Cover, type Inline, nested, type Style } from "./model";
-
-interface Range {
-  readonly from: number;
-  readonly to: number;
-}
+import { type Cover, type Inline, isPlain, nested, type Part, type Style } from "./model";
 
 const CODE = "InlineCode";
 
 /** `range` without what lies in one of `holes`. */
-function outside(range: Range, holes: readonly Range[]): Range[] {
-  return holes.reduce<Range[]>(
-    (parts, hole) =>
-      parts.flatMap(({ from, to }) => (hole.to <= from || to <= hole.from ? [{ from, to }] : [{ from, to: hole.from }, { from: hole.to, to }].filter((part) => part.from < part.to))),
-    [range],
-  );
+function outside(range: Part, holes: readonly Part[]): Part[] {
+  const parts: Part[] = [];
+  let { from } = range;
+  for (const hole of [...holes].sort((a, b) => a.from - b.from)) {
+    if (hole.to <= from || range.to <= hole.from) continue;
+    if (from < hole.from) parts.push({ from, to: hole.from });
+    from = Math.max(from, hole.to);
+  }
+  if (from < range.to) parts.push({ from, to: range.to });
+  return parts;
 }
 
+/** What `range` cuts and no style can stand on a part of: code, a wikilink's
+ *  target, a formula. */
+const cutBy = ({ covers, atoms }: Inline, range: Part): Part[] =>
+  [...covers.filter(({ style }) => isPlain(style)), ...atoms].filter((whole) => whole.from < range.to && range.from < whole.to && !(range.from <= whole.from && whole.to <= range.to));
+
 /** `range` cut at each of `places` inside it. */
-function cutAt({ from, to }: Range, places: readonly number[]): Range[] {
+function cutAt({ from, to }: Part, places: readonly number[]): Part[] {
   const inside = [...new Set(places)].filter((place) => from < place && place < to).sort((a, b) => a - b);
   return [from, ...inside].map((start, i) => ({ from: start, to: inside[i] ?? to }));
 }
@@ -28,14 +32,14 @@ function cutAt({ from, to }: Range, places: readonly number[]): Range[] {
  *  it touches it. Markers in code are code, so code stands inside every other
  *  style, and no other stands on a part of it. */
 export function withStyle(inline: Inline, from: number, to: number, style: Style): Inline {
-  const near = inline.covers.filter((cover) => cover.style.name === style.name && cover.from <= to && from <= cover.to);
-  const others = inline.covers.filter((cover) => !near.includes(cover));
-  const whole = { from: Math.min(from, ...near.map((cover) => cover.from)), to: Math.max(to, ...near.map((cover) => cover.to)) };
+  const isNear = (cover: Cover) => cover.style.name === style.name && cover.from <= to && from <= cover.to;
+  const near = inline.covers.filter(isNear);
+  const others = inline.covers.filter((cover) => !isNear(cover));
   const written = near[0]?.style ?? style;
-  const parts =
-    style.name === CODE
-      ? cutAt(whole, others.flatMap((cover) => [cover.from, cover.to]))
-      : outside(whole, others.filter((cover) => cover.style.name === CODE && !(whole.from <= cover.from && cover.to <= whole.to)));
+  const whole = { from: Math.min(from, ...near.map((cover) => cover.from)), to: Math.max(to, ...near.map((cover) => cover.to)) };
+  const wikilinks = others.filter((cover) => isPlain(cover.style) && cover.style.name !== CODE);
+  const free = outside(whole, [...cutBy({ ...inline, covers: others }, whole), ...(style.name === CODE ? wikilinks : [])]);
+  const parts = style.name === CODE ? free.flatMap((part) => cutAt(part, others.flatMap((cover) => [cover.from, cover.to]))) : free;
   const added = parts.map((part): Cover => ({ ...part, style: written }));
   // Of two on the same letters the last is the inner one.
   return { ...inline, covers: nested(style.name === CODE ? [...others, ...added] : [...added, ...others]) };
@@ -47,9 +51,10 @@ export function withoutStyle(inline: Inline, from: number, to: number, name: str
   return { ...inline, covers: nested(covers) };
 }
 
-/** Whether every letter from `from` to `to` has the style. */
-export function hasStyle({ text, covers }: Inline, from: number, to: number, name: string): boolean {
-  const own = covers.filter((cover) => cover.style.name === name);
-  for (let at = from; at < to; at++) if (/\S/.test(text[at]) && !own.some((cover) => cover.from <= at && at < cover.to)) return false;
-  return true;
+/** Whether every letter from `from` to `to` that can have the style has it. */
+export function hasStyle(inline: Inline, from: number, to: number, name: string): boolean {
+  const own = inline.covers.filter((cover) => cover.style.name === name);
+  const free = name === CODE ? [{ from, to }] : outside({ from, to }, cutBy(inline, { from, to }).filter((whole) => !own.some((cover) => cover.from <= whole.from && whole.to <= cover.to)));
+  const without = free.flatMap((part) => outside(part, own));
+  return free.length > 0 && without.every((part) => inline.text.slice(part.from, part.to).trim() === "");
 }

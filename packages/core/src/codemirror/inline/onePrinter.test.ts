@@ -17,7 +17,6 @@ const NAMES_ONE: Readonly<Record<string, string>> = {
   "codemirror/format/blockCommands.ts": "writes a code fence",
   "codemirror/math/mathPlugin.ts": "looks for backticks in what is drawn",
   "imageInsert.ts": "writes a new image, which holds no text to style",
-  "codemirror/core/registry.ts": "looks for where the text of a link ends",
   "links/wikilink.ts": "a `_` in a file name",
 };
 

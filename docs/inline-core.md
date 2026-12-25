@@ -19,8 +19,10 @@ cut one in half, leave one alone or put a letter inside one.
 
 ## An edit
 
-1. `block.ts` finds the text the edit can change: the lines around it, and
-   the styles that reach past them, read whole.
+1. `block.ts` finds the text the edit can change: a thousand characters to
+   each side, up to the end of a line or a space, and the styles that reach
+   past them, read whole. A stray marker further off in the same paragraph is
+   not seen.
 2. `read.ts` reads it from the syntax tree.
 3. The edit changes letters and ranges.
 4. `print.ts` writes the result as markdown.
@@ -28,7 +30,8 @@ cut one in half, leave one alone or put a letter inside one.
    of writing it that has the same letters and styles is taken: as it is, with
    a backslash before the signs at the end of a style, with one before every
    sign, or with the signs outside the style. Where none does, the edit is
-   not made.
+   not made. Two known toggles have none: bold and italic that cross inside a
+   word (`styleLaws.test.ts`).
 6. Only the characters that differ are changed in the note.
 
 | Module         | The edit                                                      |

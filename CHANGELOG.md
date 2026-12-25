@@ -32,6 +32,15 @@
 - **A dragged or copied piece of styled text is whole markdown.** Dropped into
   other styled text it broke the markers there, and the letter in both of two
   italics was copied as bold.
+- **A reference link hides the name of its address.** `[text][name]` showed the
+  `[name]`. Typing in `[text][]` keeps the link.
+- **Text from an input method keeps its format when a key follows at once.**
+  With bold on, a space or Enter right after a composed word left it plain.
+- **Bold, italic and code leave a wikilink's target and a formula alone.** They
+  wrote their markers inside. A wikilink cut at its edge still links to its
+  note.
+- **Cutting or typing over a selection with one end in a code block no longer
+  leaves a lone fence,** which made code of the rest of the note.
 - **The caret stays out of a link's title on the next line.** A letter typed
   there broke the link.
 - **Enter in a heading with closing hashes leaves none on the new line.**

@@ -9,9 +9,9 @@ import { type InlineSpan, inText } from "../core/inlineSpan";
 import { markersHidden } from "../core/markersHidden";
 import { treeAt } from "../core/treeAt";
 import { sameEnd, sameStart } from "./alike";
-import { blocksOf, readsAt } from "./block";
+import { type Blocks, blocksOf, readsAt } from "./block";
 import { checked } from "./checked";
-import { followed, type Inline, replaced, type Style } from "./model";
+import { type Cover, followed, type Inline, isPlain, merged, part, replaced, type Style } from "./model";
 import { print, settled } from "./print";
 import type { Read } from "./read";
 
@@ -41,13 +41,30 @@ export function replaceStyled(state: EditorState, from: number, to: number, text
   const whole = last === first ? left.inline : followed(followed(left.inline, BREAK), right.inline);
   const start = left.offsetOf(from);
   const end = right.offsetOf(to) + (last === first ? 0 : left.inline.text.length + BREAK.text.length);
-  const wanted = replaced(whole, start, end, text);
-
   const reads = readsAt(state, first, last);
-  const written = checked(wanted, reads) ?? { ...print(settled(wanted)), inline: settled(wanted) };
-  const seam = seamIn(wanted, written.inline, start + text.length);
+  // One character is a letter; more is markdown, as a paste is.
+  const isLink = (cover: Cover) => cover.style.name === "Link";
+  const read = first.isText && last.isText && text.length > 1 ? reads(text) : null;
+  const nestsLink = read?.covers.some(isLink) && whole.covers.some((cover) => isLink(cover) && cover.from <= start && start < cover.to);
+  const inPlain = whole.covers.some(({ style, from: a, to: b }) => isPlain(style) && a <= start && start < b);
+  const piece = read && !nestsLink && !inPlain ? read : { text, covers: [], atoms: [] };
+  const wanted = merged(replaced(whole, start, end, piece.text), start, piece);
+
+  const typed = { from: start, to: start + piece.text.length };
+  const written = checked(wanted, reads, { typed }) ?? (text.includes("\n") ? null : { ...print(settled(wanted)), inline: settled(wanted) });
+  if (!written) return betweenHalves(state, { first, last }, part(whole, 0, start), text, part(whole, end, whole.text.length));
+  const seam = seamIn(wanted, written.inline, typed.to);
   const caret = written.after(seam) + passed(state, written.inline, seam, left, right, from, to, text);
   return trimmed(state, { from: first.from, to: last.to, insert: written.source, caret });
+}
+
+/** Lines that no style can go on past: what is in front of them and what is
+ *  behind them each keep their own. */
+function betweenHalves(state: EditorState, { first, last }: Pick<Blocks, "first" | "last">, head: Inline, text: string, tail: Inline): Replacement {
+  const reads = readsAt(state, first, last);
+  const source = (half: Inline) => (checked(half, reads) ?? print(settled(half))).source;
+  const above = source(head) + text;
+  return trimmed(state, { from: first.from, to: last.to, insert: above + source(tail), caret: above.length });
 }
 
 /** Where each character of `wanted` is in `written`, which may have more

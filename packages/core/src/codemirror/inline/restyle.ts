@@ -28,7 +28,7 @@ export interface Restyled {
 /** Whether `test` says so of the text of each of `ranges`. */
 export const everyPart = (state: EditorState, ranges: readonly TextRange[], test: (inline: Inline, from: number, to: number) => boolean): boolean =>
   ranges.every((range) => {
-    const block = blockAround(state, range.from);
+    const block = blockAround(state, range.from, range.to);
     const { inline, offsetOf } = read(state, block.from, block.to);
     return test(inline, offsetOf(range.from), offsetOf(range.to));
   });
@@ -41,10 +41,11 @@ export function restyle(state: EditorState, ranges: readonly TextRange[], edit: 
   let start: number | null = null;
   let end = 0;
   for (let i = 0; i < ranges.length; ) {
-    const block = blockAround(state, ranges[i].from);
+    // All that is selected of one paragraph is read and written at once.
+    const block = blockAround(state, ranges[i].from, ranges[ranges.length - 1].to);
     const { inline, offsetOf } = read(state, block.from, block.to);
     const parts: TextRange[] = [];
-    for (; i < ranges.length && ranges[i].from <= block.to; i++) parts.push({ from: offsetOf(ranges[i].from), to: offsetOf(ranges[i].to) });
+    for (; i < ranges.length && ranges[i].to <= block.to; i++) parts.push({ from: offsetOf(ranges[i].from), to: offsetOf(ranges[i].to) });
     const wanted = parts.reduce((styled, part) => edit(styled, part.from, part.to), inline);
     const written = checked(wanted, readsAt(state, block));
     if (!written) return null;

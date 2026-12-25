@@ -51,6 +51,21 @@ function textStart(state: EditorState, pos: number): number {
   return (headingInItem ?? heading ?? list)?.markTo ?? contentFrom;
 }
 
+const isSpace = (state: EditorState, pos: number): boolean => /\s/.test(state.sliceDoc(pos, pos + 1));
+
+/** The first place from `pos` on, or back from it, that stands beside a space
+ *  and in no style. A long line is read from one such place to another. */
+function between(state: EditorState, pos: number, limit: number, step: -1 | 1): number {
+  while (pos !== limit) {
+    const span = crossed(state, pos);
+    if (span) pos = step < 0 ? span.from : span.to;
+    else if (isSpace(state, step < 0 ? pos - 1 : pos)) return pos;
+    else pos += step;
+    if ((limit - pos) * step <= 0) return limit;
+  }
+  return limit;
+}
+
 /** The part of `node` that `from` to `to` can change. */
 function around(state: EditorState, node: NodeLike, from: number, to: number): Block {
   if (node.name === "TableCell") return { from: node.from, to: node.to, isText: true };
@@ -59,6 +74,8 @@ function around(state: EditorState, node: NodeLike, from: number, to: number): B
   // A style that reaches past an end is read whole.
   for (let span = crossed(state, start); span; span = crossed(state, start)) start = textStart(state, span.from);
   for (let span = crossed(state, end); span; span = crossed(state, end)) end = state.doc.lineAt(span.to).to;
+  if (from - start > 2 * REACH) start = between(state, from - REACH, start, -1);
+  if (end - to > 2 * REACH) end = between(state, to + REACH, end, 1);
   return { from: Math.min(start, from), to: Math.max(end, to), isText: true };
 }
 
@@ -82,26 +99,29 @@ export function blocksOf(state: EditorState, from: number, to: number): Blocks {
 
 /** How the editor reads a source put in place of `first` to `last`. */
 export function readsAt(state: EditorState, first: Block, last: Block = first): (source: string) => Inline {
-  return first.isText && last.isText ? readsAlone(state, state.doc.lineAt(first.from).from) : readsInPlace(state, first.from, last.to);
+  return first.isText && last.isText ? readsAlone(state, first.from) : readsInPlace(state, first.from, last.to);
 }
 
 const QUOTE_MARKS = /(?<=\n)(?:[ \t]*>)+/g;
 /** A line in front, so that no line of the text can be the first of a list
  *  or of indented code: those cannot be in a paragraph. */
 const LEAD = "x\n";
+/** In front of text that starts inside its line. */
+const LEAD_ON_LINE = "x ";
 
 /** Markers are read a block at a time, so the text is read in a note of its
  *  own, with the grammar and the link names of `state`. */
-function readsAlone(state: EditorState, lineFrom: number): (source: string) => Inline {
+function readsAlone(state: EditorState, from: number): (source: string) => Inline {
   const grammar = state.facet(language);
   const extensions: Extension = [grammar ? language.of(grammar) : [], state.facet(inlineScanRulesFacet).map((rule) => inlineScanRulesFacet.of(rule)), givenLabels.of(definedLabels(state))];
-  const inQuote = lineStructure(state, state.doc.lineAt(lineFrom)).quote !== null;
+  const inQuote = lineStructure(state, state.doc.lineAt(from)).quote !== null;
+  const lead = from > textStart(state, from) ? LEAD_ON_LINE : LEAD;
   return (source) => {
     const marks = inQuote ? [...source.matchAll(QUOTE_MARKS)] : [];
-    const doc = LEAD + (inQuote ? source.replace(QUOTE_MARKS, (quote) => " ".repeat(quote.length)) : source);
-    const { inline, offsetOf } = read(EditorState.create({ doc, extensions }), LEAD.length, doc.length);
+    const doc = lead + (inQuote ? source.replace(QUOTE_MARKS, (quote) => " ".repeat(quote.length)) : source);
+    const { inline, offsetOf } = read(EditorState.create({ doc, extensions }), lead.length, doc.length);
     const text = marks.reduce((written, mark) => {
-      const at = offsetOf(LEAD.length + mark.index);
+      const at = offsetOf(lead.length + mark.index);
       return written.slice(0, at) + mark[0] + written.slice(at + mark[0].length);
     }, inline.text);
     return { ...inline, text };
