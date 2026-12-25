@@ -111,8 +111,15 @@ describe("a format", () => {
     expect(after("see [[No«te]] x» y", (view) => [1, 2].forEach(() => formatCommands.toggleBold(view)))).toBe("see [[No«te]] x» y");
   });
 
+  it("code goes on around a wikilink's target and a formula, not on the spaces beside them, and off again", () => {
+    const line = "«A [[Note|name]] and $x$ here»";
+    const code = "`«A` [[Note|`name`]] `and` $x$ `here»`";
+    expect(after(line, formatCommands.toggleInlineCode)).toBe(code);
+    expect(after(line, (view) => [1, 2].forEach(() => formatCommands.toggleInlineCode(view)))).toBe(line);
+  });
+
   it("makes code of the text around a footnote", () => {
-    expect(after("see «a[^1] c» d\n\n[^1]: n", formatCommands.toggleInlineCode)).toBe("see `«a`[^1]` c»` d\n\n[^1]: n");
+    expect(after("see «a[^1] c» d\n\n[^1]: n", formatCommands.toggleInlineCode)).toBe("see `«a`[^1] `c»` d\n\n[^1]: n");
   });
 
   it("writes no marker in a wikilink's target or a formula", () => {
