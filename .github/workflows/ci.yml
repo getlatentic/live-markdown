@@ -74,7 +74,7 @@ jobs:
       - name: Fetch TLC
         run: |
           mkdir -p .tools
-          curl -fsSL -o .tools/tla2tools.jar https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
+          curl -fsSL --retry 5 --retry-all-errors -o .tools/tla2tools.jar https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
           echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  .tools/tla2tools.jar" | sha256sum -c -
       # `LineKeysRules.tla` is generated; the test job fails when it is stale.
       - name: Check the line-key model
@@ -105,7 +105,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install Lean
         run: |
-          curl -fsSL -o elan-init.sh https://raw.githubusercontent.com/leanprover/elan/v4.4.0/elan-init.sh
+          curl -fsSL --retry 5 --retry-all-errors -o elan-init.sh https://raw.githubusercontent.com/leanprover/elan/v4.4.0/elan-init.sh
           sh elan-init.sh -y --default-toolchain leanprover/lean4:v4.36.0
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Check the edits of styled text
