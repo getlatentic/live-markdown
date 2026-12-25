@@ -18,6 +18,9 @@
   gave every line a Unix one, so Git showed all of it as changed; with front
   matter it was left with both. New lines get the ending most lines have, and in
   a mixed file the others keep theirs. Selection ranges count both characters.
+- **A file that starts with a byte order mark reads like any other.** Some
+  Windows programs write one. It kept a heading on the first line from showing
+  as one, and front matter from being read. It is kept in the file.
 - **A very long paragraph with links opens at once.** A line of 100 KB could
   freeze the page for 14 seconds in WebKit: where the drawn part of the line
   ended inside a link's hidden address, all of it was drawn, three times over.

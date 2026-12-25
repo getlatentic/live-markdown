@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** A file is saved with the line endings it was opened with. */
+/** A file is saved with the line endings and the byte order mark it was opened with. */
 
 import fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -99,6 +99,32 @@ describe("front matter", () => {
   it("is written with the file's endings when a field is set", () => {
     expect(setFrontmatterField("---\r\na: 1\r\n---\r\ntext\r\n", "b", 2)).toBe("---\r\na: 1\r\nb: 2\r\n---\r\ntext\r\n");
     expect(setFrontmatterField("text\r\n", "b", 2)).toBe("---\r\nb: 2\r\n---\r\ntext\r\n");
+  });
+});
+
+describe("a file that starts with a byte order mark", () => {
+  const MARK = "\uFEFF";
+
+  it.each(["# Title\n\ntext\n", "---\ntitle: x\n---\n\n# Title\n", "---\r\ntitle: x\r\n---\r\n\r\n# Title\r\n", ""])("is shown without it and saved with it: %j", (note) => {
+    const { view } = open(MARK + note);
+    expect(view.state.doc.toString()).not.toContain(MARK);
+    expect(editor?.pendingEdit()).toBeNull();
+    insert("Z", view.state.doc.line(1).to);
+    expect(editor?.getValue()).toBe(MARK + (note.replace("# Title", "# TitleZ") || "Z"));
+  });
+
+  it("has its first line and its front matter read", () => {
+    const { view } = open(`${MARK}---\ntitle: x\n---\n# Title\n`);
+    expect(view.contentDOM.querySelector(".cm-heading--1")?.textContent).toContain("Title");
+    expect(parseFrontmatter(`${MARK}---\ntitle: x\n---\ntext`)).toMatchObject({ frontmatter: { title: "x" }, body: "text" });
+    expect(setFrontmatterField(`${MARK}text`, "a", 1)).toBe(`${MARK}---\na: 1\n---\ntext`);
+    expect(setFrontmatterField(`${MARK}---\na: 1\n---\ntext`, "a", null)).toBe(`${MARK}text`);
+  });
+
+  it("gets none from a file that has none", () => {
+    open(`${MARK}one`);
+    editor?.setValue("two");
+    expect(editor?.getValue()).toBe("two");
   });
 });
 
