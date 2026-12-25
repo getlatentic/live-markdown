@@ -35,6 +35,7 @@ The files below are the same rules seen from outside: every state the editor can
 | `line-keys.uncovered.tsv` | Places a key leaves the caret that no rule starts from. |
 | `vertical-keys.tsv` | ArrowUp and ArrowDown: the line each reaches. Made in WebKit, since it depends on where text is drawn. |
 | `table-keys.tsv` | The keys inside a table: one rule per cell, caret place and key. |
+| `seen-exceptions.tsv` | Edits that still show a hidden marker or lose text. One row per edit and document. Only to get shorter. |
 | `LineKeysRules.tla` | The same rules as TLA+ data. Generated. |
 | `LineKeys.tla`, `LineKeys.cfg` | The model and the properties TLC checks. Written by hand. |
 
