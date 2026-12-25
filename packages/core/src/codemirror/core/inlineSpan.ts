@@ -79,17 +79,16 @@ export function linkTailEnd(state: EditorState, line: Line): number | null {
   return null;
 }
 
-/** The highlights and wikilinks on the line of `pos` that reach it. */
-function scannedSpans(state: EditorState, pos: number): InlineSpan[] {
-  const line = state.doc.lineAt(pos);
+/** The highlights and wikilinks on `line`; those that reach `pos`, if given. */
+function scannedOnLine(state: EditorState, line: Line, pos?: number): InlineSpan[] {
   const spans: InlineSpan[] = [];
   for (const rule of state.facet(inlineScanRulesFacet)) {
     if (!rule.text) continue;
     for (const match of line.text.matchAll(rule.pattern)) {
       const from = line.from + match.index;
       const to = from + match[0].length;
-      if (from > pos) break;
-      const text = to < pos ? null : rule.text(match);
+      if (pos !== undefined && from > pos) break;
+      const text = pos !== undefined && to < pos ? null : rule.text(match);
       if (!text || inCode(treeAt(state, to), from) || inCode(treeAt(state, to), to - 1)) continue;
       spans.push({ name: rule.name, from, to, textFrom: from + text.from, textTo: from + text.to, part: { open: text.open, close: text.close }, oneLine: true });
     }
@@ -111,7 +110,7 @@ export function spansTouching(state: EditorState, pos: number): InlineSpan[] {
     }
   }
   const parsed = [...found.values()];
-  const scanned = scannedSpans(state, pos).filter((span) => parsed.every((other) => nested(span, other)));
+  const scanned = scannedOnLine(state, state.doc.lineAt(pos), pos).filter((span) => parsed.every((other) => nested(span, other)));
   return [...parsed, ...scanned].sort((a, b) => a.from - b.from);
 }
 
@@ -120,3 +119,22 @@ export const inText = (span: InlineSpan, pos: number): boolean => span.textFrom 
 
 /** The spans whose text `pos` is in or at the edge of, outer first. */
 export const spansAround = (state: EditorState, pos: number): InlineSpan[] => spansTouching(state, pos).filter((span) => inText(span, pos));
+
+/** The spans in `from` to `to`, outer first. */
+export function spansIn(state: EditorState, from: number, to: number): InlineSpan[] {
+  const parsed: InlineSpan[] = [];
+  treeAt(state, to).iterate({
+    from,
+    to,
+    enter: (node) => {
+      const span = inlineSpan(state, node.node as unknown as NodeLike);
+      if (span && span.from >= from && span.to <= to) parsed.push(span);
+    },
+  });
+  const scanned: InlineSpan[] = [];
+  for (let line = state.doc.lineAt(from); ; line = state.doc.line(line.number + 1)) {
+    for (const span of scannedOnLine(state, line)) if (span.from >= from && span.to <= to && parsed.every((other) => nested(span, other))) scanned.push(span);
+    if (line.to >= to) break;
+  }
+  return [...parsed, ...scanned].sort((a, b) => a.from - b.from || b.to - a.to);
+}
