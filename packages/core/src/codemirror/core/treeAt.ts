@@ -2,7 +2,8 @@ import { Language, ensureSyntaxTree, syntaxTree } from "@codemirror/language";
 import type { EditorState, StateField } from "@codemirror/state";
 
 /**
- * A syntax tree that answers for `pos`: the whole document, parsed.
+ * A syntax tree that answers for `pos`: right for the whole of the top-level
+ * block at `pos`.
  *
  * `syntaxTree` returns only what the **viewport** has driven the parser
  * through, so `resolveInner` past that point reports the position as bare
@@ -12,15 +13,15 @@ import type { EditorState, StateField } from "@codemirror/state";
  * Reaching `pos` is not enough either. What a position is can be decided by
  * text below it: a table's header row is one only once its delimiter row is
  * parsed, `**` opens bold only if a later line of the paragraph closes it, and
- * a fence's closing line is a child of the block. A parse stopped just past
- * `pos` gets those wrong. So the parse runs to the end, without a deadline: a
- * budget that runs out answers from a shorter tree, and the same key then does
- * different things on a busy machine and an idle one.
+ * a list goes on past an empty line. Once a later top-level block has started,
+ * nothing above it can change (`reads_above` in `model/LeafBlocks.lean`), so
+ * the parse goes that far. It has no deadline: a budget that runs out answers
+ * from a shorter tree, and the same key then does different things on a busy
+ * machine and an idle one.
  *
- * The cost is rarely paid. `parseToEnd` keeps the installed tree whole, and an
- * edit reparses incrementally, so this normally returns at once. It bites in
- * the window after a very large note opens, where resuming a 341k-character
- * document was measured at 43ms in WebKit: one slow keystroke, then none.
+ * The cost is the size of that block, and rarely paid: `parseToEnd` keeps the
+ * installed tree whole, and an edit reparses incrementally, so this normally
+ * returns at once. It bites in the window after a very large note opens.
  *
  * Measured in WebKit, the engine we ship on, with real layout — two regimes.
  *
@@ -33,16 +34,51 @@ import type { EditorState, StateField } from "@codemirror/state";
  * viewport: the tree plateaus at 100,739 for a 167k-character document and a
  * 341k one alike, and stays there.
  *
- * Only for questions about a *position*. Decoration plugins iterate
- * `view.visibleRanges` and should keep using `syntaxTree` directly: there,
- * being limited to the viewport is the point.
+ * Only for questions about a *position*, asked by a command. Decoration plugins
+ * iterate `view.visibleRanges` and use `syntaxTree` directly: there, being
+ * limited to the viewport is the point, and a parse here would run on every
+ * draw, through all of a long list whose first lines are on screen.
  */
 /// The tree type, named without importing `@lezer/common` (see `paint.ts`).
 type Tree = ReturnType<typeof syntaxTree>;
 
-export function treeAt(state: EditorState, _pos: number): Tree {
-  // Null only without a language, where the empty tree is the answer.
-  return coveringTree(state, state.doc.length) ?? ensureSyntaxTree(state, state.doc.length, Infinity) ?? syntaxTree(state);
+/** How far past the position the first parse goes. Each later one goes twice
+ *  as far, so a block is parsed in a few steps, whatever its size. */
+const FIRST_REACH = 1024;
+
+export function treeAt(state: EditorState, pos: number): Tree {
+  const end = state.doc.length;
+  const whole = coveringTree(state, end);
+  if (whole) return whole;
+  for (let reach = FIRST_REACH; ; reach *= 2) {
+    const upto = Math.min(end, pos + reach);
+    // Null only without a language, where the empty tree is the answer.
+    const tree = parsedTo(state, upto) ?? syntaxTree(state);
+    if (upto === end || blockStartsAfter(tree, pos)) return tree;
+  }
+}
+
+/**
+ * The tree parsed through `upto`, or null when `budget` (ms) runs out first.
+ *
+ * A parse paused earlier keeps the place it was told to stop at. When that
+ * place comes before `upto`, `ensureSyntaxTree` finishes the paused parse and
+ * goes on in a new one with no place to stop, which reads the note to its
+ * end. So the paused parse is finished first, on its own.
+ */
+export function parsedTo(state: EditorState, upto: number, budget = Infinity): Tree | null {
+  const covering = coveringTree(state, upto);
+  if (covering) return covering;
+  const stop = languageState(state)?.context?.parse?.stoppedAt;
+  if (typeof stop === "number" && stop < upto && !ensureSyntaxTree(state, stop, budget)) return null;
+  return ensureSyntaxTree(state, upto, budget);
+}
+
+/** Whether the parser has started a top-level block past `pos`. */
+function blockStartsAfter(tree: Tree, pos: number): boolean {
+  let block = tree.topNode.childAfter(pos);
+  while (block && block.from <= pos) block = block.nextSibling;
+  return block !== null;
 }
 
 /**
@@ -76,7 +112,7 @@ export function parsedSoFar(state: EditorState): { tree: Tree; reach: number } {
 /** The editor's parse context: its tree and how far that tree is right.
  *  CodeMirror marks both internal, as it does the field holding them; null
  *  when their shape is not the one read here, so the lookup parses instead. */
-type LanguageState = { context?: { tree?: Partial<Tree>; treeLen?: unknown } };
+type LanguageState = { context?: { tree?: Partial<Tree>; treeLen?: unknown; parse?: { stoppedAt?: unknown } | null } };
 
 const languageState = (state: EditorState): LanguageState | undefined => {
   const field = (Language as unknown as { state?: StateField<LanguageState> }).state;

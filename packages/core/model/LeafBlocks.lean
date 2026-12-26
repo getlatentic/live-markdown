@@ -95,6 +95,25 @@ def readFrom (above : Open) : List Line → List Read
   | [] => []
   | s :: below => let (r, now) := readLine above s below; r :: readFrom now below
 
+/-- A line is read from what is open above it and from the line below it. -/
+theorem line_below (o : Open) (s next : Line) (below more : List Line) :
+    readLine o s (next :: below) = readLine o s (next :: more) := by
+  cases o <;> simp [readLine, startsTable]
+
+/-- How the lines above the line `next` read does not depend on what follows
+`next`: a parse that has reached the block after the one asked about can stop
+(`core/treeAt.ts`). -/
+theorem reads_above (o : Open) (above : List Line) (next : Line) (below more : List Line) :
+    (readFrom o (above ++ next :: below)).take above.length = (readFrom o (above ++ next :: more)).take above.length := by
+  induction above generalizing o with
+  | nil => simp
+  | cons s rest ih =>
+    have same : readLine o s (rest ++ next :: below) = readLine o s (rest ++ next :: more) := by
+      cases rest with
+      | nil => exact line_below o s next below more
+      | cons t ts => exact line_below o s t _ _
+    simp only [List.cons_append, readFrom, List.length_cons, List.take_succ_cons, same, ih]
+
 /-! ## Blocks, and how they are written -/
 
 inductive Block where

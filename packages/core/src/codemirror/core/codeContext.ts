@@ -14,7 +14,7 @@ import { ensureSyntaxTree, syntaxTree } from "@codemirror/language";
 import type { EditorState } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 
-import { coveringTree } from "./treeAt";
+import { coveringTree, parsedTo } from "./treeAt";
 
 type Tree = ReturnType<typeof syntaxTree>;
 
@@ -30,7 +30,7 @@ const CODE_NODES = new Set(["FencedCode", "CodeBlock", "InlineCode"]);
  * language loads the parse never counts as finished, and parsing to the
  * viewport's end then leaves a tree cut short of the document. */
 export function viewportTree(view: EditorView): Tree {
-  return coveringTree(view.state, view.viewport.to) ?? ensureSyntaxTree(view.state, view.viewport.to, 100) ?? syntaxTree(view.state);
+  return parsedTo(view.state, view.viewport.to, 100) ?? syntaxTree(view.state);
 }
 
 /** What `docTree` answered for a state its parse did not cover. */
