@@ -15,6 +15,7 @@ import type { EditorState, Extension, TransactionSpec } from "@codemirror/state"
 
 import { excerpt } from "../inline/excerpt";
 import { AS_MARKDOWN, COPIED_FROM, IN_PLACE } from "./copiedFrom";
+import { grabbedText } from "./grabbedText";
 import { lastCut, undoneCut } from "./lastCut";
 import { htmlToMarkdown, isComposeClipboardHtml } from "./htmlToMarkdown";
 import { pasteBesideBlock, pasteCopied, pasteText } from "./pasteCopied";
@@ -79,4 +80,4 @@ const verbatimPasteKeymap = keymap.of([
 ]);
 
 /** The paste half of clipboard interop; compose after imageInsertHandlers. */
-export const markdownPaste: Extension = [lastCut, pasteHandler, verbatimPasteKeymap];
+export const markdownPaste: Extension = [lastCut, grabbedText, pasteHandler, verbatimPasteKeymap];

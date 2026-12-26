@@ -34,6 +34,9 @@
   the last item. Whole lines dropped at the end of a line now go under it, and
   a list keeps the number it starts at. A drop beside a table, formula or
   diagram goes on a line of its own.
+- **A quick drag carries only the text that was selected.** When the mouse moved
+  far before the drag began, the selection grew on the way and the text it had
+  passed over was moved too.
 - **Shift+Backspace, Ctrl+H and Ctrl+D delete as Backspace and Delete do.** They
   took one of a pair of hidden asterisks, and left a list's numbers as they were.
 - **Option+Up and Option+Down move an item with all that is in it.** The list
