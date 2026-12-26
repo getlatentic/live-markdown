@@ -259,7 +259,9 @@ export const linePrefixGuard = EditorState.transactionFilter.of((tr: Transaction
   const placed = caret === null ? made : state.update({ changes: made.changes, selection: { anchor: caret }, filter: false });
   const kept = withItemsKept(placed);
   if (!kept && placed === made) return edit;
-  return { changes: placed.changes, selection: placed.newSelection, ...kept, effects: tr.effects, userEvent: tr.annotation(Transaction.userEvent), scrollIntoView: tr.scrollIntoView };
+  // Put behind the edit, not in its place, the lines leave it its annotations.
+  if (kept && placed === tr) return [tr, { changes: kept.then, selection: kept.selection, sequential: true }];
+  return { changes: kept?.changes ?? placed.changes, selection: kept?.selection ?? placed.newSelection, effects: tr.effects, userEvent: tr.annotation(Transaction.userEvent), scrollIntoView: tr.scrollIntoView };
 });
 
 function guarded(tr: Transaction): TransactionSpec | readonly TransactionSpec[] {

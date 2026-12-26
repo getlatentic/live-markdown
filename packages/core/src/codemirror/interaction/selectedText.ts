@@ -20,10 +20,10 @@ export function selectedTextFrom(state: EditorState, from: number, to: number, t
   if (!typed && state.doc.lineAt(to).from === to) return from;
   const line = state.doc.lineAt(from);
   const prefixEnd = blockPrefixEnd(state, line);
-  // Hashes with no space after them are a marker only while nothing follows:
-  // text put behind them would make them text (`#z`).
-  const bareHashes = /#+$/.exec(state.sliceDoc(line.from, prefixEnd))?.[0].length ?? 0;
-  const textFrom = prefixEnd - bareHashes;
+  // A marker with no space after it is one only while nothing follows: text
+  // put behind it would make it text (`#z`, `-z`).
+  const bareMarker = typed ? /(?:#+|[-*+]|\d+[.)])$/ : /#+$/;
+  const textFrom = prefixEnd - (bareMarker.exec(state.sliceDoc(line.from, prefixEnd))?.[0].length ?? 0);
   const reachesText = to > prefixEnd || (typed && to === line.to);
   return from < textFrom && reachesText ? textFrom : from;
 }
