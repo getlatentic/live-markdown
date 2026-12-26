@@ -50,7 +50,8 @@ describe("a line below a block widget", () => {
     const drawn = view.domAtPos(at).node;
     const line = (drawn instanceof HTMLElement ? drawn : drawn.parentElement)?.closest(".cm-line");
     expect(line).toBeTruthy();
-    const drawnTop = line!.getBoundingClientRect().top - view.documentTop;
-    expect(Math.abs(view.lineBlockAt(at).top - drawnTop)).toBeLessThan(1);
+    // The editor measures a formula again a moment after its fonts are in.
+    const isOffBy = () => Math.abs(view.lineBlockAt(at).top - (line!.getBoundingClientRect().top - view.documentTop));
+    await expect.poll(isOffBy, { timeout: 5_000 }).toBeLessThan(1);
   });
 });

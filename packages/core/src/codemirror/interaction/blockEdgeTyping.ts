@@ -18,16 +18,39 @@
 import { EditorSelection, type EditorState, type Extension, type TransactionSpec } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 
+import { ruleEdgeAt } from "../core/drawnWholeLine";
+import { lineStructure, nestedMarkersEnd } from "../core/lineStructure";
+import { markersHidden } from "../core/markersHidden";
+import { tableStartingOn } from "../table/tableJoinGuard";
 import { takesBlockBelow, takesTextBelow } from "../structure/underBlock";
 import { drawnBlockEdgeAt, pastPrefix } from "./visiblePosition";
 
 /** The edit that puts `text` beside the drawn block `at` is at the edge of;
  *  null when it is at none. */
 export function besideBlock(state: EditorState, at: number, text: string): TransactionSpec | null {
-  const block = drawnBlockEdgeAt(state, at);
-  if (!block) return null;
-  const { from, insert, caret } = at === block.to ? linesBelow(state, block.to, text) : linesAbove(state, block.from, text);
+  const rule = ruleEdgeAt(state, at);
+  const block = drawnBlockEdgeAt(state, at) ?? rule;
+  if (!block) return besideBlockBelow(state, at, text);
+  if (rule && at === rule.to && lengthens(state.sliceDoc(rule.from, rule.to), text)) return null;
+  const { from, insert, caret } = at === block.to ? linesBelow(state, block.to, text) : linesAbove(state, block.from, text, rule !== null);
   return { changes: { from, insert }, selection: EditorSelection.cursor(from + caret) };
+}
+
+/** Whether `text` behind a line across the page makes it a longer one. */
+const lengthens = (rule: string, text: string): boolean => /^([-*_])(?:[ \t]*\1){2,}[ \t]*$/.test(rule + text);
+
+/** An item with a number other than 1, which can not start under text. */
+const LATER_ITEM = /^[\s>]*(?!1[.)])\d+[.)]\s/;
+
+/** Text on an empty line right above a table would be its header, and above a
+ *  numbered item would take the item in. It gets an empty line under it. Null anywhere else, and for a row. */
+function besideBlockBelow(state: EditorState, at: number, text: string): TransactionSpec | null {
+  const line = state.doc.lineAt(at);
+  if (!markersHidden(state) || at !== line.to || line.number === state.doc.lines || /^\s*\|/.test(text) || nestedMarkersEnd(state, line) < line.to) return null;
+  const below = state.doc.line(line.number + 1);
+  if (!tableStartingOn(state, below) && !(/^[\s>]*$/.test(line.text) && LATER_ITEM.test(below.text) && lineStructure(state, below).list)) return null;
+  const insert = text.replace(/\n+$/, "");
+  return { changes: { from: at, insert: insert + state.lineBreak + line.text.trimEnd() }, selection: EditorSelection.cursor(at + insert.length) };
 }
 
 /** Text to insert, and where in it the caret goes. */
@@ -47,13 +70,14 @@ function linesBelow(state: EditorState, end: number, text: string): Lines {
 }
 
 /** The text takes the place the block had on its line, behind an item's
- *  marker as well, and the block goes on in the item. */
-function linesAbove(state: EditorState, start: number, text: string): Lines {
+ *  marker as well, and the block goes on in the item. Dashes right under text
+ *  make it a heading for other readers. */
+function linesAbove(state: EditorState, start: number, text: string, isRule: boolean): Lines {
   const line = state.doc.lineAt(start);
   const from = Math.max(start, pastPrefix(state, line));
   const prefix = state.sliceDoc(line.from, from).replace(/\[.\]\s*$/, "").replace(/[^>\s]/g, " ");
   const lines = joined(state, text, prefix);
-  const gap = takesBlockBelow(text.replace(/\n+$/, "")) ? state.lineBreak + prefix.trimEnd() : "";
+  const gap = isRule || takesBlockBelow(text.replace(/\n+$/, "")) ? state.lineBreak + prefix.trimEnd() : "";
   return { from, insert: lines + gap + state.lineBreak + prefix, caret: lines.length };
 }
 

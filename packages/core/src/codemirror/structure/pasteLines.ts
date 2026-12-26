@@ -14,6 +14,7 @@ import { inOpenFence, lineStructure, type LineStructure } from "../core/lineStru
 import { markersHidden } from "../core/markersHidden";
 import { textStartFrom } from "../core/textStart";
 import { treeAt } from "../core/treeAt";
+import { lineBreakSite } from "../interaction/lineBreak";
 import { withoutMargins } from "./copiedMargin";
 import { cutAt, offsetIn } from "./enterInItem";
 import { MARKER_START, pastMarker } from "./markers";
@@ -73,7 +74,8 @@ export function pasteLines(state: EditorState, pos: number, inserted: Text, isMa
   const line = state.doc.lineAt(pos);
   const structure = lineStructure(state, line);
   if (structure.inCode || inOpenFence(state, line)) return null;
-  const at = textStartFrom(state, pos) ?? pos;
+  const textAt = textStartFrom(state, pos) ?? pos;
+  const at = inserted.lines > 1 ? lineBreakSite(state, textAt) : textAt;
   const atStart = pastMarker(state.sliceDoc(line.from, at).replace(/^[ \t>]*/, "")).replace(HEADING_MARK, "").trim() === "";
   const landing = { marked: structure.heading !== null || structure.list !== null, atStart };
   if (goesInAsItIs(state, line, inserted, landing, structure)) return null;
@@ -92,7 +94,7 @@ export function pasteLines(state: EditorState, pos: number, inserted: Text, isMa
   }
   // Text between lines of text in no quote or item goes in as it is.
   const isPlain = first.leaf === "Paragraph" && first.containers.length === 0 && holdsText(pasted.lines[pasted.lines.length - 1]);
-  if (isPlain && !text.endsWith("\n") && !inContainer(state, line)) return null;
+  if (isPlain && structure.heading === null && !text.endsWith("\n") && !inContainer(state, line)) return null;
   const own = { first: line.number, last: line.number };
   const attempt = (lines: Region) => inGrowingWindow(state, own, (window) => pasteIn(state, at, lines, landing, own, window));
   return attempt(pasted) ?? attempt({ ...pasted, lines: pasted.lines.map(keptText) });
@@ -260,12 +262,20 @@ function spelledAs(line: ModelLine, rows: ModelLine[]): ModelLine[] {
   return rows.map((row, i) => (end < 0 || i < end ? { ...row, written: line.written, spelled: line.spelled } : row));
 }
 
+/** Whether the item `below` starts its list right under a line of text, where
+ *  one with no text or with a number other than 1 is text. */
+function itemReadsAsText(above: ModelLine, below: ModelLine): boolean {
+  const isFirst = above.containers[below.containers.length - below.marks.size]?.kind !== "item";
+  return isFirst && above.leaf === "Paragraph" && (below.text.trim() === "" || startsNoList(below));
+}
+
 /** The empty line under a paste that ends in an item or a quote of its own,
  *  which would take in the line of text `below`: one that stood apart from
  *  the caret's line, or went on from it where no text goes down with the
  *  paste. */
 function gapBelow({ lines, caret, lastItem }: Made, line: ModelLine, below: ModelLine | undefined): ModelLine[] {
-  if (below?.leaf !== "Paragraph" || below.marks.size > 0) return [];
+  if (below && below.marks.size > 0) return itemReadsAsText(lines[lines.length - 1], below) ? blankIn(below, below.containers.slice(0, below.containers.length - below.marks.size)) : [];
+  if (below?.leaf !== "Paragraph") return [];
   const stoodApart = line.leaf === "blank" && below.written === below.containers.length;
   const wentOn = below.continuesParagraph && lastItem === null && caret.after === 0;
   return stoodApart || wentOn ? gap(lines[lines.length - 1], below.containers) : [];

@@ -77,10 +77,18 @@ export function moveLines(state: EditorState, way: Way): LinesEdit | null {
   const gaps = linesIn(gap) > 0 ? [source(state, gap).split(state.lineBreak)] : [[], [emptyBeside(state, lower.first)]];
   for (const between of gaps) {
     const changes = settled(state, swap(state, lines, beside, between), own, swapped(between));
-    if (changes) return { changes, lines };
+    if (!changes) continue;
+    // The first line of all, the first of the lower part, and the line below.
+    const was = goingOn(state, [own.first, lower.first, own.last + 1]);
+    const is = goingOn(state.update({ changes }).state, [own.first, own.first + linesIn(lower) + between.length, own.last + 1 + between.length - linesIn(gap)]);
+    if (was.join() === is.join()) return { changes, lines };
   }
   return null;
 }
+
+/** Which of the lines `numbers` go on with the paragraph above them. */
+const goingOn = (state: EditorState, numbers: readonly number[]): boolean[] =>
+  numbers.map((number) => number <= state.doc.lines && readSpan(state, number, number).lines[0].continuesParagraph);
 
 /** The lines `beside` written on the other side of `lines`, which stay as
  *  they are for the caret in them, with `between` in the middle. */

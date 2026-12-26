@@ -135,7 +135,8 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
 - **8.2d** A list item below another keeps its place in the list: the marker
   becomes indentation as wide as the item's content column, so the line
   continues the item above (LibreOffice convention). The next press removes
-  that indentation, the one after joins the lines. Where the indented line
+  that indentation whole, on an empty item too, and the one after joins the
+  lines. Where the indented line
   would not parse as part of an item, 8.2a applies.
 - **8.2e** When a key takes an item's marker or empties the item (8.2a,
   8.2d, Enter on an empty item, Delete that joins an item onto the line
@@ -220,7 +221,26 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
   the first cell's text; Enter, Tab and the arrows go into it. Escape lets the
   cells go. Commands for lines do nothing (`tablev2/selectedCellKeys.ts`).
 
+- **9.11** Text from an input method is in the page before the editor sees it.
+  When it starts, the selection leaves as Delete takes it, and beside a drawn
+  block a line opens for it (`interaction/composition.ts`).
+- **9.12** A line across the page (`---`) keeps to its own line. Text typed or
+  dropped in front of it gets a line and an empty one under it; behind it, a
+  line below, unless it makes the rule longer. Backspace and Delete against it
+  move the caret onto it, and there they remove it (`interaction/ruleKeys.ts`).
+- **9.13** A block button acts on the lines of the selection that have text. It
+  skips code, rules, tables and formulas, and an empty line unless the caret is
+  on it. A style that goes over the edge of those lines ends there and starts
+  again after them (`format/lineCommand.ts`).
+
 ## §10 Conformance
+
+`actions/actions.ts` names every action that changes a note, with what it may
+take, put in, move and restyle. `everyAction.*.test.ts` performs each one at
+every caret and selection of every small note (`actions/notes.ts`) and holds it
+to `actions/laws.ts`: no words lost or added, no marker shown, no other line
+changed, and undo gives the note back. `actions.test.ts` fails for an edit name
+or a bound key that the list leaves out, and for a kind of line no note has.
 
 `interactionMatrix.test.ts` enumerates construct × position × operation
 cells and asserts the rules above. Cells whose current behavior diverges

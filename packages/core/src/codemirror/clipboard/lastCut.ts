@@ -24,12 +24,12 @@ interface Cut {
 export const lastCut = StateField.define<Cut | null>({
   create: () => null,
   update(cut, tr) {
-    if (!tr.docChanged) return cut;
     const { doc, selection } = tr.startState;
     if (tr.isUserEvent("delete.cut") && selection.ranges.length === 1 && !selection.main.empty) {
       const { from, to } = selection.main;
       return { text: excerpt(tr.startState, from, to), left: tr.newDoc, caret: tr.newSelection.main.head, undo: tr.changes.invert(doc), end: to };
     }
+    if (!tr.docChanged) return cut;
     return cut && doc.eq(cut.left) && !editsBeside(cut, tr.changes) ? moved(cut, tr.changes, tr.newDoc) : cut;
   },
 });

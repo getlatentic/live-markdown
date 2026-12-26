@@ -24,7 +24,7 @@ const NAMES_ONE: Readonly<Record<string, string>> = {
 const MARKER = /^(?:\*{1,3}|_{1,3}|~~|==|`+)$|\]\(/;
 const PRINTING = new Set(["openMarker", "closeMarker"]);
 
-const isOutside = (path: string) => !path.startsWith("codemirror/inline/") && !path.startsWith("codemirror/lineKeys/") && path !== "codemirror/core/inlineSpan.ts" && path !== "codemirror/core/randomEdits.ts";
+const isOutside = (path: string) => !path.startsWith("codemirror/inline/") && !path.startsWith("codemirror/lineKeys/") && !path.startsWith("codemirror/actions/") && path !== "codemirror/core/inlineSpan.ts" && path !== "codemirror/core/randomEdits.ts";
 
 const sources = Object.entries(import.meta.glob<string>("/src/**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true }))
   .map(([path, source]) => [path.replace("/src/", ""), source] as const)

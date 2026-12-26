@@ -4,7 +4,7 @@
  * goes on past a break inside a paragraph.
  */
 
-import type { EditorState } from "@codemirror/state";
+import type { ChangeSet, EditorState } from "@codemirror/state";
 
 import { markersHidden } from "../core/markersHidden";
 import { sameEnd, sameStart } from "./alike";
@@ -40,7 +40,7 @@ export function breakStyled(state: EditorState, from: number, to: number, newBlo
   if (isCut) start = left.inline.text.slice(0, start).trimEnd().length;
   if (cut.length > 0) end += /^[ \t]*/.exec(right.inline.text.slice(end))![0].length;
   const head = part(left.inline, 0, start);
-  const tail = part(right.inline, end, right.inline.text.length);
+  const tail = startsOnText(part(right.inline, end, right.inline.text.length));
 
   const readAs = readsAt(state, first, last);
   if (!newBlock && first === last) {
@@ -58,6 +58,31 @@ export function breakStyled(state: EditorState, from: number, to: number, newBlo
   const above = written(head, readAs);
   const below = written(tail, readAs);
   return aroundBreak(state, { first, last, from, to }, above.source, below.source, opened(below.inline, 0, cut.length));
+}
+
+/** The change that ends every style that goes on past the end of one of
+ *  `lines`, and starts it again on the line after: what follows is to be a
+ *  block of its own. */
+export function stylesEndedAfter(state: EditorState, lines: readonly number[]): ChangeSet {
+  let changes = state.changes();
+  let current = state;
+  for (const number of new Set(lines)) {
+    if (number < 1 || number >= state.doc.lines) continue;
+    const { to: end } = current.doc.line(number);
+    const { from, to, before, after } = breakStyled(current, end, end, true);
+    if (from === to && before === "" && after === "") continue;
+    const step = current.changes({ from, to, insert: before + after });
+    changes = changes.compose(step);
+    current = current.update({ changes: step, filter: false }).state;
+  }
+  return changes;
+}
+
+/** A style that goes on past the end of a line starts on the next one. */
+function startsOnText(inline: Inline): Inline {
+  const breaks = /^\s*\n\s*/.exec(inline.text)?.[0].length ?? 0;
+  if (breaks === 0) return inline;
+  return { ...inline, covers: inline.covers.map((cover) => ({ ...cover, from: Math.max(cover.from, breaks) })).filter((cover) => cover.from < cover.to) };
 }
 
 /** The break that leaves `above` and `below` of its blocks, without what

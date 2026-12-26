@@ -43,7 +43,7 @@ function selectedParts(state: EditorState, from: number, to: number): TextRange[
     const line = state.doc.line(n);
     const structure = lineStructure(state, line);
     const textStart = Math.max(blockPrefixEnd(state, line), structure.contentFrom);
-    if (structure.inCode) continue;
+    if (structure.inCode || treeAt(state, line.to).resolveInner(line.to, -1).name === "HorizontalRule") continue;
     const texts = cellsOf(state, line.from, line.to) ?? [{ from: textStart, to: line.to }];
     for (const text of texts) {
       const part = { from: Math.max(from, text.from), to: Math.min(to, text.to) };

@@ -9,17 +9,18 @@ import { keymap, type Command } from "@codemirror/view";
 
 import { markersHidden } from "../core/markersHidden";
 import { lineKey } from "../lineKeys/lineKey";
+import { backspaceOnRule, deleteAtRule } from "./ruleKeys";
 
 export * from "./visibleDelete";
 
 export const visibleBackspace: Command = (view) => {
   const sel = view.state.selection.main;
-  return (sel.empty && sel.head === 0) || lineKey(view, "Backspace");
+  return (sel.empty && sel.head === 0) || backspaceOnRule(view) || lineKey(view, "Backspace");
 };
 
 export const visibleDeleteForward: Command = (view) => {
   const sel = view.state.selection.main;
-  return (sel.empty && sel.head >= view.state.doc.length) || lineKey(view, "Delete");
+  return (sel.empty && sel.head >= view.state.doc.length) || deleteAtRule(view) || lineKey(view, "Delete");
 };
 
 /** While the markers show, these keys take one character, whatever it is. */

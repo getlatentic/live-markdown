@@ -28,7 +28,11 @@ describe("typing where a rule's source has the caret", () => {
     expect(await typed(`text\n\n${CARET}`, `{${MOD}>}b{/${MOD}}word`)).toBe(`text\n\n**word${CARET}**`);
   });
 
-  it("puts text typed after a dash in front of a rule after the dash", async () => {
-    expect(await typed(`text\n\n${CARET}---`, "-x")).toBe(`text\n\n-x${CARET}---`);
+  it("puts text typed in front of a rule on a line of its own", async () => {
+    expect(await typed(`text\n\n${CARET}---`, "-x")).toBe(`text\n\n-x${CARET}\n\n---`);
+  });
+
+  it("makes a rule longer with each dash typed behind it", async () => {
+    expect(await typed(`text\n\n${CARET}`, "-----")).toBe(`text\n\n-----${CARET}`);
   });
 });

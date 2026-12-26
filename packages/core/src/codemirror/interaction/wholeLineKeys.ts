@@ -72,13 +72,22 @@ const lineBelow: Command = (view) => {
   return asKey("Enter")(view);
 };
 
+const EMPTY_ITEM = /^[\s>]*(?:[-*+]|\d+[.)])(?:\s+\[.\])?\s*$/;
+
 /** Enter, with the caret left where it was. */
 const breakBehindCaret: Command = (view) => {
   const { lines } = view.state.update(view.state.replaceSelection("")).state.doc;
+  const startedOn = view.state.doc.lineAt(view.state.selection.main.from).number;
   asKey("Enter")(view);
   const { doc, selection } = view.state;
   const { number } = doc.lineAt(selection.main.head);
-  if (doc.lines > lines && number > 1) view.dispatch({ selection: { anchor: doc.line(number - 1).to } });
+  if (doc.lines <= lines || number === 1) return true;
+  // The new item of one left empty goes past the lines under that one.
+  const isLeftEmpty = startedOn < number && EMPTY_ITEM.test(doc.line(startedOn).text);
+  const { to, text } = doc.line(isLeftEmpty ? startedOn : number - 1);
+  // Text right behind a marker would make it text.
+  const space = /(?:^|[\s>])(?:#{1,6}|[-*+]|\d+[.)])$/.test(text) ? " " : "";
+  view.dispatch({ changes: { from: to, insert: space }, selection: { anchor: to + space.length }, userEvent: "input" });
   return true;
 };
 

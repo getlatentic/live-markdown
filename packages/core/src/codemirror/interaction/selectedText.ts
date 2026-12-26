@@ -2,7 +2,8 @@
 
 import type { EditorState } from "@codemirror/state";
 
-import { blockPrefixEnd } from "../core/lineStructure";
+import { isDrawnLine } from "../core/drawnWholeLine";
+import { blockPrefixEnd, lineStructure, nestedMarkersEnd } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
 import { replaceStyled } from "../inline/edit";
 import { type Edited, settle } from "../structure/settle";
@@ -23,6 +24,27 @@ export function selectedTextFrom(state: EditorState, from: number, to: number, t
   const bareHashes = /#+$/.exec(state.sliceDoc(line.from, prefixEnd))?.[0].length ?? 0;
   const textFrom = prefixEnd - bareHashes;
   return from < textFrom && to > prefixEnd ? textFrom : from;
+}
+
+/** The selection of whole lines without the break it ends in, and without the
+ *  empty lines there, unless the line below is plain text: that goes on behind
+ *  text put in, and nothing else can. Null for any other selection, and in code. */
+export function withoutLastBreak(state: EditorState, joinsText = true): { anchor: number; head: number } | null {
+  const { from, to } = state.selection.main;
+  if (from === to || lineStructure(state, state.doc.lineAt(from)).inCode || state.doc.lineAt(to).from !== to) return null;
+  const below = state.doc.lineAt(to);
+  const isText = below.text.trim() !== "" && nestedMarkersEnd(state, below) === below.from && !lineStructure(state, below).inCode && !isDrawnLine(state, below);
+  if (joinsText && isText) return null;
+  let end = to;
+  while (end > from && state.doc.lineAt(end).from === end) end -= 1;
+  return end === to ? null : { anchor: from, head: end };
+}
+
+/** Where a selection of whole lines ends for Enter: in front of the break of
+ *  its last line. Any other ends where it ends. */
+export function wholeLinesEnd(state: EditorState): number {
+  const { from, to } = state.selection.main;
+  return (state.doc.lineAt(from).from === from ? withoutLastBreak(state)?.head : undefined) ?? to;
 }
 
 /** The document without the selected text, its lists numbered as after a

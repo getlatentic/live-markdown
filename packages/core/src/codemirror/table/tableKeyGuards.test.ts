@@ -102,15 +102,14 @@ describe("deletions on a line under a table", () => {
   });
 });
 
-describe("Backspace at a heading under a rule under a table", () => {
-  // Joined onto the rule, the heading's text would read as a row.
-  it("does nothing", () => {
-    for (const doc of [`${TABLE}\n***\n# ‸head`, `${TABLE}\n---\n# ‸head`, `${QUOTED}\n> ***\n> # ‸head`]) {
-      expect(pressing(doc, "Backspace"), doc).toBe(doc);
+describe("Backspace at a heading under a rule", () => {
+  // Joined onto the dashes, the heading's text would make them text, and
+  // under a table a row.
+  it("takes the caret to the rule, and then the rule away", () => {
+    for (const above of [`${TABLE}\n***`, `${TABLE}\n---`, "a\n\n***"]) {
+      expect(pressing(`${above}\n# ‸head`, "Backspace"), above).toBe(`${above}‸\n# head`);
+      expect(pressing(`${above}\n# ‸head`, "Backspace", "Backspace"), above).toBe(`${above.slice(0, -3)}‸\n# head`);
     }
-  });
-
-  it("joins where no table is beside it", () => {
-    expect(pressing("a\n\n***\n# ‸head", "Backspace")).toBe("a\n\n***‸head");
+    expect(pressing(`${QUOTED}\n> ***\n> # ‸head`, "Backspace")).toBe(`${QUOTED}\n> ***‸\n> # head`);
   });
 });

@@ -7,6 +7,7 @@
 
 import { type ChangeSet, type EditorState, Text, type TransactionSpec } from "@codemirror/state";
 
+import { inText, spansTouching } from "../core/inlineSpan";
 import { type FenceNode, inOpenFence, isClosedFence, lineStructure, nestedMarkersEnd } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { markersHidden } from "../core/markersHidden";
@@ -31,7 +32,7 @@ export const LINE = "line";
 export const MARKED = "marked";
 /** In front of the markers and indent a copy leaves out: one from the start of
  *  a line's text, from inside it, and from indented code. */
-const TEXT = "text:";
+export const TEXT = "text:";
 const INSIDE = "inside:";
 export const CODE = "code:";
 const LEFT_OUT = /^(?:text|inside|code):/;
@@ -143,17 +144,31 @@ export function pasteInPlace(state: EditorState, text: string, from: string): Tr
   // Text right behind a closing fence would open the block again.
   if (codeAround(state, main.from)?.name === "FencedCode" && main.from > state.doc.lineAt(main.from).from && main.empty && !text.startsWith("\n")) return null;
   const place = placeOf(state, text, from);
-  if (!place) return null;
+  if (!place || (main.empty && (cutsStyle(state, place.from) || meetsMarker(state, place.to, text)))) return null;
   const inserted = state.changes({ from: place.from, to: place.to, insert: Text.of(((place.prefix ?? "") + text).split("\n")) });
   const own = { first: state.doc.lineAt(place.from).number, last: state.doc.lineAt(Math.max(place.to, main.to)).number };
   // Between the markers a cut joined, the paste parts them again.
   const partsMarkers = main.empty && main.from > state.doc.lineAt(main.from).from && main.from < prefixEnd(state, main.from) && text.endsWith("\n");
   const settled = partsMarkers ? null : inGrowingWindow(state, own, (window) => settle(state, inserted, own, window, { addsCode: true, escapes: false, keepsCounted: true }));
   const changes = settled?.changes ?? inserted;
-  if (!from.startsWith(CODE) && !startsAsCopied(state, changes, text, own.first)) return null;
+  if (!from.startsWith(CODE) && !(startsAsCopied(state, changes, text, own.first) && keepsItem(state, changes, own.last + 1))) return null;
   // The caret stays in front of the text it was in front of.
   const caret = inserted.mapPos(main.to, 1);
   return { changes, selection: { anchor: settled ? settled.then.mapPos(caret, -1) : caret } };
+}
+
+/** Whether a paste at `pos` would stand in the middle of a style. */
+const cutsStyle = (state: EditorState, pos: number): boolean => markersHidden(state) && spansTouching(state, pos).some((span) => inText(span, pos));
+
+/** Whether the marker `text` ends in would run into one at `pos`. */
+const meetsMarker = (state: EditorState, pos: number, text: string): boolean => /[*_~`]$/.test(text) && /[*_~`]/.test(state.sliceDoc(pos, pos + 1));
+
+/** Whether an item on line `number` is one after `changes`: an empty one can
+ *  not stand under a line of text. */
+function keepsItem(state: EditorState, changes: ChangeSet, number: number): boolean {
+  if (number > state.doc.lines || !lineStructure(state, state.doc.line(number)).list) return true;
+  const after = state.update({ changes, filter: false }).state;
+  return lineStructure(after, after.doc.lineAt(changes.mapPos(state.doc.line(number).to, 1))).list !== null;
 }
 
 /** Whether the first of the pasted lines to hold its own markers reads as an
@@ -176,6 +191,13 @@ export function lineInText(state: EditorState, text: string, from: string): stri
   return isInText && isOneLine && !line.startsWith(">") ? line : null;
 }
 
+/** `text` with its items numbered from 1, the only number that starts a list
+ *  under a line of text. */
+export function countedFromOne(text: string): string {
+  let count = 0;
+  return text.replace(/^\d+(?=[.)][ \t])/gm, () => String(++count));
+}
+
 /** `text`, copied from `from`, as it is pasted behind other markers: with the
  *  prefix it was copied from behind where its lines need one to be read. */
 export function pastedElsewhere(state: EditorState, text: string, from: string): string {
@@ -188,6 +210,7 @@ export function pastedElsewhere(state: EditorState, text: string, from: string):
   const joinsText = at > prefixEnd(state, at) && !(hasItem && inContainer(state, state.doc.lineAt(at)));
   const isIndent = prefix.trim() === "";
   if (isIndent && !hasItem) return [first, ...rest.map((line) => (line.startsWith(prefix) ? line.slice(prefix.length) : line))].join("\n");
+  if (joinsText && hasItem && !inContainer(state, state.doc.lineAt(at))) return countedFromOne(text);
   if (joinsText || (from.startsWith(INSIDE) && !hasItem)) return text;
   // An item's further line that an item follows stands for the item: what is
   // under it stays in one.

@@ -34,6 +34,12 @@
   the last item. Whole lines dropped at the end of a line now go under it, and
   a list keeps the number it starts at. A drop beside a table, formula or
   diagram goes on a line of its own.
+- **A quick drag carries only the text that was selected.** When the mouse moved
+  far before the drag began, the selection grew on the way and the text it had
+  passed over was moved too.
+- **Backspace leaves an emptied nested item in three presses.** The first takes
+  the marker, the next the whole indentation, the last the line. It took the
+  indentation one invisible space at a time, so the key looked slow.
 - **Shift+Backspace, Ctrl+H and Ctrl+D delete as Backspace and Delete do.** They
   took one of a pair of hidden asterisks, and left a list's numbers as they were.
 - **Option+Up and Option+Down move an item with all that is in it.** The list
@@ -44,6 +50,23 @@
   number the list again. Ctrl+T swaps two letters and no marker. Cmd+/ comments
   code only, and writes no HTML around text.
 - **A page pasted in a read-only note no longer changes it.**
+- **Two lines pasted in bold keep both halves bold.** The markers of a style
+  that goes over a line's end showed when lines were pasted, dropped, typed
+  over or made into a list there. Enter had the same fault.
+- **Text typed over whole lines leaves the next line alone.** The line under
+  the selection joined the new text, or lost its bullet or its hashes.
+- **Text from an input method replaces a selection as a typed letter does.** It
+  left half of a pair of hidden markers.
+- **A letter typed above a table, or beside a rule, gets a line of its own.**
+- **Backspace and Delete no longer glue text to a rule.** `---` became text with
+  the line beside it. The first press now takes the caret to the rule, and the
+  next removes it. Text dropped beside a rule goes on its own line.
+- **A line moved past another does not join the paragraph next to it.**
+- **List, quote, heading, code and table buttons keep to the lines selected.**
+  They added a marker to empty lines, rules and formulas, and split a table
+  that was half selected. Numbered list counts on from the item above.
+- **Text copied inside code or a link can be pasted over itself.** It came back
+  with a second pair of backticks or brackets.
 - **A line under a paragraph is not read as a link definition.** With
   `@lezer/common` older than 1.5.6, `[x]: /x` right under a paragraph could
   become one after a few edits. The package now asks for 1.5.6 or later.
