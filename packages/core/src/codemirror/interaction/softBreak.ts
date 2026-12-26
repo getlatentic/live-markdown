@@ -38,7 +38,7 @@ export const softBreak: Command = (view) => {
   if (!broken) return false;
   const { changes: breaking, newSelection } = broken as Transaction;
   view.dispatch({
-    changes: withItemsKept(state, changes.compose(breaking)),
+    changes: withItemsKept(state.update({ changes: changes.compose(breaking), filter: false })),
     selection: EditorSelection.cursor(newSelection.main.head + cut.caret),
     userEvent: "input",
     scrollIntoView: true,

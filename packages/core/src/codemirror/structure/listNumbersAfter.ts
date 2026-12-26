@@ -6,7 +6,7 @@
  * what numbering adds, against the document the edit leaves.
  */
 
-import type { ChangeSet, EditorState } from "@codemirror/state";
+import type { ChangeSet, EditorState, Transaction } from "@codemirror/state";
 
 import { treeAt } from "../core/treeAt";
 import { keepsCode } from "./keepsReading";
@@ -63,23 +63,25 @@ function addsLines(edit: ChangeSet): boolean {
   return adds;
 }
 
-/** Whether the item on line `number` of `state` is text after `edit`. */
-export function isLeftAsText(state: EditorState, edit: ChangeSet, number: number): boolean {
+/** Whether the item on line `number` of the document before `tr` is text after it. */
+export function isLeftAsText(tr: Transaction, number: number): boolean {
+  const { startState: state, changes: edit } = tr;
   if (number > state.doc.lines) return false;
   const line = state.doc.line(number);
   const mark = line.from + /^[\s>]*/.exec(line.text)![0].length;
   const isMark = (at: EditorState, pos: number) => treeAt(at, pos).resolveInner(pos, 1).name === "ListMark";
   const text = state.sliceDoc(mark, line.to);
   if (!MARKER_START.test(text) || startsUnderText(text) || !isMark(state, mark) || edit.touchesRange(mark) === "cover") return false;
-  return !isMark(state.update({ changes: edit, filter: false }).state, edit.mapPos(mark, 1));
+  return !isMark(tr.state, edit.mapPos(mark, 1));
 }
 
-/** `edit` with the items it leaves under a line of text items still: only one
+/** The changes of `tr` with the items it leaves under a line of text items still: only one
  *  that has text, and no number but 1, can start there. */
-export function withItemsKept(state: EditorState, edit: ChangeSet): ChangeSet {
+export function withItemsKept(tr: Transaction): ChangeSet {
+  const { startState: state, changes: edit } = tr;
   const own = linesOf(state, edit);
   // The item is the line below the edit, or what is left of its last line.
-  if (own === null || staysOnLine(state, edit, own) || ![own.last, own.last + 1].some((number) => isLeftAsText(state, edit, number))) return edit;
+  if (own === null || staysOnLine(state, edit, own) || ![own.last, own.last + 1].some((number) => isLeftAsText(tr, number))) return edit;
   return settledKeyEdit(state, edit) ?? edit;
 }
 

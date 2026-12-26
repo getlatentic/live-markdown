@@ -50,7 +50,7 @@ function besideBlockBelow(state: EditorState, at: number, text: string, isPaste:
   if (!markersHidden(state) || at !== line.to || line.number === state.doc.lines || /^\s*\|/.test(text) || nestedMarkersEnd(state, line) < line.to) return null;
   const insert = text.replace(/\n+$/, "");
   const isOneLine = !insert.includes("\n");
-  const takesItemIn = () => /^[\s>]*$/.test(line.text) && (isOneLine || !isPaste) && isLeftAsText(state, state.changes({ from: at, insert }), line.number + 1);
+  const takesItemIn = () => /^[\s>]*$/.test(line.text) && (isOneLine || !isPaste) && isLeftAsText(state.update({ changes: { from: at, insert }, filter: false }), line.number + 1);
   if (!tableStartingOn(state, state.doc.line(line.number + 1)) && !takesItemIn()) return null;
   return { changes: { from: at, insert: insert + state.lineBreak + line.text.trimEnd() }, selection: EditorSelection.cursor(at + insert.length), userEvent: isPaste && isOneLine ? IN_PLACE : undefined };
 }

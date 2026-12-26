@@ -235,10 +235,10 @@ export const linePrefixGuard = EditorState.transactionFilter.of((tr: Transaction
   const edit = guarded(tr);
   const { startState: state } = tr;
   if (!replacesSelection(tr) || state.selection.ranges.length > 1 || !markersHidden(state) || Array.isArray(edit)) return edit;
-  const { changes, newSelection } = edit === tr ? tr : state.update({ ...(edit as TransactionSpec), filter: false });
-  const kept = withItemsKept(state, changes);
-  if (kept === changes) return edit;
-  return { changes: kept, selection: newSelection, effects: tr.effects, userEvent: tr.annotation(Transaction.userEvent), scrollIntoView: tr.scrollIntoView };
+  const made = edit === tr ? tr : state.update({ ...(edit as TransactionSpec), filter: false });
+  const kept = withItemsKept(made);
+  if (kept === made.changes) return edit;
+  return { changes: kept, selection: made.newSelection, effects: tr.effects, userEvent: tr.annotation(Transaction.userEvent), scrollIntoView: tr.scrollIntoView };
 });
 
 function guarded(tr: Transaction): TransactionSpec | readonly TransactionSpec[] {
