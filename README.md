@@ -589,9 +589,15 @@ back.
 
 ```sh
 # 1. bump the version in every packages/*/package.json, land it on main
-# 2. tag the merged commit
+# 2. run the macOS jobs on a Mac, on the merged commit
+sh scripts/check-macos.sh "$(git rev-parse origin/main)"
+# 3. tag that commit
 git tag v0.6.0 && git push origin v0.6.0
 ```
+
+A release does not wait for macOS: GitHub can have no Mac free for hours, and
+then cancels the job. `macos.yml` runs after each merge, and step 2 runs the
+same jobs from a fresh clone.
 
 The tag triggers `publish.yml`, which refuses to build at all if the tag is not
 an ancestor of `main` or disagrees with any package's version, runs the full CI

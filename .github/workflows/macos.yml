@@ -1,0 +1,41 @@
+name: macOS
+
+# The suites of ci.yml on a Mac. GitHub can have no Mac free for hours and then
+# cancels the job, so neither a pull request nor publish.yml waits for these.
+# Before a release, scripts/check-macos.sh runs them on a Mac at hand.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: test (macos-15)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check:forks
+      - run: pnpm typecheck
+      - run: pnpm build
+      - run: pnpm check:api
+      - run: pnpm test
+
+  browser:
+    name: browser (macos-15)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @latentic/live-markdown-core exec playwright install webkit
+      - run: pnpm test:browser
