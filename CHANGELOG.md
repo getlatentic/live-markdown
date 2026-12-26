@@ -23,6 +23,9 @@
   here with its hidden marker, or from a web page, it wrote `Hel# Otherlo`. In
   plain text from another app `# 5` or `> 100 ms` stays as it is.
 - **A page pasted in a read-only note no longer changes it.**
+- **A line under a paragraph is not read as a link definition.** With
+  `@lezer/common` older than 1.5.6, `[x]: /x` right under a paragraph could
+  become one after a few edits. The package now asks for 1.5.6 or later.
 
 ## [0.8.4] - 2026-12-26
 

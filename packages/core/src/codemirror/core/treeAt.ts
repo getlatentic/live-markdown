@@ -37,9 +37,7 @@ import type { EditorState, StateField } from "@codemirror/state";
  * `view.visibleRanges` and should keep using `syntaxTree` directly: there,
  * being limited to the viewport is the point.
  */
-/// The tree type, named without importing `@lezer/common` — it is a transitive
-/// dependency, and a declaration referring to it by pnpm path is not portable
-/// for anyone consuming the built package.
+/// The tree type, named without importing `@lezer/common` (see `paint.ts`).
 type Tree = ReturnType<typeof syntaxTree>;
 
 export function treeAt(state: EditorState, _pos: number): Tree {

@@ -37,8 +37,8 @@ import { treeAt } from "../core/treeAt";
 import { kindOfLine } from "../lineKeys/lineKind";
 import { FENCE, lookup } from "../lineKeys/table";
 
-/** The FencedCode syntax node, as a structural stand-in (`@lezer/common` stays
- *  a transitive dep). Exported because `fenceAt` returns it. */
+/** The FencedCode syntax node, as a structural stand-in (see `paint.ts`).
+ *  Exported because `fenceAt` returns it. */
 export type FenceNode = {
   readonly name: string;
   readonly from: number;

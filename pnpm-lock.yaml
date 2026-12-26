@@ -35,6 +35,9 @@ importers:
       '@joplin/turndown-plugin-gfm':
         specifier: ^1.0.67
         version: 1.0.67
+      '@lezer/common':
+        specifier: ^1.5.6
+        version: 1.5.7
       '@lezer/highlight':
         specifier: npm:@latentic/lezer-highlight@^1.0.1
         version: '@latentic/lezer-highlight@1.0.1'
