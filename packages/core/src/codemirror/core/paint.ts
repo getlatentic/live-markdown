@@ -25,8 +25,8 @@
 import { Facet, type EditorState } from "@codemirror/state";
 import { type Decoration } from "@codemirror/view";
 
-// Structural stand-in for a Lezer node (`@lezer/common` is a transitive dep
-// this package deliberately doesn't import from).
+// Structural stand-in for a Lezer node: the source imports nothing from
+// `@lezer/common`, which is a dependency only for its version.
 export interface NodeLike {
   readonly name: string;
   readonly from: number;

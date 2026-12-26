@@ -86,13 +86,13 @@ function ownItem(line: ModelLine): Item | null {
 }
 
 /** An item after `item` in its list, marked as the next one. */
-function newItemAfter(item: Item): Item {
+export function newItemAfter(item: Item): Item {
   const added: Item = { kind: "item", list: item.list, indent: item.indent, marker: nextMarker(item.marker), padding: item.padding, markAt: null };
   item.list.items.splice(item.list.items.indexOf(item) + 1, 0, added);
   return added;
 }
 
-function nextMarker(marker: string): string {
+export function nextMarker(marker: string): string {
   const digits = digitsOf(marker);
   if (digits === null) return marker;
   const next = numberLike(Number(digits) + 1, digits);
@@ -101,7 +101,7 @@ function nextMarker(marker: string): string {
 }
 
 /** The lines after `index` that stand in `item` stand in `added` instead. */
-function moveRestOfItem(region: Region, index: number, item: Item, added: Item): void {
+export function moveRestOfItem(region: Region, index: number, item: Item, added: Item): void {
   for (let i = index + 1; i < region.lines.length; i++) {
     const line = region.lines[i];
     const at = line.containers.indexOf(item);

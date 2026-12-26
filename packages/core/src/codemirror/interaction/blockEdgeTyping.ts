@@ -18,7 +18,7 @@
 import { EditorSelection, type EditorState, type Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 
-import { takesTextBelow } from "../structure/underBlock";
+import { takesBlockBelow, takesTextBelow } from "../structure/underBlock";
 import { drawnBlockEdgeAt, pastPrefix } from "./visiblePosition";
 
 /** Put `text` beside the drawn block the caret `at` rests at the edge of.
@@ -54,7 +54,8 @@ function linesAbove(state: EditorState, start: number, text: string): Lines {
   const from = Math.max(start, pastPrefix(state, line));
   const prefix = state.sliceDoc(line.from, from).replace(/\[.\]\s*$/, "").replace(/[^>\s]/g, " ");
   const lines = joined(state, text, prefix);
-  return { from, insert: lines + state.lineBreak + prefix, caret: lines.length };
+  const gap = takesBlockBelow(text.replace(/\n+$/, "")) ? state.lineBreak + prefix.trimEnd() : "";
+  return { from, insert: lines + gap + state.lineBreak + prefix, caret: lines.length };
 }
 
 function typeBesideBlock(view: EditorView, from: number, to: number, text: string): boolean {

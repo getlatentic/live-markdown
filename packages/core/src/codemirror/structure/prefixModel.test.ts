@@ -1,14 +1,16 @@
 // @vitest-environment jsdom
 /** The prefixes `model/BlockPrefix.lean` proves right for notes of any length
  *  and depth: `block-prefix.tsv` is how its reader reads a note and how its
- *  printer writes it, `block-enter.tsv` what Enter in an item makes of one. */
+ *  printer writes it, `block-enter.tsv` what Enter in an item makes of one, and `block-paste.tsv`
+ *  what a paste does. */
 
 import type { EditorView } from "@codemirror/view";
 import { expect, it } from "vitest";
 
 import enters from "../../../model/block-enter.tsv?raw";
+import pastes from "../../../model/block-paste.tsv?raw";
 import readings from "../../../model/block-prefix.tsv?raw";
-import { marked, mount, press, unmount } from "../lineKeys/drive";
+import { marked, mount, paste, press, unmount } from "../lineKeys/drive";
 import type { ModelLine } from "./model";
 import { printLine } from "./print";
 import { readSpan } from "./read";
@@ -71,3 +73,22 @@ it("takes the split back with Backspace, as the proved definition does", () => {
   });
   expect(wrong).toEqual([]);
 });
+
+it("pastes in an item as the proved definition does", () => {
+  const rows = rowsOf(pastes);
+  let escaped = 0;
+  const wrong = rows.flatMap(([before, text, after]) => {
+    const view = mount(`${before.join("\n")}‸`);
+    paste(view, { text: text.join("\n") });
+    const made = view.state.doc.toString();
+    unmount(view);
+    // In an ordered list the editor's grammar reads `2. b` under a line of
+    // text as an item, where CommonMark reads text: its marker is escaped.
+    const plain = made.replace(/(\d)\\(?=[.)])/g, "$1");
+    if (plain !== made) escaped += 1;
+    return plain === after.join("\n") ? [] : [{ before, text, editor: made, proof: after.join("\n") }];
+  });
+  expect(rows.length).toBeGreaterThan(3000);
+  expect(wrong).toEqual([]);
+  expect(escaped).toBeLessThan(100);
+}, 120_000);

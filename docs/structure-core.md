@@ -68,6 +68,7 @@ number.
 | -------------------- | --------------------------------------------------------------- |
 | `splitItem.ts`       | Split an item at a place in its text. The new item follows it in its list and takes the rest of its lines. An empty new item goes after them instead where they start after an empty line. |
 | `splitQuote.ts`      | Enter on a line whose innermost container is a quote inside an item: the quote goes on in the item on a new line. An empty line of that quote leaves it. |
+| `pastedRows.ts`      | Place pasted lines. An item at the paste's margin follows the item it lands in, with that list's marker. Every other line keeps its own quotes and items, inside the ones it lands in. |
 | `startsParagraph.ts` | Make a continuation line start a paragraph, escaping text that would read as another block. |
 
 `enterInItem.ts` composes them for Enter. It deletes the selection on the
@@ -75,6 +76,25 @@ model: the text before it joins the text after it, and the lines between
 go. Every other line keeps its containers, so it keeps its column. Then it
 splits, prints and settles. `backspaceAtItem.ts` is Backspace at an item's text: its
 marker goes, or turns into spaces as wide, and the result settles.
+
+`pasteLines.ts` is a paste. It reads the pasted text as a note of its own. The
+first line gives its text to the line at the caret and leaves its marker or
+hashes behind. A block that cannot join a line, as a code block, goes on lines
+of its own. Whole lines pasted in front of a line's text go above it. The
+parser reads the result, and the text goes in as it is where a pasted line
+would be read in other containers. So does a paste in code, in a table and
+with Paste as plain text. A marker in plain text pasted in a sentence, as the
+`>` of `> 100 ms`, is text. A heading or an item from a web page, or copied here
+with its marker, is known to be one, and only its text joins the sentence.
+Blocks pasted over whole blocks replace them, markers and all
+(`pasteOverBlocks.ts`).
+
+What was cut, pasted back where it was, undoes the cut
+(`clipboard/lastCut.ts`). A copy of several lines says where it started, beside
+its text (`clipboard/copiedFrom.ts`): at the start of a line, or behind markers
+it does not hold. Pasted behind the same markers, or as whole lines above a
+line, the text goes in as it is written. Elsewhere the lines are read with those
+markers in front and without the indent they had.
 
 ## The window
 
@@ -168,7 +188,7 @@ operation made goes in after the line before it.
 ## What is proved
 
 `packages/core/model/BlockPrefix.lean` holds CommonMark's rules for the
-prefix of a line and proves two things, for lists and quotes of any depth
+prefix of a line and proves these, for lists and quotes of any depth
 and notes of any length:
 
 - **`reads_note`.** Lines written from their quotes and items are read back
@@ -181,6 +201,9 @@ and notes of any length:
   where the new marker is wider, as from `9.` to `10.`.
 - **`backspace_undoes_enter`.** Joining the new item back gives every line as
   it was.
+- **`paste_reads`.** Lines pasted at the end of an item's text are read back
+  in the containers `pasted` gives them: its items in the same list, its other
+  lines inside the item or after the list.
 
 `packages/core/model/LeafBlocks.lean` takes the lines inside those prefixes:
 
@@ -196,7 +219,10 @@ and notes of any length:
 
 `prefixModel.test.ts` holds the editor to the proved definitions: its parser
 reads the notes of `block-prefix.tsv` as the proved reader does, its printer
-writes the same lines, and its Enter gives the notes of `block-enter.tsv`.
+writes the same lines, its Enter gives the notes of `block-enter.tsv`, and its
+paste those of `block-paste.tsv`. In an ordered list the editor's grammar reads
+`2. b` under a line of text as an item, where CommonMark reads text; the paste
+escapes that marker.
 `enterInItem.browser.test.ts` presses that Enter for real.
 
 `leafModel.test.ts` holds the editor to the second file: its parser reads the

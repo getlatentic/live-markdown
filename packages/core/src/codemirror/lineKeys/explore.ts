@@ -196,14 +196,21 @@ function windowOf(state: EditorState, beside: Key["beside"]): { first: number; c
   return { first: line, count: line < state.doc.lines ? 2 : 1 };
 }
 
-function outcome(before: EditorState, after: EditorState, beside: Key["beside"]): Outcome {
+function outcome(before: EditorState, after: EditorState, { beside, pasted }: Key): Outcome {
   const window = windowOf(before, beside);
-  const lines = after.doc.lines - before.doc.lines;
+  const caretLine = after.doc.lineAt(after.selection.main.head).number - window.first;
+  let lines = after.doc.lines - before.doc.lines;
   const kinds: string[] = [];
   for (let i = 0; i < window.count + lines; i++) kinds.push(written(namedKindOfLine(after, window.first + i)));
+  // The empty line a paste puts under itself is there for the line below, in
+  // the quote that line is in.
+  if (pasted && caretLine === kinds.length - 2 && ["empty", "quotedGap"].includes(kinds[caretLine + 1])) {
+    kinds.pop();
+    lines -= 1;
+  }
   return {
     kinds,
-    caretLine: after.doc.lineAt(after.selection.main.head).number - window.first,
+    caretLine,
     at: namedLineState(after).at,
     lines,
     edited: !before.doc.eq(after.doc),
@@ -222,7 +229,7 @@ function transition(key: Key, { before, span }: Start, modules: readonly Markdow
       claimed: hostLine(start, start.doc.lineAt(start.selection.main.from)) !== null,
       ...namedLineState(start),
       span,
-      outcome: after === before ? null : outcome(start, view.state, key.beside),
+      outcome: after === before ? null : outcome(start, view.state, key),
       unhandled: !handled,
       before,
       after,

@@ -101,17 +101,17 @@ describe("whole lines pasted at a line's text", () => {
   it.each([
     ["p\n\n# He‸ad", "## New\n", "p\n\n## New\n# ‸Head"],
     ["p\n\n- he‸ad", "x\ny\n", "p\n\nx\ny\n- ‸head"],
-    ["p\n\n12. he‸ad", "x\n", "p\n\nx\n12. ‸head"],
+    ["p\n\n12. he‸ad", "x\n", "p\n\nx\n\n12. ‸head"],
     ["p\n\n- [ ] he‸ad", "x\n", "p\n\nx\n- [ ] ‸head"],
-    ["> he‸ad", "x\n", "x\n> ‸head"],
+    ["> he‸ad", "x\n", "> x\n> ‸head"],
     ["plain te‸xt", "x\n", "x\n‸plain text"],
     ["# He‸ad", "new", "# new‸Head"],
-    ["- he‸ad", "x\ny", "- x\ny‸head"],
+    ["- he‸ad", "x\ny", "- x\n  y‸head"],
     ["p\n\n# ‸", "Title\n", "p\n\n# Title\n‸"],
     ["p\n\n- ‸", "x\n", "p\n\n- x\n‸"],
     ["p\n\n- [ ] ‸", "x\n", "p\n\n- [ ] x\n‸"],
     ["p\n\n1. ‸", "x\n", "p\n\n1. x\n‸"],
-    ["p\n\n> ‸", "a\nb\n", "p\n\n> a\nb\n‸"],
+    ["p\n\n> ‸", "a\nb\n", "p\n\n> a\n> b\n> ‸"],
   ])("Home in %j, then a paste of %j", async (before, text, after) => {
     const view = await open(before, "wysiwyg");
     await press("{Home}");
@@ -122,7 +122,7 @@ describe("whole lines pasted at a line's text", () => {
   it("stay where the caret is inside the text", async () => {
     const view = await open("- he‸ad", "wysiwyg");
     paste(view, "x\n");
-    expect(marked(view)).toBe("- hex\n‸ad");
+    expect(marked(view)).toBe("- hex\n  ‸ad");
   });
 
   it("stay above the heading a note opens with", async () => {

@@ -56,7 +56,7 @@ function enterIn(state: EditorState, from: number, to: number, task: boolean, ow
   return { changes: settled.changes, caret: settled.then.mapPos(caret, 1) };
 }
 
-function cutAt(state: EditorState, from: number, to: number, newBlock: boolean): Cut {
+export function cutAt(state: EditorState, from: number, to: number, newBlock: boolean): Cut {
   const cut = breakStyled(state, from, to, newBlock);
   const [after] = cut.after.split("\n");
   return {
@@ -89,7 +89,7 @@ function deleteSelection(region: Region, fromIndex: number, toIndex: number, fro
 /** The offset of `pos` into its line's text in the region, negative in the
  *  prefix before the text. The text ends as the line does; tabs in front
  *  of it are spaces in it. */
-function offsetIn(state: EditorState, region: Region, pos: number): number {
+export function offsetIn(state: EditorState, region: Region, pos: number): number {
   const line = state.doc.lineAt(pos);
   const model = region.lines[line.number - region.firstLine];
   return model.text.length - (line.to - pos);

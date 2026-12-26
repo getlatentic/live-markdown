@@ -41,6 +41,12 @@ describe("excerpt", () => {
     expect(excerpt(state, 3, 8)).toBe("**riort**");
   });
 
+  it.each(["x\n\n  cc dd\n  ee ff", "- aa\n\n  cc dd\n  ee ff", "> aa\n\n  **cc** dd\n  ee ff"])("takes an indented paragraph from the start of its line once: %j", (doc) => {
+    const from = doc.lastIndexOf("\n", doc.lastIndexOf("\n") - 1) + 1;
+    const state = stateOf(doc);
+    for (const at of [from, from + 1, from + 2]) expect(excerpt(state, at, doc.length - 3)).toBe(doc.slice(at, -3));
+  });
+
   it("leaves fully-covered constructs alone", () => {
     const doc = "a **b** c";
     const state = stateOf(doc);

@@ -17,9 +17,7 @@ import { treeEdits } from "../core/treeEdits";
 import { nodesNamed, readAll, readChanges } from "../core/treeRanges";
 import { MermaidWidget } from "./mermaidWidget";
 
-// Structural stand-in for a Lezer node — `@lezer/common` is a transitive
-// dep this package deliberately doesn't import from (same convention as
-// tableModel's SyntaxNodeLike).
+// Structural stand-in for a Lezer node (see `paint.ts`).
 type FenceNodeLike = {
   readonly from: number;
   readonly to: number;

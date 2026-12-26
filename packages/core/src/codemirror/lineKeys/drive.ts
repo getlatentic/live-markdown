@@ -7,6 +7,7 @@
 import { EditorSelection, EditorState, type Extension } from "@codemirror/state";
 import { EditorView, runScopeHandlers } from "@codemirror/view";
 
+import { COPIED_FROM } from "../clipboard/copiedFrom";
 import { markdownPaste } from "../clipboard/pasteMarkdown";
 import { markdownDecorationsPlugin } from "../core";
 import { parseWhole } from "../core/editorTestHarness";
@@ -111,13 +112,15 @@ export function pressing(doc: string, ...keys: (string | Chord)[]): string {
 export interface Pasted {
   text: string;
   html?: string;
+  /** What stands in front of text this editor copied (`copiedFrom.ts`). */
+  from?: string | null;
 }
 
 /** Paste: a paste event that carries the text. The system clipboard is not
  *  read or written. */
-export function paste(view: EditorView, { text, html = "" }: Pasted): void {
+export function paste(view: EditorView, { text, html = "", from }: Pasted): void {
   const event = new Event("paste", { bubbles: true, cancelable: true });
-  const kinds: Record<string, string> = { "text/plain": text, "text/html": html };
+  const kinds: Record<string, string> = { "text/plain": text, "text/html": html, [COPIED_FROM]: from ?? "" };
   const clipboardData = { getData: (type: string) => kinds[type] ?? "", files: [], items: [], types: Object.keys(kinds).filter((type) => kinds[type]) };
   Object.defineProperty(event, "clipboardData", { value: clipboardData });
   view.contentDOM.dispatchEvent(event);

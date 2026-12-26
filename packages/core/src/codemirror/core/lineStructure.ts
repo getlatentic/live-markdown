@@ -146,6 +146,25 @@ export function lineStructure(state: EditorState, line: Line): LineStructure {
   return result;
 }
 
+/** Whether the code block `node` has its closing fence. */
+export const isClosedFence = (node: FenceNode): boolean => node.getChildren("CodeMark").length > 1;
+
+export interface FenceNode {
+  getChildren(type: string): readonly unknown[];
+}
+
+/** Whether `line` is an empty one under a code block with no closing fence,
+ *  which goes on in it: the parser ends the block at its last line of text. */
+export function inOpenFence(state: EditorState, line: Line): boolean {
+  if (line.text.replace(/[ \t>]/g, "") !== "") return false;
+  let above = line;
+  while (above.number > 1 && above.text.replace(/[ \t>]/g, "") === "") above = state.doc.line(above.number - 1);
+  for (let node = treeAt(state, above.to).resolveInner(above.to, -1) as unknown as NodeLike | null; node; node = node.parent) {
+    if (node.name === "FencedCode") return !isClosedFence(node as unknown as FenceNode);
+  }
+  return false;
+}
+
 const LINE_MARKS = new Set(["ListMark", "TaskMarker", "QuoteMark"]);
 
 /** The last of the list, task and quote marks that start the line, one
