@@ -15,20 +15,19 @@
  * has nowhere to type and sends only the key.
  */
 
-import { EditorSelection, type EditorState, type Extension } from "@codemirror/state";
+import { EditorSelection, type EditorState, type Extension, type TransactionSpec } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 
 import { takesBlockBelow, takesTextBelow } from "../structure/underBlock";
 import { drawnBlockEdgeAt, pastPrefix } from "./visiblePosition";
 
-/** Put `text` beside the drawn block the caret `at` rests at the edge of.
- *  False when it rests at none. */
-export function putBesideBlock(view: EditorView, at: number, text: string, userEvent: "input.type" | "input.paste"): boolean {
-  const block = drawnBlockEdgeAt(view, at);
-  if (!block) return false;
-  const { from, insert, caret } = at === block.to ? linesBelow(view.state, block.to, text) : linesAbove(view.state, block.from, text);
-  view.dispatch({ changes: { from, insert }, selection: EditorSelection.cursor(from + caret), userEvent, scrollIntoView: true });
-  return true;
+/** The edit that puts `text` beside the drawn block `at` is at the edge of;
+ *  null when it is at none. */
+export function besideBlock(state: EditorState, at: number, text: string): TransactionSpec | null {
+  const block = drawnBlockEdgeAt(state, at);
+  if (!block) return null;
+  const { from, insert, caret } = at === block.to ? linesBelow(state, block.to, text) : linesAbove(state, block.from, text);
+  return { changes: { from, insert }, selection: EditorSelection.cursor(from + caret) };
 }
 
 /** Text to insert, and where in it the caret goes. */
@@ -59,7 +58,9 @@ function linesAbove(state: EditorState, start: number, text: string): Lines {
 }
 
 function typeBesideBlock(view: EditorView, from: number, to: number, text: string): boolean {
-  return from === to && !/[\r\n]/.test(text) && putBesideBlock(view, from, text, "input.type");
+  const typed = from === to && !/[\r\n]/.test(text) ? besideBlock(view.state, from, text) : null;
+  if (typed) view.dispatch({ ...typed, userEvent: "input.type", scrollIntoView: true });
+  return typed !== null;
 }
 
 /** Whether the page has a line the browser can type into. */

@@ -60,7 +60,7 @@ export function snapshot(region: Region): Map<number, Was> {
  *  when done; otherwise the side the region must grow on, where a list's
  *  numbers depend on items above it or change items past it. With
  *  `keepsCounted`, an item that already counts on from a new one before it
- *  keeps its number. */
+ *  keeps its number, and other new ones above a list take its start. */
 export function renumber(region: Region, wasOf: (item: Item) => Was | undefined, kept: (item: Item) => boolean, keepsCounted = false): "above" | "below" | null {
   const lined = itemsWithFurtherLines(region);
   const under = startsUnderText(region);
@@ -88,7 +88,7 @@ function countOn(list: List, wasOf: (item: Item) => Was | undefined, kept: (item
     const was = wasOf(item);
     const previous = list.items[index - 1];
     if (keepsCounted && index > 0 && was !== undefined && wasOf(previous) === undefined && numberOf(item) === (numberOf(previous) ?? NaN) + 1) continue;
-    const number = opening.has(item) ? 1 : index === 0 ? startNumber(was, kept) : was === undefined ? newNumber(previous, repeats) : nextNumber(previous, was, first, repeats, wasOf(previous));
+    const number = opening.has(item) ? 1 : index === 0 ? (startNumber(was, kept) ?? (keepsCounted ? startAbove(list, wasOf) : null)) : was === undefined ? newNumber(previous, repeats) : nextNumber(previous, was, first, repeats, wasOf(previous));
     // A new item's own number moves no number past the region.
     if (number !== null && setNumber(item, number, lined.has(item), spellingOf(list)) && was !== undefined) changed = true;
   }
@@ -164,6 +164,17 @@ function startNumber(was: Was | undefined, kept: (item: Item) => boolean): numbe
   if (!was || was.index === 0 || was.list.startsBefore) return null;
   const before = was.list.items.slice(0, was.index);
   return before.some(kept) ? null : numberOf(before[0]);
+}
+
+/** New items put above the first of a list take its start; null where they
+ *  lead up to it already. */
+function startAbove(list: List, wasOf: (item: Item) => Was | undefined): number | null {
+  const added = list.items.findIndex((item) => wasOf(item) !== undefined);
+  const was = added > 0 ? wasOf(list.items[added])! : null;
+  if (!was || was.index > 0) return null;
+  const start = numberOf(was.item);
+  const own = numberOf(list.items[0]);
+  return own === null || start === null || own + added === start ? null : start;
 }
 
 /** `list` opens with a repeated number and repeats it throughout the

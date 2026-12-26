@@ -15,7 +15,7 @@ import { settledKeyEdit, withListNumbers } from "../structure/listNumbersAfter";
 import { blockPrefixEnd, headingTextEnd, lineStructure, type LineStructure, paragraphContainerAbove, splitPoint } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { breakStyled } from "../inline/break";
-import { selectedTextFrom } from "../interaction/linePrefixGuard";
+import { selectedTextFrom } from "../interaction/selectedText";
 import { applyDeletion, deleteAcross, deleteAfter, deleteBefore, joinAfterBareMarker, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
 import { type ItemNode, itemBefore, itemMarkedAt } from "../list/itemNumbers";
 import { indentListItem, outdentListItem } from "../list/listIndent";

@@ -12,6 +12,7 @@ import { isMermaidFenceInfo } from "./mermaidRender";
 import { type EditorSelection, type EditorState, type Range, type RangeSet, RangeValue, StateField, type Transaction } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView } from "@codemirror/view";
 
+import { drawnBlocks } from "../core/drawnBlocks";
 import { type Span } from "../core/editedBlocks";
 import { treeEdits } from "../core/treeEdits";
 import { nodesNamed, readAll, readChanges } from "../core/treeRanges";
@@ -216,5 +217,6 @@ export const mermaidField = StateField.define<MermaidFieldValue>({
     EditorView.atomicRanges.of(
       (view) => view.state.field(field, false)?.decorations ?? Decoration.none,
     ),
+    drawnBlocks.of((state) => state.field(field, false)?.decorations ?? Decoration.none),
   ],
 });

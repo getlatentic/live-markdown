@@ -27,6 +27,13 @@
 - **A heading or an item pasted in a sentence leaves its marker behind.** Copied
   here with its hidden marker, or from a web page, it wrote `Hel# Otherlo`. In
   plain text from another app `# 5` or `> 100 ms` stays as it is.
+- **A line copied with a triple click joins the sentence it is pasted in.** Its
+  line break came along and split the sentence in two.
+- **A drop lands as a paste does.** A bullet dragged into a sentence kept its
+  `-` and split the sentence, and one dragged to the end of a list was stuck to
+  the last item. Whole lines dropped at the end of a line now go under it, and
+  a list keeps the number it starts at. A drop beside a table, formula or
+  diagram goes on a line of its own.
 - **A page pasted in a read-only note no longer changes it.**
 - **A line under a paragraph is not read as a link definition.** With
   `@lezer/common` older than 1.5.6, `[x]: /x` right under a paragraph could

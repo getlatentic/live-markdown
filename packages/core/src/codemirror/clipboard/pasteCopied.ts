@@ -1,0 +1,36 @@
+/** A paste of text this editor copied, as an edit of the note alone, so that a
+ *  drop can make the same one. */
+
+import type { EditorState, TransactionSpec } from "@codemirror/state";
+
+import { besideBlock } from "../interaction/blockEdgeTyping";
+import { takesBlockBelow } from "../structure/underBlock";
+import { AS_MARKDOWN, CODE, IN_PLACE, inCode, lineInText, MARKED, pasteInPlace, pastedElsewhere } from "./copiedFrom";
+
+export type PasteEvent = "input.paste" | "input.paste.verbatim" | typeof AS_MARKDOWN;
+
+/** `text` pasted beside the drawn block the caret is at the edge of; null at none. */
+export function pasteBesideBlock(state: EditorState, text: string): TransactionSpec | null {
+  const { main, ranges } = state.selection;
+  const plain = text.replace(/\r\n?/g, "\n");
+  const beside = ranges.length === 1 && main.empty && plain.trim() !== "" ? besideBlock(state, main.from, plain) : null;
+  return beside && { ...beside, userEvent: "input.paste" };
+}
+
+/** `text` pasted over the selection. */
+export const pasteText = (state: EditorState, text: string, userEvent: PasteEvent = "input.paste"): TransactionSpec =>
+  pasteBesideBlock(state, text) ?? { ...state.replaceSelection(text), userEvent };
+
+/** The paste of `text`, which this editor copied from `from`; null for text
+ *  whose start tells nothing. */
+export function pasteCopied(state: EditorState, text: string, from: string): TransactionSpec | null {
+  // As it is written, this text would join a drawn block it stands before.
+  const beside = !text.endsWith("\n") || takesBlockBelow(text) ? pasteBesideBlock(state, text) : null;
+  if (beside) return beside;
+  if (from === MARKED) return pasteText(state, lineInText(state, text, from) ?? text, AS_MARKDOWN);
+  if (from === "" || (!from.startsWith(CODE) && inCode(state, state.selection.main.from))) return null;
+  const line = lineInText(state, text, from);
+  if (line !== null) return pasteText(state, line, AS_MARKDOWN);
+  const inPlace = pasteInPlace(state, text, from);
+  return inPlace ? { ...inPlace, userEvent: IN_PLACE } : pasteText(state, pastedElsewhere(state, text, from));
+}

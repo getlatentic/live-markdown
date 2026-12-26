@@ -2,6 +2,7 @@ import { syntaxTree } from "@codemirror/language";
 import { type EditorState, StateField, type Range, type Transaction } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView } from "@codemirror/view";
 
+import { drawnBlocks } from "../core/drawnBlocks";
 import { type Span } from "../core/editedBlocks";
 import { inlineScanRulesFacet } from "../core/inlineScan";
 import { linkDefinitions, referenceKey } from "../core/linkResolution";
@@ -114,5 +115,5 @@ const tableState: StateField<Tables> = StateField.define<Tables>({
 export const tableField: StateField<DecorationSet> = StateField.define<DecorationSet>({
   create: (state) => state.field(tableState).drawn,
   update: (_value, tr) => tr.state.field(tableState).drawn,
-  provide: (f) => [treeEdits, tableRedraws, tableState, EditorView.decorations.from(f), EditorView.atomicRanges.of((view) => view.state.field(f))],
+  provide: (f) => [treeEdits, tableRedraws, tableState, EditorView.decorations.from(f), EditorView.atomicRanges.of((view) => view.state.field(f)), drawnBlocks.of((state) => state.field(f))],
 });
