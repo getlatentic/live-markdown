@@ -76,19 +76,13 @@ it("takes the split back with Backspace, as the proved definition does", () => {
 
 it("pastes in an item as the proved definition does", () => {
   const rows = rowsOf(pastes);
-  let escaped = 0;
   const wrong = rows.flatMap(([before, text, after]) => {
     const view = mount(`${before.join("\n")}‸`);
     paste(view, { text: text.join("\n") });
     const made = view.state.doc.toString();
     unmount(view);
-    // In an ordered list the editor's grammar reads `2. b` under a line of
-    // text as an item, where CommonMark reads text: its marker is escaped.
-    const plain = made.replace(/(\d)\\(?=[.)])/g, "$1");
-    if (plain !== made) escaped += 1;
-    return plain === after.join("\n") ? [] : [{ before, text, editor: made, proof: after.join("\n") }];
+    return made === after.join("\n") ? [] : [{ before, text, editor: made, proof: after.join("\n") }];
   });
   expect(rows.length).toBeGreaterThan(3000);
   expect(wrong).toEqual([]);
-  expect(escaped).toBeLessThan(100);
 }, 120_000);

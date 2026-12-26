@@ -210,9 +210,9 @@ describe("Backspace at an inner ordered item's text, an item after it narrowing"
   });
 });
 
-describe("Backspace at an inner item's text over a sub-list that cannot follow a paragraph", () => {
-  it("numbers the items after it as the paragraph leaves them", () => {
-    expect(pressing("- 1. ‸a\n     3. x\n  2. b", "Backspace")).toBe("- ‸a\n     1. x\n  2. b");
+describe("Backspace at an inner item's text before text that cannot start a list", () => {
+  it("starts the item after it at 1", () => {
+    expect(pressing("- 1. ‸a\n     3. x\n  2. b", "Backspace")).toBe("- ‸a\n     3. x\n  1. b");
   });
 });
 

@@ -38,12 +38,12 @@ describe("Tab on an item in a quote written without a space after its mark", () 
 
 describe("Shift-Tab on an item in a quote written without a space after its mark", () => {
   it.each([
-    ["an ordered item", ">1. a\n>    2. ‸b\n>       x", ">1. a\n> 2. ‸b\n>    x"],
-    ["an item with a sub-item", ">1. a\n>    2. ‸b\n>       - c\n>         y", ">1. a\n> 2. ‸b\n>    - c\n>      y"],
-    ["a bullet", ">- a\n>  - ‸b\n>    x", ">- a\n> - ‸b\n>   x"],
-    ["the same item in a quote written with the space", "> 1. a\n>    2. ‸b\n>       x", "> 1. a\n> 2. ‸b\n>    x"],
+    ["an ordered item", ">1. a\n>    1. z\n>    2. ‸b\n>       x", ">1. a\n>    1. z\n> 2. ‸b\n>    x"],
+    ["an item with a sub-item", ">1. a\n>    1. z\n>    2. ‸b\n>       - c\n>         y", ">1. a\n>    1. z\n> 2. ‸b\n>    - c\n>      y"],
+    ["a bullet", ">- a\n>  - z\n>  - ‸b\n>    x", ">- a\n>  - z\n> - ‸b\n>   x"],
+    ["the same item in a quote written with the space", "> 1. a\n>    1. z\n>    2. ‸b\n>       x", "> 1. a\n>    1. z\n> 2. ‸b\n>    x"],
   ])("moves the further lines of %s with its text", (_name, doc, expected) => {
-    const result = pressed(doc, true, 2, [3]);
+    const result = pressed(doc, true, 3, [4]);
     expect(result.after).toBe(expected);
     expect(result.violations).toEqual([]);
     expect(result.inItem).toBe(true);

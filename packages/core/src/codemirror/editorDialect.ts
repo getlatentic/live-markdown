@@ -8,8 +8,8 @@ import { ItemsInLists, type MarkdownConfig } from "@lezer/markdown";
  *    text makes that text a heading rewrites the line ABOVE when you type
  *    `-` under a paragraph, and fights the "lone `-` is literal until a
  *    space" bullet rule. ATX `#` headings are unaffected.
- *  - Inside a list, an empty item of either kind, or an ordered item inside
- *    an ordered list, starts under paragraph text (`ItemsInLists`). Tab on
+ *  - Inside a list, an empty item of either kind starts under paragraph
+ *    text (`ItemsInLists`). Tab on
  *    an empty item gives `- one⏎  - `, which CommonMark won't let start an
  *    item under `one`; with setext headings off it would be text. This
  *    keeps the sub-list a list while you type it. */

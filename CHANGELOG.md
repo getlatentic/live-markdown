@@ -31,6 +31,10 @@
 - **A line under a paragraph is not read as a link definition.** With
   `@lezer/common` older than 1.5.6, `[x]: /x` right under a paragraph could
   become one after a few edits. The package now asks for 1.5.6 or later.
+- **A numbered line under a list item's text reads as GitHub reads it.** `3. x`
+  indented right under `1. a` showed as a sub-list. It is text, unless its
+  number is 1 or an empty line stands before it. Needs
+  `@latentic/lezer-markdown` 1.0.1.
 
 ## [0.8.4] - 2026-12-26
 

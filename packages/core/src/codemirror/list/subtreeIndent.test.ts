@@ -183,15 +183,15 @@ describe("Tab in a quote on the first item of a list after another", () => {
 describe("Shift-Tab on a task that leaves its next sibling inside it", () => {
   // A task's text is a paragraph too: the sub-list counts from 1.
   it("numbers the sub-list from 1", () => {
-    expect(pressed("1. a\n   3. [ ] ‸b\n   4. c", true)).toBe("1. a\n2. [ ] ‸b\n   1. c");
+    expect(pressed("1. a\n\n   3. [ ] ‸b\n   4. c", true)).toBe("1. a\n\n2. [ ] ‸b\n   1. c");
   });
 });
 
 describe("Shift-Tab on an item of a list that repeats one number", () => {
   // The items left under its text count from 1, and keep repeating it.
   it("numbers them all 1", () => {
-    expect(pressed("1. x\n   5. ‸a\n   5. b\n   5. c", true)).toBe("1. x\n2. ‸a\n   1. b\n   1. c");
-    expect(pressed("1. x\n   3. «a\n   3. b»\n   3. c\n   3. d", true)).toBe("1. x\n2. «a\n3. b»\n   1. c\n   1. d");
+    expect(pressed("1. x\n\n   5. ‸a\n   5. b\n   5. c", true)).toBe("1. x\n\n2. ‸a\n   1. b\n   1. c");
+    expect(pressed("1. x\n\n   3. «a\n   3. b»\n   3. c\n   3. d", true)).toBe("1. x\n\n2. «a\n3. b»\n   1. c\n   1. d");
   });
 });
 
@@ -213,7 +213,7 @@ describe("Shift-Tab in a quote on an item whose number would change width", () =
   // As outside a quote, spaces after a narrower number keep the lines
   // under it where they stand; the item after it stays a level under it.
   it("pads its number", () => {
-    expect(pressed("> 1. a\n>    1. b\n>       10. c\n>       11. ‸d\n>       12. e\n>    2. f", true)).toBe("> 1. a\n>    1. b\n>       10. c\n>    2.  ‸d\n>        1. e\n>    3. f");
+    expect(pressed("> 1. a\n>    1. b\n>\n>       10. c\n>       11. ‸d\n>       12. e\n>    2. f", true)).toBe("> 1. a\n>    1. b\n>\n>       10. c\n>    2.  ‸d\n>        1. e\n>    3. f");
   });
 });
 
@@ -226,11 +226,11 @@ describe("Shift-Tab at the margin before a list its text would reach", () => {
 });
 
 describe("Tab on an item with lazy text after it", () => {
-  // The lazy line moves with the item and stays its paragraph: a list
-  // marker goes four past the item's text, where no list takes it. The
-  // parser reads `11. d` under it as an item, as CommonMark does not.
+  // The lazy lines move with the item and stay its paragraph: a list
+  // marker goes four past the item's text, where no list takes it, and
+  // `11. d` stays text at the item's text column.
   it("moves the lazy line with the item as text", () => {
-    expect(pressed("2.  a\n   - ‸b\n    3.  c\n     11. d", false)).toBe("2.  a\n    - ‸b\n          3.  c\n      1. d");
+    expect(pressed("2.  a\n   - ‸b\n    3.  c\n     11. d", false)).toBe("2.  a\n    - ‸b\n          3.  c\n      11. d");
   });
 });
 
