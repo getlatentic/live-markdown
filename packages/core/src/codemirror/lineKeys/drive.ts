@@ -73,15 +73,17 @@ export interface Chord {
   mod?: boolean;
   word?: boolean;
   line?: boolean;
+  /** Option on a Mac, Alt elsewhere. */
+  option?: boolean;
 }
 
 export const MAC = /Mac/.test(navigator.platform);
 
 /** The modifier keys a chord holds down, by their DOM names. */
-export function held({ shift, mod, word, line }: Chord): { shiftKey: boolean; altKey: boolean; metaKey: boolean; ctrlKey: boolean } {
+export function held({ shift, mod, word, line, option }: Chord): { shiftKey: boolean; altKey: boolean; metaKey: boolean; ctrlKey: boolean } {
   return {
     shiftKey: Boolean(shift),
-    altKey: Boolean(word) && MAC,
+    altKey: Boolean(option) || (Boolean(word) && MAC),
     metaKey: (Boolean(mod) || Boolean(line)) && MAC,
     ctrlKey: (Boolean(mod) || Boolean(word)) && !MAC,
   };
