@@ -62,11 +62,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           # Trusted publishing needs Node >= 22.14.0…
-          node-version: 22
+          node-version: 24
           cache: pnpm
-      # …and npm >= 11.5.1, which is newer than the npm bundled with Node 22.
-      # Without this the publish falls back to looking for a token and fails
-      # with an authentication error that says nothing about OIDC.
+      # …and npm >= 11.5.1. With an older one the publish falls back to looking
+      # for a token, and fails with an authentication error that says nothing
+      # about OIDC.
       - name: npm new enough to speak OIDC
         run: |
           npm install -g npm@latest
