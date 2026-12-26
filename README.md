@@ -408,7 +408,7 @@ expect(report.uncovered).toEqual([]);
 java -cp tla2tools.jar tlc2.TLC -config LineKeys.cfg LineKeys.tla
 ```
 
-The definition list above with only its Enter rule fails there: `EnterUndone` is false, because Backspace on the new empty definition takes one character, not the marker. `packages/core/src/codemirror/lineKeys/hostExample.test.ts` is that module with the Backspace rule it needs, and CI runs TLC on it.
+The definition list above with only its Enter rule fails there: `EnterUndone` is false, because Backspace on the new empty definition takes one character, not the marker. `packages/core/src/codemirror/lineKeys/hostExample.ts` is that module with the Backspace rule it needs, and CI runs TLC on it.
 
 ### Vue
 

@@ -10,6 +10,8 @@
 
 import { defineConfig } from "vitest/config";
 
+import { ByTime } from "./vitest.shards";
+
 export default defineConfig({
   test: {
     environment: "node",
@@ -18,6 +20,7 @@ export default defineConfig({
     // The work guards build notes ten times larger and fuzz hundreds of
     // edits; on a loaded machine one can pass the 5 s default.
     testTimeout: 30_000,
+    sequence: { sequencer: ByTime },
     exclude: [
       "**/node_modules/**",
       "**/dist/**",

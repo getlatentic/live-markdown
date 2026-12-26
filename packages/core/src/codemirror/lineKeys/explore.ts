@@ -8,6 +8,7 @@
 import { deleteLineBackward, deleteLineForward } from "../interaction/groupDelete";
 import { parseWhole } from "../core/editorTestHarness";
 import { CARET, marked, mount, paste, press, SELECTED, type, unmount, type Chord, type Pasted } from "./drive";
+import { languages } from "@codemirror/language-data";
 import type { EditorState } from "@codemirror/state";
 
 import type { MarkdownExtension } from "../extensions/types";
@@ -386,6 +387,9 @@ const NAMED: Record<Named, () => Start[]> = {
  *  with a host's modules mounted and its lines among the editor's. Pauses
  *  between documents, so a long run does not hold the thread it shares. */
 export async function explore(host: Host = NO_HOST): Promise<Transition[]> {
+  // The language of the code block pressed in indents a new line of it, and
+  // else loads some way into the run.
+  await languages.find(({ alias }) => alias.includes("js"))!.load();
   const fixtures = fixturesFor(host);
   const found: Transition[] = [];
   const pause = pauses(50);
@@ -414,7 +418,7 @@ export async function explore(host: Host = NO_HOST): Promise<Transition[]> {
 }
 
 /** Where the caret was, or what the selection covered. */
-export const placeOf = (step: Transition): string => (step.span ? `${step.at} ${step.span}` : step.at);
+export const placeOf = (step: Pick<Transition, "at" | "span">): string => (step.span ? `${step.at} ${step.span}` : step.at);
 
 /** The state a key was pressed in. A key that acts forward reads the line
  *  below the caret's, the others the line above. */

@@ -81,6 +81,7 @@
     "build": "tsup && node scripts/specifier-extensions.mjs && cp src/styles.css dist/styles.css && node scripts/check-dist.mjs src dist",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "record:keys": "RECORD_LINE_KEYS=1 vitest run src/codemirror/lineKeys/record.test.ts -u",
     "test:reading": "KEYS_READING_RUNS=3000 vitest run src/codemirror/lineKeys/keysKeepReading.test.ts",
     "survey:reading": "READING_SURVEY_RUNS=6000 vitest run src/codemirror/lineKeys/readingSurvey.test.ts",
     "test:browser": "vitest run --config vitest.browser.config.ts",
