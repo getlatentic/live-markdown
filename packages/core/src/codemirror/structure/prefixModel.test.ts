@@ -2,12 +2,13 @@
 /** The prefixes `model/BlockPrefix.lean` proves right for notes of any length
  *  and depth: `block-prefix.tsv` is how its reader reads a note and how its
  *  printer writes it, `block-enter.tsv` what Enter in an item makes of one, and `block-paste.tsv`
- *  what a paste does. */
+ *  what a paste does at the end of its text, and `block-paste-inside.tsv` in it. */
 
 import type { EditorView } from "@codemirror/view";
 import { expect, it } from "vitest";
 
 import enters from "../../../model/block-enter.tsv?raw";
+import inside from "../../../model/block-paste-inside.tsv?raw";
 import pastes from "../../../model/block-paste.tsv?raw";
 import readings from "../../../model/block-prefix.tsv?raw";
 import { marked, mount, paste, press, unmount } from "../lineKeys/drive";
@@ -82,6 +83,23 @@ it("pastes in an item as the proved definition does", () => {
     const made = view.state.doc.toString();
     unmount(view);
     return made === after.join("\n") ? [] : [{ before, text, editor: made, proof: after.join("\n") }];
+  });
+  expect(rows.length).toBeGreaterThan(3000);
+  expect(wrong).toEqual([]);
+}, 120_000);
+
+it("pastes between the letters of an item as the proved definition does", () => {
+  const rows = rowsOf(inside);
+  const wrong = rows.flatMap(([before, text, after]) => {
+    const view = mount(before.join("\n"));
+    paste(view, { text: text.join("\n") });
+    // More of a paragraph may leave out the prefixes of its containers.
+    const [editor, caret] = [reading(view), marked(view).includes("‸y")];
+    unmount(view);
+    const proved = mount(`‸${after.join("\n")}`);
+    const proof = reading(proved);
+    unmount(proved);
+    return editor === proof && caret ? [] : [{ before, text, editor, proof }];
   });
   expect(rows.length).toBeGreaterThan(3000);
   expect(wrong).toEqual([]);
