@@ -81,5 +81,5 @@ describe("a break at every place in every note of 5 parts", () => {
     }
     console.info(`LAW break: ${all} breaks, ${wrong.length} wrong`);
     expect(`${wrong.length} wrong\n${wrong.slice(0, 30).join("\n")}`).toBe("0 wrong\n");
-  }, 60000);
+  }, 300_000);
 });

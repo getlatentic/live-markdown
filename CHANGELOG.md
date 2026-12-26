@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.8.4] - 2026-12-26
+
 ### Changed
 
 - **Bold, italic and code act on the letters you select.** With part of a bold
