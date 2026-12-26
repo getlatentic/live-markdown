@@ -28,6 +28,8 @@ const headsOf = (mark: string): readonly string[] => {
     `${mark} a\n‸\n${mark} b`,
     `text‸\n\n${mark} b`,
     `${mark} a\n${inside}${mark} ‸b`,
+    `text\n${mark} ‸b`,
+    `text\n${mark} «b»`,
   ];
 };
 
@@ -43,10 +45,11 @@ function stepsPerItem({ name }: Action, head: string): number {
   return 0;
 }
 
-/** What `action` reads with the caret in `head` above `items` more items. The
+/** What `action` reads with the caret in `head` above `items` more items,
+ *  which count on from 2 for the mark `2.`. The
  *  test itself looks for the place to drop at, so that is not counted. */
 function readsOf(action: Action, head: string, mark: string, items: number): Reads {
-  const list = Array.from({ length: items }, (_, i) => `${mark} item ${String(i).padStart(4, "0")}`);
+  const list = Array.from({ length: items }, (_, i) => `${mark === "2." ? `${i + 2}.` : mark} item ${String(i).padStart(4, "0")}`);
   const view = mount(`${head}\n${list.join("\n")}`, [mathExtension, { name: "watched", version: "1.0.0", extensions: [history(), richCopy] }]);
   try {
     forceParsing(view, view.state.doc.length, 1e9);
@@ -67,4 +70,14 @@ describe.each(["-", "1.", "- [ ]"])("every action at the start of a long list of
     });
     expect(slow).toEqual([]);
   });
+});
+
+it("empties the first of many numbered items right under text for the work of a few", () => {
+  const empties = ACTIONS.filter(({ name }) => ["Delete", "Backspace", "cut"].includes(name));
+  const slow = empties.filter((action) => {
+    const [short, long] = [SHORT, LONG].map((items) => readsOf(action, "text\n1. «b»", "2.", items));
+    // The last items' numbers are longer.
+    return !readsAsMuch({ ...long, charsRead: short.charsRead }, short);
+  });
+  expect(slow.map(({ name }) => name)).toEqual([]);
 });
