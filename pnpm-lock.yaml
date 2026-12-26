@@ -6,7 +6,7 @@ settings:
 
 overrides:
   '@lezer/highlight': npm:@latentic/lezer-highlight@^1.0.1
-  '@lezer/markdown': npm:@latentic/lezer-markdown@^1.0.0
+  '@lezer/markdown': npm:@latentic/lezer-markdown@^1.0.1
 
 importers:
 
@@ -42,8 +42,8 @@ importers:
         specifier: npm:@latentic/lezer-highlight@^1.0.1
         version: '@latentic/lezer-highlight@1.0.1'
       '@lezer/markdown':
-        specifier: npm:@latentic/lezer-markdown@^1.0.0
-        version: '@latentic/lezer-markdown@1.0.0'
+        specifier: npm:@latentic/lezer-markdown@^1.0.1
+        version: '@latentic/lezer-markdown@1.0.1'
       dompurify:
         specifier: ^3.4.12
         version: 3.4.14
@@ -734,8 +734,8 @@ packages:
   '@latentic/lezer-highlight@1.0.1':
     resolution: {integrity: sha512-3abyzNhiwiXoH7ZuQI21BDBZNbXSE6JyE+YFSEQSILHjem4m/AiBJufiI+i4Xvz/blSFNXf4mQ/w43zio8dcog==}
 
-  '@latentic/lezer-markdown@1.0.0':
-    resolution: {integrity: sha512-i+enSKCsq85VFoIM4CJqqNBD32uvieiVdg+9+LMzJx3v6Ne+T9zPY4kbVru8X4zya+1h11A4RHaaFiKzDsYKlg==}
+  '@latentic/lezer-markdown@1.0.1':
+    resolution: {integrity: sha512-91lkuUgZYeAMyCeRbsMJA6dSvnxlQ4s6IR3Whs/NstsRSZxHGVLzlYsKrBvYaoFHHnb88QzShi8EKGgtVAiRBQ==}
 
   '@lezer/common@1.5.7':
     resolution: {integrity: sha512-3+3PN+M/3xSjrlQz8/wBPOl+JYGJ+G37ZszHfnhphFwj41qPUPxsz4WEic3ZyVpL23rX1qefaGqz0lA7jGUqwg==}
@@ -2264,7 +2264,7 @@ snapshots:
       '@codemirror/state': 6.7.1
       '@codemirror/view': 6.43.9
       '@lezer/common': 1.5.7
-      '@lezer/markdown': '@latentic/lezer-markdown@1.0.0'
+      '@lezer/markdown': '@latentic/lezer-markdown@1.0.1'
 
   '@codemirror/lang-php@6.0.2':
     dependencies:
@@ -2605,7 +2605,7 @@ snapshots:
     dependencies:
       '@lezer/common': 1.5.7
 
-  '@latentic/lezer-markdown@1.0.0':
+  '@latentic/lezer-markdown@1.0.1':
     dependencies:
       '@lezer/common': 1.5.7
       '@lezer/highlight': '@latentic/lezer-highlight@1.0.1'

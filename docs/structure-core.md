@@ -223,9 +223,7 @@ and notes of any length:
 `prefixModel.test.ts` holds the editor to the proved definitions: its parser
 reads the notes of `block-prefix.tsv` as the proved reader does, its printer
 writes the same lines, its Enter gives the notes of `block-enter.tsv`, and its
-paste those of `block-paste.tsv`. In an ordered list the editor's grammar reads
-`2. b` under a line of text as an item, where CommonMark reads text; the paste
-escapes that marker.
+paste those of `block-paste.tsv`.
 `enterInItem.browser.test.ts` presses that Enter for real.
 
 `leafModel.test.ts` holds the editor to the second file: its parser reads the

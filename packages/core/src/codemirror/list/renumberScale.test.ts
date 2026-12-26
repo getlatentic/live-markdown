@@ -101,8 +101,8 @@ function counted(doc: string, key: Parameters<typeof press>[1]) {
 describe("numbering after a key in a long item", () => {
   const body = (part: string) => Array.from({ length: ITEMS }, () => part).join("");
 
-  it("restores many sub-lists against a bounded number of parses", () => {
-    const { text, updates, iterates, lookups, steps } = counted(`1. ‸a\n${body("\n   p\n   5. x")}`, "Backspace");
+  it("reads many sub-lists against a bounded number of parses", () => {
+    const { text, updates, iterates, lookups, steps } = counted(`1. ‸a\n${body("\n   p\n   1. x")}`, "Backspace");
     expect(text.startsWith("a\n\n   p\n   1. x\n   p\n   1. x\n")).toBe(true);
     expect(updates).toBeLessThan(20);
     expect(iterates).toBeLessThan(20);
@@ -110,11 +110,11 @@ describe("numbering after a key in a long item", () => {
     expect(steps).toBeLessThan(50 * ITEMS);
   });
 
-  it("restores sub-lists that the edit leaves as blocks of their own", () => {
+  it("reads sub-lists that the edit leaves as blocks of their own", () => {
     // With an empty line between them, each sub-list becomes a block of the
     // note once the marker goes: every changed line sits among thousands of
     // blocks the trees before and after do not share.
-    const { text, steps } = counted(`1. ‸a\n${body("\n\n   p\n   5. x")}`, "Backspace");
+    const { text, steps } = counted(`1. ‸a\n${body("\n\n   p\n   1. x")}`, "Backspace");
     expect(text.startsWith("a\n\n\n   p\n   1. x\n\n   p\n   1. x\n")).toBe(true);
     expect(steps).toBeLessThan(50 * ITEMS);
   });

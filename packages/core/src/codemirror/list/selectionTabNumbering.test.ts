@@ -16,7 +16,7 @@ describe("Tab on a selection landing beside items of a list that counts on", () 
   });
 
   it("numbers on from a start other than 1", () => {
-    expect(tab("1. a\n   5. x\n   6. y\n1. «b\n1. c»")).toBe("1. a\n   5. x\n   6. y\n   7. «b\n   8. c»");
+    expect(tab("1. a\n\n   5. x\n   6. y\n1. «b\n1. c»")).toBe("1. a\n\n   5. x\n   6. y\n   7. «b\n   8. c»");
   });
 
   it("numbers on with `)` delimiters", () => {
@@ -35,7 +35,7 @@ describe("Tab on a selection landing beside items of a list that counts on", () 
 describe("Tab on a selection landing beside items of a list that repeats", () => {
   it("repeats the number for the moved items, whatever they were", () => {
     expect(tab("1. a\n   1. x\n   1. y\n1. «b\n2. c»")).toBe("1. a\n   1. x\n   1. y\n   1. «b\n   1. c»");
-    expect(tab("1. a\n   3. x\n   3. y\n1. «b\n2. c»")).toBe("1. a\n   3. x\n   3. y\n   3. «b\n   3. c»");
+    expect(tab("1. a\n\n   3. x\n   3. y\n1. «b\n2. c»")).toBe("1. a\n\n   3. x\n   3. y\n   3. «b\n   3. c»");
   });
 
   it("repeats with `)` delimiters and inside a quote", () => {
@@ -51,7 +51,7 @@ describe("Tab on a selection landing beside the one item of a list", () => {
     expect(tab("1. a\n   1. x\n1. «b\n1. c»")).toBe("1. a\n   1. x\n   2. «b\n   3. c»");
     expect(tab("1. a\n   1. x\n2. «b\n3. c»")).toBe("1. a\n   1. x\n   2. «b\n   3. c»");
     expect(tab("1) a\n   1) x\n1) «b\n1) c»")).toBe("1) a\n   1) x\n   2) «b\n   3) c»");
-    expect(tab("1. a\n   4. x\n1. «b\n1. c»")).toBe("1. a\n   4. x\n   5. «b\n   6. c»");
+    expect(tab("1. a\n\n   4. x\n1. «b\n1. c»")).toBe("1. a\n\n   4. x\n   5. «b\n   6. c»");
     expect(tab("> 1. a\n>    1. x\n> 1. «b\n> 1. c»")).toBe("> 1. a\n>    1. x\n>    2. «b\n>    3. c»");
   });
 
