@@ -135,7 +135,8 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
 - **8.2d** A list item below another keeps its place in the list: the marker
   becomes indentation as wide as the item's content column, so the line
   continues the item above (LibreOffice convention). The next press removes
-  that indentation, the one after joins the lines. Where the indented line
+  that indentation whole, on an empty item too, and the one after joins the
+  lines. Where the indented line
   would not parse as part of an item, 8.2a applies.
 - **8.2e** When a key takes an item's marker or empties the item (8.2a,
   8.2d, Enter on an empty item, Delete that joins an item onto the line

@@ -10,6 +10,7 @@ import type { EditorView } from "@codemirror/view";
 import { fenceBackspaceGuard } from "../code/fenceDeleteGuards";
 import { backspaceAtItem, type Unmark } from "../structure/backspaceAtItem";
 import { enterInItem } from "../structure/enterInItem";
+import { itemsIndent } from "../structure/itemsIndent";
 import { settledKeyEdit, withListNumbers } from "../structure/listNumbersAfter";
 
 import { blockPrefixEnd, headingTextEnd, lineStructure, type LineStructure, paragraphContainerAbove, splitPoint } from "../core/lineStructure";
@@ -84,6 +85,13 @@ const removeIndent: Run = (view, { line, structure }) => {
   const changes = settledKeyEdit(state, state.changes({ from, to: structure.contentFrom }));
   if (changes) view.dispatch({ changes, selection: EditorSelection.cursor(from), userEvent: "delete.backward", scrollIntoView: true });
   return true;
+};
+
+/** The indent an emptied item leaves goes whole: spaces with no text after
+ *  them do not show, and nor would taking one. */
+const removeItemsIndent = (view: EditorView, { pos, line, structure }: Press): boolean => {
+  const indent = pos === line.to && !structure.inCode ? itemsIndent(view.state, line) : null;
+  return indent !== null && indent.to === pos && erase(view, indent, indent.from);
 };
 
 const closeGapAbove: Run = (view, { pos, line }) => {
@@ -353,7 +361,7 @@ function deleteSelection(view: EditorView, { pos, to }: Press): boolean {
 }
 
 export const ACTIONS: Record<Action, Run> = {
-  deleteBefore: (view, { pos }) => deleteBefore(view, pos),
+  deleteBefore: (view, press) => removeItemsIndent(view, press) || deleteBefore(view, press.pos),
   removeMarker,
   markerToIndent,
   removeIndent,
