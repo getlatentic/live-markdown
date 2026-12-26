@@ -98,6 +98,7 @@ describe("Option and an arrow", () => {
     ["a line with its break selected goes up", "aa\n«bb\n»cc\ndd", "ArrowUp", "«bb\n»aa\ncc\ndd"],
     ["a line with its break selected goes down", "«aa\n»bb\ncc", "ArrowDown", "bb\n«aa\n»cc"],
     ["items with their break selected go up", "- a\n- b\n«- c\n»- d", "ArrowUp", "- a\n«- c\n»- b\n- d"],
+    ["an empty line selected behind it stays", "- a\n«- b\n\n»c", "ArrowUp", "«- b\n»- a\n\nc"],
     ["the space between two paragraphs stays", "aa\n‸\nbb", "ArrowDown", "aa\n‸\nbb"],
     ["an empty line of code stays in its block", "```\naa\n‸\n```", "ArrowDown", "```\naa\n‸\n```"],
     ["an empty line of code goes past the next", "```\n‸\naa\n```", "ArrowDown", "```\naa\n‸\n```"],
@@ -105,4 +106,9 @@ describe("Option and an arrow", () => {
   ])("%s", (_name, before, key, after) => {
     expect(pressed(before, key)).toBe(after);
   });
+});
+
+it("a table copied is a table of its own", () => {
+  const table = "| a |\n| - |\n| b |";
+  expect(pressed(`${table}‸`, "ArrowDown", true)).toBe(`${table}\n\n${table}‸`);
 });

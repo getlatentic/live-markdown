@@ -7,14 +7,14 @@
 
 import { toggleBlockComment, toggleComment } from "@codemirror/commands";
 import { markdownLanguage } from "@codemirror/lang-markdown";
-import { type ChangeSet, EditorSelection, type EditorState, Prec } from "@codemirror/state";
+import { EditorSelection, type EditorState, Prec } from "@codemirror/state";
 import { type Command, type EditorView, keymap, runScopeHandlers } from "@codemirror/view";
 
 import { markersHidden } from "../core/markersHidden";
 import { textStartFrom } from "../core/textStart";
 import { swapped } from "../inline/swap";
 import { areInCode, type Way } from "../structure/blockUnit";
-import { carried, copyLines, moveLines, selectedLines } from "../structure/moveLines";
+import { carried, copyLines, type LinesEdit, moveLines, selectedLines } from "../structure/moveLines";
 import { visibleBackspace, visibleDeleteForward } from "./deleteNormalizer";
 import { deleteWordBackward } from "./groupDelete";
 import { drawnBlockEdgeAt, pastPrefix } from "./visiblePosition";
@@ -33,12 +33,12 @@ const asKey =
   (view) =>
     runScopeHandlers(view, new KeyboardEvent("keydown", { key, shiftKey }), "editor");
 
-function dispatchLines(view: EditorView, changes: ChangeSet | null, way: Way, userEvent: string): boolean {
-  if (!changes) return true;
+function dispatchLines(view: EditorView, edit: LinesEdit | null, way: Way, userEvent: string): boolean {
+  if (!edit) return true;
   const { state } = view;
   const { anchor, head } = state.selection.main;
-  const place = (pos: number) => carried(state, changes, selectedLines(state), pos, way);
-  view.dispatch({ changes, selection: { anchor: place(anchor), head: place(head) }, userEvent, scrollIntoView: true });
+  const place = (pos: number) => carried(state, edit, pos, way);
+  view.dispatch({ changes: edit.changes, selection: { anchor: place(anchor), head: place(head) }, userEvent, scrollIntoView: true });
   return true;
 }
 
@@ -78,7 +78,7 @@ const breakBehindCaret: Command = (view) => {
   asKey("Enter")(view);
   const { doc, selection } = view.state;
   const { number } = doc.lineAt(selection.main.head);
-  if (doc.lines > lines) view.dispatch({ selection: { anchor: doc.line(number - 1).to } });
+  if (doc.lines > lines && number > 1) view.dispatch({ selection: { anchor: doc.line(number - 1).to } });
   return true;
 };
 

@@ -48,16 +48,24 @@ export function selectedLines(state: EditorState): Lines {
   return { first, last: end.number > first && end.from === to ? end.number - 1 : end.number };
 }
 
-/** Where a place in the lines `selected` is after `changes`. The end of a
- *  selection of whole lines stands on the line below them, and goes with them. */
-export function carried(state: EditorState, changes: ChangeSet, selected: Lines, pos: number, way: Way): number {
-  const end = state.doc.line(selected.last).to;
-  if (pos <= end) return changes.mapPos(pos, way === "down" ? 1 : -1);
-  return Math.min(changes.mapPos(end, end === state.doc.line(selected.last).from && way === "down" ? 1 : -1) + 1, changes.newLength);
+/** An edit of whole lines, and the lines it is of. */
+export interface LinesEdit {
+  changes: ChangeSet;
+  lines: Lines;
+}
+
+/** Where a place is after `edit`. One outside its lines goes to their nearer
+ *  end; the end of a selection of whole lines stands on the line below. */
+export function carried(state: EditorState, { changes, lines }: LinesEdit, pos: number, way: Way): number {
+  const start = state.doc.line(lines.first).from;
+  const end = state.doc.line(lines.last).to;
+  if (pos <= end) return changes.mapPos(Math.max(pos, start), way === "down" ? 1 : -1);
+  const wentTo = changes.mapPos(end, end === start && way === "down" ? 1 : -1);
+  return Math.min(wentTo + 1, changes.newLength);
 }
 
 /** The unit selected moved past the lines beside it; null where it can not. */
-export function moveLines(state: EditorState, way: Way): ChangeSet | null {
+export function moveLines(state: EditorState, way: Way): LinesEdit | null {
   const { lines, beside } = unitToMove(state, selectedLines(state), way);
   if (!beside) return null;
   const [upper, lower] = way === "down" ? [lines, beside] : [beside, lines];
@@ -69,7 +77,7 @@ export function moveLines(state: EditorState, way: Way): ChangeSet | null {
   const gaps = linesIn(gap) > 0 ? [source(state, gap).split(state.lineBreak)] : [[], [emptyBeside(state, lower.first)]];
   for (const between of gaps) {
     const changes = settled(state, swap(state, lines, beside, between), own, swapped(between));
-    if (changes) return changes;
+    if (changes) return { changes, lines };
   }
   return null;
 }
@@ -84,17 +92,21 @@ function swap(state: EditorState, lines: Lines, beside: Lines, between: readonly
   return state.changes([{ from: state.doc.line(beside.first).from, to: start }, { from: end, insert: `\n${[...between, text].join("\n")}` }]);
 }
 
+/** A table takes the lines right under it as rows, a copy of itself too. */
+const startsTable = (state: EditorState, { first }: Lines): boolean => readSpan(state, first, first).lines[0].leaf === "Table";
+
 /** The unit selected written once more, the caret in the lower one for
  *  "down"; null where the copy would read in another way. */
-export function copyLines(state: EditorState, way: Way): ChangeSet | null {
+export function copyLines(state: EditorState, way: Way): LinesEdit | null {
   const lines = unitToCopy(state, selectedLines(state));
   const text = source(state, lines);
   const read = readLines(state, lines);
-  for (const between of [[], [emptyBeside(state, lines.first)]]) {
+  const gaps = startsTable(state, lines) ? [[emptyBeside(state, lines.first)]] : [[], [emptyBeside(state, lines.first)]];
+  for (const between of gaps) {
     const insert = way === "down" ? [text, ...between, ""] : ["", ...between, text];
     const from = way === "down" ? state.doc.line(lines.first).from : state.doc.line(lines.last).to;
     const changes = settled(state, state.changes({ from, insert: insert.join("\n") }), lines, [...read, ...between.map(() => BLANK), ...read]);
-    if (changes) return changes;
+    if (changes) return { changes, lines };
   }
   return null;
 }
