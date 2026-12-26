@@ -131,6 +131,8 @@ export {
 } from "./imageSrcResolver";
 
 // ── Frontmatter ──────────────────────────────────────────────────────────────
+// For a host with a CodeMirror editor of its own: a file saved with its line endings.
+export { fileText, keepLineEndings, lineEndingsOf } from "./lineEndings";
 export {
   parseFrontmatter,
   serializeMarkdown,
