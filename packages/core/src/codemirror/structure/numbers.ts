@@ -58,15 +58,17 @@ export function snapshot(region: Region): Map<number, Was> {
 /** Number each ordered list of `region`. `wasOf` finds how an item stood
  *  before; `kept` says whether an item from before is still an item. Null
  *  when done; otherwise the side the region must grow on, where a list's
- *  numbers depend on items above it or change items past it. */
-export function renumber(region: Region, wasOf: (item: Item) => Was | undefined, kept: (item: Item) => boolean): "above" | "below" | null {
+ *  numbers depend on items above it or change items past it. With
+ *  `keepsCounted`, an item that already counts on from a new one before it
+ *  keeps its number. */
+export function renumber(region: Region, wasOf: (item: Item) => Was | undefined, kept: (item: Item) => boolean, keepsCounted = false): "above" | "below" | null {
   const lined = itemsWithFurtherLines(region);
   const under = startsUnderText(region);
   for (const list of listsOf(region)) {
     if (!list.ordered) continue;
     if (list.startsBefore && !continuesFromAbove(wasOf(list.items[0]))) return "above";
     const fromOne = under.has(list.items[0]) && !wasOf(list.items[0])?.underText;
-    const changed = countOn(list, wasOf, kept, lined, fromOne ? openingItems(list, region) : new Set());
+    const changed = countOn(list, wasOf, kept, lined, fromOne ? openingItems(list, region) : new Set(), keepsCounted);
     // The items past the region count on from the ones it changed; in a
     // list written with one number, they repeat it as before.
     const pastRepeats = repeatsThroughout(list) && !joinsLists(list, wasOf);
@@ -77,7 +79,7 @@ export function renumber(region: Region, wasOf: (item: Item) => Was | undefined,
 
 /** Number `list` against how its items stood, its `opening` items at 1.
  *  Whether the number of an item from before changed. */
-function countOn(list: List, wasOf: (item: Item) => Was | undefined, kept: (item: Item) => boolean, lined: Set<Item>, opening: ReadonlySet<Item>): boolean {
+function countOn(list: List, wasOf: (item: Item) => Was | undefined, kept: (item: Item) => boolean, lined: Set<Item>, opening: ReadonlySet<Item>, keepsCounted: boolean): boolean {
   // The list as it stood: a new item ahead of its items has no past.
   const first = list.items.map(wasOf).find((was) => was !== undefined)?.list;
   const repeats = first?.opensRepeating ?? false;
@@ -85,6 +87,7 @@ function countOn(list: List, wasOf: (item: Item) => Was | undefined, kept: (item
   for (const [index, item] of list.items.entries()) {
     const was = wasOf(item);
     const previous = list.items[index - 1];
+    if (keepsCounted && index > 0 && was !== undefined && wasOf(previous) === undefined && numberOf(item) === (numberOf(previous) ?? NaN) + 1) continue;
     const number = opening.has(item) ? 1 : index === 0 ? startNumber(was, kept) : was === undefined ? newNumber(previous, repeats) : nextNumber(previous, was, first, repeats, wasOf(previous));
     // A new item's own number moves no number past the region.
     if (number !== null && setNumber(item, number, lined.has(item), spellingOf(list)) && was !== undefined) changed = true;

@@ -125,5 +125,6 @@ jobs:
           lean --run InlineEdit.lean styles | diff - inline-styles.tsv
           lean --run BlockPrefix.lean | diff - block-prefix.tsv
           lean --run BlockPrefix.lean enter | diff - block-enter.tsv
+          lean --run BlockPrefix.lean paste | diff - block-paste.tsv
           lean --run LeafBlocks.lean | diff - leaf-blocks.tsv
           lean --run LeafBlocks.lean edits | diff - leaf-edits.tsv

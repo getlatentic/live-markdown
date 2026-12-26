@@ -40,9 +40,10 @@ The files below are the same rules seen from outside: every state the editor can
 | `InlineEdit.lean` | The proof of the edits of styled text: a change of the letters, a style put on or taken off ([inline core](../../../docs/inline-core.md)). Check it with `lean +leanprover/lean4:v4.36.0 InlineEdit.lean`. |
 | `inline-edit.tsv` | What the proved definition answers, for `inline/model.test.ts`. Made with `--run` in the same command. |
 | `inline-styles.tsv` | The same for a style put on, taken off, and split by one it crosses. Made with `styles` at the end of that command. |
-| `BlockPrefix.lean` | The proof that a note's lines, written from their quotes and items, are read back in the same ones, that Enter in an item keeps every line below in it, and that Backspace undoes that Enter ([structure core](../../../docs/structure-core.md)). |
+| `BlockPrefix.lean` | The proof that a note's lines, written from their quotes and items, are read back in the same ones, that Enter in an item keeps every line below in it, that Backspace undoes that Enter, and that lines pasted in an item are read back where the paste puts them ([structure core](../../../docs/structure-core.md)). |
 | `block-prefix.tsv` | How the proved reader and printer read and write 1752 notes, for `structure/prefixModel.test.ts`. Made with `--run`. |
 | `block-enter.tsv` | What Enter makes of an item, by the proved definition. Made with `enter` at the end of that command. |
+| `block-paste.tsv` | What a paste of three lines makes of an item, by the proved definition. Made with `paste` at the end of that command. |
 | `LeafBlocks.lean` | The proof that paragraphs, headings, code blocks and tables are read back as the blocks they were written from, and that an edit from one block into another leaves every line it keeps in its block ([structure core](../../../docs/structure-core.md)). |
 | `leaf-blocks.tsv` | How the proved reader reads 4096 notes, for `structure/leafModel.test.ts`. Made with `--run`. |
 | `leaf-edits.tsv` | What 3072 edits across blocks make of a note, by the proved definition. Made with `edits` at the end of that command. |

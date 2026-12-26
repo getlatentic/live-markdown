@@ -22,7 +22,15 @@ export function takesTextBelow(state: EditorState, end: number, text: string): b
   return node !== null;
 }
 
-/** The same for text put on the empty line at `pos`. */
+/** Whether a block right under `text` would be read as more of its last item
+ *  or quote. */
+export function takesBlockBelow(text: string): boolean {
+  const lastLines = text.split(/\n[ \t]*\n/).pop()!;
+  return /^[ \t]*(>|[-*+][ \t]|\d{1,9}[.)][ \t])/m.test(lastLines);
+}
+
+/** Whether `text` would be more of the block above when it is put on the
+ *  empty line at `pos`. */
 export function joinsBlockAbove(state: EditorState, pos: number, text: string): boolean {
   const line = state.doc.lineAt(pos);
   if (!markersHidden(state) || line.number === 1) return false;

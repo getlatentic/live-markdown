@@ -2,6 +2,24 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **Items copied from inside a list stay items.** Copied from the text of a
+  nested item, the items under it became text when pasted in another place. A
+  copy now also says where it started, so several lines cut and pasted back, or
+  pasted over themselves, leave the note as it was.
+- **A copy of a whole line keeps its bold.** Copied from the start of the line,
+  `- **a** b` lost its asterisks, and an item in a quote got its text twice.
+- **A copy of an indented paragraph has its first line once.** Copied from the
+  start of its line, as under a list item, the first line came out twice.
+- **A paste joins the list, quote or heading it lands in.** Pasting `- one` and
+  `- two` at the end of `- word` wrote `- word- one` and put the second line
+  outside a nested or quoted list. The first line now gives its text to the line
+  at the caret, and the others become items of that list, numbered with it. A
+  heading pasted in a heading leaves its hashes behind. A code block or a table
+  goes on lines of its own, and lines copied from a quote stay at its depth.
+  Paste as plain text still writes the text as it is.
+
 ## [0.8.4] - 2026-12-26
 
 ### Changed

@@ -18,6 +18,7 @@
 import { EditorView } from "@codemirror/view";
 import { Facet, type Extension } from "@codemirror/state";
 
+import { COPIED_FROM, copiedFrom } from "./copiedFrom";
 import { COMPOSE_CLIPBOARD_ATTR } from "./htmlToMarkdown";
 import { excerpt } from "../inline/excerpt";
 
@@ -47,6 +48,9 @@ function handleClipboard(event: ClipboardEvent, view: EditorView, cut: boolean):
     .map((range) => excerpt(view.state, range.from, range.to))
     .join(view.state.lineBreak);
   data.setData("text/plain", markdown);
+  const [{ from }] = ranges;
+  const start = ranges.length === 1 && markdown.includes("\n") ? copiedFrom(view.state, from) : null;
+  if (start !== null) data.setData(COPIED_FROM, start);
   const render = view.state.facet(renderClipboardHtmlFacet);
   const html = render?.(markdown);
   if (html) {

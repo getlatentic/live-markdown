@@ -9,6 +9,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { destroyEditors, makeEditor, text } from "../core/editorTestHarness";
+import { linePrefixGuard } from "../interaction/linePrefixGuard";
 import { markdownPaste } from "./pasteMarkdown";
 import { renderClipboardHtmlFacet, richCopy } from "./copyRich";
 import { COMPOSE_CLIPBOARD_ATTR } from "./htmlToMarkdown";
@@ -129,5 +130,34 @@ describe("richCopy (#135)", () => {
     view.contentDOM.dispatchEvent(event);
 
     expect(event.clipboardData?.getData("text/html")).toBe("");
+  });
+});
+
+describe("a copy pasted in this editor", () => {
+  const editor = (doc: string, from: number, to = from) => {
+    const view = makeEditor(doc, 0, [linePrefixGuard, markdownPaste, richCopy]);
+    view.dispatch({ selection: EditorSelection.single(from, to) });
+    return view;
+  };
+
+  it("keeps an item under the one it was copied with", () => {
+    const list = "- a\n  - b\n    - c";
+    const event = clipboardEvent("copy");
+    editor(list, list.indexOf("b"), list.length).contentDOM.dispatchEvent(event);
+    expect(event.clipboardData?.getData("text/plain")).toBe("b\n    - c");
+
+    const target = editor("- ", 2);
+    target.contentDOM.dispatchEvent(new ClipboardEvent("paste", { clipboardData: event.clipboardData, cancelable: true, bubbles: true }));
+    expect(text(target)).toBe("- b\n  - c");
+  });
+
+  it("puts what was cut back where it was", () => {
+    const list = "- a\n  - bb\n    - c\n- d";
+    const view = editor(list, list.indexOf("bb") + 1, list.length);
+    const event = clipboardEvent("cut");
+    view.contentDOM.dispatchEvent(event);
+    expect(text(view)).toBe("- a\n  - b");
+    view.contentDOM.dispatchEvent(new ClipboardEvent("paste", { clipboardData: event.clipboardData, cancelable: true, bubbles: true }));
+    expect(text(view)).toBe(list);
   });
 });

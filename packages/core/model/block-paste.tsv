@@ -1,0 +1,3500 @@
+- x	a\nb\nc	- xa\n  b\n  c
+- x	a\nb\n- c	- xa\n  b\n- c
+- x	a\nb\n  - c	- xa\n  b\n- c
+- x	a\nb\n3. c	- xa\n  b\n  3. c
+- x	a\nb\n> c	- xa\n  b\n  > c
+- x	a\n- b\nc	- xa\n- b\n  c
+- x	a\n- b\n- c	- xa\n- b\n- c
+- x	a\n- b\n  - c	- xa\n- b\n  - c
+- x	a\n- b\n3. c	- xa\n- b\n- c
+- x	a\n- b\n> c	- xa\n- b\n> c
+- x	a\n2. b\nc	- xa\n  2. b\n  c
+- x	a\n2. b\n- c	- xa\n  2. b\n- c
+- x	a\n2. b\n  - c	- xa\n  2. b\n- c
+- x	a\n2. b\n3. c	- xa\n  2. b\n  3. c
+- x	a\n2. b\n> c	- xa\n  2. b\n  > c
+- x	a\n  b\nc	- xa\n    b\n  c
+- x	a\n  b\n- c	- xa\n    b\n- c
+- x	a\n  b\n  - c	- xa\n    b\n- c
+- x	a\n  b\n3. c	- xa\n    b\n  3. c
+- x	a\n  b\n> c	- xa\n    b\n  > c
+- x	a\n   - b\nc	- xa\n- b\n  c
+- x	a\n   - b\n- c	- xa\n- b\n- c
+- x	a\n   - b\n  - c	- xa\n- b\n- c
+- x	a\n   - b\n3. c	- xa\n- b\n- c
+- x	a\n   - b\n> c	- xa\n- b\n> c
+- x	a\n> b\nc	- xa\n  > b\n  > c
+- x	a\n> b\n- c	- xa\n  > b\n  - c
+- x	a\n> b\n  - c	- xa\n  > b\n    - c
+- x	a\n> b\n3. c	- xa\n  > b\n  3. c
+- x	a\n> b\n> c	- xa\n  > b\n  > c
+- x	a\n# b\nc	- xa\n  # b\n  c
+- x	a\n# b\n- c	- xa\n  # b\n- c
+- x	a\n# b\n  - c	- xa\n  # b\n- c
+- x	a\n# b\n3. c	- xa\n  # b\n- c
+- x	a\n# b\n> c	- xa\n  # b\n  > c
+- x	a\n\nc	- xa\n\n  c
+- x	a\n\n- c	- xa\n\n- c
+- x	a\n\n  - c	- xa\n\n- c
+- x	a\n\n3. c	- xa\n\n- c
+- x	a\n\n> c	- xa\n\n  > c
+- x	- a\nb\nc	- xa\n  b\n  c
+- x	- a\nb\n- c	- xa\n  b\n- c
+- x	- a\nb\n  - c	- xa\n  b\n  - c
+- x	- a\nb\n3. c	- xa\n  b\n- c
+- x	- a\nb\n> c	- xa\n  b\n> c
+- x	- a\n- b\nc	- xa\n- b\n  c
+- x	- a\n- b\n- c	- xa\n- b\n- c
+- x	- a\n- b\n  - c	- xa\n- b\n  - c
+- x	- a\n- b\n3. c	- xa\n- b\n- c
+- x	- a\n- b\n> c	- xa\n- b\n> c
+- x	- a\n2. b\nc	- xa\n- b\n  c
+- x	- a\n2. b\n- c	- xa\n- b\n- c
+- x	- a\n2. b\n  - c	- xa\n- b\n- c
+- x	- a\n2. b\n3. c	- xa\n- b\n- c
+- x	- a\n2. b\n> c	- xa\n- b\n> c
+- x	- a\n  b\nc	- xa\n  b\n  c
+- x	- a\n  b\n- c	- xa\n  b\n- c
+- x	- a\n  b\n  - c	- xa\n  b\n  - c
+- x	- a\n  b\n3. c	- xa\n  b\n- c
+- x	- a\n  b\n> c	- xa\n  b\n> c
+- x	- a\n   - b\nc	- xa\n   - b\n     c
+- x	- a\n   - b\n- c	- xa\n   - b\n- c
+- x	- a\n   - b\n  - c	- xa\n   - b\n  - c
+- x	- a\n   - b\n3. c	- xa\n   - b\n- c
+- x	- a\n   - b\n> c	- xa\n   - b\n> c
+- x	- a\n    - b\nc	- xa\n    - b\n      c
+- x	- a\n    - b\n- c	- xa\n    - b\n- c
+- x	- a\n    - b\n  - c	- xa\n    - b\n  - c
+- x	- a\n    - b\n3. c	- xa\n    - b\n- c
+- x	- a\n    - b\n> c	- xa\n    - b\n> c
+- x	- a\n> b\nc	- xa\n> b\n> c
+- x	- a\n> b\n- c	- xa\n> b\n- c
+- x	- a\n> b\n  - c	- xa\n> b\n  - c
+- x	- a\n> b\n3. c	- xa\n> b\n3. c
+- x	- a\n> b\n> c	- xa\n> b\n> c
+- x	- a\n# b\nc	- xa\n# b\nc
+- x	- a\n# b\n- c	- xa\n# b\n- c
+- x	- a\n# b\n  - c	- xa\n# b\n  - c
+- x	- a\n# b\n3. c	- xa\n# b\n3. c
+- x	- a\n# b\n> c	- xa\n# b\n> c
+- x	- a\n\nc	- xa\n\nc
+- x	- a\n\n- c	- xa\n\n- c
+- x	- a\n\n  - c	- xa\n\n  - c
+- x	- a\n\n3. c	- xa\n\n- c
+- x	- a\n\n> c	- xa\n\n> c
+- x	1. a\nb\nc	- xa\n  b\n  c
+- x	1. a\nb\n- c	- xa\n  b\n- c
+- x	1. a\nb\n  - c	- xa\n  b\n- c
+- x	1. a\nb\n3. c	- xa\n  b\n- c
+- x	1. a\nb\n> c	- xa\n  b\n> c
+- x	1. a\n- b\nc	- xa\n- b\n  c
+- x	1. a\n- b\n- c	- xa\n- b\n- c
+- x	1. a\n- b\n  - c	- xa\n- b\n  - c
+- x	1. a\n- b\n3. c	- xa\n- b\n- c
+- x	1. a\n- b\n> c	- xa\n- b\n> c
+- x	1. a\n2. b\nc	- xa\n- b\n  c
+- x	1. a\n2. b\n- c	- xa\n- b\n- c
+- x	1. a\n2. b\n  - c	- xa\n- b\n- c
+- x	1. a\n2. b\n3. c	- xa\n- b\n- c
+- x	1. a\n2. b\n> c	- xa\n- b\n> c
+- x	1. a\n  b\nc	- xa\n    b\n  c
+- x	1. a\n  b\n- c	- xa\n    b\n- c
+- x	1. a\n  b\n  - c	- xa\n    b\n- c
+- x	1. a\n  b\n3. c	- xa\n    b\n- c
+- x	1. a\n  b\n> c	- xa\n    b\n> c
+- x	1. a\n   - b\nc	- xa\n  - b\n    c
+- x	1. a\n   - b\n- c	- xa\n  - b\n- c
+- x	1. a\n   - b\n  - c	- xa\n  - b\n- c
+- x	1. a\n   - b\n3. c	- xa\n  - b\n- c
+- x	1. a\n   - b\n> c	- xa\n  - b\n> c
+- x	1. a\n    - b\nc	- xa\n   - b\n     c
+- x	1. a\n    - b\n- c	- xa\n   - b\n- c
+- x	1. a\n    - b\n  - c	- xa\n   - b\n- c
+- x	1. a\n    - b\n3. c	- xa\n   - b\n- c
+- x	1. a\n    - b\n> c	- xa\n   - b\n> c
+- x	1. a\n> b\nc	- xa\n> b\n> c
+- x	1. a\n> b\n- c	- xa\n> b\n- c
+- x	1. a\n> b\n  - c	- xa\n> b\n  - c
+- x	1. a\n> b\n3. c	- xa\n> b\n3. c
+- x	1. a\n> b\n> c	- xa\n> b\n> c
+- x	1. a\n# b\nc	- xa\n# b\nc
+- x	1. a\n# b\n- c	- xa\n# b\n- c
+- x	1. a\n# b\n  - c	- xa\n# b\n  - c
+- x	1. a\n# b\n3. c	- xa\n# b\n3. c
+- x	1. a\n# b\n> c	- xa\n# b\n> c
+- x	1. a\n\nc	- xa\n\nc
+- x	1. a\n\n- c	- xa\n\n- c
+- x	1. a\n\n  - c	- xa\n\n- c
+- x	1. a\n\n3. c	- xa\n\n- c
+- x	1. a\n\n> c	- xa\n\n> c
+- x	10. a\nb\nc	- xa\n  b\n  c
+- x	10. a\nb\n- c	- xa\n  b\n- c
+- x	10. a\nb\n  - c	- xa\n  b\n- c
+- x	10. a\nb\n3. c	- xa\n  b\n- c
+- x	10. a\nb\n> c	- xa\n  b\n> c
+- x	10. a\n- b\nc	- xa\n- b\n  c
+- x	10. a\n- b\n- c	- xa\n- b\n- c
+- x	10. a\n- b\n  - c	- xa\n- b\n  - c
+- x	10. a\n- b\n3. c	- xa\n- b\n- c
+- x	10. a\n- b\n> c	- xa\n- b\n> c
+- x	10. a\n2. b\nc	- xa\n- b\n  c
+- x	10. a\n2. b\n- c	- xa\n- b\n- c
+- x	10. a\n2. b\n  - c	- xa\n- b\n- c
+- x	10. a\n2. b\n3. c	- xa\n- b\n- c
+- x	10. a\n2. b\n> c	- xa\n- b\n> c
+- x	10. a\n  b\nc	- xa\n    b\n  c
+- x	10. a\n  b\n- c	- xa\n    b\n- c
+- x	10. a\n  b\n  - c	- xa\n    b\n- c
+- x	10. a\n  b\n3. c	- xa\n    b\n- c
+- x	10. a\n  b\n> c	- xa\n    b\n> c
+- x	10. a\n   - b\nc	- xa\n- b\n  c
+- x	10. a\n   - b\n- c	- xa\n- b\n- c
+- x	10. a\n   - b\n  - c	- xa\n- b\n- c
+- x	10. a\n   - b\n3. c	- xa\n- b\n- c
+- x	10. a\n   - b\n> c	- xa\n- b\n> c
+- x	10. a\n    - b\nc	- xa\n  - b\n    c
+- x	10. a\n    - b\n- c	- xa\n  - b\n- c
+- x	10. a\n    - b\n  - c	- xa\n  - b\n- c
+- x	10. a\n    - b\n3. c	- xa\n  - b\n- c
+- x	10. a\n    - b\n> c	- xa\n  - b\n> c
+- x	10. a\n> b\nc	- xa\n> b\n> c
+- x	10. a\n> b\n- c	- xa\n> b\n- c
+- x	10. a\n> b\n  - c	- xa\n> b\n  - c
+- x	10. a\n> b\n3. c	- xa\n> b\n3. c
+- x	10. a\n> b\n> c	- xa\n> b\n> c
+- x	10. a\n# b\nc	- xa\n# b\nc
+- x	10. a\n# b\n- c	- xa\n# b\n- c
+- x	10. a\n# b\n  - c	- xa\n# b\n  - c
+- x	10. a\n# b\n3. c	- xa\n# b\n3. c
+- x	10. a\n# b\n> c	- xa\n# b\n> c
+- x	10. a\n\nc	- xa\n\nc
+- x	10. a\n\n- c	- xa\n\n- c
+- x	10. a\n\n  - c	- xa\n\n- c
+- x	10. a\n\n3. c	- xa\n\n- c
+- x	10. a\n\n> c	- xa\n\n> c
+*   x	a\nb\nc	*   xa\n    b\n    c
+*   x	a\nb\n- c	*   xa\n    b\n*   c
+*   x	a\nb\n  - c	*   xa\n    b\n*   c
+*   x	a\nb\n3. c	*   xa\n    b\n    3. c
+*   x	a\nb\n> c	*   xa\n    b\n    > c
+*   x	a\n- b\nc	*   xa\n*   b\n    c
+*   x	a\n- b\n- c	*   xa\n*   b\n*   c
+*   x	a\n- b\n  - c	*   xa\n*   b\n    - c
+*   x	a\n- b\n3. c	*   xa\n*   b\n*   c
+*   x	a\n- b\n> c	*   xa\n*   b\n> c
+*   x	a\n2. b\nc	*   xa\n    2. b\n    c
+*   x	a\n2. b\n- c	*   xa\n    2. b\n*   c
+*   x	a\n2. b\n  - c	*   xa\n    2. b\n*   c
+*   x	a\n2. b\n3. c	*   xa\n    2. b\n    3. c
+*   x	a\n2. b\n> c	*   xa\n    2. b\n    > c
+*   x	a\n  b\nc	*   xa\n      b\n    c
+*   x	a\n  b\n- c	*   xa\n      b\n*   c
+*   x	a\n  b\n  - c	*   xa\n      b\n*   c
+*   x	a\n  b\n3. c	*   xa\n      b\n    3. c
+*   x	a\n  b\n> c	*   xa\n      b\n    > c
+*   x	a\n   - b\nc	*   xa\n*   b\n    c
+*   x	a\n   - b\n- c	*   xa\n*   b\n*   c
+*   x	a\n   - b\n  - c	*   xa\n*   b\n*   c
+*   x	a\n   - b\n3. c	*   xa\n*   b\n*   c
+*   x	a\n   - b\n> c	*   xa\n*   b\n> c
+*   x	a\n> b\nc	*   xa\n    > b\n    > c
+*   x	a\n> b\n- c	*   xa\n    > b\n    - c
+*   x	a\n> b\n  - c	*   xa\n    > b\n      - c
+*   x	a\n> b\n3. c	*   xa\n    > b\n    3. c
+*   x	a\n> b\n> c	*   xa\n    > b\n    > c
+*   x	a\n# b\nc	*   xa\n    # b\n    c
+*   x	a\n# b\n- c	*   xa\n    # b\n*   c
+*   x	a\n# b\n  - c	*   xa\n    # b\n*   c
+*   x	a\n# b\n3. c	*   xa\n    # b\n*   c
+*   x	a\n# b\n> c	*   xa\n    # b\n    > c
+*   x	a\n\nc	*   xa\n\n    c
+*   x	a\n\n- c	*   xa\n\n*   c
+*   x	a\n\n  - c	*   xa\n\n*   c
+*   x	a\n\n3. c	*   xa\n\n*   c
+*   x	a\n\n> c	*   xa\n\n    > c
+*   x	- a\nb\nc	*   xa\n    b\n    c
+*   x	- a\nb\n- c	*   xa\n    b\n*   c
+*   x	- a\nb\n  - c	*   xa\n    b\n    - c
+*   x	- a\nb\n3. c	*   xa\n    b\n*   c
+*   x	- a\nb\n> c	*   xa\n    b\n> c
+*   x	- a\n- b\nc	*   xa\n*   b\n    c
+*   x	- a\n- b\n- c	*   xa\n*   b\n*   c
+*   x	- a\n- b\n  - c	*   xa\n*   b\n    - c
+*   x	- a\n- b\n3. c	*   xa\n*   b\n*   c
+*   x	- a\n- b\n> c	*   xa\n*   b\n> c
+*   x	- a\n2. b\nc	*   xa\n*   b\n    c
+*   x	- a\n2. b\n- c	*   xa\n*   b\n*   c
+*   x	- a\n2. b\n  - c	*   xa\n*   b\n*   c
+*   x	- a\n2. b\n3. c	*   xa\n*   b\n*   c
+*   x	- a\n2. b\n> c	*   xa\n*   b\n> c
+*   x	- a\n  b\nc	*   xa\n    b\n    c
+*   x	- a\n  b\n- c	*   xa\n    b\n*   c
+*   x	- a\n  b\n  - c	*   xa\n    b\n    - c
+*   x	- a\n  b\n3. c	*   xa\n    b\n*   c
+*   x	- a\n  b\n> c	*   xa\n    b\n> c
+*   x	- a\n   - b\nc	*   xa\n     - b\n       c
+*   x	- a\n   - b\n- c	*   xa\n     - b\n*   c
+*   x	- a\n   - b\n  - c	*   xa\n     - b\n    - c
+*   x	- a\n   - b\n3. c	*   xa\n     - b\n*   c
+*   x	- a\n   - b\n> c	*   xa\n     - b\n> c
+*   x	- a\n    - b\nc	*   xa\n      - b\n        c
+*   x	- a\n    - b\n- c	*   xa\n      - b\n*   c
+*   x	- a\n    - b\n  - c	*   xa\n      - b\n    - c
+*   x	- a\n    - b\n3. c	*   xa\n      - b\n*   c
+*   x	- a\n    - b\n> c	*   xa\n      - b\n> c
+*   x	- a\n> b\nc	*   xa\n> b\n> c
+*   x	- a\n> b\n- c	*   xa\n> b\n- c
+*   x	- a\n> b\n  - c	*   xa\n> b\n  - c
+*   x	- a\n> b\n3. c	*   xa\n> b\n3. c
+*   x	- a\n> b\n> c	*   xa\n> b\n> c
+*   x	- a\n# b\nc	*   xa\n# b\nc
+*   x	- a\n# b\n- c	*   xa\n# b\n- c
+*   x	- a\n# b\n  - c	*   xa\n# b\n  - c
+*   x	- a\n# b\n3. c	*   xa\n# b\n3. c
+*   x	- a\n# b\n> c	*   xa\n# b\n> c
+*   x	- a\n\nc	*   xa\n\nc
+*   x	- a\n\n- c	*   xa\n\n*   c
+*   x	- a\n\n  - c	*   xa\n\n    - c
+*   x	- a\n\n3. c	*   xa\n\n*   c
+*   x	- a\n\n> c	*   xa\n\n> c
+*   x	1. a\nb\nc	*   xa\n    b\n    c
+*   x	1. a\nb\n- c	*   xa\n    b\n*   c
+*   x	1. a\nb\n  - c	*   xa\n    b\n*   c
+*   x	1. a\nb\n3. c	*   xa\n    b\n*   c
+*   x	1. a\nb\n> c	*   xa\n    b\n> c
+*   x	1. a\n- b\nc	*   xa\n*   b\n    c
+*   x	1. a\n- b\n- c	*   xa\n*   b\n*   c
+*   x	1. a\n- b\n  - c	*   xa\n*   b\n    - c
+*   x	1. a\n- b\n3. c	*   xa\n*   b\n*   c
+*   x	1. a\n- b\n> c	*   xa\n*   b\n> c
+*   x	1. a\n2. b\nc	*   xa\n*   b\n    c
+*   x	1. a\n2. b\n- c	*   xa\n*   b\n*   c
+*   x	1. a\n2. b\n  - c	*   xa\n*   b\n*   c
+*   x	1. a\n2. b\n3. c	*   xa\n*   b\n*   c
+*   x	1. a\n2. b\n> c	*   xa\n*   b\n> c
+*   x	1. a\n  b\nc	*   xa\n      b\n    c
+*   x	1. a\n  b\n- c	*   xa\n      b\n*   c
+*   x	1. a\n  b\n  - c	*   xa\n      b\n*   c
+*   x	1. a\n  b\n3. c	*   xa\n      b\n*   c
+*   x	1. a\n  b\n> c	*   xa\n      b\n> c
+*   x	1. a\n   - b\nc	*   xa\n    - b\n      c
+*   x	1. a\n   - b\n- c	*   xa\n    - b\n*   c
+*   x	1. a\n   - b\n  - c	*   xa\n    - b\n*   c
+*   x	1. a\n   - b\n3. c	*   xa\n    - b\n*   c
+*   x	1. a\n   - b\n> c	*   xa\n    - b\n> c
+*   x	1. a\n    - b\nc	*   xa\n     - b\n       c
+*   x	1. a\n    - b\n- c	*   xa\n     - b\n*   c
+*   x	1. a\n    - b\n  - c	*   xa\n     - b\n*   c
+*   x	1. a\n    - b\n3. c	*   xa\n     - b\n*   c
+*   x	1. a\n    - b\n> c	*   xa\n     - b\n> c
+*   x	1. a\n> b\nc	*   xa\n> b\n> c
+*   x	1. a\n> b\n- c	*   xa\n> b\n- c
+*   x	1. a\n> b\n  - c	*   xa\n> b\n  - c
+*   x	1. a\n> b\n3. c	*   xa\n> b\n3. c
+*   x	1. a\n> b\n> c	*   xa\n> b\n> c
+*   x	1. a\n# b\nc	*   xa\n# b\nc
+*   x	1. a\n# b\n- c	*   xa\n# b\n- c
+*   x	1. a\n# b\n  - c	*   xa\n# b\n  - c
+*   x	1. a\n# b\n3. c	*   xa\n# b\n3. c
+*   x	1. a\n# b\n> c	*   xa\n# b\n> c
+*   x	1. a\n\nc	*   xa\n\nc
+*   x	1. a\n\n- c	*   xa\n\n*   c
+*   x	1. a\n\n  - c	*   xa\n\n*   c
+*   x	1. a\n\n3. c	*   xa\n\n*   c
+*   x	1. a\n\n> c	*   xa\n\n> c
+*   x	10. a\nb\nc	*   xa\n    b\n    c
+*   x	10. a\nb\n- c	*   xa\n    b\n*   c
+*   x	10. a\nb\n  - c	*   xa\n    b\n*   c
+*   x	10. a\nb\n3. c	*   xa\n    b\n*   c
+*   x	10. a\nb\n> c	*   xa\n    b\n> c
+*   x	10. a\n- b\nc	*   xa\n*   b\n    c
+*   x	10. a\n- b\n- c	*   xa\n*   b\n*   c
+*   x	10. a\n- b\n  - c	*   xa\n*   b\n    - c
+*   x	10. a\n- b\n3. c	*   xa\n*   b\n*   c
+*   x	10. a\n- b\n> c	*   xa\n*   b\n> c
+*   x	10. a\n2. b\nc	*   xa\n*   b\n    c
+*   x	10. a\n2. b\n- c	*   xa\n*   b\n*   c
+*   x	10. a\n2. b\n  - c	*   xa\n*   b\n*   c
+*   x	10. a\n2. b\n3. c	*   xa\n*   b\n*   c
+*   x	10. a\n2. b\n> c	*   xa\n*   b\n> c
+*   x	10. a\n  b\nc	*   xa\n      b\n    c
+*   x	10. a\n  b\n- c	*   xa\n      b\n*   c
+*   x	10. a\n  b\n  - c	*   xa\n      b\n*   c
+*   x	10. a\n  b\n3. c	*   xa\n      b\n*   c
+*   x	10. a\n  b\n> c	*   xa\n      b\n> c
+*   x	10. a\n   - b\nc	*   xa\n*   b\n    c
+*   x	10. a\n   - b\n- c	*   xa\n*   b\n*   c
+*   x	10. a\n   - b\n  - c	*   xa\n*   b\n*   c
+*   x	10. a\n   - b\n3. c	*   xa\n*   b\n*   c
+*   x	10. a\n   - b\n> c	*   xa\n*   b\n> c
+*   x	10. a\n    - b\nc	*   xa\n    - b\n      c
+*   x	10. a\n    - b\n- c	*   xa\n    - b\n*   c
+*   x	10. a\n    - b\n  - c	*   xa\n    - b\n*   c
+*   x	10. a\n    - b\n3. c	*   xa\n    - b\n*   c
+*   x	10. a\n    - b\n> c	*   xa\n    - b\n> c
+*   x	10. a\n> b\nc	*   xa\n> b\n> c
+*   x	10. a\n> b\n- c	*   xa\n> b\n- c
+*   x	10. a\n> b\n  - c	*   xa\n> b\n  - c
+*   x	10. a\n> b\n3. c	*   xa\n> b\n3. c
+*   x	10. a\n> b\n> c	*   xa\n> b\n> c
+*   x	10. a\n# b\nc	*   xa\n# b\nc
+*   x	10. a\n# b\n- c	*   xa\n# b\n- c
+*   x	10. a\n# b\n  - c	*   xa\n# b\n  - c
+*   x	10. a\n# b\n3. c	*   xa\n# b\n3. c
+*   x	10. a\n# b\n> c	*   xa\n# b\n> c
+*   x	10. a\n\nc	*   xa\n\nc
+*   x	10. a\n\n- c	*   xa\n\n*   c
+*   x	10. a\n\n  - c	*   xa\n\n*   c
+*   x	10. a\n\n3. c	*   xa\n\n*   c
+*   x	10. a\n\n> c	*   xa\n\n> c
+1. x	a\nb\nc	1. xa\n   b\n   c
+1. x	a\nb\n- c	1. xa\n   b\n2. c
+1. x	a\nb\n  - c	1. xa\n   b\n2. c
+1. x	a\nb\n3. c	1. xa\n   b\n   3. c
+1. x	a\nb\n> c	1. xa\n   b\n   > c
+1. x	a\n- b\nc	1. xa\n2. b\n   c
+1. x	a\n- b\n- c	1. xa\n2. b\n3. c
+1. x	a\n- b\n  - c	1. xa\n2. b\n   - c
+1. x	a\n- b\n3. c	1. xa\n2. b\n3. c
+1. x	a\n- b\n> c	1. xa\n2. b\n> c
+1. x	a\n2. b\nc	1. xa\n   2. b\n   c
+1. x	a\n2. b\n- c	1. xa\n   2. b\n2. c
+1. x	a\n2. b\n  - c	1. xa\n   2. b\n2. c
+1. x	a\n2. b\n3. c	1. xa\n   2. b\n   3. c
+1. x	a\n2. b\n> c	1. xa\n   2. b\n   > c
+1. x	a\n  b\nc	1. xa\n     b\n   c
+1. x	a\n  b\n- c	1. xa\n     b\n2. c
+1. x	a\n  b\n  - c	1. xa\n     b\n2. c
+1. x	a\n  b\n3. c	1. xa\n     b\n   3. c
+1. x	a\n  b\n> c	1. xa\n     b\n   > c
+1. x	a\n   - b\nc	1. xa\n2. b\n   c
+1. x	a\n   - b\n- c	1. xa\n2. b\n3. c
+1. x	a\n   - b\n  - c	1. xa\n2. b\n3. c
+1. x	a\n   - b\n3. c	1. xa\n2. b\n3. c
+1. x	a\n   - b\n> c	1. xa\n2. b\n> c
+1. x	a\n> b\nc	1. xa\n   > b\n   > c
+1. x	a\n> b\n- c	1. xa\n   > b\n   - c
+1. x	a\n> b\n  - c	1. xa\n   > b\n     - c
+1. x	a\n> b\n3. c	1. xa\n   > b\n   3. c
+1. x	a\n> b\n> c	1. xa\n   > b\n   > c
+1. x	a\n# b\nc	1. xa\n   # b\n   c
+1. x	a\n# b\n- c	1. xa\n   # b\n2. c
+1. x	a\n# b\n  - c	1. xa\n   # b\n2. c
+1. x	a\n# b\n3. c	1. xa\n   # b\n2. c
+1. x	a\n# b\n> c	1. xa\n   # b\n   > c
+1. x	a\n\nc	1. xa\n\n   c
+1. x	a\n\n- c	1. xa\n\n2. c
+1. x	a\n\n  - c	1. xa\n\n2. c
+1. x	a\n\n3. c	1. xa\n\n2. c
+1. x	a\n\n> c	1. xa\n\n   > c
+1. x	- a\nb\nc	1. xa\n   b\n   c
+1. x	- a\nb\n- c	1. xa\n   b\n2. c
+1. x	- a\nb\n  - c	1. xa\n   b\n   - c
+1. x	- a\nb\n3. c	1. xa\n   b\n2. c
+1. x	- a\nb\n> c	1. xa\n   b\n> c
+1. x	- a\n- b\nc	1. xa\n2. b\n   c
+1. x	- a\n- b\n- c	1. xa\n2. b\n3. c
+1. x	- a\n- b\n  - c	1. xa\n2. b\n   - c
+1. x	- a\n- b\n3. c	1. xa\n2. b\n3. c
+1. x	- a\n- b\n> c	1. xa\n2. b\n> c
+1. x	- a\n2. b\nc	1. xa\n2. b\n   c
+1. x	- a\n2. b\n- c	1. xa\n2. b\n3. c
+1. x	- a\n2. b\n  - c	1. xa\n2. b\n3. c
+1. x	- a\n2. b\n3. c	1. xa\n2. b\n3. c
+1. x	- a\n2. b\n> c	1. xa\n2. b\n> c
+1. x	- a\n  b\nc	1. xa\n   b\n   c
+1. x	- a\n  b\n- c	1. xa\n   b\n2. c
+1. x	- a\n  b\n  - c	1. xa\n   b\n   - c
+1. x	- a\n  b\n3. c	1. xa\n   b\n2. c
+1. x	- a\n  b\n> c	1. xa\n   b\n> c
+1. x	- a\n   - b\nc	1. xa\n    - b\n      c
+1. x	- a\n   - b\n- c	1. xa\n    - b\n2. c
+1. x	- a\n   - b\n  - c	1. xa\n    - b\n   - c
+1. x	- a\n   - b\n3. c	1. xa\n    - b\n2. c
+1. x	- a\n   - b\n> c	1. xa\n    - b\n> c
+1. x	- a\n    - b\nc	1. xa\n     - b\n       c
+1. x	- a\n    - b\n- c	1. xa\n     - b\n2. c
+1. x	- a\n    - b\n  - c	1. xa\n     - b\n   - c
+1. x	- a\n    - b\n3. c	1. xa\n     - b\n2. c
+1. x	- a\n    - b\n> c	1. xa\n     - b\n> c
+1. x	- a\n> b\nc	1. xa\n> b\n> c
+1. x	- a\n> b\n- c	1. xa\n> b\n- c
+1. x	- a\n> b\n  - c	1. xa\n> b\n  - c
+1. x	- a\n> b\n3. c	1. xa\n> b\n3. c
+1. x	- a\n> b\n> c	1. xa\n> b\n> c
+1. x	- a\n# b\nc	1. xa\n# b\nc
+1. x	- a\n# b\n- c	1. xa\n# b\n- c
+1. x	- a\n# b\n  - c	1. xa\n# b\n  - c
+1. x	- a\n# b\n3. c	1. xa\n# b\n3. c
+1. x	- a\n# b\n> c	1. xa\n# b\n> c
+1. x	- a\n\nc	1. xa\n\nc
+1. x	- a\n\n- c	1. xa\n\n2. c
+1. x	- a\n\n  - c	1. xa\n\n   - c
+1. x	- a\n\n3. c	1. xa\n\n2. c
+1. x	- a\n\n> c	1. xa\n\n> c
+1. x	1. a\nb\nc	1. xa\n   b\n   c
+1. x	1. a\nb\n- c	1. xa\n   b\n2. c
+1. x	1. a\nb\n  - c	1. xa\n   b\n2. c
+1. x	1. a\nb\n3. c	1. xa\n   b\n2. c
+1. x	1. a\nb\n> c	1. xa\n   b\n> c
+1. x	1. a\n- b\nc	1. xa\n2. b\n   c
+1. x	1. a\n- b\n- c	1. xa\n2. b\n3. c
+1. x	1. a\n- b\n  - c	1. xa\n2. b\n   - c
+1. x	1. a\n- b\n3. c	1. xa\n2. b\n3. c
+1. x	1. a\n- b\n> c	1. xa\n2. b\n> c
+1. x	1. a\n2. b\nc	1. xa\n2. b\n   c
+1. x	1. a\n2. b\n- c	1. xa\n2. b\n3. c
+1. x	1. a\n2. b\n  - c	1. xa\n2. b\n3. c
+1. x	1. a\n2. b\n3. c	1. xa\n2. b\n3. c
+1. x	1. a\n2. b\n> c	1. xa\n2. b\n> c
+1. x	1. a\n  b\nc	1. xa\n     b\n   c
+1. x	1. a\n  b\n- c	1. xa\n     b\n2. c
+1. x	1. a\n  b\n  - c	1. xa\n     b\n2. c
+1. x	1. a\n  b\n3. c	1. xa\n     b\n2. c
+1. x	1. a\n  b\n> c	1. xa\n     b\n> c
+1. x	1. a\n   - b\nc	1. xa\n   - b\n     c
+1. x	1. a\n   - b\n- c	1. xa\n   - b\n2. c
+1. x	1. a\n   - b\n  - c	1. xa\n   - b\n2. c
+1. x	1. a\n   - b\n3. c	1. xa\n   - b\n2. c
+1. x	1. a\n   - b\n> c	1. xa\n   - b\n> c
+1. x	1. a\n    - b\nc	1. xa\n    - b\n      c
+1. x	1. a\n    - b\n- c	1. xa\n    - b\n2. c
+1. x	1. a\n    - b\n  - c	1. xa\n    - b\n2. c
+1. x	1. a\n    - b\n3. c	1. xa\n    - b\n2. c
+1. x	1. a\n    - b\n> c	1. xa\n    - b\n> c
+1. x	1. a\n> b\nc	1. xa\n> b\n> c
+1. x	1. a\n> b\n- c	1. xa\n> b\n- c
+1. x	1. a\n> b\n  - c	1. xa\n> b\n  - c
+1. x	1. a\n> b\n3. c	1. xa\n> b\n3. c
+1. x	1. a\n> b\n> c	1. xa\n> b\n> c
+1. x	1. a\n# b\nc	1. xa\n# b\nc
+1. x	1. a\n# b\n- c	1. xa\n# b\n- c
+1. x	1. a\n# b\n  - c	1. xa\n# b\n  - c
+1. x	1. a\n# b\n3. c	1. xa\n# b\n3. c
+1. x	1. a\n# b\n> c	1. xa\n# b\n> c
+1. x	1. a\n\nc	1. xa\n\nc
+1. x	1. a\n\n- c	1. xa\n\n2. c
+1. x	1. a\n\n  - c	1. xa\n\n2. c
+1. x	1. a\n\n3. c	1. xa\n\n2. c
+1. x	1. a\n\n> c	1. xa\n\n> c
+1. x	10. a\nb\nc	1. xa\n   b\n   c
+1. x	10. a\nb\n- c	1. xa\n   b\n2. c
+1. x	10. a\nb\n  - c	1. xa\n   b\n2. c
+1. x	10. a\nb\n3. c	1. xa\n   b\n2. c
+1. x	10. a\nb\n> c	1. xa\n   b\n> c
+1. x	10. a\n- b\nc	1. xa\n2. b\n   c
+1. x	10. a\n- b\n- c	1. xa\n2. b\n3. c
+1. x	10. a\n- b\n  - c	1. xa\n2. b\n   - c
+1. x	10. a\n- b\n3. c	1. xa\n2. b\n3. c
+1. x	10. a\n- b\n> c	1. xa\n2. b\n> c
+1. x	10. a\n2. b\nc	1. xa\n2. b\n   c
+1. x	10. a\n2. b\n- c	1. xa\n2. b\n3. c
+1. x	10. a\n2. b\n  - c	1. xa\n2. b\n3. c
+1. x	10. a\n2. b\n3. c	1. xa\n2. b\n3. c
+1. x	10. a\n2. b\n> c	1. xa\n2. b\n> c
+1. x	10. a\n  b\nc	1. xa\n     b\n   c
+1. x	10. a\n  b\n- c	1. xa\n     b\n2. c
+1. x	10. a\n  b\n  - c	1. xa\n     b\n2. c
+1. x	10. a\n  b\n3. c	1. xa\n     b\n2. c
+1. x	10. a\n  b\n> c	1. xa\n     b\n> c
+1. x	10. a\n   - b\nc	1. xa\n2. b\n   c
+1. x	10. a\n   - b\n- c	1. xa\n2. b\n3. c
+1. x	10. a\n   - b\n  - c	1. xa\n2. b\n3. c
+1. x	10. a\n   - b\n3. c	1. xa\n2. b\n3. c
+1. x	10. a\n   - b\n> c	1. xa\n2. b\n> c
+1. x	10. a\n    - b\nc	1. xa\n   - b\n     c
+1. x	10. a\n    - b\n- c	1. xa\n   - b\n2. c
+1. x	10. a\n    - b\n  - c	1. xa\n   - b\n2. c
+1. x	10. a\n    - b\n3. c	1. xa\n   - b\n2. c
+1. x	10. a\n    - b\n> c	1. xa\n   - b\n> c
+1. x	10. a\n> b\nc	1. xa\n> b\n> c
+1. x	10. a\n> b\n- c	1. xa\n> b\n- c
+1. x	10. a\n> b\n  - c	1. xa\n> b\n  - c
+1. x	10. a\n> b\n3. c	1. xa\n> b\n3. c
+1. x	10. a\n> b\n> c	1. xa\n> b\n> c
+1. x	10. a\n# b\nc	1. xa\n# b\nc
+1. x	10. a\n# b\n- c	1. xa\n# b\n- c
+1. x	10. a\n# b\n  - c	1. xa\n# b\n  - c
+1. x	10. a\n# b\n3. c	1. xa\n# b\n3. c
+1. x	10. a\n# b\n> c	1. xa\n# b\n> c
+1. x	10. a\n\nc	1. xa\n\nc
+1. x	10. a\n\n- c	1. xa\n\n2. c
+1. x	10. a\n\n  - c	1. xa\n\n2. c
+1. x	10. a\n\n3. c	1. xa\n\n2. c
+1. x	10. a\n\n> c	1. xa\n\n> c
+9. x	a\nb\nc	9. xa\n   b\n   c
+9. x	a\nb\n- c	9. xa\n   b\n10. c
+9. x	a\nb\n  - c	9. xa\n   b\n10. c
+9. x	a\nb\n3. c	9. xa\n   b\n   3. c
+9. x	a\nb\n> c	9. xa\n   b\n   > c
+9. x	a\n- b\nc	9. xa\n10. b\n    c
+9. x	a\n- b\n- c	9. xa\n10. b\n11. c
+9. x	a\n- b\n  - c	9. xa\n10. b\n    - c
+9. x	a\n- b\n3. c	9. xa\n10. b\n11. c
+9. x	a\n- b\n> c	9. xa\n10. b\n> c
+9. x	a\n2. b\nc	9. xa\n   2. b\n   c
+9. x	a\n2. b\n- c	9. xa\n   2. b\n10. c
+9. x	a\n2. b\n  - c	9. xa\n   2. b\n10. c
+9. x	a\n2. b\n3. c	9. xa\n   2. b\n   3. c
+9. x	a\n2. b\n> c	9. xa\n   2. b\n   > c
+9. x	a\n  b\nc	9. xa\n     b\n   c
+9. x	a\n  b\n- c	9. xa\n     b\n10. c
+9. x	a\n  b\n  - c	9. xa\n     b\n10. c
+9. x	a\n  b\n3. c	9. xa\n     b\n   3. c
+9. x	a\n  b\n> c	9. xa\n     b\n   > c
+9. x	a\n   - b\nc	9. xa\n10. b\n    c
+9. x	a\n   - b\n- c	9. xa\n10. b\n11. c
+9. x	a\n   - b\n  - c	9. xa\n10. b\n11. c
+9. x	a\n   - b\n3. c	9. xa\n10. b\n11. c
+9. x	a\n   - b\n> c	9. xa\n10. b\n> c
+9. x	a\n> b\nc	9. xa\n   > b\n   > c
+9. x	a\n> b\n- c	9. xa\n   > b\n   - c
+9. x	a\n> b\n  - c	9. xa\n   > b\n     - c
+9. x	a\n> b\n3. c	9. xa\n   > b\n   3. c
+9. x	a\n> b\n> c	9. xa\n   > b\n   > c
+9. x	a\n# b\nc	9. xa\n   # b\n   c
+9. x	a\n# b\n- c	9. xa\n   # b\n10. c
+9. x	a\n# b\n  - c	9. xa\n   # b\n10. c
+9. x	a\n# b\n3. c	9. xa\n   # b\n10. c
+9. x	a\n# b\n> c	9. xa\n   # b\n   > c
+9. x	a\n\nc	9. xa\n\n   c
+9. x	a\n\n- c	9. xa\n\n10. c
+9. x	a\n\n  - c	9. xa\n\n10. c
+9. x	a\n\n3. c	9. xa\n\n10. c
+9. x	a\n\n> c	9. xa\n\n   > c
+9. x	- a\nb\nc	9. xa\n   b\n   c
+9. x	- a\nb\n- c	9. xa\n   b\n10. c
+9. x	- a\nb\n  - c	9. xa\n   b\n   - c
+9. x	- a\nb\n3. c	9. xa\n   b\n10. c
+9. x	- a\nb\n> c	9. xa\n   b\n> c
+9. x	- a\n- b\nc	9. xa\n10. b\n    c
+9. x	- a\n- b\n- c	9. xa\n10. b\n11. c
+9. x	- a\n- b\n  - c	9. xa\n10. b\n    - c
+9. x	- a\n- b\n3. c	9. xa\n10. b\n11. c
+9. x	- a\n- b\n> c	9. xa\n10. b\n> c
+9. x	- a\n2. b\nc	9. xa\n10. b\n    c
+9. x	- a\n2. b\n- c	9. xa\n10. b\n11. c
+9. x	- a\n2. b\n  - c	9. xa\n10. b\n11. c
+9. x	- a\n2. b\n3. c	9. xa\n10. b\n11. c
+9. x	- a\n2. b\n> c	9. xa\n10. b\n> c
+9. x	- a\n  b\nc	9. xa\n   b\n   c
+9. x	- a\n  b\n- c	9. xa\n   b\n10. c
+9. x	- a\n  b\n  - c	9. xa\n   b\n   - c
+9. x	- a\n  b\n3. c	9. xa\n   b\n10. c
+9. x	- a\n  b\n> c	9. xa\n   b\n> c
+9. x	- a\n   - b\nc	9. xa\n    - b\n      c
+9. x	- a\n   - b\n- c	9. xa\n    - b\n10. c
+9. x	- a\n   - b\n  - c	9. xa\n    - b\n   - c
+9. x	- a\n   - b\n3. c	9. xa\n    - b\n10. c
+9. x	- a\n   - b\n> c	9. xa\n    - b\n> c
+9. x	- a\n    - b\nc	9. xa\n     - b\n       c
+9. x	- a\n    - b\n- c	9. xa\n     - b\n10. c
+9. x	- a\n    - b\n  - c	9. xa\n     - b\n   - c
+9. x	- a\n    - b\n3. c	9. xa\n     - b\n10. c
+9. x	- a\n    - b\n> c	9. xa\n     - b\n> c
+9. x	- a\n> b\nc	9. xa\n> b\n> c
+9. x	- a\n> b\n- c	9. xa\n> b\n- c
+9. x	- a\n> b\n  - c	9. xa\n> b\n  - c
+9. x	- a\n> b\n3. c	9. xa\n> b\n3. c
+9. x	- a\n> b\n> c	9. xa\n> b\n> c
+9. x	- a\n# b\nc	9. xa\n# b\nc
+9. x	- a\n# b\n- c	9. xa\n# b\n- c
+9. x	- a\n# b\n  - c	9. xa\n# b\n  - c
+9. x	- a\n# b\n3. c	9. xa\n# b\n3. c
+9. x	- a\n# b\n> c	9. xa\n# b\n> c
+9. x	- a\n\nc	9. xa\n\nc
+9. x	- a\n\n- c	9. xa\n\n10. c
+9. x	- a\n\n  - c	9. xa\n\n   - c
+9. x	- a\n\n3. c	9. xa\n\n10. c
+9. x	- a\n\n> c	9. xa\n\n> c
+9. x	1. a\nb\nc	9. xa\n   b\n   c
+9. x	1. a\nb\n- c	9. xa\n   b\n10. c
+9. x	1. a\nb\n  - c	9. xa\n   b\n10. c
+9. x	1. a\nb\n3. c	9. xa\n   b\n10. c
+9. x	1. a\nb\n> c	9. xa\n   b\n> c
+9. x	1. a\n- b\nc	9. xa\n10. b\n    c
+9. x	1. a\n- b\n- c	9. xa\n10. b\n11. c
+9. x	1. a\n- b\n  - c	9. xa\n10. b\n    - c
+9. x	1. a\n- b\n3. c	9. xa\n10. b\n11. c
+9. x	1. a\n- b\n> c	9. xa\n10. b\n> c
+9. x	1. a\n2. b\nc	9. xa\n10. b\n    c
+9. x	1. a\n2. b\n- c	9. xa\n10. b\n11. c
+9. x	1. a\n2. b\n  - c	9. xa\n10. b\n11. c
+9. x	1. a\n2. b\n3. c	9. xa\n10. b\n11. c
+9. x	1. a\n2. b\n> c	9. xa\n10. b\n> c
+9. x	1. a\n  b\nc	9. xa\n     b\n   c
+9. x	1. a\n  b\n- c	9. xa\n     b\n10. c
+9. x	1. a\n  b\n  - c	9. xa\n     b\n10. c
+9. x	1. a\n  b\n3. c	9. xa\n     b\n10. c
+9. x	1. a\n  b\n> c	9. xa\n     b\n> c
+9. x	1. a\n   - b\nc	9. xa\n   - b\n     c
+9. x	1. a\n   - b\n- c	9. xa\n   - b\n10. c
+9. x	1. a\n   - b\n  - c	9. xa\n   - b\n10. c
+9. x	1. a\n   - b\n3. c	9. xa\n   - b\n10. c
+9. x	1. a\n   - b\n> c	9. xa\n   - b\n> c
+9. x	1. a\n    - b\nc	9. xa\n    - b\n      c
+9. x	1. a\n    - b\n- c	9. xa\n    - b\n10. c
+9. x	1. a\n    - b\n  - c	9. xa\n    - b\n10. c
+9. x	1. a\n    - b\n3. c	9. xa\n    - b\n10. c
+9. x	1. a\n    - b\n> c	9. xa\n    - b\n> c
+9. x	1. a\n> b\nc	9. xa\n> b\n> c
+9. x	1. a\n> b\n- c	9. xa\n> b\n- c
+9. x	1. a\n> b\n  - c	9. xa\n> b\n  - c
+9. x	1. a\n> b\n3. c	9. xa\n> b\n3. c
+9. x	1. a\n> b\n> c	9. xa\n> b\n> c
+9. x	1. a\n# b\nc	9. xa\n# b\nc
+9. x	1. a\n# b\n- c	9. xa\n# b\n- c
+9. x	1. a\n# b\n  - c	9. xa\n# b\n  - c
+9. x	1. a\n# b\n3. c	9. xa\n# b\n3. c
+9. x	1. a\n# b\n> c	9. xa\n# b\n> c
+9. x	1. a\n\nc	9. xa\n\nc
+9. x	1. a\n\n- c	9. xa\n\n10. c
+9. x	1. a\n\n  - c	9. xa\n\n10. c
+9. x	1. a\n\n3. c	9. xa\n\n10. c
+9. x	1. a\n\n> c	9. xa\n\n> c
+9. x	10. a\nb\nc	9. xa\n   b\n   c
+9. x	10. a\nb\n- c	9. xa\n   b\n10. c
+9. x	10. a\nb\n  - c	9. xa\n   b\n10. c
+9. x	10. a\nb\n3. c	9. xa\n   b\n10. c
+9. x	10. a\nb\n> c	9. xa\n   b\n> c
+9. x	10. a\n- b\nc	9. xa\n10. b\n    c
+9. x	10. a\n- b\n- c	9. xa\n10. b\n11. c
+9. x	10. a\n- b\n  - c	9. xa\n10. b\n    - c
+9. x	10. a\n- b\n3. c	9. xa\n10. b\n11. c
+9. x	10. a\n- b\n> c	9. xa\n10. b\n> c
+9. x	10. a\n2. b\nc	9. xa\n10. b\n    c
+9. x	10. a\n2. b\n- c	9. xa\n10. b\n11. c
+9. x	10. a\n2. b\n  - c	9. xa\n10. b\n11. c
+9. x	10. a\n2. b\n3. c	9. xa\n10. b\n11. c
+9. x	10. a\n2. b\n> c	9. xa\n10. b\n> c
+9. x	10. a\n  b\nc	9. xa\n     b\n   c
+9. x	10. a\n  b\n- c	9. xa\n     b\n10. c
+9. x	10. a\n  b\n  - c	9. xa\n     b\n10. c
+9. x	10. a\n  b\n3. c	9. xa\n     b\n10. c
+9. x	10. a\n  b\n> c	9. xa\n     b\n> c
+9. x	10. a\n   - b\nc	9. xa\n10. b\n    c
+9. x	10. a\n   - b\n- c	9. xa\n10. b\n11. c
+9. x	10. a\n   - b\n  - c	9. xa\n10. b\n11. c
+9. x	10. a\n   - b\n3. c	9. xa\n10. b\n11. c
+9. x	10. a\n   - b\n> c	9. xa\n10. b\n> c
+9. x	10. a\n    - b\nc	9. xa\n   - b\n     c
+9. x	10. a\n    - b\n- c	9. xa\n   - b\n10. c
+9. x	10. a\n    - b\n  - c	9. xa\n   - b\n10. c
+9. x	10. a\n    - b\n3. c	9. xa\n   - b\n10. c
+9. x	10. a\n    - b\n> c	9. xa\n   - b\n> c
+9. x	10. a\n> b\nc	9. xa\n> b\n> c
+9. x	10. a\n> b\n- c	9. xa\n> b\n- c
+9. x	10. a\n> b\n  - c	9. xa\n> b\n  - c
+9. x	10. a\n> b\n3. c	9. xa\n> b\n3. c
+9. x	10. a\n> b\n> c	9. xa\n> b\n> c
+9. x	10. a\n# b\nc	9. xa\n# b\nc
+9. x	10. a\n# b\n- c	9. xa\n# b\n- c
+9. x	10. a\n# b\n  - c	9. xa\n# b\n  - c
+9. x	10. a\n# b\n3. c	9. xa\n# b\n3. c
+9. x	10. a\n# b\n> c	9. xa\n# b\n> c
+9. x	10. a\n\nc	9. xa\n\nc
+9. x	10. a\n\n- c	9. xa\n\n10. c
+9. x	10. a\n\n  - c	9. xa\n\n10. c
+9. x	10. a\n\n3. c	9. xa\n\n10. c
+9. x	10. a\n\n> c	9. xa\n\n> c
+> - x	a\nb\nc	> - xa\n>   b\n>   c
+> - x	a\nb\n- c	> - xa\n>   b\n> - c
+> - x	a\nb\n  - c	> - xa\n>   b\n> - c
+> - x	a\nb\n3. c	> - xa\n>   b\n>   3. c
+> - x	a\nb\n> c	> - xa\n>   b\n>   > c
+> - x	a\n- b\nc	> - xa\n> - b\n>   c
+> - x	a\n- b\n- c	> - xa\n> - b\n> - c
+> - x	a\n- b\n  - c	> - xa\n> - b\n>   - c
+> - x	a\n- b\n3. c	> - xa\n> - b\n> - c
+> - x	a\n- b\n> c	> - xa\n> - b\n> > c
+> - x	a\n2. b\nc	> - xa\n>   2. b\n>   c
+> - x	a\n2. b\n- c	> - xa\n>   2. b\n> - c
+> - x	a\n2. b\n  - c	> - xa\n>   2. b\n> - c
+> - x	a\n2. b\n3. c	> - xa\n>   2. b\n>   3. c
+> - x	a\n2. b\n> c	> - xa\n>   2. b\n>   > c
+> - x	a\n  b\nc	> - xa\n>     b\n>   c
+> - x	a\n  b\n- c	> - xa\n>     b\n> - c
+> - x	a\n  b\n  - c	> - xa\n>     b\n> - c
+> - x	a\n  b\n3. c	> - xa\n>     b\n>   3. c
+> - x	a\n  b\n> c	> - xa\n>     b\n>   > c
+> - x	a\n   - b\nc	> - xa\n> - b\n>   c
+> - x	a\n   - b\n- c	> - xa\n> - b\n> - c
+> - x	a\n   - b\n  - c	> - xa\n> - b\n> - c
+> - x	a\n   - b\n3. c	> - xa\n> - b\n> - c
+> - x	a\n   - b\n> c	> - xa\n> - b\n> > c
+> - x	a\n> b\nc	> - xa\n>   > b\n>   > c
+> - x	a\n> b\n- c	> - xa\n>   > b\n>   - c
+> - x	a\n> b\n  - c	> - xa\n>   > b\n>     - c
+> - x	a\n> b\n3. c	> - xa\n>   > b\n>   3. c
+> - x	a\n> b\n> c	> - xa\n>   > b\n>   > c
+> - x	a\n# b\nc	> - xa\n>   # b\n>   c
+> - x	a\n# b\n- c	> - xa\n>   # b\n> - c
+> - x	a\n# b\n  - c	> - xa\n>   # b\n> - c
+> - x	a\n# b\n3. c	> - xa\n>   # b\n> - c
+> - x	a\n# b\n> c	> - xa\n>   # b\n>   > c
+> - x	a\n\nc	> - xa\n>\n>   c
+> - x	a\n\n- c	> - xa\n>\n> - c
+> - x	a\n\n  - c	> - xa\n>\n> - c
+> - x	a\n\n3. c	> - xa\n>\n> - c
+> - x	a\n\n> c	> - xa\n>\n>   > c
+> - x	- a\nb\nc	> - xa\n>   b\n>   c
+> - x	- a\nb\n- c	> - xa\n>   b\n> - c
+> - x	- a\nb\n  - c	> - xa\n>   b\n>   - c
+> - x	- a\nb\n3. c	> - xa\n>   b\n> - c
+> - x	- a\nb\n> c	> - xa\n>   b\n> > c
+> - x	- a\n- b\nc	> - xa\n> - b\n>   c
+> - x	- a\n- b\n- c	> - xa\n> - b\n> - c
+> - x	- a\n- b\n  - c	> - xa\n> - b\n>   - c
+> - x	- a\n- b\n3. c	> - xa\n> - b\n> - c
+> - x	- a\n- b\n> c	> - xa\n> - b\n> > c
+> - x	- a\n2. b\nc	> - xa\n> - b\n>   c
+> - x	- a\n2. b\n- c	> - xa\n> - b\n> - c
+> - x	- a\n2. b\n  - c	> - xa\n> - b\n> - c
+> - x	- a\n2. b\n3. c	> - xa\n> - b\n> - c
+> - x	- a\n2. b\n> c	> - xa\n> - b\n> > c
+> - x	- a\n  b\nc	> - xa\n>   b\n>   c
+> - x	- a\n  b\n- c	> - xa\n>   b\n> - c
+> - x	- a\n  b\n  - c	> - xa\n>   b\n>   - c
+> - x	- a\n  b\n3. c	> - xa\n>   b\n> - c
+> - x	- a\n  b\n> c	> - xa\n>   b\n> > c
+> - x	- a\n   - b\nc	> - xa\n>    - b\n>      c
+> - x	- a\n   - b\n- c	> - xa\n>    - b\n> - c
+> - x	- a\n   - b\n  - c	> - xa\n>    - b\n>   - c
+> - x	- a\n   - b\n3. c	> - xa\n>    - b\n> - c
+> - x	- a\n   - b\n> c	> - xa\n>    - b\n> > c
+> - x	- a\n    - b\nc	> - xa\n>     - b\n>       c
+> - x	- a\n    - b\n- c	> - xa\n>     - b\n> - c
+> - x	- a\n    - b\n  - c	> - xa\n>     - b\n>   - c
+> - x	- a\n    - b\n3. c	> - xa\n>     - b\n> - c
+> - x	- a\n    - b\n> c	> - xa\n>     - b\n> > c
+> - x	- a\n> b\nc	> - xa\n> > b\n> > c
+> - x	- a\n> b\n- c	> - xa\n> > b\n> - c
+> - x	- a\n> b\n  - c	> - xa\n> > b\n>   - c
+> - x	- a\n> b\n3. c	> - xa\n> > b\n> 3. c
+> - x	- a\n> b\n> c	> - xa\n> > b\n> > c
+> - x	- a\n# b\nc	> - xa\n> # b\n> c
+> - x	- a\n# b\n- c	> - xa\n> # b\n> - c
+> - x	- a\n# b\n  - c	> - xa\n> # b\n>   - c
+> - x	- a\n# b\n3. c	> - xa\n> # b\n> 3. c
+> - x	- a\n# b\n> c	> - xa\n> # b\n> > c
+> - x	- a\n\nc	> - xa\n>\n> c
+> - x	- a\n\n- c	> - xa\n>\n> - c
+> - x	- a\n\n  - c	> - xa\n>\n>   - c
+> - x	- a\n\n3. c	> - xa\n>\n> - c
+> - x	- a\n\n> c	> - xa\n>\n> > c
+> - x	1. a\nb\nc	> - xa\n>   b\n>   c
+> - x	1. a\nb\n- c	> - xa\n>   b\n> - c
+> - x	1. a\nb\n  - c	> - xa\n>   b\n> - c
+> - x	1. a\nb\n3. c	> - xa\n>   b\n> - c
+> - x	1. a\nb\n> c	> - xa\n>   b\n> > c
+> - x	1. a\n- b\nc	> - xa\n> - b\n>   c
+> - x	1. a\n- b\n- c	> - xa\n> - b\n> - c
+> - x	1. a\n- b\n  - c	> - xa\n> - b\n>   - c
+> - x	1. a\n- b\n3. c	> - xa\n> - b\n> - c
+> - x	1. a\n- b\n> c	> - xa\n> - b\n> > c
+> - x	1. a\n2. b\nc	> - xa\n> - b\n>   c
+> - x	1. a\n2. b\n- c	> - xa\n> - b\n> - c
+> - x	1. a\n2. b\n  - c	> - xa\n> - b\n> - c
+> - x	1. a\n2. b\n3. c	> - xa\n> - b\n> - c
+> - x	1. a\n2. b\n> c	> - xa\n> - b\n> > c
+> - x	1. a\n  b\nc	> - xa\n>     b\n>   c
+> - x	1. a\n  b\n- c	> - xa\n>     b\n> - c
+> - x	1. a\n  b\n  - c	> - xa\n>     b\n> - c
+> - x	1. a\n  b\n3. c	> - xa\n>     b\n> - c
+> - x	1. a\n  b\n> c	> - xa\n>     b\n> > c
+> - x	1. a\n   - b\nc	> - xa\n>   - b\n>     c
+> - x	1. a\n   - b\n- c	> - xa\n>   - b\n> - c
+> - x	1. a\n   - b\n  - c	> - xa\n>   - b\n> - c
+> - x	1. a\n   - b\n3. c	> - xa\n>   - b\n> - c
+> - x	1. a\n   - b\n> c	> - xa\n>   - b\n> > c
+> - x	1. a\n    - b\nc	> - xa\n>    - b\n>      c
+> - x	1. a\n    - b\n- c	> - xa\n>    - b\n> - c
+> - x	1. a\n    - b\n  - c	> - xa\n>    - b\n> - c
+> - x	1. a\n    - b\n3. c	> - xa\n>    - b\n> - c
+> - x	1. a\n    - b\n> c	> - xa\n>    - b\n> > c
+> - x	1. a\n> b\nc	> - xa\n> > b\n> > c
+> - x	1. a\n> b\n- c	> - xa\n> > b\n> - c
+> - x	1. a\n> b\n  - c	> - xa\n> > b\n>   - c
+> - x	1. a\n> b\n3. c	> - xa\n> > b\n> 3. c
+> - x	1. a\n> b\n> c	> - xa\n> > b\n> > c
+> - x	1. a\n# b\nc	> - xa\n> # b\n> c
+> - x	1. a\n# b\n- c	> - xa\n> # b\n> - c
+> - x	1. a\n# b\n  - c	> - xa\n> # b\n>   - c
+> - x	1. a\n# b\n3. c	> - xa\n> # b\n> 3. c
+> - x	1. a\n# b\n> c	> - xa\n> # b\n> > c
+> - x	1. a\n\nc	> - xa\n>\n> c
+> - x	1. a\n\n- c	> - xa\n>\n> - c
+> - x	1. a\n\n  - c	> - xa\n>\n> - c
+> - x	1. a\n\n3. c	> - xa\n>\n> - c
+> - x	1. a\n\n> c	> - xa\n>\n> > c
+> - x	10. a\nb\nc	> - xa\n>   b\n>   c
+> - x	10. a\nb\n- c	> - xa\n>   b\n> - c
+> - x	10. a\nb\n  - c	> - xa\n>   b\n> - c
+> - x	10. a\nb\n3. c	> - xa\n>   b\n> - c
+> - x	10. a\nb\n> c	> - xa\n>   b\n> > c
+> - x	10. a\n- b\nc	> - xa\n> - b\n>   c
+> - x	10. a\n- b\n- c	> - xa\n> - b\n> - c
+> - x	10. a\n- b\n  - c	> - xa\n> - b\n>   - c
+> - x	10. a\n- b\n3. c	> - xa\n> - b\n> - c
+> - x	10. a\n- b\n> c	> - xa\n> - b\n> > c
+> - x	10. a\n2. b\nc	> - xa\n> - b\n>   c
+> - x	10. a\n2. b\n- c	> - xa\n> - b\n> - c
+> - x	10. a\n2. b\n  - c	> - xa\n> - b\n> - c
+> - x	10. a\n2. b\n3. c	> - xa\n> - b\n> - c
+> - x	10. a\n2. b\n> c	> - xa\n> - b\n> > c
+> - x	10. a\n  b\nc	> - xa\n>     b\n>   c
+> - x	10. a\n  b\n- c	> - xa\n>     b\n> - c
+> - x	10. a\n  b\n  - c	> - xa\n>     b\n> - c
+> - x	10. a\n  b\n3. c	> - xa\n>     b\n> - c
+> - x	10. a\n  b\n> c	> - xa\n>     b\n> > c
+> - x	10. a\n   - b\nc	> - xa\n> - b\n>   c
+> - x	10. a\n   - b\n- c	> - xa\n> - b\n> - c
+> - x	10. a\n   - b\n  - c	> - xa\n> - b\n> - c
+> - x	10. a\n   - b\n3. c	> - xa\n> - b\n> - c
+> - x	10. a\n   - b\n> c	> - xa\n> - b\n> > c
+> - x	10. a\n    - b\nc	> - xa\n>   - b\n>     c
+> - x	10. a\n    - b\n- c	> - xa\n>   - b\n> - c
+> - x	10. a\n    - b\n  - c	> - xa\n>   - b\n> - c
+> - x	10. a\n    - b\n3. c	> - xa\n>   - b\n> - c
+> - x	10. a\n    - b\n> c	> - xa\n>   - b\n> > c
+> - x	10. a\n> b\nc	> - xa\n> > b\n> > c
+> - x	10. a\n> b\n- c	> - xa\n> > b\n> - c
+> - x	10. a\n> b\n  - c	> - xa\n> > b\n>   - c
+> - x	10. a\n> b\n3. c	> - xa\n> > b\n> 3. c
+> - x	10. a\n> b\n> c	> - xa\n> > b\n> > c
+> - x	10. a\n# b\nc	> - xa\n> # b\n> c
+> - x	10. a\n# b\n- c	> - xa\n> # b\n> - c
+> - x	10. a\n# b\n  - c	> - xa\n> # b\n>   - c
+> - x	10. a\n# b\n3. c	> - xa\n> # b\n> 3. c
+> - x	10. a\n# b\n> c	> - xa\n> # b\n> > c
+> - x	10. a\n\nc	> - xa\n>\n> c
+> - x	10. a\n\n- c	> - xa\n>\n> - c
+> - x	10. a\n\n  - c	> - xa\n>\n> - c
+> - x	10. a\n\n3. c	> - xa\n>\n> - c
+> - x	10. a\n\n> c	> - xa\n>\n> > c
+> *   x	a\nb\nc	> *   xa\n>     b\n>     c
+> *   x	a\nb\n- c	> *   xa\n>     b\n> *   c
+> *   x	a\nb\n  - c	> *   xa\n>     b\n> *   c
+> *   x	a\nb\n3. c	> *   xa\n>     b\n>     3. c
+> *   x	a\nb\n> c	> *   xa\n>     b\n>     > c
+> *   x	a\n- b\nc	> *   xa\n> *   b\n>     c
+> *   x	a\n- b\n- c	> *   xa\n> *   b\n> *   c
+> *   x	a\n- b\n  - c	> *   xa\n> *   b\n>     - c
+> *   x	a\n- b\n3. c	> *   xa\n> *   b\n> *   c
+> *   x	a\n- b\n> c	> *   xa\n> *   b\n> > c
+> *   x	a\n2. b\nc	> *   xa\n>     2. b\n>     c
+> *   x	a\n2. b\n- c	> *   xa\n>     2. b\n> *   c
+> *   x	a\n2. b\n  - c	> *   xa\n>     2. b\n> *   c
+> *   x	a\n2. b\n3. c	> *   xa\n>     2. b\n>     3. c
+> *   x	a\n2. b\n> c	> *   xa\n>     2. b\n>     > c
+> *   x	a\n  b\nc	> *   xa\n>       b\n>     c
+> *   x	a\n  b\n- c	> *   xa\n>       b\n> *   c
+> *   x	a\n  b\n  - c	> *   xa\n>       b\n> *   c
+> *   x	a\n  b\n3. c	> *   xa\n>       b\n>     3. c
+> *   x	a\n  b\n> c	> *   xa\n>       b\n>     > c
+> *   x	a\n   - b\nc	> *   xa\n> *   b\n>     c
+> *   x	a\n   - b\n- c	> *   xa\n> *   b\n> *   c
+> *   x	a\n   - b\n  - c	> *   xa\n> *   b\n> *   c
+> *   x	a\n   - b\n3. c	> *   xa\n> *   b\n> *   c
+> *   x	a\n   - b\n> c	> *   xa\n> *   b\n> > c
+> *   x	a\n> b\nc	> *   xa\n>     > b\n>     > c
+> *   x	a\n> b\n- c	> *   xa\n>     > b\n>     - c
+> *   x	a\n> b\n  - c	> *   xa\n>     > b\n>       - c
+> *   x	a\n> b\n3. c	> *   xa\n>     > b\n>     3. c
+> *   x	a\n> b\n> c	> *   xa\n>     > b\n>     > c
+> *   x	a\n# b\nc	> *   xa\n>     # b\n>     c
+> *   x	a\n# b\n- c	> *   xa\n>     # b\n> *   c
+> *   x	a\n# b\n  - c	> *   xa\n>     # b\n> *   c
+> *   x	a\n# b\n3. c	> *   xa\n>     # b\n> *   c
+> *   x	a\n# b\n> c	> *   xa\n>     # b\n>     > c
+> *   x	a\n\nc	> *   xa\n>\n>     c
+> *   x	a\n\n- c	> *   xa\n>\n> *   c
+> *   x	a\n\n  - c	> *   xa\n>\n> *   c
+> *   x	a\n\n3. c	> *   xa\n>\n> *   c
+> *   x	a\n\n> c	> *   xa\n>\n>     > c
+> *   x	- a\nb\nc	> *   xa\n>     b\n>     c
+> *   x	- a\nb\n- c	> *   xa\n>     b\n> *   c
+> *   x	- a\nb\n  - c	> *   xa\n>     b\n>     - c
+> *   x	- a\nb\n3. c	> *   xa\n>     b\n> *   c
+> *   x	- a\nb\n> c	> *   xa\n>     b\n> > c
+> *   x	- a\n- b\nc	> *   xa\n> *   b\n>     c
+> *   x	- a\n- b\n- c	> *   xa\n> *   b\n> *   c
+> *   x	- a\n- b\n  - c	> *   xa\n> *   b\n>     - c
+> *   x	- a\n- b\n3. c	> *   xa\n> *   b\n> *   c
+> *   x	- a\n- b\n> c	> *   xa\n> *   b\n> > c
+> *   x	- a\n2. b\nc	> *   xa\n> *   b\n>     c
+> *   x	- a\n2. b\n- c	> *   xa\n> *   b\n> *   c
+> *   x	- a\n2. b\n  - c	> *   xa\n> *   b\n> *   c
+> *   x	- a\n2. b\n3. c	> *   xa\n> *   b\n> *   c
+> *   x	- a\n2. b\n> c	> *   xa\n> *   b\n> > c
+> *   x	- a\n  b\nc	> *   xa\n>     b\n>     c
+> *   x	- a\n  b\n- c	> *   xa\n>     b\n> *   c
+> *   x	- a\n  b\n  - c	> *   xa\n>     b\n>     - c
+> *   x	- a\n  b\n3. c	> *   xa\n>     b\n> *   c
+> *   x	- a\n  b\n> c	> *   xa\n>     b\n> > c
+> *   x	- a\n   - b\nc	> *   xa\n>      - b\n>        c
+> *   x	- a\n   - b\n- c	> *   xa\n>      - b\n> *   c
+> *   x	- a\n   - b\n  - c	> *   xa\n>      - b\n>     - c
+> *   x	- a\n   - b\n3. c	> *   xa\n>      - b\n> *   c
+> *   x	- a\n   - b\n> c	> *   xa\n>      - b\n> > c
+> *   x	- a\n    - b\nc	> *   xa\n>       - b\n>         c
+> *   x	- a\n    - b\n- c	> *   xa\n>       - b\n> *   c
+> *   x	- a\n    - b\n  - c	> *   xa\n>       - b\n>     - c
+> *   x	- a\n    - b\n3. c	> *   xa\n>       - b\n> *   c
+> *   x	- a\n    - b\n> c	> *   xa\n>       - b\n> > c
+> *   x	- a\n> b\nc	> *   xa\n> > b\n> > c
+> *   x	- a\n> b\n- c	> *   xa\n> > b\n> - c
+> *   x	- a\n> b\n  - c	> *   xa\n> > b\n>   - c
+> *   x	- a\n> b\n3. c	> *   xa\n> > b\n> 3. c
+> *   x	- a\n> b\n> c	> *   xa\n> > b\n> > c
+> *   x	- a\n# b\nc	> *   xa\n> # b\n> c
+> *   x	- a\n# b\n- c	> *   xa\n> # b\n> - c
+> *   x	- a\n# b\n  - c	> *   xa\n> # b\n>   - c
+> *   x	- a\n# b\n3. c	> *   xa\n> # b\n> 3. c
+> *   x	- a\n# b\n> c	> *   xa\n> # b\n> > c
+> *   x	- a\n\nc	> *   xa\n>\n> c
+> *   x	- a\n\n- c	> *   xa\n>\n> *   c
+> *   x	- a\n\n  - c	> *   xa\n>\n>     - c
+> *   x	- a\n\n3. c	> *   xa\n>\n> *   c
+> *   x	- a\n\n> c	> *   xa\n>\n> > c
+> *   x	1. a\nb\nc	> *   xa\n>     b\n>     c
+> *   x	1. a\nb\n- c	> *   xa\n>     b\n> *   c
+> *   x	1. a\nb\n  - c	> *   xa\n>     b\n> *   c
+> *   x	1. a\nb\n3. c	> *   xa\n>     b\n> *   c
+> *   x	1. a\nb\n> c	> *   xa\n>     b\n> > c
+> *   x	1. a\n- b\nc	> *   xa\n> *   b\n>     c
+> *   x	1. a\n- b\n- c	> *   xa\n> *   b\n> *   c
+> *   x	1. a\n- b\n  - c	> *   xa\n> *   b\n>     - c
+> *   x	1. a\n- b\n3. c	> *   xa\n> *   b\n> *   c
+> *   x	1. a\n- b\n> c	> *   xa\n> *   b\n> > c
+> *   x	1. a\n2. b\nc	> *   xa\n> *   b\n>     c
+> *   x	1. a\n2. b\n- c	> *   xa\n> *   b\n> *   c
+> *   x	1. a\n2. b\n  - c	> *   xa\n> *   b\n> *   c
+> *   x	1. a\n2. b\n3. c	> *   xa\n> *   b\n> *   c
+> *   x	1. a\n2. b\n> c	> *   xa\n> *   b\n> > c
+> *   x	1. a\n  b\nc	> *   xa\n>       b\n>     c
+> *   x	1. a\n  b\n- c	> *   xa\n>       b\n> *   c
+> *   x	1. a\n  b\n  - c	> *   xa\n>       b\n> *   c
+> *   x	1. a\n  b\n3. c	> *   xa\n>       b\n> *   c
+> *   x	1. a\n  b\n> c	> *   xa\n>       b\n> > c
+> *   x	1. a\n   - b\nc	> *   xa\n>     - b\n>       c
+> *   x	1. a\n   - b\n- c	> *   xa\n>     - b\n> *   c
+> *   x	1. a\n   - b\n  - c	> *   xa\n>     - b\n> *   c
+> *   x	1. a\n   - b\n3. c	> *   xa\n>     - b\n> *   c
+> *   x	1. a\n   - b\n> c	> *   xa\n>     - b\n> > c
+> *   x	1. a\n    - b\nc	> *   xa\n>      - b\n>        c
+> *   x	1. a\n    - b\n- c	> *   xa\n>      - b\n> *   c
+> *   x	1. a\n    - b\n  - c	> *   xa\n>      - b\n> *   c
+> *   x	1. a\n    - b\n3. c	> *   xa\n>      - b\n> *   c
+> *   x	1. a\n    - b\n> c	> *   xa\n>      - b\n> > c
+> *   x	1. a\n> b\nc	> *   xa\n> > b\n> > c
+> *   x	1. a\n> b\n- c	> *   xa\n> > b\n> - c
+> *   x	1. a\n> b\n  - c	> *   xa\n> > b\n>   - c
+> *   x	1. a\n> b\n3. c	> *   xa\n> > b\n> 3. c
+> *   x	1. a\n> b\n> c	> *   xa\n> > b\n> > c
+> *   x	1. a\n# b\nc	> *   xa\n> # b\n> c
+> *   x	1. a\n# b\n- c	> *   xa\n> # b\n> - c
+> *   x	1. a\n# b\n  - c	> *   xa\n> # b\n>   - c
+> *   x	1. a\n# b\n3. c	> *   xa\n> # b\n> 3. c
+> *   x	1. a\n# b\n> c	> *   xa\n> # b\n> > c
+> *   x	1. a\n\nc	> *   xa\n>\n> c
+> *   x	1. a\n\n- c	> *   xa\n>\n> *   c
+> *   x	1. a\n\n  - c	> *   xa\n>\n> *   c
+> *   x	1. a\n\n3. c	> *   xa\n>\n> *   c
+> *   x	1. a\n\n> c	> *   xa\n>\n> > c
+> *   x	10. a\nb\nc	> *   xa\n>     b\n>     c
+> *   x	10. a\nb\n- c	> *   xa\n>     b\n> *   c
+> *   x	10. a\nb\n  - c	> *   xa\n>     b\n> *   c
+> *   x	10. a\nb\n3. c	> *   xa\n>     b\n> *   c
+> *   x	10. a\nb\n> c	> *   xa\n>     b\n> > c
+> *   x	10. a\n- b\nc	> *   xa\n> *   b\n>     c
+> *   x	10. a\n- b\n- c	> *   xa\n> *   b\n> *   c
+> *   x	10. a\n- b\n  - c	> *   xa\n> *   b\n>     - c
+> *   x	10. a\n- b\n3. c	> *   xa\n> *   b\n> *   c
+> *   x	10. a\n- b\n> c	> *   xa\n> *   b\n> > c
+> *   x	10. a\n2. b\nc	> *   xa\n> *   b\n>     c
+> *   x	10. a\n2. b\n- c	> *   xa\n> *   b\n> *   c
+> *   x	10. a\n2. b\n  - c	> *   xa\n> *   b\n> *   c
+> *   x	10. a\n2. b\n3. c	> *   xa\n> *   b\n> *   c
+> *   x	10. a\n2. b\n> c	> *   xa\n> *   b\n> > c
+> *   x	10. a\n  b\nc	> *   xa\n>       b\n>     c
+> *   x	10. a\n  b\n- c	> *   xa\n>       b\n> *   c
+> *   x	10. a\n  b\n  - c	> *   xa\n>       b\n> *   c
+> *   x	10. a\n  b\n3. c	> *   xa\n>       b\n> *   c
+> *   x	10. a\n  b\n> c	> *   xa\n>       b\n> > c
+> *   x	10. a\n   - b\nc	> *   xa\n> *   b\n>     c
+> *   x	10. a\n   - b\n- c	> *   xa\n> *   b\n> *   c
+> *   x	10. a\n   - b\n  - c	> *   xa\n> *   b\n> *   c
+> *   x	10. a\n   - b\n3. c	> *   xa\n> *   b\n> *   c
+> *   x	10. a\n   - b\n> c	> *   xa\n> *   b\n> > c
+> *   x	10. a\n    - b\nc	> *   xa\n>     - b\n>       c
+> *   x	10. a\n    - b\n- c	> *   xa\n>     - b\n> *   c
+> *   x	10. a\n    - b\n  - c	> *   xa\n>     - b\n> *   c
+> *   x	10. a\n    - b\n3. c	> *   xa\n>     - b\n> *   c
+> *   x	10. a\n    - b\n> c	> *   xa\n>     - b\n> > c
+> *   x	10. a\n> b\nc	> *   xa\n> > b\n> > c
+> *   x	10. a\n> b\n- c	> *   xa\n> > b\n> - c
+> *   x	10. a\n> b\n  - c	> *   xa\n> > b\n>   - c
+> *   x	10. a\n> b\n3. c	> *   xa\n> > b\n> 3. c
+> *   x	10. a\n> b\n> c	> *   xa\n> > b\n> > c
+> *   x	10. a\n# b\nc	> *   xa\n> # b\n> c
+> *   x	10. a\n# b\n- c	> *   xa\n> # b\n> - c
+> *   x	10. a\n# b\n  - c	> *   xa\n> # b\n>   - c
+> *   x	10. a\n# b\n3. c	> *   xa\n> # b\n> 3. c
+> *   x	10. a\n# b\n> c	> *   xa\n> # b\n> > c
+> *   x	10. a\n\nc	> *   xa\n>\n> c
+> *   x	10. a\n\n- c	> *   xa\n>\n> *   c
+> *   x	10. a\n\n  - c	> *   xa\n>\n> *   c
+> *   x	10. a\n\n3. c	> *   xa\n>\n> *   c
+> *   x	10. a\n\n> c	> *   xa\n>\n> > c
+> 1. x	a\nb\nc	> 1. xa\n>    b\n>    c
+> 1. x	a\nb\n- c	> 1. xa\n>    b\n> 2. c
+> 1. x	a\nb\n  - c	> 1. xa\n>    b\n> 2. c
+> 1. x	a\nb\n3. c	> 1. xa\n>    b\n>    3. c
+> 1. x	a\nb\n> c	> 1. xa\n>    b\n>    > c
+> 1. x	a\n- b\nc	> 1. xa\n> 2. b\n>    c
+> 1. x	a\n- b\n- c	> 1. xa\n> 2. b\n> 3. c
+> 1. x	a\n- b\n  - c	> 1. xa\n> 2. b\n>    - c
+> 1. x	a\n- b\n3. c	> 1. xa\n> 2. b\n> 3. c
+> 1. x	a\n- b\n> c	> 1. xa\n> 2. b\n> > c
+> 1. x	a\n2. b\nc	> 1. xa\n>    2. b\n>    c
+> 1. x	a\n2. b\n- c	> 1. xa\n>    2. b\n> 2. c
+> 1. x	a\n2. b\n  - c	> 1. xa\n>    2. b\n> 2. c
+> 1. x	a\n2. b\n3. c	> 1. xa\n>    2. b\n>    3. c
+> 1. x	a\n2. b\n> c	> 1. xa\n>    2. b\n>    > c
+> 1. x	a\n  b\nc	> 1. xa\n>      b\n>    c
+> 1. x	a\n  b\n- c	> 1. xa\n>      b\n> 2. c
+> 1. x	a\n  b\n  - c	> 1. xa\n>      b\n> 2. c
+> 1. x	a\n  b\n3. c	> 1. xa\n>      b\n>    3. c
+> 1. x	a\n  b\n> c	> 1. xa\n>      b\n>    > c
+> 1. x	a\n   - b\nc	> 1. xa\n> 2. b\n>    c
+> 1. x	a\n   - b\n- c	> 1. xa\n> 2. b\n> 3. c
+> 1. x	a\n   - b\n  - c	> 1. xa\n> 2. b\n> 3. c
+> 1. x	a\n   - b\n3. c	> 1. xa\n> 2. b\n> 3. c
+> 1. x	a\n   - b\n> c	> 1. xa\n> 2. b\n> > c
+> 1. x	a\n> b\nc	> 1. xa\n>    > b\n>    > c
+> 1. x	a\n> b\n- c	> 1. xa\n>    > b\n>    - c
+> 1. x	a\n> b\n  - c	> 1. xa\n>    > b\n>      - c
+> 1. x	a\n> b\n3. c	> 1. xa\n>    > b\n>    3. c
+> 1. x	a\n> b\n> c	> 1. xa\n>    > b\n>    > c
+> 1. x	a\n# b\nc	> 1. xa\n>    # b\n>    c
+> 1. x	a\n# b\n- c	> 1. xa\n>    # b\n> 2. c
+> 1. x	a\n# b\n  - c	> 1. xa\n>    # b\n> 2. c
+> 1. x	a\n# b\n3. c	> 1. xa\n>    # b\n> 2. c
+> 1. x	a\n# b\n> c	> 1. xa\n>    # b\n>    > c
+> 1. x	a\n\nc	> 1. xa\n>\n>    c
+> 1. x	a\n\n- c	> 1. xa\n>\n> 2. c
+> 1. x	a\n\n  - c	> 1. xa\n>\n> 2. c
+> 1. x	a\n\n3. c	> 1. xa\n>\n> 2. c
+> 1. x	a\n\n> c	> 1. xa\n>\n>    > c
+> 1. x	- a\nb\nc	> 1. xa\n>    b\n>    c
+> 1. x	- a\nb\n- c	> 1. xa\n>    b\n> 2. c
+> 1. x	- a\nb\n  - c	> 1. xa\n>    b\n>    - c
+> 1. x	- a\nb\n3. c	> 1. xa\n>    b\n> 2. c
+> 1. x	- a\nb\n> c	> 1. xa\n>    b\n> > c
+> 1. x	- a\n- b\nc	> 1. xa\n> 2. b\n>    c
+> 1. x	- a\n- b\n- c	> 1. xa\n> 2. b\n> 3. c
+> 1. x	- a\n- b\n  - c	> 1. xa\n> 2. b\n>    - c
+> 1. x	- a\n- b\n3. c	> 1. xa\n> 2. b\n> 3. c
+> 1. x	- a\n- b\n> c	> 1. xa\n> 2. b\n> > c
+> 1. x	- a\n2. b\nc	> 1. xa\n> 2. b\n>    c
+> 1. x	- a\n2. b\n- c	> 1. xa\n> 2. b\n> 3. c
+> 1. x	- a\n2. b\n  - c	> 1. xa\n> 2. b\n> 3. c
+> 1. x	- a\n2. b\n3. c	> 1. xa\n> 2. b\n> 3. c
+> 1. x	- a\n2. b\n> c	> 1. xa\n> 2. b\n> > c
+> 1. x	- a\n  b\nc	> 1. xa\n>    b\n>    c
+> 1. x	- a\n  b\n- c	> 1. xa\n>    b\n> 2. c
+> 1. x	- a\n  b\n  - c	> 1. xa\n>    b\n>    - c
+> 1. x	- a\n  b\n3. c	> 1. xa\n>    b\n> 2. c
+> 1. x	- a\n  b\n> c	> 1. xa\n>    b\n> > c
+> 1. x	- a\n   - b\nc	> 1. xa\n>     - b\n>       c
+> 1. x	- a\n   - b\n- c	> 1. xa\n>     - b\n> 2. c
+> 1. x	- a\n   - b\n  - c	> 1. xa\n>     - b\n>    - c
+> 1. x	- a\n   - b\n3. c	> 1. xa\n>     - b\n> 2. c
+> 1. x	- a\n   - b\n> c	> 1. xa\n>     - b\n> > c
+> 1. x	- a\n    - b\nc	> 1. xa\n>      - b\n>        c
+> 1. x	- a\n    - b\n- c	> 1. xa\n>      - b\n> 2. c
+> 1. x	- a\n    - b\n  - c	> 1. xa\n>      - b\n>    - c
+> 1. x	- a\n    - b\n3. c	> 1. xa\n>      - b\n> 2. c
+> 1. x	- a\n    - b\n> c	> 1. xa\n>      - b\n> > c
+> 1. x	- a\n> b\nc	> 1. xa\n> > b\n> > c
+> 1. x	- a\n> b\n- c	> 1. xa\n> > b\n> - c
+> 1. x	- a\n> b\n  - c	> 1. xa\n> > b\n>   - c
+> 1. x	- a\n> b\n3. c	> 1. xa\n> > b\n> 3. c
+> 1. x	- a\n> b\n> c	> 1. xa\n> > b\n> > c
+> 1. x	- a\n# b\nc	> 1. xa\n> # b\n> c
+> 1. x	- a\n# b\n- c	> 1. xa\n> # b\n> - c
+> 1. x	- a\n# b\n  - c	> 1. xa\n> # b\n>   - c
+> 1. x	- a\n# b\n3. c	> 1. xa\n> # b\n> 3. c
+> 1. x	- a\n# b\n> c	> 1. xa\n> # b\n> > c
+> 1. x	- a\n\nc	> 1. xa\n>\n> c
+> 1. x	- a\n\n- c	> 1. xa\n>\n> 2. c
+> 1. x	- a\n\n  - c	> 1. xa\n>\n>    - c
+> 1. x	- a\n\n3. c	> 1. xa\n>\n> 2. c
+> 1. x	- a\n\n> c	> 1. xa\n>\n> > c
+> 1. x	1. a\nb\nc	> 1. xa\n>    b\n>    c
+> 1. x	1. a\nb\n- c	> 1. xa\n>    b\n> 2. c
+> 1. x	1. a\nb\n  - c	> 1. xa\n>    b\n> 2. c
+> 1. x	1. a\nb\n3. c	> 1. xa\n>    b\n> 2. c
+> 1. x	1. a\nb\n> c	> 1. xa\n>    b\n> > c
+> 1. x	1. a\n- b\nc	> 1. xa\n> 2. b\n>    c
+> 1. x	1. a\n- b\n- c	> 1. xa\n> 2. b\n> 3. c
+> 1. x	1. a\n- b\n  - c	> 1. xa\n> 2. b\n>    - c
+> 1. x	1. a\n- b\n3. c	> 1. xa\n> 2. b\n> 3. c
+> 1. x	1. a\n- b\n> c	> 1. xa\n> 2. b\n> > c
+> 1. x	1. a\n2. b\nc	> 1. xa\n> 2. b\n>    c
+> 1. x	1. a\n2. b\n- c	> 1. xa\n> 2. b\n> 3. c
+> 1. x	1. a\n2. b\n  - c	> 1. xa\n> 2. b\n> 3. c
+> 1. x	1. a\n2. b\n3. c	> 1. xa\n> 2. b\n> 3. c
+> 1. x	1. a\n2. b\n> c	> 1. xa\n> 2. b\n> > c
+> 1. x	1. a\n  b\nc	> 1. xa\n>      b\n>    c
+> 1. x	1. a\n  b\n- c	> 1. xa\n>      b\n> 2. c
+> 1. x	1. a\n  b\n  - c	> 1. xa\n>      b\n> 2. c
+> 1. x	1. a\n  b\n3. c	> 1. xa\n>      b\n> 2. c
+> 1. x	1. a\n  b\n> c	> 1. xa\n>      b\n> > c
+> 1. x	1. a\n   - b\nc	> 1. xa\n>    - b\n>      c
+> 1. x	1. a\n   - b\n- c	> 1. xa\n>    - b\n> 2. c
+> 1. x	1. a\n   - b\n  - c	> 1. xa\n>    - b\n> 2. c
+> 1. x	1. a\n   - b\n3. c	> 1. xa\n>    - b\n> 2. c
+> 1. x	1. a\n   - b\n> c	> 1. xa\n>    - b\n> > c
+> 1. x	1. a\n    - b\nc	> 1. xa\n>     - b\n>       c
+> 1. x	1. a\n    - b\n- c	> 1. xa\n>     - b\n> 2. c
+> 1. x	1. a\n    - b\n  - c	> 1. xa\n>     - b\n> 2. c
+> 1. x	1. a\n    - b\n3. c	> 1. xa\n>     - b\n> 2. c
+> 1. x	1. a\n    - b\n> c	> 1. xa\n>     - b\n> > c
+> 1. x	1. a\n> b\nc	> 1. xa\n> > b\n> > c
+> 1. x	1. a\n> b\n- c	> 1. xa\n> > b\n> - c
+> 1. x	1. a\n> b\n  - c	> 1. xa\n> > b\n>   - c
+> 1. x	1. a\n> b\n3. c	> 1. xa\n> > b\n> 3. c
+> 1. x	1. a\n> b\n> c	> 1. xa\n> > b\n> > c
+> 1. x	1. a\n# b\nc	> 1. xa\n> # b\n> c
+> 1. x	1. a\n# b\n- c	> 1. xa\n> # b\n> - c
+> 1. x	1. a\n# b\n  - c	> 1. xa\n> # b\n>   - c
+> 1. x	1. a\n# b\n3. c	> 1. xa\n> # b\n> 3. c
+> 1. x	1. a\n# b\n> c	> 1. xa\n> # b\n> > c
+> 1. x	1. a\n\nc	> 1. xa\n>\n> c
+> 1. x	1. a\n\n- c	> 1. xa\n>\n> 2. c
+> 1. x	1. a\n\n  - c	> 1. xa\n>\n> 2. c
+> 1. x	1. a\n\n3. c	> 1. xa\n>\n> 2. c
+> 1. x	1. a\n\n> c	> 1. xa\n>\n> > c
+> 1. x	10. a\nb\nc	> 1. xa\n>    b\n>    c
+> 1. x	10. a\nb\n- c	> 1. xa\n>    b\n> 2. c
+> 1. x	10. a\nb\n  - c	> 1. xa\n>    b\n> 2. c
+> 1. x	10. a\nb\n3. c	> 1. xa\n>    b\n> 2. c
+> 1. x	10. a\nb\n> c	> 1. xa\n>    b\n> > c
+> 1. x	10. a\n- b\nc	> 1. xa\n> 2. b\n>    c
+> 1. x	10. a\n- b\n- c	> 1. xa\n> 2. b\n> 3. c
+> 1. x	10. a\n- b\n  - c	> 1. xa\n> 2. b\n>    - c
+> 1. x	10. a\n- b\n3. c	> 1. xa\n> 2. b\n> 3. c
+> 1. x	10. a\n- b\n> c	> 1. xa\n> 2. b\n> > c
+> 1. x	10. a\n2. b\nc	> 1. xa\n> 2. b\n>    c
+> 1. x	10. a\n2. b\n- c	> 1. xa\n> 2. b\n> 3. c
+> 1. x	10. a\n2. b\n  - c	> 1. xa\n> 2. b\n> 3. c
+> 1. x	10. a\n2. b\n3. c	> 1. xa\n> 2. b\n> 3. c
+> 1. x	10. a\n2. b\n> c	> 1. xa\n> 2. b\n> > c
+> 1. x	10. a\n  b\nc	> 1. xa\n>      b\n>    c
+> 1. x	10. a\n  b\n- c	> 1. xa\n>      b\n> 2. c
+> 1. x	10. a\n  b\n  - c	> 1. xa\n>      b\n> 2. c
+> 1. x	10. a\n  b\n3. c	> 1. xa\n>      b\n> 2. c
+> 1. x	10. a\n  b\n> c	> 1. xa\n>      b\n> > c
+> 1. x	10. a\n   - b\nc	> 1. xa\n> 2. b\n>    c
+> 1. x	10. a\n   - b\n- c	> 1. xa\n> 2. b\n> 3. c
+> 1. x	10. a\n   - b\n  - c	> 1. xa\n> 2. b\n> 3. c
+> 1. x	10. a\n   - b\n3. c	> 1. xa\n> 2. b\n> 3. c
+> 1. x	10. a\n   - b\n> c	> 1. xa\n> 2. b\n> > c
+> 1. x	10. a\n    - b\nc	> 1. xa\n>    - b\n>      c
+> 1. x	10. a\n    - b\n- c	> 1. xa\n>    - b\n> 2. c
+> 1. x	10. a\n    - b\n  - c	> 1. xa\n>    - b\n> 2. c
+> 1. x	10. a\n    - b\n3. c	> 1. xa\n>    - b\n> 2. c
+> 1. x	10. a\n    - b\n> c	> 1. xa\n>    - b\n> > c
+> 1. x	10. a\n> b\nc	> 1. xa\n> > b\n> > c
+> 1. x	10. a\n> b\n- c	> 1. xa\n> > b\n> - c
+> 1. x	10. a\n> b\n  - c	> 1. xa\n> > b\n>   - c
+> 1. x	10. a\n> b\n3. c	> 1. xa\n> > b\n> 3. c
+> 1. x	10. a\n> b\n> c	> 1. xa\n> > b\n> > c
+> 1. x	10. a\n# b\nc	> 1. xa\n> # b\n> c
+> 1. x	10. a\n# b\n- c	> 1. xa\n> # b\n> - c
+> 1. x	10. a\n# b\n  - c	> 1. xa\n> # b\n>   - c
+> 1. x	10. a\n# b\n3. c	> 1. xa\n> # b\n> 3. c
+> 1. x	10. a\n# b\n> c	> 1. xa\n> # b\n> > c
+> 1. x	10. a\n\nc	> 1. xa\n>\n> c
+> 1. x	10. a\n\n- c	> 1. xa\n>\n> 2. c
+> 1. x	10. a\n\n  - c	> 1. xa\n>\n> 2. c
+> 1. x	10. a\n\n3. c	> 1. xa\n>\n> 2. c
+> 1. x	10. a\n\n> c	> 1. xa\n>\n> > c
+> 9. x	a\nb\nc	> 9. xa\n>    b\n>    c
+> 9. x	a\nb\n- c	> 9. xa\n>    b\n> 10. c
+> 9. x	a\nb\n  - c	> 9. xa\n>    b\n> 10. c
+> 9. x	a\nb\n3. c	> 9. xa\n>    b\n>    3. c
+> 9. x	a\nb\n> c	> 9. xa\n>    b\n>    > c
+> 9. x	a\n- b\nc	> 9. xa\n> 10. b\n>     c
+> 9. x	a\n- b\n- c	> 9. xa\n> 10. b\n> 11. c
+> 9. x	a\n- b\n  - c	> 9. xa\n> 10. b\n>     - c
+> 9. x	a\n- b\n3. c	> 9. xa\n> 10. b\n> 11. c
+> 9. x	a\n- b\n> c	> 9. xa\n> 10. b\n> > c
+> 9. x	a\n2. b\nc	> 9. xa\n>    2. b\n>    c
+> 9. x	a\n2. b\n- c	> 9. xa\n>    2. b\n> 10. c
+> 9. x	a\n2. b\n  - c	> 9. xa\n>    2. b\n> 10. c
+> 9. x	a\n2. b\n3. c	> 9. xa\n>    2. b\n>    3. c
+> 9. x	a\n2. b\n> c	> 9. xa\n>    2. b\n>    > c
+> 9. x	a\n  b\nc	> 9. xa\n>      b\n>    c
+> 9. x	a\n  b\n- c	> 9. xa\n>      b\n> 10. c
+> 9. x	a\n  b\n  - c	> 9. xa\n>      b\n> 10. c
+> 9. x	a\n  b\n3. c	> 9. xa\n>      b\n>    3. c
+> 9. x	a\n  b\n> c	> 9. xa\n>      b\n>    > c
+> 9. x	a\n   - b\nc	> 9. xa\n> 10. b\n>     c
+> 9. x	a\n   - b\n- c	> 9. xa\n> 10. b\n> 11. c
+> 9. x	a\n   - b\n  - c	> 9. xa\n> 10. b\n> 11. c
+> 9. x	a\n   - b\n3. c	> 9. xa\n> 10. b\n> 11. c
+> 9. x	a\n   - b\n> c	> 9. xa\n> 10. b\n> > c
+> 9. x	a\n> b\nc	> 9. xa\n>    > b\n>    > c
+> 9. x	a\n> b\n- c	> 9. xa\n>    > b\n>    - c
+> 9. x	a\n> b\n  - c	> 9. xa\n>    > b\n>      - c
+> 9. x	a\n> b\n3. c	> 9. xa\n>    > b\n>    3. c
+> 9. x	a\n> b\n> c	> 9. xa\n>    > b\n>    > c
+> 9. x	a\n# b\nc	> 9. xa\n>    # b\n>    c
+> 9. x	a\n# b\n- c	> 9. xa\n>    # b\n> 10. c
+> 9. x	a\n# b\n  - c	> 9. xa\n>    # b\n> 10. c
+> 9. x	a\n# b\n3. c	> 9. xa\n>    # b\n> 10. c
+> 9. x	a\n# b\n> c	> 9. xa\n>    # b\n>    > c
+> 9. x	a\n\nc	> 9. xa\n>\n>    c
+> 9. x	a\n\n- c	> 9. xa\n>\n> 10. c
+> 9. x	a\n\n  - c	> 9. xa\n>\n> 10. c
+> 9. x	a\n\n3. c	> 9. xa\n>\n> 10. c
+> 9. x	a\n\n> c	> 9. xa\n>\n>    > c
+> 9. x	- a\nb\nc	> 9. xa\n>    b\n>    c
+> 9. x	- a\nb\n- c	> 9. xa\n>    b\n> 10. c
+> 9. x	- a\nb\n  - c	> 9. xa\n>    b\n>    - c
+> 9. x	- a\nb\n3. c	> 9. xa\n>    b\n> 10. c
+> 9. x	- a\nb\n> c	> 9. xa\n>    b\n> > c
+> 9. x	- a\n- b\nc	> 9. xa\n> 10. b\n>     c
+> 9. x	- a\n- b\n- c	> 9. xa\n> 10. b\n> 11. c
+> 9. x	- a\n- b\n  - c	> 9. xa\n> 10. b\n>     - c
+> 9. x	- a\n- b\n3. c	> 9. xa\n> 10. b\n> 11. c
+> 9. x	- a\n- b\n> c	> 9. xa\n> 10. b\n> > c
+> 9. x	- a\n2. b\nc	> 9. xa\n> 10. b\n>     c
+> 9. x	- a\n2. b\n- c	> 9. xa\n> 10. b\n> 11. c
+> 9. x	- a\n2. b\n  - c	> 9. xa\n> 10. b\n> 11. c
+> 9. x	- a\n2. b\n3. c	> 9. xa\n> 10. b\n> 11. c
+> 9. x	- a\n2. b\n> c	> 9. xa\n> 10. b\n> > c
+> 9. x	- a\n  b\nc	> 9. xa\n>    b\n>    c
+> 9. x	- a\n  b\n- c	> 9. xa\n>    b\n> 10. c
+> 9. x	- a\n  b\n  - c	> 9. xa\n>    b\n>    - c
+> 9. x	- a\n  b\n3. c	> 9. xa\n>    b\n> 10. c
+> 9. x	- a\n  b\n> c	> 9. xa\n>    b\n> > c
+> 9. x	- a\n   - b\nc	> 9. xa\n>     - b\n>       c
+> 9. x	- a\n   - b\n- c	> 9. xa\n>     - b\n> 10. c
+> 9. x	- a\n   - b\n  - c	> 9. xa\n>     - b\n>    - c
+> 9. x	- a\n   - b\n3. c	> 9. xa\n>     - b\n> 10. c
+> 9. x	- a\n   - b\n> c	> 9. xa\n>     - b\n> > c
+> 9. x	- a\n    - b\nc	> 9. xa\n>      - b\n>        c
+> 9. x	- a\n    - b\n- c	> 9. xa\n>      - b\n> 10. c
+> 9. x	- a\n    - b\n  - c	> 9. xa\n>      - b\n>    - c
+> 9. x	- a\n    - b\n3. c	> 9. xa\n>      - b\n> 10. c
+> 9. x	- a\n    - b\n> c	> 9. xa\n>      - b\n> > c
+> 9. x	- a\n> b\nc	> 9. xa\n> > b\n> > c
+> 9. x	- a\n> b\n- c	> 9. xa\n> > b\n> - c
+> 9. x	- a\n> b\n  - c	> 9. xa\n> > b\n>   - c
+> 9. x	- a\n> b\n3. c	> 9. xa\n> > b\n> 3. c
+> 9. x	- a\n> b\n> c	> 9. xa\n> > b\n> > c
+> 9. x	- a\n# b\nc	> 9. xa\n> # b\n> c
+> 9. x	- a\n# b\n- c	> 9. xa\n> # b\n> - c
+> 9. x	- a\n# b\n  - c	> 9. xa\n> # b\n>   - c
+> 9. x	- a\n# b\n3. c	> 9. xa\n> # b\n> 3. c
+> 9. x	- a\n# b\n> c	> 9. xa\n> # b\n> > c
+> 9. x	- a\n\nc	> 9. xa\n>\n> c
+> 9. x	- a\n\n- c	> 9. xa\n>\n> 10. c
+> 9. x	- a\n\n  - c	> 9. xa\n>\n>    - c
+> 9. x	- a\n\n3. c	> 9. xa\n>\n> 10. c
+> 9. x	- a\n\n> c	> 9. xa\n>\n> > c
+> 9. x	1. a\nb\nc	> 9. xa\n>    b\n>    c
+> 9. x	1. a\nb\n- c	> 9. xa\n>    b\n> 10. c
+> 9. x	1. a\nb\n  - c	> 9. xa\n>    b\n> 10. c
+> 9. x	1. a\nb\n3. c	> 9. xa\n>    b\n> 10. c
+> 9. x	1. a\nb\n> c	> 9. xa\n>    b\n> > c
+> 9. x	1. a\n- b\nc	> 9. xa\n> 10. b\n>     c
+> 9. x	1. a\n- b\n- c	> 9. xa\n> 10. b\n> 11. c
+> 9. x	1. a\n- b\n  - c	> 9. xa\n> 10. b\n>     - c
+> 9. x	1. a\n- b\n3. c	> 9. xa\n> 10. b\n> 11. c
+> 9. x	1. a\n- b\n> c	> 9. xa\n> 10. b\n> > c
+> 9. x	1. a\n2. b\nc	> 9. xa\n> 10. b\n>     c
+> 9. x	1. a\n2. b\n- c	> 9. xa\n> 10. b\n> 11. c
+> 9. x	1. a\n2. b\n  - c	> 9. xa\n> 10. b\n> 11. c
+> 9. x	1. a\n2. b\n3. c	> 9. xa\n> 10. b\n> 11. c
+> 9. x	1. a\n2. b\n> c	> 9. xa\n> 10. b\n> > c
+> 9. x	1. a\n  b\nc	> 9. xa\n>      b\n>    c
+> 9. x	1. a\n  b\n- c	> 9. xa\n>      b\n> 10. c
+> 9. x	1. a\n  b\n  - c	> 9. xa\n>      b\n> 10. c
+> 9. x	1. a\n  b\n3. c	> 9. xa\n>      b\n> 10. c
+> 9. x	1. a\n  b\n> c	> 9. xa\n>      b\n> > c
+> 9. x	1. a\n   - b\nc	> 9. xa\n>    - b\n>      c
+> 9. x	1. a\n   - b\n- c	> 9. xa\n>    - b\n> 10. c
+> 9. x	1. a\n   - b\n  - c	> 9. xa\n>    - b\n> 10. c
+> 9. x	1. a\n   - b\n3. c	> 9. xa\n>    - b\n> 10. c
+> 9. x	1. a\n   - b\n> c	> 9. xa\n>    - b\n> > c
+> 9. x	1. a\n    - b\nc	> 9. xa\n>     - b\n>       c
+> 9. x	1. a\n    - b\n- c	> 9. xa\n>     - b\n> 10. c
+> 9. x	1. a\n    - b\n  - c	> 9. xa\n>     - b\n> 10. c
+> 9. x	1. a\n    - b\n3. c	> 9. xa\n>     - b\n> 10. c
+> 9. x	1. a\n    - b\n> c	> 9. xa\n>     - b\n> > c
+> 9. x	1. a\n> b\nc	> 9. xa\n> > b\n> > c
+> 9. x	1. a\n> b\n- c	> 9. xa\n> > b\n> - c
+> 9. x	1. a\n> b\n  - c	> 9. xa\n> > b\n>   - c
+> 9. x	1. a\n> b\n3. c	> 9. xa\n> > b\n> 3. c
+> 9. x	1. a\n> b\n> c	> 9. xa\n> > b\n> > c
+> 9. x	1. a\n# b\nc	> 9. xa\n> # b\n> c
+> 9. x	1. a\n# b\n- c	> 9. xa\n> # b\n> - c
+> 9. x	1. a\n# b\n  - c	> 9. xa\n> # b\n>   - c
+> 9. x	1. a\n# b\n3. c	> 9. xa\n> # b\n> 3. c
+> 9. x	1. a\n# b\n> c	> 9. xa\n> # b\n> > c
+> 9. x	1. a\n\nc	> 9. xa\n>\n> c
+> 9. x	1. a\n\n- c	> 9. xa\n>\n> 10. c
+> 9. x	1. a\n\n  - c	> 9. xa\n>\n> 10. c
+> 9. x	1. a\n\n3. c	> 9. xa\n>\n> 10. c
+> 9. x	1. a\n\n> c	> 9. xa\n>\n> > c
+> 9. x	10. a\nb\nc	> 9. xa\n>    b\n>    c
+> 9. x	10. a\nb\n- c	> 9. xa\n>    b\n> 10. c
+> 9. x	10. a\nb\n  - c	> 9. xa\n>    b\n> 10. c
+> 9. x	10. a\nb\n3. c	> 9. xa\n>    b\n> 10. c
+> 9. x	10. a\nb\n> c	> 9. xa\n>    b\n> > c
+> 9. x	10. a\n- b\nc	> 9. xa\n> 10. b\n>     c
+> 9. x	10. a\n- b\n- c	> 9. xa\n> 10. b\n> 11. c
+> 9. x	10. a\n- b\n  - c	> 9. xa\n> 10. b\n>     - c
+> 9. x	10. a\n- b\n3. c	> 9. xa\n> 10. b\n> 11. c
+> 9. x	10. a\n- b\n> c	> 9. xa\n> 10. b\n> > c
+> 9. x	10. a\n2. b\nc	> 9. xa\n> 10. b\n>     c
+> 9. x	10. a\n2. b\n- c	> 9. xa\n> 10. b\n> 11. c
+> 9. x	10. a\n2. b\n  - c	> 9. xa\n> 10. b\n> 11. c
+> 9. x	10. a\n2. b\n3. c	> 9. xa\n> 10. b\n> 11. c
+> 9. x	10. a\n2. b\n> c	> 9. xa\n> 10. b\n> > c
+> 9. x	10. a\n  b\nc	> 9. xa\n>      b\n>    c
+> 9. x	10. a\n  b\n- c	> 9. xa\n>      b\n> 10. c
+> 9. x	10. a\n  b\n  - c	> 9. xa\n>      b\n> 10. c
+> 9. x	10. a\n  b\n3. c	> 9. xa\n>      b\n> 10. c
+> 9. x	10. a\n  b\n> c	> 9. xa\n>      b\n> > c
+> 9. x	10. a\n   - b\nc	> 9. xa\n> 10. b\n>     c
+> 9. x	10. a\n   - b\n- c	> 9. xa\n> 10. b\n> 11. c
+> 9. x	10. a\n   - b\n  - c	> 9. xa\n> 10. b\n> 11. c
+> 9. x	10. a\n   - b\n3. c	> 9. xa\n> 10. b\n> 11. c
+> 9. x	10. a\n   - b\n> c	> 9. xa\n> 10. b\n> > c
+> 9. x	10. a\n    - b\nc	> 9. xa\n>    - b\n>      c
+> 9. x	10. a\n    - b\n- c	> 9. xa\n>    - b\n> 10. c
+> 9. x	10. a\n    - b\n  - c	> 9. xa\n>    - b\n> 10. c
+> 9. x	10. a\n    - b\n3. c	> 9. xa\n>    - b\n> 10. c
+> 9. x	10. a\n    - b\n> c	> 9. xa\n>    - b\n> > c
+> 9. x	10. a\n> b\nc	> 9. xa\n> > b\n> > c
+> 9. x	10. a\n> b\n- c	> 9. xa\n> > b\n> - c
+> 9. x	10. a\n> b\n  - c	> 9. xa\n> > b\n>   - c
+> 9. x	10. a\n> b\n3. c	> 9. xa\n> > b\n> 3. c
+> 9. x	10. a\n> b\n> c	> 9. xa\n> > b\n> > c
+> 9. x	10. a\n# b\nc	> 9. xa\n> # b\n> c
+> 9. x	10. a\n# b\n- c	> 9. xa\n> # b\n> - c
+> 9. x	10. a\n# b\n  - c	> 9. xa\n> # b\n>   - c
+> 9. x	10. a\n# b\n3. c	> 9. xa\n> # b\n> 3. c
+> 9. x	10. a\n# b\n> c	> 9. xa\n> # b\n> > c
+> 9. x	10. a\n\nc	> 9. xa\n>\n> c
+> 9. x	10. a\n\n- c	> 9. xa\n>\n> 10. c
+> 9. x	10. a\n\n  - c	> 9. xa\n>\n> 10. c
+> 9. x	10. a\n\n3. c	> 9. xa\n>\n> 10. c
+> 9. x	10. a\n\n> c	> 9. xa\n>\n> > c
+- - x	a\nb\nc	- - xa\n    b\n    c
+- - x	a\nb\n- c	- - xa\n    b\n  - c
+- - x	a\nb\n  - c	- - xa\n    b\n  - c
+- - x	a\nb\n3. c	- - xa\n    b\n    3. c
+- - x	a\nb\n> c	- - xa\n    b\n    > c
+- - x	a\n- b\nc	- - xa\n  - b\n    c
+- - x	a\n- b\n- c	- - xa\n  - b\n  - c
+- - x	a\n- b\n  - c	- - xa\n  - b\n    - c
+- - x	a\n- b\n3. c	- - xa\n  - b\n  - c
+- - x	a\n- b\n> c	- - xa\n  - b\n  > c
+- - x	a\n2. b\nc	- - xa\n    2. b\n    c
+- - x	a\n2. b\n- c	- - xa\n    2. b\n  - c
+- - x	a\n2. b\n  - c	- - xa\n    2. b\n  - c
+- - x	a\n2. b\n3. c	- - xa\n    2. b\n    3. c
+- - x	a\n2. b\n> c	- - xa\n    2. b\n    > c
+- - x	a\n  b\nc	- - xa\n      b\n    c
+- - x	a\n  b\n- c	- - xa\n      b\n  - c
+- - x	a\n  b\n  - c	- - xa\n      b\n  - c
+- - x	a\n  b\n3. c	- - xa\n      b\n    3. c
+- - x	a\n  b\n> c	- - xa\n      b\n    > c
+- - x	a\n   - b\nc	- - xa\n  - b\n    c
+- - x	a\n   - b\n- c	- - xa\n  - b\n  - c
+- - x	a\n   - b\n  - c	- - xa\n  - b\n  - c
+- - x	a\n   - b\n3. c	- - xa\n  - b\n  - c
+- - x	a\n   - b\n> c	- - xa\n  - b\n  > c
+- - x	a\n> b\nc	- - xa\n    > b\n    > c
+- - x	a\n> b\n- c	- - xa\n    > b\n    - c
+- - x	a\n> b\n  - c	- - xa\n    > b\n      - c
+- - x	a\n> b\n3. c	- - xa\n    > b\n    3. c
+- - x	a\n> b\n> c	- - xa\n    > b\n    > c
+- - x	a\n# b\nc	- - xa\n    # b\n    c
+- - x	a\n# b\n- c	- - xa\n    # b\n  - c
+- - x	a\n# b\n  - c	- - xa\n    # b\n  - c
+- - x	a\n# b\n3. c	- - xa\n    # b\n  - c
+- - x	a\n# b\n> c	- - xa\n    # b\n    > c
+- - x	a\n\nc	- - xa\n\n    c
+- - x	a\n\n- c	- - xa\n\n  - c
+- - x	a\n\n  - c	- - xa\n\n  - c
+- - x	a\n\n3. c	- - xa\n\n  - c
+- - x	a\n\n> c	- - xa\n\n    > c
+- - x	- a\nb\nc	- - xa\n    b\n    c
+- - x	- a\nb\n- c	- - xa\n    b\n  - c
+- - x	- a\nb\n  - c	- - xa\n    b\n    - c
+- - x	- a\nb\n3. c	- - xa\n    b\n  - c
+- - x	- a\nb\n> c	- - xa\n    b\n  > c
+- - x	- a\n- b\nc	- - xa\n  - b\n    c
+- - x	- a\n- b\n- c	- - xa\n  - b\n  - c
+- - x	- a\n- b\n  - c	- - xa\n  - b\n    - c
+- - x	- a\n- b\n3. c	- - xa\n  - b\n  - c
+- - x	- a\n- b\n> c	- - xa\n  - b\n  > c
+- - x	- a\n2. b\nc	- - xa\n  - b\n    c
+- - x	- a\n2. b\n- c	- - xa\n  - b\n  - c
+- - x	- a\n2. b\n  - c	- - xa\n  - b\n  - c
+- - x	- a\n2. b\n3. c	- - xa\n  - b\n  - c
+- - x	- a\n2. b\n> c	- - xa\n  - b\n  > c
+- - x	- a\n  b\nc	- - xa\n    b\n    c
+- - x	- a\n  b\n- c	- - xa\n    b\n  - c
+- - x	- a\n  b\n  - c	- - xa\n    b\n    - c
+- - x	- a\n  b\n3. c	- - xa\n    b\n  - c
+- - x	- a\n  b\n> c	- - xa\n    b\n  > c
+- - x	- a\n   - b\nc	- - xa\n     - b\n       c
+- - x	- a\n   - b\n- c	- - xa\n     - b\n  - c
+- - x	- a\n   - b\n  - c	- - xa\n     - b\n    - c
+- - x	- a\n   - b\n3. c	- - xa\n     - b\n  - c
+- - x	- a\n   - b\n> c	- - xa\n     - b\n  > c
+- - x	- a\n    - b\nc	- - xa\n      - b\n        c
+- - x	- a\n    - b\n- c	- - xa\n      - b\n  - c
+- - x	- a\n    - b\n  - c	- - xa\n      - b\n    - c
+- - x	- a\n    - b\n3. c	- - xa\n      - b\n  - c
+- - x	- a\n    - b\n> c	- - xa\n      - b\n  > c
+- - x	- a\n> b\nc	- - xa\n  > b\n  > c
+- - x	- a\n> b\n- c	- - xa\n  > b\n  - c
+- - x	- a\n> b\n  - c	- - xa\n  > b\n    - c
+- - x	- a\n> b\n3. c	- - xa\n  > b\n  3. c
+- - x	- a\n> b\n> c	- - xa\n  > b\n  > c
+- - x	- a\n# b\nc	- - xa\n  # b\n  c
+- - x	- a\n# b\n- c	- - xa\n  # b\n  - c
+- - x	- a\n# b\n  - c	- - xa\n  # b\n    - c
+- - x	- a\n# b\n3. c	- - xa\n  # b\n  3. c
+- - x	- a\n# b\n> c	- - xa\n  # b\n  > c
+- - x	- a\n\nc	- - xa\n\n  c
+- - x	- a\n\n- c	- - xa\n\n  - c
+- - x	- a\n\n  - c	- - xa\n\n    - c
+- - x	- a\n\n3. c	- - xa\n\n  - c
+- - x	- a\n\n> c	- - xa\n\n  > c
+- - x	1. a\nb\nc	- - xa\n    b\n    c
+- - x	1. a\nb\n- c	- - xa\n    b\n  - c
+- - x	1. a\nb\n  - c	- - xa\n    b\n  - c
+- - x	1. a\nb\n3. c	- - xa\n    b\n  - c
+- - x	1. a\nb\n> c	- - xa\n    b\n  > c
+- - x	1. a\n- b\nc	- - xa\n  - b\n    c
+- - x	1. a\n- b\n- c	- - xa\n  - b\n  - c
+- - x	1. a\n- b\n  - c	- - xa\n  - b\n    - c
+- - x	1. a\n- b\n3. c	- - xa\n  - b\n  - c
+- - x	1. a\n- b\n> c	- - xa\n  - b\n  > c
+- - x	1. a\n2. b\nc	- - xa\n  - b\n    c
+- - x	1. a\n2. b\n- c	- - xa\n  - b\n  - c
+- - x	1. a\n2. b\n  - c	- - xa\n  - b\n  - c
+- - x	1. a\n2. b\n3. c	- - xa\n  - b\n  - c
+- - x	1. a\n2. b\n> c	- - xa\n  - b\n  > c
+- - x	1. a\n  b\nc	- - xa\n      b\n    c
+- - x	1. a\n  b\n- c	- - xa\n      b\n  - c
+- - x	1. a\n  b\n  - c	- - xa\n      b\n  - c
+- - x	1. a\n  b\n3. c	- - xa\n      b\n  - c
+- - x	1. a\n  b\n> c	- - xa\n      b\n  > c
+- - x	1. a\n   - b\nc	- - xa\n    - b\n      c
+- - x	1. a\n   - b\n- c	- - xa\n    - b\n  - c
+- - x	1. a\n   - b\n  - c	- - xa\n    - b\n  - c
+- - x	1. a\n   - b\n3. c	- - xa\n    - b\n  - c
+- - x	1. a\n   - b\n> c	- - xa\n    - b\n  > c
+- - x	1. a\n    - b\nc	- - xa\n     - b\n       c
+- - x	1. a\n    - b\n- c	- - xa\n     - b\n  - c
+- - x	1. a\n    - b\n  - c	- - xa\n     - b\n  - c
+- - x	1. a\n    - b\n3. c	- - xa\n     - b\n  - c
+- - x	1. a\n    - b\n> c	- - xa\n     - b\n  > c
+- - x	1. a\n> b\nc	- - xa\n  > b\n  > c
+- - x	1. a\n> b\n- c	- - xa\n  > b\n  - c
+- - x	1. a\n> b\n  - c	- - xa\n  > b\n    - c
+- - x	1. a\n> b\n3. c	- - xa\n  > b\n  3. c
+- - x	1. a\n> b\n> c	- - xa\n  > b\n  > c
+- - x	1. a\n# b\nc	- - xa\n  # b\n  c
+- - x	1. a\n# b\n- c	- - xa\n  # b\n  - c
+- - x	1. a\n# b\n  - c	- - xa\n  # b\n    - c
+- - x	1. a\n# b\n3. c	- - xa\n  # b\n  3. c
+- - x	1. a\n# b\n> c	- - xa\n  # b\n  > c
+- - x	1. a\n\nc	- - xa\n\n  c
+- - x	1. a\n\n- c	- - xa\n\n  - c
+- - x	1. a\n\n  - c	- - xa\n\n  - c
+- - x	1. a\n\n3. c	- - xa\n\n  - c
+- - x	1. a\n\n> c	- - xa\n\n  > c
+- - x	10. a\nb\nc	- - xa\n    b\n    c
+- - x	10. a\nb\n- c	- - xa\n    b\n  - c
+- - x	10. a\nb\n  - c	- - xa\n    b\n  - c
+- - x	10. a\nb\n3. c	- - xa\n    b\n  - c
+- - x	10. a\nb\n> c	- - xa\n    b\n  > c
+- - x	10. a\n- b\nc	- - xa\n  - b\n    c
+- - x	10. a\n- b\n- c	- - xa\n  - b\n  - c
+- - x	10. a\n- b\n  - c	- - xa\n  - b\n    - c
+- - x	10. a\n- b\n3. c	- - xa\n  - b\n  - c
+- - x	10. a\n- b\n> c	- - xa\n  - b\n  > c
+- - x	10. a\n2. b\nc	- - xa\n  - b\n    c
+- - x	10. a\n2. b\n- c	- - xa\n  - b\n  - c
+- - x	10. a\n2. b\n  - c	- - xa\n  - b\n  - c
+- - x	10. a\n2. b\n3. c	- - xa\n  - b\n  - c
+- - x	10. a\n2. b\n> c	- - xa\n  - b\n  > c
+- - x	10. a\n  b\nc	- - xa\n      b\n    c
+- - x	10. a\n  b\n- c	- - xa\n      b\n  - c
+- - x	10. a\n  b\n  - c	- - xa\n      b\n  - c
+- - x	10. a\n  b\n3. c	- - xa\n      b\n  - c
+- - x	10. a\n  b\n> c	- - xa\n      b\n  > c
+- - x	10. a\n   - b\nc	- - xa\n  - b\n    c
+- - x	10. a\n   - b\n- c	- - xa\n  - b\n  - c
+- - x	10. a\n   - b\n  - c	- - xa\n  - b\n  - c
+- - x	10. a\n   - b\n3. c	- - xa\n  - b\n  - c
+- - x	10. a\n   - b\n> c	- - xa\n  - b\n  > c
+- - x	10. a\n    - b\nc	- - xa\n    - b\n      c
+- - x	10. a\n    - b\n- c	- - xa\n    - b\n  - c
+- - x	10. a\n    - b\n  - c	- - xa\n    - b\n  - c
+- - x	10. a\n    - b\n3. c	- - xa\n    - b\n  - c
+- - x	10. a\n    - b\n> c	- - xa\n    - b\n  > c
+- - x	10. a\n> b\nc	- - xa\n  > b\n  > c
+- - x	10. a\n> b\n- c	- - xa\n  > b\n  - c
+- - x	10. a\n> b\n  - c	- - xa\n  > b\n    - c
+- - x	10. a\n> b\n3. c	- - xa\n  > b\n  3. c
+- - x	10. a\n> b\n> c	- - xa\n  > b\n  > c
+- - x	10. a\n# b\nc	- - xa\n  # b\n  c
+- - x	10. a\n# b\n- c	- - xa\n  # b\n  - c
+- - x	10. a\n# b\n  - c	- - xa\n  # b\n    - c
+- - x	10. a\n# b\n3. c	- - xa\n  # b\n  3. c
+- - x	10. a\n# b\n> c	- - xa\n  # b\n  > c
+- - x	10. a\n\nc	- - xa\n\n  c
+- - x	10. a\n\n- c	- - xa\n\n  - c
+- - x	10. a\n\n  - c	- - xa\n\n  - c
+- - x	10. a\n\n3. c	- - xa\n\n  - c
+- - x	10. a\n\n> c	- - xa\n\n  > c
+- *   x	a\nb\nc	- *   xa\n      b\n      c
+- *   x	a\nb\n- c	- *   xa\n      b\n  *   c
+- *   x	a\nb\n  - c	- *   xa\n      b\n  *   c
+- *   x	a\nb\n3. c	- *   xa\n      b\n      3. c
+- *   x	a\nb\n> c	- *   xa\n      b\n      > c
+- *   x	a\n- b\nc	- *   xa\n  *   b\n      c
+- *   x	a\n- b\n- c	- *   xa\n  *   b\n  *   c
+- *   x	a\n- b\n  - c	- *   xa\n  *   b\n      - c
+- *   x	a\n- b\n3. c	- *   xa\n  *   b\n  *   c
+- *   x	a\n- b\n> c	- *   xa\n  *   b\n  > c
+- *   x	a\n2. b\nc	- *   xa\n      2. b\n      c
+- *   x	a\n2. b\n- c	- *   xa\n      2. b\n  *   c
+- *   x	a\n2. b\n  - c	- *   xa\n      2. b\n  *   c
+- *   x	a\n2. b\n3. c	- *   xa\n      2. b\n      3. c
+- *   x	a\n2. b\n> c	- *   xa\n      2. b\n      > c
+- *   x	a\n  b\nc	- *   xa\n        b\n      c
+- *   x	a\n  b\n- c	- *   xa\n        b\n  *   c
+- *   x	a\n  b\n  - c	- *   xa\n        b\n  *   c
+- *   x	a\n  b\n3. c	- *   xa\n        b\n      3. c
+- *   x	a\n  b\n> c	- *   xa\n        b\n      > c
+- *   x	a\n   - b\nc	- *   xa\n  *   b\n      c
+- *   x	a\n   - b\n- c	- *   xa\n  *   b\n  *   c
+- *   x	a\n   - b\n  - c	- *   xa\n  *   b\n  *   c
+- *   x	a\n   - b\n3. c	- *   xa\n  *   b\n  *   c
+- *   x	a\n   - b\n> c	- *   xa\n  *   b\n  > c
+- *   x	a\n> b\nc	- *   xa\n      > b\n      > c
+- *   x	a\n> b\n- c	- *   xa\n      > b\n      - c
+- *   x	a\n> b\n  - c	- *   xa\n      > b\n        - c
+- *   x	a\n> b\n3. c	- *   xa\n      > b\n      3. c
+- *   x	a\n> b\n> c	- *   xa\n      > b\n      > c
+- *   x	a\n# b\nc	- *   xa\n      # b\n      c
+- *   x	a\n# b\n- c	- *   xa\n      # b\n  *   c
+- *   x	a\n# b\n  - c	- *   xa\n      # b\n  *   c
+- *   x	a\n# b\n3. c	- *   xa\n      # b\n  *   c
+- *   x	a\n# b\n> c	- *   xa\n      # b\n      > c
+- *   x	a\n\nc	- *   xa\n\n      c
+- *   x	a\n\n- c	- *   xa\n\n  *   c
+- *   x	a\n\n  - c	- *   xa\n\n  *   c
+- *   x	a\n\n3. c	- *   xa\n\n  *   c
+- *   x	a\n\n> c	- *   xa\n\n      > c
+- *   x	- a\nb\nc	- *   xa\n      b\n      c
+- *   x	- a\nb\n- c	- *   xa\n      b\n  *   c
+- *   x	- a\nb\n  - c	- *   xa\n      b\n      - c
+- *   x	- a\nb\n3. c	- *   xa\n      b\n  *   c
+- *   x	- a\nb\n> c	- *   xa\n      b\n  > c
+- *   x	- a\n- b\nc	- *   xa\n  *   b\n      c
+- *   x	- a\n- b\n- c	- *   xa\n  *   b\n  *   c
+- *   x	- a\n- b\n  - c	- *   xa\n  *   b\n      - c
+- *   x	- a\n- b\n3. c	- *   xa\n  *   b\n  *   c
+- *   x	- a\n- b\n> c	- *   xa\n  *   b\n  > c
+- *   x	- a\n2. b\nc	- *   xa\n  *   b\n      c
+- *   x	- a\n2. b\n- c	- *   xa\n  *   b\n  *   c
+- *   x	- a\n2. b\n  - c	- *   xa\n  *   b\n  *   c
+- *   x	- a\n2. b\n3. c	- *   xa\n  *   b\n  *   c
+- *   x	- a\n2. b\n> c	- *   xa\n  *   b\n  > c
+- *   x	- a\n  b\nc	- *   xa\n      b\n      c
+- *   x	- a\n  b\n- c	- *   xa\n      b\n  *   c
+- *   x	- a\n  b\n  - c	- *   xa\n      b\n      - c
+- *   x	- a\n  b\n3. c	- *   xa\n      b\n  *   c
+- *   x	- a\n  b\n> c	- *   xa\n      b\n  > c
+- *   x	- a\n   - b\nc	- *   xa\n       - b\n         c
+- *   x	- a\n   - b\n- c	- *   xa\n       - b\n  *   c
+- *   x	- a\n   - b\n  - c	- *   xa\n       - b\n      - c
+- *   x	- a\n   - b\n3. c	- *   xa\n       - b\n  *   c
+- *   x	- a\n   - b\n> c	- *   xa\n       - b\n  > c
+- *   x	- a\n    - b\nc	- *   xa\n        - b\n          c
+- *   x	- a\n    - b\n- c	- *   xa\n        - b\n  *   c
+- *   x	- a\n    - b\n  - c	- *   xa\n        - b\n      - c
+- *   x	- a\n    - b\n3. c	- *   xa\n        - b\n  *   c
+- *   x	- a\n    - b\n> c	- *   xa\n        - b\n  > c
+- *   x	- a\n> b\nc	- *   xa\n  > b\n  > c
+- *   x	- a\n> b\n- c	- *   xa\n  > b\n  - c
+- *   x	- a\n> b\n  - c	- *   xa\n  > b\n    - c
+- *   x	- a\n> b\n3. c	- *   xa\n  > b\n  3. c
+- *   x	- a\n> b\n> c	- *   xa\n  > b\n  > c
+- *   x	- a\n# b\nc	- *   xa\n  # b\n  c
+- *   x	- a\n# b\n- c	- *   xa\n  # b\n  - c
+- *   x	- a\n# b\n  - c	- *   xa\n  # b\n    - c
+- *   x	- a\n# b\n3. c	- *   xa\n  # b\n  3. c
+- *   x	- a\n# b\n> c	- *   xa\n  # b\n  > c
+- *   x	- a\n\nc	- *   xa\n\n  c
+- *   x	- a\n\n- c	- *   xa\n\n  *   c
+- *   x	- a\n\n  - c	- *   xa\n\n      - c
+- *   x	- a\n\n3. c	- *   xa\n\n  *   c
+- *   x	- a\n\n> c	- *   xa\n\n  > c
+- *   x	1. a\nb\nc	- *   xa\n      b\n      c
+- *   x	1. a\nb\n- c	- *   xa\n      b\n  *   c
+- *   x	1. a\nb\n  - c	- *   xa\n      b\n  *   c
+- *   x	1. a\nb\n3. c	- *   xa\n      b\n  *   c
+- *   x	1. a\nb\n> c	- *   xa\n      b\n  > c
+- *   x	1. a\n- b\nc	- *   xa\n  *   b\n      c
+- *   x	1. a\n- b\n- c	- *   xa\n  *   b\n  *   c
+- *   x	1. a\n- b\n  - c	- *   xa\n  *   b\n      - c
+- *   x	1. a\n- b\n3. c	- *   xa\n  *   b\n  *   c
+- *   x	1. a\n- b\n> c	- *   xa\n  *   b\n  > c
+- *   x	1. a\n2. b\nc	- *   xa\n  *   b\n      c
+- *   x	1. a\n2. b\n- c	- *   xa\n  *   b\n  *   c
+- *   x	1. a\n2. b\n  - c	- *   xa\n  *   b\n  *   c
+- *   x	1. a\n2. b\n3. c	- *   xa\n  *   b\n  *   c
+- *   x	1. a\n2. b\n> c	- *   xa\n  *   b\n  > c
+- *   x	1. a\n  b\nc	- *   xa\n        b\n      c
+- *   x	1. a\n  b\n- c	- *   xa\n        b\n  *   c
+- *   x	1. a\n  b\n  - c	- *   xa\n        b\n  *   c
+- *   x	1. a\n  b\n3. c	- *   xa\n        b\n  *   c
+- *   x	1. a\n  b\n> c	- *   xa\n        b\n  > c
+- *   x	1. a\n   - b\nc	- *   xa\n      - b\n        c
+- *   x	1. a\n   - b\n- c	- *   xa\n      - b\n  *   c
+- *   x	1. a\n   - b\n  - c	- *   xa\n      - b\n  *   c
+- *   x	1. a\n   - b\n3. c	- *   xa\n      - b\n  *   c
+- *   x	1. a\n   - b\n> c	- *   xa\n      - b\n  > c
+- *   x	1. a\n    - b\nc	- *   xa\n       - b\n         c
+- *   x	1. a\n    - b\n- c	- *   xa\n       - b\n  *   c
+- *   x	1. a\n    - b\n  - c	- *   xa\n       - b\n  *   c
+- *   x	1. a\n    - b\n3. c	- *   xa\n       - b\n  *   c
+- *   x	1. a\n    - b\n> c	- *   xa\n       - b\n  > c
+- *   x	1. a\n> b\nc	- *   xa\n  > b\n  > c
+- *   x	1. a\n> b\n- c	- *   xa\n  > b\n  - c
+- *   x	1. a\n> b\n  - c	- *   xa\n  > b\n    - c
+- *   x	1. a\n> b\n3. c	- *   xa\n  > b\n  3. c
+- *   x	1. a\n> b\n> c	- *   xa\n  > b\n  > c
+- *   x	1. a\n# b\nc	- *   xa\n  # b\n  c
+- *   x	1. a\n# b\n- c	- *   xa\n  # b\n  - c
+- *   x	1. a\n# b\n  - c	- *   xa\n  # b\n    - c
+- *   x	1. a\n# b\n3. c	- *   xa\n  # b\n  3. c
+- *   x	1. a\n# b\n> c	- *   xa\n  # b\n  > c
+- *   x	1. a\n\nc	- *   xa\n\n  c
+- *   x	1. a\n\n- c	- *   xa\n\n  *   c
+- *   x	1. a\n\n  - c	- *   xa\n\n  *   c
+- *   x	1. a\n\n3. c	- *   xa\n\n  *   c
+- *   x	1. a\n\n> c	- *   xa\n\n  > c
+- *   x	10. a\nb\nc	- *   xa\n      b\n      c
+- *   x	10. a\nb\n- c	- *   xa\n      b\n  *   c
+- *   x	10. a\nb\n  - c	- *   xa\n      b\n  *   c
+- *   x	10. a\nb\n3. c	- *   xa\n      b\n  *   c
+- *   x	10. a\nb\n> c	- *   xa\n      b\n  > c
+- *   x	10. a\n- b\nc	- *   xa\n  *   b\n      c
+- *   x	10. a\n- b\n- c	- *   xa\n  *   b\n  *   c
+- *   x	10. a\n- b\n  - c	- *   xa\n  *   b\n      - c
+- *   x	10. a\n- b\n3. c	- *   xa\n  *   b\n  *   c
+- *   x	10. a\n- b\n> c	- *   xa\n  *   b\n  > c
+- *   x	10. a\n2. b\nc	- *   xa\n  *   b\n      c
+- *   x	10. a\n2. b\n- c	- *   xa\n  *   b\n  *   c
+- *   x	10. a\n2. b\n  - c	- *   xa\n  *   b\n  *   c
+- *   x	10. a\n2. b\n3. c	- *   xa\n  *   b\n  *   c
+- *   x	10. a\n2. b\n> c	- *   xa\n  *   b\n  > c
+- *   x	10. a\n  b\nc	- *   xa\n        b\n      c
+- *   x	10. a\n  b\n- c	- *   xa\n        b\n  *   c
+- *   x	10. a\n  b\n  - c	- *   xa\n        b\n  *   c
+- *   x	10. a\n  b\n3. c	- *   xa\n        b\n  *   c
+- *   x	10. a\n  b\n> c	- *   xa\n        b\n  > c
+- *   x	10. a\n   - b\nc	- *   xa\n  *   b\n      c
+- *   x	10. a\n   - b\n- c	- *   xa\n  *   b\n  *   c
+- *   x	10. a\n   - b\n  - c	- *   xa\n  *   b\n  *   c
+- *   x	10. a\n   - b\n3. c	- *   xa\n  *   b\n  *   c
+- *   x	10. a\n   - b\n> c	- *   xa\n  *   b\n  > c
+- *   x	10. a\n    - b\nc	- *   xa\n      - b\n        c
+- *   x	10. a\n    - b\n- c	- *   xa\n      - b\n  *   c
+- *   x	10. a\n    - b\n  - c	- *   xa\n      - b\n  *   c
+- *   x	10. a\n    - b\n3. c	- *   xa\n      - b\n  *   c
+- *   x	10. a\n    - b\n> c	- *   xa\n      - b\n  > c
+- *   x	10. a\n> b\nc	- *   xa\n  > b\n  > c
+- *   x	10. a\n> b\n- c	- *   xa\n  > b\n  - c
+- *   x	10. a\n> b\n  - c	- *   xa\n  > b\n    - c
+- *   x	10. a\n> b\n3. c	- *   xa\n  > b\n  3. c
+- *   x	10. a\n> b\n> c	- *   xa\n  > b\n  > c
+- *   x	10. a\n# b\nc	- *   xa\n  # b\n  c
+- *   x	10. a\n# b\n- c	- *   xa\n  # b\n  - c
+- *   x	10. a\n# b\n  - c	- *   xa\n  # b\n    - c
+- *   x	10. a\n# b\n3. c	- *   xa\n  # b\n  3. c
+- *   x	10. a\n# b\n> c	- *   xa\n  # b\n  > c
+- *   x	10. a\n\nc	- *   xa\n\n  c
+- *   x	10. a\n\n- c	- *   xa\n\n  *   c
+- *   x	10. a\n\n  - c	- *   xa\n\n  *   c
+- *   x	10. a\n\n3. c	- *   xa\n\n  *   c
+- *   x	10. a\n\n> c	- *   xa\n\n  > c
+- 1. x	a\nb\nc	- 1. xa\n     b\n     c
+- 1. x	a\nb\n- c	- 1. xa\n     b\n  2. c
+- 1. x	a\nb\n  - c	- 1. xa\n     b\n  2. c
+- 1. x	a\nb\n3. c	- 1. xa\n     b\n     3. c
+- 1. x	a\nb\n> c	- 1. xa\n     b\n     > c
+- 1. x	a\n- b\nc	- 1. xa\n  2. b\n     c
+- 1. x	a\n- b\n- c	- 1. xa\n  2. b\n  3. c
+- 1. x	a\n- b\n  - c	- 1. xa\n  2. b\n     - c
+- 1. x	a\n- b\n3. c	- 1. xa\n  2. b\n  3. c
+- 1. x	a\n- b\n> c	- 1. xa\n  2. b\n  > c
+- 1. x	a\n2. b\nc	- 1. xa\n     2. b\n     c
+- 1. x	a\n2. b\n- c	- 1. xa\n     2. b\n  2. c
+- 1. x	a\n2. b\n  - c	- 1. xa\n     2. b\n  2. c
+- 1. x	a\n2. b\n3. c	- 1. xa\n     2. b\n     3. c
+- 1. x	a\n2. b\n> c	- 1. xa\n     2. b\n     > c
+- 1. x	a\n  b\nc	- 1. xa\n       b\n     c
+- 1. x	a\n  b\n- c	- 1. xa\n       b\n  2. c
+- 1. x	a\n  b\n  - c	- 1. xa\n       b\n  2. c
+- 1. x	a\n  b\n3. c	- 1. xa\n       b\n     3. c
+- 1. x	a\n  b\n> c	- 1. xa\n       b\n     > c
+- 1. x	a\n   - b\nc	- 1. xa\n  2. b\n     c
+- 1. x	a\n   - b\n- c	- 1. xa\n  2. b\n  3. c
+- 1. x	a\n   - b\n  - c	- 1. xa\n  2. b\n  3. c
+- 1. x	a\n   - b\n3. c	- 1. xa\n  2. b\n  3. c
+- 1. x	a\n   - b\n> c	- 1. xa\n  2. b\n  > c
+- 1. x	a\n> b\nc	- 1. xa\n     > b\n     > c
+- 1. x	a\n> b\n- c	- 1. xa\n     > b\n     - c
+- 1. x	a\n> b\n  - c	- 1. xa\n     > b\n       - c
+- 1. x	a\n> b\n3. c	- 1. xa\n     > b\n     3. c
+- 1. x	a\n> b\n> c	- 1. xa\n     > b\n     > c
+- 1. x	a\n# b\nc	- 1. xa\n     # b\n     c
+- 1. x	a\n# b\n- c	- 1. xa\n     # b\n  2. c
+- 1. x	a\n# b\n  - c	- 1. xa\n     # b\n  2. c
+- 1. x	a\n# b\n3. c	- 1. xa\n     # b\n  2. c
+- 1. x	a\n# b\n> c	- 1. xa\n     # b\n     > c
+- 1. x	a\n\nc	- 1. xa\n\n     c
+- 1. x	a\n\n- c	- 1. xa\n\n  2. c
+- 1. x	a\n\n  - c	- 1. xa\n\n  2. c
+- 1. x	a\n\n3. c	- 1. xa\n\n  2. c
+- 1. x	a\n\n> c	- 1. xa\n\n     > c
+- 1. x	- a\nb\nc	- 1. xa\n     b\n     c
+- 1. x	- a\nb\n- c	- 1. xa\n     b\n  2. c
+- 1. x	- a\nb\n  - c	- 1. xa\n     b\n     - c
+- 1. x	- a\nb\n3. c	- 1. xa\n     b\n  2. c
+- 1. x	- a\nb\n> c	- 1. xa\n     b\n  > c
+- 1. x	- a\n- b\nc	- 1. xa\n  2. b\n     c
+- 1. x	- a\n- b\n- c	- 1. xa\n  2. b\n  3. c
+- 1. x	- a\n- b\n  - c	- 1. xa\n  2. b\n     - c
+- 1. x	- a\n- b\n3. c	- 1. xa\n  2. b\n  3. c
+- 1. x	- a\n- b\n> c	- 1. xa\n  2. b\n  > c
+- 1. x	- a\n2. b\nc	- 1. xa\n  2. b\n     c
+- 1. x	- a\n2. b\n- c	- 1. xa\n  2. b\n  3. c
+- 1. x	- a\n2. b\n  - c	- 1. xa\n  2. b\n  3. c
+- 1. x	- a\n2. b\n3. c	- 1. xa\n  2. b\n  3. c
+- 1. x	- a\n2. b\n> c	- 1. xa\n  2. b\n  > c
+- 1. x	- a\n  b\nc	- 1. xa\n     b\n     c
+- 1. x	- a\n  b\n- c	- 1. xa\n     b\n  2. c
+- 1. x	- a\n  b\n  - c	- 1. xa\n     b\n     - c
+- 1. x	- a\n  b\n3. c	- 1. xa\n     b\n  2. c
+- 1. x	- a\n  b\n> c	- 1. xa\n     b\n  > c
+- 1. x	- a\n   - b\nc	- 1. xa\n      - b\n        c
+- 1. x	- a\n   - b\n- c	- 1. xa\n      - b\n  2. c
+- 1. x	- a\n   - b\n  - c	- 1. xa\n      - b\n     - c
+- 1. x	- a\n   - b\n3. c	- 1. xa\n      - b\n  2. c
+- 1. x	- a\n   - b\n> c	- 1. xa\n      - b\n  > c
+- 1. x	- a\n    - b\nc	- 1. xa\n       - b\n         c
+- 1. x	- a\n    - b\n- c	- 1. xa\n       - b\n  2. c
+- 1. x	- a\n    - b\n  - c	- 1. xa\n       - b\n     - c
+- 1. x	- a\n    - b\n3. c	- 1. xa\n       - b\n  2. c
+- 1. x	- a\n    - b\n> c	- 1. xa\n       - b\n  > c
+- 1. x	- a\n> b\nc	- 1. xa\n  > b\n  > c
+- 1. x	- a\n> b\n- c	- 1. xa\n  > b\n  - c
+- 1. x	- a\n> b\n  - c	- 1. xa\n  > b\n    - c
+- 1. x	- a\n> b\n3. c	- 1. xa\n  > b\n  3. c
+- 1. x	- a\n> b\n> c	- 1. xa\n  > b\n  > c
+- 1. x	- a\n# b\nc	- 1. xa\n  # b\n  c
+- 1. x	- a\n# b\n- c	- 1. xa\n  # b\n  - c
+- 1. x	- a\n# b\n  - c	- 1. xa\n  # b\n    - c
+- 1. x	- a\n# b\n3. c	- 1. xa\n  # b\n  3. c
+- 1. x	- a\n# b\n> c	- 1. xa\n  # b\n  > c
+- 1. x	- a\n\nc	- 1. xa\n\n  c
+- 1. x	- a\n\n- c	- 1. xa\n\n  2. c
+- 1. x	- a\n\n  - c	- 1. xa\n\n     - c
+- 1. x	- a\n\n3. c	- 1. xa\n\n  2. c
+- 1. x	- a\n\n> c	- 1. xa\n\n  > c
+- 1. x	1. a\nb\nc	- 1. xa\n     b\n     c
+- 1. x	1. a\nb\n- c	- 1. xa\n     b\n  2. c
+- 1. x	1. a\nb\n  - c	- 1. xa\n     b\n  2. c
+- 1. x	1. a\nb\n3. c	- 1. xa\n     b\n  2. c
+- 1. x	1. a\nb\n> c	- 1. xa\n     b\n  > c
+- 1. x	1. a\n- b\nc	- 1. xa\n  2. b\n     c
+- 1. x	1. a\n- b\n- c	- 1. xa\n  2. b\n  3. c
+- 1. x	1. a\n- b\n  - c	- 1. xa\n  2. b\n     - c
+- 1. x	1. a\n- b\n3. c	- 1. xa\n  2. b\n  3. c
+- 1. x	1. a\n- b\n> c	- 1. xa\n  2. b\n  > c
+- 1. x	1. a\n2. b\nc	- 1. xa\n  2. b\n     c
+- 1. x	1. a\n2. b\n- c	- 1. xa\n  2. b\n  3. c
+- 1. x	1. a\n2. b\n  - c	- 1. xa\n  2. b\n  3. c
+- 1. x	1. a\n2. b\n3. c	- 1. xa\n  2. b\n  3. c
+- 1. x	1. a\n2. b\n> c	- 1. xa\n  2. b\n  > c
+- 1. x	1. a\n  b\nc	- 1. xa\n       b\n     c
+- 1. x	1. a\n  b\n- c	- 1. xa\n       b\n  2. c
+- 1. x	1. a\n  b\n  - c	- 1. xa\n       b\n  2. c
+- 1. x	1. a\n  b\n3. c	- 1. xa\n       b\n  2. c
+- 1. x	1. a\n  b\n> c	- 1. xa\n       b\n  > c
+- 1. x	1. a\n   - b\nc	- 1. xa\n     - b\n       c
+- 1. x	1. a\n   - b\n- c	- 1. xa\n     - b\n  2. c
+- 1. x	1. a\n   - b\n  - c	- 1. xa\n     - b\n  2. c
+- 1. x	1. a\n   - b\n3. c	- 1. xa\n     - b\n  2. c
+- 1. x	1. a\n   - b\n> c	- 1. xa\n     - b\n  > c
+- 1. x	1. a\n    - b\nc	- 1. xa\n      - b\n        c
+- 1. x	1. a\n    - b\n- c	- 1. xa\n      - b\n  2. c
+- 1. x	1. a\n    - b\n  - c	- 1. xa\n      - b\n  2. c
+- 1. x	1. a\n    - b\n3. c	- 1. xa\n      - b\n  2. c
+- 1. x	1. a\n    - b\n> c	- 1. xa\n      - b\n  > c
+- 1. x	1. a\n> b\nc	- 1. xa\n  > b\n  > c
+- 1. x	1. a\n> b\n- c	- 1. xa\n  > b\n  - c
+- 1. x	1. a\n> b\n  - c	- 1. xa\n  > b\n    - c
+- 1. x	1. a\n> b\n3. c	- 1. xa\n  > b\n  3. c
+- 1. x	1. a\n> b\n> c	- 1. xa\n  > b\n  > c
+- 1. x	1. a\n# b\nc	- 1. xa\n  # b\n  c
+- 1. x	1. a\n# b\n- c	- 1. xa\n  # b\n  - c
+- 1. x	1. a\n# b\n  - c	- 1. xa\n  # b\n    - c
+- 1. x	1. a\n# b\n3. c	- 1. xa\n  # b\n  3. c
+- 1. x	1. a\n# b\n> c	- 1. xa\n  # b\n  > c
+- 1. x	1. a\n\nc	- 1. xa\n\n  c
+- 1. x	1. a\n\n- c	- 1. xa\n\n  2. c
+- 1. x	1. a\n\n  - c	- 1. xa\n\n  2. c
+- 1. x	1. a\n\n3. c	- 1. xa\n\n  2. c
+- 1. x	1. a\n\n> c	- 1. xa\n\n  > c
+- 1. x	10. a\nb\nc	- 1. xa\n     b\n     c
+- 1. x	10. a\nb\n- c	- 1. xa\n     b\n  2. c
+- 1. x	10. a\nb\n  - c	- 1. xa\n     b\n  2. c
+- 1. x	10. a\nb\n3. c	- 1. xa\n     b\n  2. c
+- 1. x	10. a\nb\n> c	- 1. xa\n     b\n  > c
+- 1. x	10. a\n- b\nc	- 1. xa\n  2. b\n     c
+- 1. x	10. a\n- b\n- c	- 1. xa\n  2. b\n  3. c
+- 1. x	10. a\n- b\n  - c	- 1. xa\n  2. b\n     - c
+- 1. x	10. a\n- b\n3. c	- 1. xa\n  2. b\n  3. c
+- 1. x	10. a\n- b\n> c	- 1. xa\n  2. b\n  > c
+- 1. x	10. a\n2. b\nc	- 1. xa\n  2. b\n     c
+- 1. x	10. a\n2. b\n- c	- 1. xa\n  2. b\n  3. c
+- 1. x	10. a\n2. b\n  - c	- 1. xa\n  2. b\n  3. c
+- 1. x	10. a\n2. b\n3. c	- 1. xa\n  2. b\n  3. c
+- 1. x	10. a\n2. b\n> c	- 1. xa\n  2. b\n  > c
+- 1. x	10. a\n  b\nc	- 1. xa\n       b\n     c
+- 1. x	10. a\n  b\n- c	- 1. xa\n       b\n  2. c
+- 1. x	10. a\n  b\n  - c	- 1. xa\n       b\n  2. c
+- 1. x	10. a\n  b\n3. c	- 1. xa\n       b\n  2. c
+- 1. x	10. a\n  b\n> c	- 1. xa\n       b\n  > c
+- 1. x	10. a\n   - b\nc	- 1. xa\n  2. b\n     c
+- 1. x	10. a\n   - b\n- c	- 1. xa\n  2. b\n  3. c
+- 1. x	10. a\n   - b\n  - c	- 1. xa\n  2. b\n  3. c
+- 1. x	10. a\n   - b\n3. c	- 1. xa\n  2. b\n  3. c
+- 1. x	10. a\n   - b\n> c	- 1. xa\n  2. b\n  > c
+- 1. x	10. a\n    - b\nc	- 1. xa\n     - b\n       c
+- 1. x	10. a\n    - b\n- c	- 1. xa\n     - b\n  2. c
+- 1. x	10. a\n    - b\n  - c	- 1. xa\n     - b\n  2. c
+- 1. x	10. a\n    - b\n3. c	- 1. xa\n     - b\n  2. c
+- 1. x	10. a\n    - b\n> c	- 1. xa\n     - b\n  > c
+- 1. x	10. a\n> b\nc	- 1. xa\n  > b\n  > c
+- 1. x	10. a\n> b\n- c	- 1. xa\n  > b\n  - c
+- 1. x	10. a\n> b\n  - c	- 1. xa\n  > b\n    - c
+- 1. x	10. a\n> b\n3. c	- 1. xa\n  > b\n  3. c
+- 1. x	10. a\n> b\n> c	- 1. xa\n  > b\n  > c
+- 1. x	10. a\n# b\nc	- 1. xa\n  # b\n  c
+- 1. x	10. a\n# b\n- c	- 1. xa\n  # b\n  - c
+- 1. x	10. a\n# b\n  - c	- 1. xa\n  # b\n    - c
+- 1. x	10. a\n# b\n3. c	- 1. xa\n  # b\n  3. c
+- 1. x	10. a\n# b\n> c	- 1. xa\n  # b\n  > c
+- 1. x	10. a\n\nc	- 1. xa\n\n  c
+- 1. x	10. a\n\n- c	- 1. xa\n\n  2. c
+- 1. x	10. a\n\n  - c	- 1. xa\n\n  2. c
+- 1. x	10. a\n\n3. c	- 1. xa\n\n  2. c
+- 1. x	10. a\n\n> c	- 1. xa\n\n  > c
+- 9. x	a\nb\nc	- 9. xa\n     b\n     c
+- 9. x	a\nb\n- c	- 9. xa\n     b\n  10. c
+- 9. x	a\nb\n  - c	- 9. xa\n     b\n  10. c
+- 9. x	a\nb\n3. c	- 9. xa\n     b\n     3. c
+- 9. x	a\nb\n> c	- 9. xa\n     b\n     > c
+- 9. x	a\n- b\nc	- 9. xa\n  10. b\n      c
+- 9. x	a\n- b\n- c	- 9. xa\n  10. b\n  11. c
+- 9. x	a\n- b\n  - c	- 9. xa\n  10. b\n      - c
+- 9. x	a\n- b\n3. c	- 9. xa\n  10. b\n  11. c
+- 9. x	a\n- b\n> c	- 9. xa\n  10. b\n  > c
+- 9. x	a\n2. b\nc	- 9. xa\n     2. b\n     c
+- 9. x	a\n2. b\n- c	- 9. xa\n     2. b\n  10. c
+- 9. x	a\n2. b\n  - c	- 9. xa\n     2. b\n  10. c
+- 9. x	a\n2. b\n3. c	- 9. xa\n     2. b\n     3. c
+- 9. x	a\n2. b\n> c	- 9. xa\n     2. b\n     > c
+- 9. x	a\n  b\nc	- 9. xa\n       b\n     c
+- 9. x	a\n  b\n- c	- 9. xa\n       b\n  10. c
+- 9. x	a\n  b\n  - c	- 9. xa\n       b\n  10. c
+- 9. x	a\n  b\n3. c	- 9. xa\n       b\n     3. c
+- 9. x	a\n  b\n> c	- 9. xa\n       b\n     > c
+- 9. x	a\n   - b\nc	- 9. xa\n  10. b\n      c
+- 9. x	a\n   - b\n- c	- 9. xa\n  10. b\n  11. c
+- 9. x	a\n   - b\n  - c	- 9. xa\n  10. b\n  11. c
+- 9. x	a\n   - b\n3. c	- 9. xa\n  10. b\n  11. c
+- 9. x	a\n   - b\n> c	- 9. xa\n  10. b\n  > c
+- 9. x	a\n> b\nc	- 9. xa\n     > b\n     > c
+- 9. x	a\n> b\n- c	- 9. xa\n     > b\n     - c
+- 9. x	a\n> b\n  - c	- 9. xa\n     > b\n       - c
+- 9. x	a\n> b\n3. c	- 9. xa\n     > b\n     3. c
+- 9. x	a\n> b\n> c	- 9. xa\n     > b\n     > c
+- 9. x	a\n# b\nc	- 9. xa\n     # b\n     c
+- 9. x	a\n# b\n- c	- 9. xa\n     # b\n  10. c
+- 9. x	a\n# b\n  - c	- 9. xa\n     # b\n  10. c
+- 9. x	a\n# b\n3. c	- 9. xa\n     # b\n  10. c
+- 9. x	a\n# b\n> c	- 9. xa\n     # b\n     > c
+- 9. x	a\n\nc	- 9. xa\n\n     c
+- 9. x	a\n\n- c	- 9. xa\n\n  10. c
+- 9. x	a\n\n  - c	- 9. xa\n\n  10. c
+- 9. x	a\n\n3. c	- 9. xa\n\n  10. c
+- 9. x	a\n\n> c	- 9. xa\n\n     > c
+- 9. x	- a\nb\nc	- 9. xa\n     b\n     c
+- 9. x	- a\nb\n- c	- 9. xa\n     b\n  10. c
+- 9. x	- a\nb\n  - c	- 9. xa\n     b\n     - c
+- 9. x	- a\nb\n3. c	- 9. xa\n     b\n  10. c
+- 9. x	- a\nb\n> c	- 9. xa\n     b\n  > c
+- 9. x	- a\n- b\nc	- 9. xa\n  10. b\n      c
+- 9. x	- a\n- b\n- c	- 9. xa\n  10. b\n  11. c
+- 9. x	- a\n- b\n  - c	- 9. xa\n  10. b\n      - c
+- 9. x	- a\n- b\n3. c	- 9. xa\n  10. b\n  11. c
+- 9. x	- a\n- b\n> c	- 9. xa\n  10. b\n  > c
+- 9. x	- a\n2. b\nc	- 9. xa\n  10. b\n      c
+- 9. x	- a\n2. b\n- c	- 9. xa\n  10. b\n  11. c
+- 9. x	- a\n2. b\n  - c	- 9. xa\n  10. b\n  11. c
+- 9. x	- a\n2. b\n3. c	- 9. xa\n  10. b\n  11. c
+- 9. x	- a\n2. b\n> c	- 9. xa\n  10. b\n  > c
+- 9. x	- a\n  b\nc	- 9. xa\n     b\n     c
+- 9. x	- a\n  b\n- c	- 9. xa\n     b\n  10. c
+- 9. x	- a\n  b\n  - c	- 9. xa\n     b\n     - c
+- 9. x	- a\n  b\n3. c	- 9. xa\n     b\n  10. c
+- 9. x	- a\n  b\n> c	- 9. xa\n     b\n  > c
+- 9. x	- a\n   - b\nc	- 9. xa\n      - b\n        c
+- 9. x	- a\n   - b\n- c	- 9. xa\n      - b\n  10. c
+- 9. x	- a\n   - b\n  - c	- 9. xa\n      - b\n     - c
+- 9. x	- a\n   - b\n3. c	- 9. xa\n      - b\n  10. c
+- 9. x	- a\n   - b\n> c	- 9. xa\n      - b\n  > c
+- 9. x	- a\n    - b\nc	- 9. xa\n       - b\n         c
+- 9. x	- a\n    - b\n- c	- 9. xa\n       - b\n  10. c
+- 9. x	- a\n    - b\n  - c	- 9. xa\n       - b\n     - c
+- 9. x	- a\n    - b\n3. c	- 9. xa\n       - b\n  10. c
+- 9. x	- a\n    - b\n> c	- 9. xa\n       - b\n  > c
+- 9. x	- a\n> b\nc	- 9. xa\n  > b\n  > c
+- 9. x	- a\n> b\n- c	- 9. xa\n  > b\n  - c
+- 9. x	- a\n> b\n  - c	- 9. xa\n  > b\n    - c
+- 9. x	- a\n> b\n3. c	- 9. xa\n  > b\n  3. c
+- 9. x	- a\n> b\n> c	- 9. xa\n  > b\n  > c
+- 9. x	- a\n# b\nc	- 9. xa\n  # b\n  c
+- 9. x	- a\n# b\n- c	- 9. xa\n  # b\n  - c
+- 9. x	- a\n# b\n  - c	- 9. xa\n  # b\n    - c
+- 9. x	- a\n# b\n3. c	- 9. xa\n  # b\n  3. c
+- 9. x	- a\n# b\n> c	- 9. xa\n  # b\n  > c
+- 9. x	- a\n\nc	- 9. xa\n\n  c
+- 9. x	- a\n\n- c	- 9. xa\n\n  10. c
+- 9. x	- a\n\n  - c	- 9. xa\n\n     - c
+- 9. x	- a\n\n3. c	- 9. xa\n\n  10. c
+- 9. x	- a\n\n> c	- 9. xa\n\n  > c
+- 9. x	1. a\nb\nc	- 9. xa\n     b\n     c
+- 9. x	1. a\nb\n- c	- 9. xa\n     b\n  10. c
+- 9. x	1. a\nb\n  - c	- 9. xa\n     b\n  10. c
+- 9. x	1. a\nb\n3. c	- 9. xa\n     b\n  10. c
+- 9. x	1. a\nb\n> c	- 9. xa\n     b\n  > c
+- 9. x	1. a\n- b\nc	- 9. xa\n  10. b\n      c
+- 9. x	1. a\n- b\n- c	- 9. xa\n  10. b\n  11. c
+- 9. x	1. a\n- b\n  - c	- 9. xa\n  10. b\n      - c
+- 9. x	1. a\n- b\n3. c	- 9. xa\n  10. b\n  11. c
+- 9. x	1. a\n- b\n> c	- 9. xa\n  10. b\n  > c
+- 9. x	1. a\n2. b\nc	- 9. xa\n  10. b\n      c
+- 9. x	1. a\n2. b\n- c	- 9. xa\n  10. b\n  11. c
+- 9. x	1. a\n2. b\n  - c	- 9. xa\n  10. b\n  11. c
+- 9. x	1. a\n2. b\n3. c	- 9. xa\n  10. b\n  11. c
+- 9. x	1. a\n2. b\n> c	- 9. xa\n  10. b\n  > c
+- 9. x	1. a\n  b\nc	- 9. xa\n       b\n     c
+- 9. x	1. a\n  b\n- c	- 9. xa\n       b\n  10. c
+- 9. x	1. a\n  b\n  - c	- 9. xa\n       b\n  10. c
+- 9. x	1. a\n  b\n3. c	- 9. xa\n       b\n  10. c
+- 9. x	1. a\n  b\n> c	- 9. xa\n       b\n  > c
+- 9. x	1. a\n   - b\nc	- 9. xa\n     - b\n       c
+- 9. x	1. a\n   - b\n- c	- 9. xa\n     - b\n  10. c
+- 9. x	1. a\n   - b\n  - c	- 9. xa\n     - b\n  10. c
+- 9. x	1. a\n   - b\n3. c	- 9. xa\n     - b\n  10. c
+- 9. x	1. a\n   - b\n> c	- 9. xa\n     - b\n  > c
+- 9. x	1. a\n    - b\nc	- 9. xa\n      - b\n        c
+- 9. x	1. a\n    - b\n- c	- 9. xa\n      - b\n  10. c
+- 9. x	1. a\n    - b\n  - c	- 9. xa\n      - b\n  10. c
+- 9. x	1. a\n    - b\n3. c	- 9. xa\n      - b\n  10. c
+- 9. x	1. a\n    - b\n> c	- 9. xa\n      - b\n  > c
+- 9. x	1. a\n> b\nc	- 9. xa\n  > b\n  > c
+- 9. x	1. a\n> b\n- c	- 9. xa\n  > b\n  - c
+- 9. x	1. a\n> b\n  - c	- 9. xa\n  > b\n    - c
+- 9. x	1. a\n> b\n3. c	- 9. xa\n  > b\n  3. c
+- 9. x	1. a\n> b\n> c	- 9. xa\n  > b\n  > c
+- 9. x	1. a\n# b\nc	- 9. xa\n  # b\n  c
+- 9. x	1. a\n# b\n- c	- 9. xa\n  # b\n  - c
+- 9. x	1. a\n# b\n  - c	- 9. xa\n  # b\n    - c
+- 9. x	1. a\n# b\n3. c	- 9. xa\n  # b\n  3. c
+- 9. x	1. a\n# b\n> c	- 9. xa\n  # b\n  > c
+- 9. x	1. a\n\nc	- 9. xa\n\n  c
+- 9. x	1. a\n\n- c	- 9. xa\n\n  10. c
+- 9. x	1. a\n\n  - c	- 9. xa\n\n  10. c
+- 9. x	1. a\n\n3. c	- 9. xa\n\n  10. c
+- 9. x	1. a\n\n> c	- 9. xa\n\n  > c
+- 9. x	10. a\nb\nc	- 9. xa\n     b\n     c
+- 9. x	10. a\nb\n- c	- 9. xa\n     b\n  10. c
+- 9. x	10. a\nb\n  - c	- 9. xa\n     b\n  10. c
+- 9. x	10. a\nb\n3. c	- 9. xa\n     b\n  10. c
+- 9. x	10. a\nb\n> c	- 9. xa\n     b\n  > c
+- 9. x	10. a\n- b\nc	- 9. xa\n  10. b\n      c
+- 9. x	10. a\n- b\n- c	- 9. xa\n  10. b\n  11. c
+- 9. x	10. a\n- b\n  - c	- 9. xa\n  10. b\n      - c
+- 9. x	10. a\n- b\n3. c	- 9. xa\n  10. b\n  11. c
+- 9. x	10. a\n- b\n> c	- 9. xa\n  10. b\n  > c
+- 9. x	10. a\n2. b\nc	- 9. xa\n  10. b\n      c
+- 9. x	10. a\n2. b\n- c	- 9. xa\n  10. b\n  11. c
+- 9. x	10. a\n2. b\n  - c	- 9. xa\n  10. b\n  11. c
+- 9. x	10. a\n2. b\n3. c	- 9. xa\n  10. b\n  11. c
+- 9. x	10. a\n2. b\n> c	- 9. xa\n  10. b\n  > c
+- 9. x	10. a\n  b\nc	- 9. xa\n       b\n     c
+- 9. x	10. a\n  b\n- c	- 9. xa\n       b\n  10. c
+- 9. x	10. a\n  b\n  - c	- 9. xa\n       b\n  10. c
+- 9. x	10. a\n  b\n3. c	- 9. xa\n       b\n  10. c
+- 9. x	10. a\n  b\n> c	- 9. xa\n       b\n  > c
+- 9. x	10. a\n   - b\nc	- 9. xa\n  10. b\n      c
+- 9. x	10. a\n   - b\n- c	- 9. xa\n  10. b\n  11. c
+- 9. x	10. a\n   - b\n  - c	- 9. xa\n  10. b\n  11. c
+- 9. x	10. a\n   - b\n3. c	- 9. xa\n  10. b\n  11. c
+- 9. x	10. a\n   - b\n> c	- 9. xa\n  10. b\n  > c
+- 9. x	10. a\n    - b\nc	- 9. xa\n     - b\n       c
+- 9. x	10. a\n    - b\n- c	- 9. xa\n     - b\n  10. c
+- 9. x	10. a\n    - b\n  - c	- 9. xa\n     - b\n  10. c
+- 9. x	10. a\n    - b\n3. c	- 9. xa\n     - b\n  10. c
+- 9. x	10. a\n    - b\n> c	- 9. xa\n     - b\n  > c
+- 9. x	10. a\n> b\nc	- 9. xa\n  > b\n  > c
+- 9. x	10. a\n> b\n- c	- 9. xa\n  > b\n  - c
+- 9. x	10. a\n> b\n  - c	- 9. xa\n  > b\n    - c
+- 9. x	10. a\n> b\n3. c	- 9. xa\n  > b\n  3. c
+- 9. x	10. a\n> b\n> c	- 9. xa\n  > b\n  > c
+- 9. x	10. a\n# b\nc	- 9. xa\n  # b\n  c
+- 9. x	10. a\n# b\n- c	- 9. xa\n  # b\n  - c
+- 9. x	10. a\n# b\n  - c	- 9. xa\n  # b\n    - c
+- 9. x	10. a\n# b\n3. c	- 9. xa\n  # b\n  3. c
+- 9. x	10. a\n# b\n> c	- 9. xa\n  # b\n  > c
+- 9. x	10. a\n\nc	- 9. xa\n\n  c
+- 9. x	10. a\n\n- c	- 9. xa\n\n  10. c
+- 9. x	10. a\n\n  - c	- 9. xa\n\n  10. c
+- 9. x	10. a\n\n3. c	- 9. xa\n\n  10. c
+- 9. x	10. a\n\n> c	- 9. xa\n\n  > c
+> 1. - x	a\nb\nc	> 1. - xa\n>      b\n>      c
+> 1. - x	a\nb\n- c	> 1. - xa\n>      b\n>    - c
+> 1. - x	a\nb\n  - c	> 1. - xa\n>      b\n>    - c
+> 1. - x	a\nb\n3. c	> 1. - xa\n>      b\n>      3. c
+> 1. - x	a\nb\n> c	> 1. - xa\n>      b\n>      > c
+> 1. - x	a\n- b\nc	> 1. - xa\n>    - b\n>      c
+> 1. - x	a\n- b\n- c	> 1. - xa\n>    - b\n>    - c
+> 1. - x	a\n- b\n  - c	> 1. - xa\n>    - b\n>      - c
+> 1. - x	a\n- b\n3. c	> 1. - xa\n>    - b\n>    - c
+> 1. - x	a\n- b\n> c	> 1. - xa\n>    - b\n>    > c
+> 1. - x	a\n2. b\nc	> 1. - xa\n>      2. b\n>      c
+> 1. - x	a\n2. b\n- c	> 1. - xa\n>      2. b\n>    - c
+> 1. - x	a\n2. b\n  - c	> 1. - xa\n>      2. b\n>    - c
+> 1. - x	a\n2. b\n3. c	> 1. - xa\n>      2. b\n>      3. c
+> 1. - x	a\n2. b\n> c	> 1. - xa\n>      2. b\n>      > c
+> 1. - x	a\n  b\nc	> 1. - xa\n>        b\n>      c
+> 1. - x	a\n  b\n- c	> 1. - xa\n>        b\n>    - c
+> 1. - x	a\n  b\n  - c	> 1. - xa\n>        b\n>    - c
+> 1. - x	a\n  b\n3. c	> 1. - xa\n>        b\n>      3. c
+> 1. - x	a\n  b\n> c	> 1. - xa\n>        b\n>      > c
+> 1. - x	a\n   - b\nc	> 1. - xa\n>    - b\n>      c
+> 1. - x	a\n   - b\n- c	> 1. - xa\n>    - b\n>    - c
+> 1. - x	a\n   - b\n  - c	> 1. - xa\n>    - b\n>    - c
+> 1. - x	a\n   - b\n3. c	> 1. - xa\n>    - b\n>    - c
+> 1. - x	a\n   - b\n> c	> 1. - xa\n>    - b\n>    > c
+> 1. - x	a\n> b\nc	> 1. - xa\n>      > b\n>      > c
+> 1. - x	a\n> b\n- c	> 1. - xa\n>      > b\n>      - c
+> 1. - x	a\n> b\n  - c	> 1. - xa\n>      > b\n>        - c
+> 1. - x	a\n> b\n3. c	> 1. - xa\n>      > b\n>      3. c
+> 1. - x	a\n> b\n> c	> 1. - xa\n>      > b\n>      > c
+> 1. - x	a\n# b\nc	> 1. - xa\n>      # b\n>      c
+> 1. - x	a\n# b\n- c	> 1. - xa\n>      # b\n>    - c
+> 1. - x	a\n# b\n  - c	> 1. - xa\n>      # b\n>    - c
+> 1. - x	a\n# b\n3. c	> 1. - xa\n>      # b\n>    - c
+> 1. - x	a\n# b\n> c	> 1. - xa\n>      # b\n>      > c
+> 1. - x	a\n\nc	> 1. - xa\n>\n>      c
+> 1. - x	a\n\n- c	> 1. - xa\n>\n>    - c
+> 1. - x	a\n\n  - c	> 1. - xa\n>\n>    - c
+> 1. - x	a\n\n3. c	> 1. - xa\n>\n>    - c
+> 1. - x	a\n\n> c	> 1. - xa\n>\n>      > c
+> 1. - x	- a\nb\nc	> 1. - xa\n>      b\n>      c
+> 1. - x	- a\nb\n- c	> 1. - xa\n>      b\n>    - c
+> 1. - x	- a\nb\n  - c	> 1. - xa\n>      b\n>      - c
+> 1. - x	- a\nb\n3. c	> 1. - xa\n>      b\n>    - c
+> 1. - x	- a\nb\n> c	> 1. - xa\n>      b\n>    > c
+> 1. - x	- a\n- b\nc	> 1. - xa\n>    - b\n>      c
+> 1. - x	- a\n- b\n- c	> 1. - xa\n>    - b\n>    - c
+> 1. - x	- a\n- b\n  - c	> 1. - xa\n>    - b\n>      - c
+> 1. - x	- a\n- b\n3. c	> 1. - xa\n>    - b\n>    - c
+> 1. - x	- a\n- b\n> c	> 1. - xa\n>    - b\n>    > c
+> 1. - x	- a\n2. b\nc	> 1. - xa\n>    - b\n>      c
+> 1. - x	- a\n2. b\n- c	> 1. - xa\n>    - b\n>    - c
+> 1. - x	- a\n2. b\n  - c	> 1. - xa\n>    - b\n>    - c
+> 1. - x	- a\n2. b\n3. c	> 1. - xa\n>    - b\n>    - c
+> 1. - x	- a\n2. b\n> c	> 1. - xa\n>    - b\n>    > c
+> 1. - x	- a\n  b\nc	> 1. - xa\n>      b\n>      c
+> 1. - x	- a\n  b\n- c	> 1. - xa\n>      b\n>    - c
+> 1. - x	- a\n  b\n  - c	> 1. - xa\n>      b\n>      - c
+> 1. - x	- a\n  b\n3. c	> 1. - xa\n>      b\n>    - c
+> 1. - x	- a\n  b\n> c	> 1. - xa\n>      b\n>    > c
+> 1. - x	- a\n   - b\nc	> 1. - xa\n>       - b\n>         c
+> 1. - x	- a\n   - b\n- c	> 1. - xa\n>       - b\n>    - c
+> 1. - x	- a\n   - b\n  - c	> 1. - xa\n>       - b\n>      - c
+> 1. - x	- a\n   - b\n3. c	> 1. - xa\n>       - b\n>    - c
+> 1. - x	- a\n   - b\n> c	> 1. - xa\n>       - b\n>    > c
+> 1. - x	- a\n    - b\nc	> 1. - xa\n>        - b\n>          c
+> 1. - x	- a\n    - b\n- c	> 1. - xa\n>        - b\n>    - c
+> 1. - x	- a\n    - b\n  - c	> 1. - xa\n>        - b\n>      - c
+> 1. - x	- a\n    - b\n3. c	> 1. - xa\n>        - b\n>    - c
+> 1. - x	- a\n    - b\n> c	> 1. - xa\n>        - b\n>    > c
+> 1. - x	- a\n> b\nc	> 1. - xa\n>    > b\n>    > c
+> 1. - x	- a\n> b\n- c	> 1. - xa\n>    > b\n>    - c
+> 1. - x	- a\n> b\n  - c	> 1. - xa\n>    > b\n>      - c
+> 1. - x	- a\n> b\n3. c	> 1. - xa\n>    > b\n>    3. c
+> 1. - x	- a\n> b\n> c	> 1. - xa\n>    > b\n>    > c
+> 1. - x	- a\n# b\nc	> 1. - xa\n>    # b\n>    c
+> 1. - x	- a\n# b\n- c	> 1. - xa\n>    # b\n>    - c
+> 1. - x	- a\n# b\n  - c	> 1. - xa\n>    # b\n>      - c
+> 1. - x	- a\n# b\n3. c	> 1. - xa\n>    # b\n>    3. c
+> 1. - x	- a\n# b\n> c	> 1. - xa\n>    # b\n>    > c
+> 1. - x	- a\n\nc	> 1. - xa\n>\n>    c
+> 1. - x	- a\n\n- c	> 1. - xa\n>\n>    - c
+> 1. - x	- a\n\n  - c	> 1. - xa\n>\n>      - c
+> 1. - x	- a\n\n3. c	> 1. - xa\n>\n>    - c
+> 1. - x	- a\n\n> c	> 1. - xa\n>\n>    > c
+> 1. - x	1. a\nb\nc	> 1. - xa\n>      b\n>      c
+> 1. - x	1. a\nb\n- c	> 1. - xa\n>      b\n>    - c
+> 1. - x	1. a\nb\n  - c	> 1. - xa\n>      b\n>    - c
+> 1. - x	1. a\nb\n3. c	> 1. - xa\n>      b\n>    - c
+> 1. - x	1. a\nb\n> c	> 1. - xa\n>      b\n>    > c
+> 1. - x	1. a\n- b\nc	> 1. - xa\n>    - b\n>      c
+> 1. - x	1. a\n- b\n- c	> 1. - xa\n>    - b\n>    - c
+> 1. - x	1. a\n- b\n  - c	> 1. - xa\n>    - b\n>      - c
+> 1. - x	1. a\n- b\n3. c	> 1. - xa\n>    - b\n>    - c
+> 1. - x	1. a\n- b\n> c	> 1. - xa\n>    - b\n>    > c
+> 1. - x	1. a\n2. b\nc	> 1. - xa\n>    - b\n>      c
+> 1. - x	1. a\n2. b\n- c	> 1. - xa\n>    - b\n>    - c
+> 1. - x	1. a\n2. b\n  - c	> 1. - xa\n>    - b\n>    - c
+> 1. - x	1. a\n2. b\n3. c	> 1. - xa\n>    - b\n>    - c
+> 1. - x	1. a\n2. b\n> c	> 1. - xa\n>    - b\n>    > c
+> 1. - x	1. a\n  b\nc	> 1. - xa\n>        b\n>      c
+> 1. - x	1. a\n  b\n- c	> 1. - xa\n>        b\n>    - c
+> 1. - x	1. a\n  b\n  - c	> 1. - xa\n>        b\n>    - c
+> 1. - x	1. a\n  b\n3. c	> 1. - xa\n>        b\n>    - c
+> 1. - x	1. a\n  b\n> c	> 1. - xa\n>        b\n>    > c
+> 1. - x	1. a\n   - b\nc	> 1. - xa\n>      - b\n>        c
+> 1. - x	1. a\n   - b\n- c	> 1. - xa\n>      - b\n>    - c
+> 1. - x	1. a\n   - b\n  - c	> 1. - xa\n>      - b\n>    - c
+> 1. - x	1. a\n   - b\n3. c	> 1. - xa\n>      - b\n>    - c
+> 1. - x	1. a\n   - b\n> c	> 1. - xa\n>      - b\n>    > c
+> 1. - x	1. a\n    - b\nc	> 1. - xa\n>       - b\n>         c
+> 1. - x	1. a\n    - b\n- c	> 1. - xa\n>       - b\n>    - c
+> 1. - x	1. a\n    - b\n  - c	> 1. - xa\n>       - b\n>    - c
+> 1. - x	1. a\n    - b\n3. c	> 1. - xa\n>       - b\n>    - c
+> 1. - x	1. a\n    - b\n> c	> 1. - xa\n>       - b\n>    > c
+> 1. - x	1. a\n> b\nc	> 1. - xa\n>    > b\n>    > c
+> 1. - x	1. a\n> b\n- c	> 1. - xa\n>    > b\n>    - c
+> 1. - x	1. a\n> b\n  - c	> 1. - xa\n>    > b\n>      - c
+> 1. - x	1. a\n> b\n3. c	> 1. - xa\n>    > b\n>    3. c
+> 1. - x	1. a\n> b\n> c	> 1. - xa\n>    > b\n>    > c
+> 1. - x	1. a\n# b\nc	> 1. - xa\n>    # b\n>    c
+> 1. - x	1. a\n# b\n- c	> 1. - xa\n>    # b\n>    - c
+> 1. - x	1. a\n# b\n  - c	> 1. - xa\n>    # b\n>      - c
+> 1. - x	1. a\n# b\n3. c	> 1. - xa\n>    # b\n>    3. c
+> 1. - x	1. a\n# b\n> c	> 1. - xa\n>    # b\n>    > c
+> 1. - x	1. a\n\nc	> 1. - xa\n>\n>    c
+> 1. - x	1. a\n\n- c	> 1. - xa\n>\n>    - c
+> 1. - x	1. a\n\n  - c	> 1. - xa\n>\n>    - c
+> 1. - x	1. a\n\n3. c	> 1. - xa\n>\n>    - c
+> 1. - x	1. a\n\n> c	> 1. - xa\n>\n>    > c
+> 1. - x	10. a\nb\nc	> 1. - xa\n>      b\n>      c
+> 1. - x	10. a\nb\n- c	> 1. - xa\n>      b\n>    - c
+> 1. - x	10. a\nb\n  - c	> 1. - xa\n>      b\n>    - c
+> 1. - x	10. a\nb\n3. c	> 1. - xa\n>      b\n>    - c
+> 1. - x	10. a\nb\n> c	> 1. - xa\n>      b\n>    > c
+> 1. - x	10. a\n- b\nc	> 1. - xa\n>    - b\n>      c
+> 1. - x	10. a\n- b\n- c	> 1. - xa\n>    - b\n>    - c
+> 1. - x	10. a\n- b\n  - c	> 1. - xa\n>    - b\n>      - c
+> 1. - x	10. a\n- b\n3. c	> 1. - xa\n>    - b\n>    - c
+> 1. - x	10. a\n- b\n> c	> 1. - xa\n>    - b\n>    > c
+> 1. - x	10. a\n2. b\nc	> 1. - xa\n>    - b\n>      c
+> 1. - x	10. a\n2. b\n- c	> 1. - xa\n>    - b\n>    - c
+> 1. - x	10. a\n2. b\n  - c	> 1. - xa\n>    - b\n>    - c
+> 1. - x	10. a\n2. b\n3. c	> 1. - xa\n>    - b\n>    - c
+> 1. - x	10. a\n2. b\n> c	> 1. - xa\n>    - b\n>    > c
+> 1. - x	10. a\n  b\nc	> 1. - xa\n>        b\n>      c
+> 1. - x	10. a\n  b\n- c	> 1. - xa\n>        b\n>    - c
+> 1. - x	10. a\n  b\n  - c	> 1. - xa\n>        b\n>    - c
+> 1. - x	10. a\n  b\n3. c	> 1. - xa\n>        b\n>    - c
+> 1. - x	10. a\n  b\n> c	> 1. - xa\n>        b\n>    > c
+> 1. - x	10. a\n   - b\nc	> 1. - xa\n>    - b\n>      c
+> 1. - x	10. a\n   - b\n- c	> 1. - xa\n>    - b\n>    - c
+> 1. - x	10. a\n   - b\n  - c	> 1. - xa\n>    - b\n>    - c
+> 1. - x	10. a\n   - b\n3. c	> 1. - xa\n>    - b\n>    - c
+> 1. - x	10. a\n   - b\n> c	> 1. - xa\n>    - b\n>    > c
+> 1. - x	10. a\n    - b\nc	> 1. - xa\n>      - b\n>        c
+> 1. - x	10. a\n    - b\n- c	> 1. - xa\n>      - b\n>    - c
+> 1. - x	10. a\n    - b\n  - c	> 1. - xa\n>      - b\n>    - c
+> 1. - x	10. a\n    - b\n3. c	> 1. - xa\n>      - b\n>    - c
+> 1. - x	10. a\n    - b\n> c	> 1. - xa\n>      - b\n>    > c
+> 1. - x	10. a\n> b\nc	> 1. - xa\n>    > b\n>    > c
+> 1. - x	10. a\n> b\n- c	> 1. - xa\n>    > b\n>    - c
+> 1. - x	10. a\n> b\n  - c	> 1. - xa\n>    > b\n>      - c
+> 1. - x	10. a\n> b\n3. c	> 1. - xa\n>    > b\n>    3. c
+> 1. - x	10. a\n> b\n> c	> 1. - xa\n>    > b\n>    > c
+> 1. - x	10. a\n# b\nc	> 1. - xa\n>    # b\n>    c
+> 1. - x	10. a\n# b\n- c	> 1. - xa\n>    # b\n>    - c
+> 1. - x	10. a\n# b\n  - c	> 1. - xa\n>    # b\n>      - c
+> 1. - x	10. a\n# b\n3. c	> 1. - xa\n>    # b\n>    3. c
+> 1. - x	10. a\n# b\n> c	> 1. - xa\n>    # b\n>    > c
+> 1. - x	10. a\n\nc	> 1. - xa\n>\n>    c
+> 1. - x	10. a\n\n- c	> 1. - xa\n>\n>    - c
+> 1. - x	10. a\n\n  - c	> 1. - xa\n>\n>    - c
+> 1. - x	10. a\n\n3. c	> 1. - xa\n>\n>    - c
+> 1. - x	10. a\n\n> c	> 1. - xa\n>\n>    > c
+> 1. *   x	a\nb\nc	> 1. *   xa\n>        b\n>        c
+> 1. *   x	a\nb\n- c	> 1. *   xa\n>        b\n>    *   c
+> 1. *   x	a\nb\n  - c	> 1. *   xa\n>        b\n>    *   c
+> 1. *   x	a\nb\n3. c	> 1. *   xa\n>        b\n>        3. c
+> 1. *   x	a\nb\n> c	> 1. *   xa\n>        b\n>        > c
+> 1. *   x	a\n- b\nc	> 1. *   xa\n>    *   b\n>        c
+> 1. *   x	a\n- b\n- c	> 1. *   xa\n>    *   b\n>    *   c
+> 1. *   x	a\n- b\n  - c	> 1. *   xa\n>    *   b\n>        - c
+> 1. *   x	a\n- b\n3. c	> 1. *   xa\n>    *   b\n>    *   c
+> 1. *   x	a\n- b\n> c	> 1. *   xa\n>    *   b\n>    > c
+> 1. *   x	a\n2. b\nc	> 1. *   xa\n>        2. b\n>        c
+> 1. *   x	a\n2. b\n- c	> 1. *   xa\n>        2. b\n>    *   c
+> 1. *   x	a\n2. b\n  - c	> 1. *   xa\n>        2. b\n>    *   c
+> 1. *   x	a\n2. b\n3. c	> 1. *   xa\n>        2. b\n>        3. c
+> 1. *   x	a\n2. b\n> c	> 1. *   xa\n>        2. b\n>        > c
+> 1. *   x	a\n  b\nc	> 1. *   xa\n>          b\n>        c
+> 1. *   x	a\n  b\n- c	> 1. *   xa\n>          b\n>    *   c
+> 1. *   x	a\n  b\n  - c	> 1. *   xa\n>          b\n>    *   c
+> 1. *   x	a\n  b\n3. c	> 1. *   xa\n>          b\n>        3. c
+> 1. *   x	a\n  b\n> c	> 1. *   xa\n>          b\n>        > c
+> 1. *   x	a\n   - b\nc	> 1. *   xa\n>    *   b\n>        c
+> 1. *   x	a\n   - b\n- c	> 1. *   xa\n>    *   b\n>    *   c
+> 1. *   x	a\n   - b\n  - c	> 1. *   xa\n>    *   b\n>    *   c
+> 1. *   x	a\n   - b\n3. c	> 1. *   xa\n>    *   b\n>    *   c
+> 1. *   x	a\n   - b\n> c	> 1. *   xa\n>    *   b\n>    > c
+> 1. *   x	a\n> b\nc	> 1. *   xa\n>        > b\n>        > c
+> 1. *   x	a\n> b\n- c	> 1. *   xa\n>        > b\n>        - c
+> 1. *   x	a\n> b\n  - c	> 1. *   xa\n>        > b\n>          - c
+> 1. *   x	a\n> b\n3. c	> 1. *   xa\n>        > b\n>        3. c
+> 1. *   x	a\n> b\n> c	> 1. *   xa\n>        > b\n>        > c
+> 1. *   x	a\n# b\nc	> 1. *   xa\n>        # b\n>        c
+> 1. *   x	a\n# b\n- c	> 1. *   xa\n>        # b\n>    *   c
+> 1. *   x	a\n# b\n  - c	> 1. *   xa\n>        # b\n>    *   c
+> 1. *   x	a\n# b\n3. c	> 1. *   xa\n>        # b\n>    *   c
+> 1. *   x	a\n# b\n> c	> 1. *   xa\n>        # b\n>        > c
+> 1. *   x	a\n\nc	> 1. *   xa\n>\n>        c
+> 1. *   x	a\n\n- c	> 1. *   xa\n>\n>    *   c
+> 1. *   x	a\n\n  - c	> 1. *   xa\n>\n>    *   c
+> 1. *   x	a\n\n3. c	> 1. *   xa\n>\n>    *   c
+> 1. *   x	a\n\n> c	> 1. *   xa\n>\n>        > c
+> 1. *   x	- a\nb\nc	> 1. *   xa\n>        b\n>        c
+> 1. *   x	- a\nb\n- c	> 1. *   xa\n>        b\n>    *   c
+> 1. *   x	- a\nb\n  - c	> 1. *   xa\n>        b\n>        - c
+> 1. *   x	- a\nb\n3. c	> 1. *   xa\n>        b\n>    *   c
+> 1. *   x	- a\nb\n> c	> 1. *   xa\n>        b\n>    > c
+> 1. *   x	- a\n- b\nc	> 1. *   xa\n>    *   b\n>        c
+> 1. *   x	- a\n- b\n- c	> 1. *   xa\n>    *   b\n>    *   c
+> 1. *   x	- a\n- b\n  - c	> 1. *   xa\n>    *   b\n>        - c
+> 1. *   x	- a\n- b\n3. c	> 1. *   xa\n>    *   b\n>    *   c
+> 1. *   x	- a\n- b\n> c	> 1. *   xa\n>    *   b\n>    > c
+> 1. *   x	- a\n2. b\nc	> 1. *   xa\n>    *   b\n>        c
+> 1. *   x	- a\n2. b\n- c	> 1. *   xa\n>    *   b\n>    *   c
+> 1. *   x	- a\n2. b\n  - c	> 1. *   xa\n>    *   b\n>    *   c
+> 1. *   x	- a\n2. b\n3. c	> 1. *   xa\n>    *   b\n>    *   c
+> 1. *   x	- a\n2. b\n> c	> 1. *   xa\n>    *   b\n>    > c
+> 1. *   x	- a\n  b\nc	> 1. *   xa\n>        b\n>        c
+> 1. *   x	- a\n  b\n- c	> 1. *   xa\n>        b\n>    *   c
+> 1. *   x	- a\n  b\n  - c	> 1. *   xa\n>        b\n>        - c
+> 1. *   x	- a\n  b\n3. c	> 1. *   xa\n>        b\n>    *   c
+> 1. *   x	- a\n  b\n> c	> 1. *   xa\n>        b\n>    > c
+> 1. *   x	- a\n   - b\nc	> 1. *   xa\n>         - b\n>           c
+> 1. *   x	- a\n   - b\n- c	> 1. *   xa\n>         - b\n>    *   c
+> 1. *   x	- a\n   - b\n  - c	> 1. *   xa\n>         - b\n>        - c
+> 1. *   x	- a\n   - b\n3. c	> 1. *   xa\n>         - b\n>    *   c
+> 1. *   x	- a\n   - b\n> c	> 1. *   xa\n>         - b\n>    > c
+> 1. *   x	- a\n    - b\nc	> 1. *   xa\n>          - b\n>            c
+> 1. *   x	- a\n    - b\n- c	> 1. *   xa\n>          - b\n>    *   c
+> 1. *   x	- a\n    - b\n  - c	> 1. *   xa\n>          - b\n>        - c
+> 1. *   x	- a\n    - b\n3. c	> 1. *   xa\n>          - b\n>    *   c
+> 1. *   x	- a\n    - b\n> c	> 1. *   xa\n>          - b\n>    > c
+> 1. *   x	- a\n> b\nc	> 1. *   xa\n>    > b\n>    > c
+> 1. *   x	- a\n> b\n- c	> 1. *   xa\n>    > b\n>    - c
+> 1. *   x	- a\n> b\n  - c	> 1. *   xa\n>    > b\n>      - c
+> 1. *   x	- a\n> b\n3. c	> 1. *   xa\n>    > b\n>    3. c
+> 1. *   x	- a\n> b\n> c	> 1. *   xa\n>    > b\n>    > c
+> 1. *   x	- a\n# b\nc	> 1. *   xa\n>    # b\n>    c
+> 1. *   x	- a\n# b\n- c	> 1. *   xa\n>    # b\n>    - c
+> 1. *   x	- a\n# b\n  - c	> 1. *   xa\n>    # b\n>      - c
+> 1. *   x	- a\n# b\n3. c	> 1. *   xa\n>    # b\n>    3. c
+> 1. *   x	- a\n# b\n> c	> 1. *   xa\n>    # b\n>    > c
+> 1. *   x	- a\n\nc	> 1. *   xa\n>\n>    c
+> 1. *   x	- a\n\n- c	> 1. *   xa\n>\n>    *   c
+> 1. *   x	- a\n\n  - c	> 1. *   xa\n>\n>        - c
+> 1. *   x	- a\n\n3. c	> 1. *   xa\n>\n>    *   c
+> 1. *   x	- a\n\n> c	> 1. *   xa\n>\n>    > c
+> 1. *   x	1. a\nb\nc	> 1. *   xa\n>        b\n>        c
+> 1. *   x	1. a\nb\n- c	> 1. *   xa\n>        b\n>    *   c
+> 1. *   x	1. a\nb\n  - c	> 1. *   xa\n>        b\n>    *   c
+> 1. *   x	1. a\nb\n3. c	> 1. *   xa\n>        b\n>    *   c
+> 1. *   x	1. a\nb\n> c	> 1. *   xa\n>        b\n>    > c
+> 1. *   x	1. a\n- b\nc	> 1. *   xa\n>    *   b\n>        c
+> 1. *   x	1. a\n- b\n- c	> 1. *   xa\n>    *   b\n>    *   c
+> 1. *   x	1. a\n- b\n  - c	> 1. *   xa\n>    *   b\n>        - c
+> 1. *   x	1. a\n- b\n3. c	> 1. *   xa\n>    *   b\n>    *   c
+> 1. *   x	1. a\n- b\n> c	> 1. *   xa\n>    *   b\n>    > c
+> 1. *   x	1. a\n2. b\nc	> 1. *   xa\n>    *   b\n>        c
+> 1. *   x	1. a\n2. b\n- c	> 1. *   xa\n>    *   b\n>    *   c
+> 1. *   x	1. a\n2. b\n  - c	> 1. *   xa\n>    *   b\n>    *   c
+> 1. *   x	1. a\n2. b\n3. c	> 1. *   xa\n>    *   b\n>    *   c
+> 1. *   x	1. a\n2. b\n> c	> 1. *   xa\n>    *   b\n>    > c
+> 1. *   x	1. a\n  b\nc	> 1. *   xa\n>          b\n>        c
+> 1. *   x	1. a\n  b\n- c	> 1. *   xa\n>          b\n>    *   c
+> 1. *   x	1. a\n  b\n  - c	> 1. *   xa\n>          b\n>    *   c
+> 1. *   x	1. a\n  b\n3. c	> 1. *   xa\n>          b\n>    *   c
+> 1. *   x	1. a\n  b\n> c	> 1. *   xa\n>          b\n>    > c
+> 1. *   x	1. a\n   - b\nc	> 1. *   xa\n>        - b\n>          c
+> 1. *   x	1. a\n   - b\n- c	> 1. *   xa\n>        - b\n>    *   c
+> 1. *   x	1. a\n   - b\n  - c	> 1. *   xa\n>        - b\n>    *   c
+> 1. *   x	1. a\n   - b\n3. c	> 1. *   xa\n>        - b\n>    *   c
+> 1. *   x	1. a\n   - b\n> c	> 1. *   xa\n>        - b\n>    > c
+> 1. *   x	1. a\n    - b\nc	> 1. *   xa\n>         - b\n>           c
+> 1. *   x	1. a\n    - b\n- c	> 1. *   xa\n>         - b\n>    *   c
+> 1. *   x	1. a\n    - b\n  - c	> 1. *   xa\n>         - b\n>    *   c
+> 1. *   x	1. a\n    - b\n3. c	> 1. *   xa\n>         - b\n>    *   c
+> 1. *   x	1. a\n    - b\n> c	> 1. *   xa\n>         - b\n>    > c
+> 1. *   x	1. a\n> b\nc	> 1. *   xa\n>    > b\n>    > c
+> 1. *   x	1. a\n> b\n- c	> 1. *   xa\n>    > b\n>    - c
+> 1. *   x	1. a\n> b\n  - c	> 1. *   xa\n>    > b\n>      - c
+> 1. *   x	1. a\n> b\n3. c	> 1. *   xa\n>    > b\n>    3. c
+> 1. *   x	1. a\n> b\n> c	> 1. *   xa\n>    > b\n>    > c
+> 1. *   x	1. a\n# b\nc	> 1. *   xa\n>    # b\n>    c
+> 1. *   x	1. a\n# b\n- c	> 1. *   xa\n>    # b\n>    - c
+> 1. *   x	1. a\n# b\n  - c	> 1. *   xa\n>    # b\n>      - c
+> 1. *   x	1. a\n# b\n3. c	> 1. *   xa\n>    # b\n>    3. c
+> 1. *   x	1. a\n# b\n> c	> 1. *   xa\n>    # b\n>    > c
+> 1. *   x	1. a\n\nc	> 1. *   xa\n>\n>    c
+> 1. *   x	1. a\n\n- c	> 1. *   xa\n>\n>    *   c
+> 1. *   x	1. a\n\n  - c	> 1. *   xa\n>\n>    *   c
+> 1. *   x	1. a\n\n3. c	> 1. *   xa\n>\n>    *   c
+> 1. *   x	1. a\n\n> c	> 1. *   xa\n>\n>    > c
+> 1. *   x	10. a\nb\nc	> 1. *   xa\n>        b\n>        c
+> 1. *   x	10. a\nb\n- c	> 1. *   xa\n>        b\n>    *   c
+> 1. *   x	10. a\nb\n  - c	> 1. *   xa\n>        b\n>    *   c
+> 1. *   x	10. a\nb\n3. c	> 1. *   xa\n>        b\n>    *   c
+> 1. *   x	10. a\nb\n> c	> 1. *   xa\n>        b\n>    > c
+> 1. *   x	10. a\n- b\nc	> 1. *   xa\n>    *   b\n>        c
+> 1. *   x	10. a\n- b\n- c	> 1. *   xa\n>    *   b\n>    *   c
+> 1. *   x	10. a\n- b\n  - c	> 1. *   xa\n>    *   b\n>        - c
+> 1. *   x	10. a\n- b\n3. c	> 1. *   xa\n>    *   b\n>    *   c
+> 1. *   x	10. a\n- b\n> c	> 1. *   xa\n>    *   b\n>    > c
+> 1. *   x	10. a\n2. b\nc	> 1. *   xa\n>    *   b\n>        c
+> 1. *   x	10. a\n2. b\n- c	> 1. *   xa\n>    *   b\n>    *   c
+> 1. *   x	10. a\n2. b\n  - c	> 1. *   xa\n>    *   b\n>    *   c
+> 1. *   x	10. a\n2. b\n3. c	> 1. *   xa\n>    *   b\n>    *   c
+> 1. *   x	10. a\n2. b\n> c	> 1. *   xa\n>    *   b\n>    > c
+> 1. *   x	10. a\n  b\nc	> 1. *   xa\n>          b\n>        c
+> 1. *   x	10. a\n  b\n- c	> 1. *   xa\n>          b\n>    *   c
+> 1. *   x	10. a\n  b\n  - c	> 1. *   xa\n>          b\n>    *   c
+> 1. *   x	10. a\n  b\n3. c	> 1. *   xa\n>          b\n>    *   c
+> 1. *   x	10. a\n  b\n> c	> 1. *   xa\n>          b\n>    > c
+> 1. *   x	10. a\n   - b\nc	> 1. *   xa\n>    *   b\n>        c
+> 1. *   x	10. a\n   - b\n- c	> 1. *   xa\n>    *   b\n>    *   c
+> 1. *   x	10. a\n   - b\n  - c	> 1. *   xa\n>    *   b\n>    *   c
+> 1. *   x	10. a\n   - b\n3. c	> 1. *   xa\n>    *   b\n>    *   c
+> 1. *   x	10. a\n   - b\n> c	> 1. *   xa\n>    *   b\n>    > c
+> 1. *   x	10. a\n    - b\nc	> 1. *   xa\n>        - b\n>          c
+> 1. *   x	10. a\n    - b\n- c	> 1. *   xa\n>        - b\n>    *   c
+> 1. *   x	10. a\n    - b\n  - c	> 1. *   xa\n>        - b\n>    *   c
+> 1. *   x	10. a\n    - b\n3. c	> 1. *   xa\n>        - b\n>    *   c
+> 1. *   x	10. a\n    - b\n> c	> 1. *   xa\n>        - b\n>    > c
+> 1. *   x	10. a\n> b\nc	> 1. *   xa\n>    > b\n>    > c
+> 1. *   x	10. a\n> b\n- c	> 1. *   xa\n>    > b\n>    - c
+> 1. *   x	10. a\n> b\n  - c	> 1. *   xa\n>    > b\n>      - c
+> 1. *   x	10. a\n> b\n3. c	> 1. *   xa\n>    > b\n>    3. c
+> 1. *   x	10. a\n> b\n> c	> 1. *   xa\n>    > b\n>    > c
+> 1. *   x	10. a\n# b\nc	> 1. *   xa\n>    # b\n>    c
+> 1. *   x	10. a\n# b\n- c	> 1. *   xa\n>    # b\n>    - c
+> 1. *   x	10. a\n# b\n  - c	> 1. *   xa\n>    # b\n>      - c
+> 1. *   x	10. a\n# b\n3. c	> 1. *   xa\n>    # b\n>    3. c
+> 1. *   x	10. a\n# b\n> c	> 1. *   xa\n>    # b\n>    > c
+> 1. *   x	10. a\n\nc	> 1. *   xa\n>\n>    c
+> 1. *   x	10. a\n\n- c	> 1. *   xa\n>\n>    *   c
+> 1. *   x	10. a\n\n  - c	> 1. *   xa\n>\n>    *   c
+> 1. *   x	10. a\n\n3. c	> 1. *   xa\n>\n>    *   c
+> 1. *   x	10. a\n\n> c	> 1. *   xa\n>\n>    > c
+> 1. 1. x	a\nb\nc	> 1. 1. xa\n>       b\n>       c
+> 1. 1. x	a\nb\n- c	> 1. 1. xa\n>       b\n>    2. c
+> 1. 1. x	a\nb\n  - c	> 1. 1. xa\n>       b\n>    2. c
+> 1. 1. x	a\nb\n3. c	> 1. 1. xa\n>       b\n>       3. c
+> 1. 1. x	a\nb\n> c	> 1. 1. xa\n>       b\n>       > c
+> 1. 1. x	a\n- b\nc	> 1. 1. xa\n>    2. b\n>       c
+> 1. 1. x	a\n- b\n- c	> 1. 1. xa\n>    2. b\n>    3. c
+> 1. 1. x	a\n- b\n  - c	> 1. 1. xa\n>    2. b\n>       - c
+> 1. 1. x	a\n- b\n3. c	> 1. 1. xa\n>    2. b\n>    3. c
+> 1. 1. x	a\n- b\n> c	> 1. 1. xa\n>    2. b\n>    > c
+> 1. 1. x	a\n2. b\nc	> 1. 1. xa\n>       2. b\n>       c
+> 1. 1. x	a\n2. b\n- c	> 1. 1. xa\n>       2. b\n>    2. c
+> 1. 1. x	a\n2. b\n  - c	> 1. 1. xa\n>       2. b\n>    2. c
+> 1. 1. x	a\n2. b\n3. c	> 1. 1. xa\n>       2. b\n>       3. c
+> 1. 1. x	a\n2. b\n> c	> 1. 1. xa\n>       2. b\n>       > c
+> 1. 1. x	a\n  b\nc	> 1. 1. xa\n>         b\n>       c
+> 1. 1. x	a\n  b\n- c	> 1. 1. xa\n>         b\n>    2. c
+> 1. 1. x	a\n  b\n  - c	> 1. 1. xa\n>         b\n>    2. c
+> 1. 1. x	a\n  b\n3. c	> 1. 1. xa\n>         b\n>       3. c
+> 1. 1. x	a\n  b\n> c	> 1. 1. xa\n>         b\n>       > c
+> 1. 1. x	a\n   - b\nc	> 1. 1. xa\n>    2. b\n>       c
+> 1. 1. x	a\n   - b\n- c	> 1. 1. xa\n>    2. b\n>    3. c
+> 1. 1. x	a\n   - b\n  - c	> 1. 1. xa\n>    2. b\n>    3. c
+> 1. 1. x	a\n   - b\n3. c	> 1. 1. xa\n>    2. b\n>    3. c
+> 1. 1. x	a\n   - b\n> c	> 1. 1. xa\n>    2. b\n>    > c
+> 1. 1. x	a\n> b\nc	> 1. 1. xa\n>       > b\n>       > c
+> 1. 1. x	a\n> b\n- c	> 1. 1. xa\n>       > b\n>       - c
+> 1. 1. x	a\n> b\n  - c	> 1. 1. xa\n>       > b\n>         - c
+> 1. 1. x	a\n> b\n3. c	> 1. 1. xa\n>       > b\n>       3. c
+> 1. 1. x	a\n> b\n> c	> 1. 1. xa\n>       > b\n>       > c
+> 1. 1. x	a\n# b\nc	> 1. 1. xa\n>       # b\n>       c
+> 1. 1. x	a\n# b\n- c	> 1. 1. xa\n>       # b\n>    2. c
+> 1. 1. x	a\n# b\n  - c	> 1. 1. xa\n>       # b\n>    2. c
+> 1. 1. x	a\n# b\n3. c	> 1. 1. xa\n>       # b\n>    2. c
+> 1. 1. x	a\n# b\n> c	> 1. 1. xa\n>       # b\n>       > c
+> 1. 1. x	a\n\nc	> 1. 1. xa\n>\n>       c
+> 1. 1. x	a\n\n- c	> 1. 1. xa\n>\n>    2. c
+> 1. 1. x	a\n\n  - c	> 1. 1. xa\n>\n>    2. c
+> 1. 1. x	a\n\n3. c	> 1. 1. xa\n>\n>    2. c
+> 1. 1. x	a\n\n> c	> 1. 1. xa\n>\n>       > c
+> 1. 1. x	- a\nb\nc	> 1. 1. xa\n>       b\n>       c
+> 1. 1. x	- a\nb\n- c	> 1. 1. xa\n>       b\n>    2. c
+> 1. 1. x	- a\nb\n  - c	> 1. 1. xa\n>       b\n>       - c
+> 1. 1. x	- a\nb\n3. c	> 1. 1. xa\n>       b\n>    2. c
+> 1. 1. x	- a\nb\n> c	> 1. 1. xa\n>       b\n>    > c
+> 1. 1. x	- a\n- b\nc	> 1. 1. xa\n>    2. b\n>       c
+> 1. 1. x	- a\n- b\n- c	> 1. 1. xa\n>    2. b\n>    3. c
+> 1. 1. x	- a\n- b\n  - c	> 1. 1. xa\n>    2. b\n>       - c
+> 1. 1. x	- a\n- b\n3. c	> 1. 1. xa\n>    2. b\n>    3. c
+> 1. 1. x	- a\n- b\n> c	> 1. 1. xa\n>    2. b\n>    > c
+> 1. 1. x	- a\n2. b\nc	> 1. 1. xa\n>    2. b\n>       c
+> 1. 1. x	- a\n2. b\n- c	> 1. 1. xa\n>    2. b\n>    3. c
+> 1. 1. x	- a\n2. b\n  - c	> 1. 1. xa\n>    2. b\n>    3. c
+> 1. 1. x	- a\n2. b\n3. c	> 1. 1. xa\n>    2. b\n>    3. c
+> 1. 1. x	- a\n2. b\n> c	> 1. 1. xa\n>    2. b\n>    > c
+> 1. 1. x	- a\n  b\nc	> 1. 1. xa\n>       b\n>       c
+> 1. 1. x	- a\n  b\n- c	> 1. 1. xa\n>       b\n>    2. c
+> 1. 1. x	- a\n  b\n  - c	> 1. 1. xa\n>       b\n>       - c
+> 1. 1. x	- a\n  b\n3. c	> 1. 1. xa\n>       b\n>    2. c
+> 1. 1. x	- a\n  b\n> c	> 1. 1. xa\n>       b\n>    > c
+> 1. 1. x	- a\n   - b\nc	> 1. 1. xa\n>        - b\n>          c
+> 1. 1. x	- a\n   - b\n- c	> 1. 1. xa\n>        - b\n>    2. c
+> 1. 1. x	- a\n   - b\n  - c	> 1. 1. xa\n>        - b\n>       - c
+> 1. 1. x	- a\n   - b\n3. c	> 1. 1. xa\n>        - b\n>    2. c
+> 1. 1. x	- a\n   - b\n> c	> 1. 1. xa\n>        - b\n>    > c
+> 1. 1. x	- a\n    - b\nc	> 1. 1. xa\n>         - b\n>           c
+> 1. 1. x	- a\n    - b\n- c	> 1. 1. xa\n>         - b\n>    2. c
+> 1. 1. x	- a\n    - b\n  - c	> 1. 1. xa\n>         - b\n>       - c
+> 1. 1. x	- a\n    - b\n3. c	> 1. 1. xa\n>         - b\n>    2. c
+> 1. 1. x	- a\n    - b\n> c	> 1. 1. xa\n>         - b\n>    > c
+> 1. 1. x	- a\n> b\nc	> 1. 1. xa\n>    > b\n>    > c
+> 1. 1. x	- a\n> b\n- c	> 1. 1. xa\n>    > b\n>    - c
+> 1. 1. x	- a\n> b\n  - c	> 1. 1. xa\n>    > b\n>      - c
+> 1. 1. x	- a\n> b\n3. c	> 1. 1. xa\n>    > b\n>    3. c
+> 1. 1. x	- a\n> b\n> c	> 1. 1. xa\n>    > b\n>    > c
+> 1. 1. x	- a\n# b\nc	> 1. 1. xa\n>    # b\n>    c
+> 1. 1. x	- a\n# b\n- c	> 1. 1. xa\n>    # b\n>    - c
+> 1. 1. x	- a\n# b\n  - c	> 1. 1. xa\n>    # b\n>      - c
+> 1. 1. x	- a\n# b\n3. c	> 1. 1. xa\n>    # b\n>    3. c
+> 1. 1. x	- a\n# b\n> c	> 1. 1. xa\n>    # b\n>    > c
+> 1. 1. x	- a\n\nc	> 1. 1. xa\n>\n>    c
+> 1. 1. x	- a\n\n- c	> 1. 1. xa\n>\n>    2. c
+> 1. 1. x	- a\n\n  - c	> 1. 1. xa\n>\n>       - c
+> 1. 1. x	- a\n\n3. c	> 1. 1. xa\n>\n>    2. c
+> 1. 1. x	- a\n\n> c	> 1. 1. xa\n>\n>    > c
+> 1. 1. x	1. a\nb\nc	> 1. 1. xa\n>       b\n>       c
+> 1. 1. x	1. a\nb\n- c	> 1. 1. xa\n>       b\n>    2. c
+> 1. 1. x	1. a\nb\n  - c	> 1. 1. xa\n>       b\n>    2. c
+> 1. 1. x	1. a\nb\n3. c	> 1. 1. xa\n>       b\n>    2. c
+> 1. 1. x	1. a\nb\n> c	> 1. 1. xa\n>       b\n>    > c
+> 1. 1. x	1. a\n- b\nc	> 1. 1. xa\n>    2. b\n>       c
+> 1. 1. x	1. a\n- b\n- c	> 1. 1. xa\n>    2. b\n>    3. c
+> 1. 1. x	1. a\n- b\n  - c	> 1. 1. xa\n>    2. b\n>       - c
+> 1. 1. x	1. a\n- b\n3. c	> 1. 1. xa\n>    2. b\n>    3. c
+> 1. 1. x	1. a\n- b\n> c	> 1. 1. xa\n>    2. b\n>    > c
+> 1. 1. x	1. a\n2. b\nc	> 1. 1. xa\n>    2. b\n>       c
+> 1. 1. x	1. a\n2. b\n- c	> 1. 1. xa\n>    2. b\n>    3. c
+> 1. 1. x	1. a\n2. b\n  - c	> 1. 1. xa\n>    2. b\n>    3. c
+> 1. 1. x	1. a\n2. b\n3. c	> 1. 1. xa\n>    2. b\n>    3. c
+> 1. 1. x	1. a\n2. b\n> c	> 1. 1. xa\n>    2. b\n>    > c
+> 1. 1. x	1. a\n  b\nc	> 1. 1. xa\n>         b\n>       c
+> 1. 1. x	1. a\n  b\n- c	> 1. 1. xa\n>         b\n>    2. c
+> 1. 1. x	1. a\n  b\n  - c	> 1. 1. xa\n>         b\n>    2. c
+> 1. 1. x	1. a\n  b\n3. c	> 1. 1. xa\n>         b\n>    2. c
+> 1. 1. x	1. a\n  b\n> c	> 1. 1. xa\n>         b\n>    > c
+> 1. 1. x	1. a\n   - b\nc	> 1. 1. xa\n>       - b\n>         c
+> 1. 1. x	1. a\n   - b\n- c	> 1. 1. xa\n>       - b\n>    2. c
+> 1. 1. x	1. a\n   - b\n  - c	> 1. 1. xa\n>       - b\n>    2. c
+> 1. 1. x	1. a\n   - b\n3. c	> 1. 1. xa\n>       - b\n>    2. c
+> 1. 1. x	1. a\n   - b\n> c	> 1. 1. xa\n>       - b\n>    > c
+> 1. 1. x	1. a\n    - b\nc	> 1. 1. xa\n>        - b\n>          c
+> 1. 1. x	1. a\n    - b\n- c	> 1. 1. xa\n>        - b\n>    2. c
+> 1. 1. x	1. a\n    - b\n  - c	> 1. 1. xa\n>        - b\n>    2. c
+> 1. 1. x	1. a\n    - b\n3. c	> 1. 1. xa\n>        - b\n>    2. c
+> 1. 1. x	1. a\n    - b\n> c	> 1. 1. xa\n>        - b\n>    > c
+> 1. 1. x	1. a\n> b\nc	> 1. 1. xa\n>    > b\n>    > c
+> 1. 1. x	1. a\n> b\n- c	> 1. 1. xa\n>    > b\n>    - c
+> 1. 1. x	1. a\n> b\n  - c	> 1. 1. xa\n>    > b\n>      - c
+> 1. 1. x	1. a\n> b\n3. c	> 1. 1. xa\n>    > b\n>    3. c
+> 1. 1. x	1. a\n> b\n> c	> 1. 1. xa\n>    > b\n>    > c
+> 1. 1. x	1. a\n# b\nc	> 1. 1. xa\n>    # b\n>    c
+> 1. 1. x	1. a\n# b\n- c	> 1. 1. xa\n>    # b\n>    - c
+> 1. 1. x	1. a\n# b\n  - c	> 1. 1. xa\n>    # b\n>      - c
+> 1. 1. x	1. a\n# b\n3. c	> 1. 1. xa\n>    # b\n>    3. c
+> 1. 1. x	1. a\n# b\n> c	> 1. 1. xa\n>    # b\n>    > c
+> 1. 1. x	1. a\n\nc	> 1. 1. xa\n>\n>    c
+> 1. 1. x	1. a\n\n- c	> 1. 1. xa\n>\n>    2. c
+> 1. 1. x	1. a\n\n  - c	> 1. 1. xa\n>\n>    2. c
+> 1. 1. x	1. a\n\n3. c	> 1. 1. xa\n>\n>    2. c
+> 1. 1. x	1. a\n\n> c	> 1. 1. xa\n>\n>    > c
+> 1. 1. x	10. a\nb\nc	> 1. 1. xa\n>       b\n>       c
+> 1. 1. x	10. a\nb\n- c	> 1. 1. xa\n>       b\n>    2. c
+> 1. 1. x	10. a\nb\n  - c	> 1. 1. xa\n>       b\n>    2. c
+> 1. 1. x	10. a\nb\n3. c	> 1. 1. xa\n>       b\n>    2. c
+> 1. 1. x	10. a\nb\n> c	> 1. 1. xa\n>       b\n>    > c
+> 1. 1. x	10. a\n- b\nc	> 1. 1. xa\n>    2. b\n>       c
+> 1. 1. x	10. a\n- b\n- c	> 1. 1. xa\n>    2. b\n>    3. c
+> 1. 1. x	10. a\n- b\n  - c	> 1. 1. xa\n>    2. b\n>       - c
+> 1. 1. x	10. a\n- b\n3. c	> 1. 1. xa\n>    2. b\n>    3. c
+> 1. 1. x	10. a\n- b\n> c	> 1. 1. xa\n>    2. b\n>    > c
+> 1. 1. x	10. a\n2. b\nc	> 1. 1. xa\n>    2. b\n>       c
+> 1. 1. x	10. a\n2. b\n- c	> 1. 1. xa\n>    2. b\n>    3. c
+> 1. 1. x	10. a\n2. b\n  - c	> 1. 1. xa\n>    2. b\n>    3. c
+> 1. 1. x	10. a\n2. b\n3. c	> 1. 1. xa\n>    2. b\n>    3. c
+> 1. 1. x	10. a\n2. b\n> c	> 1. 1. xa\n>    2. b\n>    > c
+> 1. 1. x	10. a\n  b\nc	> 1. 1. xa\n>         b\n>       c
+> 1. 1. x	10. a\n  b\n- c	> 1. 1. xa\n>         b\n>    2. c
+> 1. 1. x	10. a\n  b\n  - c	> 1. 1. xa\n>         b\n>    2. c
+> 1. 1. x	10. a\n  b\n3. c	> 1. 1. xa\n>         b\n>    2. c
+> 1. 1. x	10. a\n  b\n> c	> 1. 1. xa\n>         b\n>    > c
+> 1. 1. x	10. a\n   - b\nc	> 1. 1. xa\n>    2. b\n>       c
+> 1. 1. x	10. a\n   - b\n- c	> 1. 1. xa\n>    2. b\n>    3. c
+> 1. 1. x	10. a\n   - b\n  - c	> 1. 1. xa\n>    2. b\n>    3. c
+> 1. 1. x	10. a\n   - b\n3. c	> 1. 1. xa\n>    2. b\n>    3. c
+> 1. 1. x	10. a\n   - b\n> c	> 1. 1. xa\n>    2. b\n>    > c
+> 1. 1. x	10. a\n    - b\nc	> 1. 1. xa\n>       - b\n>         c
+> 1. 1. x	10. a\n    - b\n- c	> 1. 1. xa\n>       - b\n>    2. c
+> 1. 1. x	10. a\n    - b\n  - c	> 1. 1. xa\n>       - b\n>    2. c
+> 1. 1. x	10. a\n    - b\n3. c	> 1. 1. xa\n>       - b\n>    2. c
+> 1. 1. x	10. a\n    - b\n> c	> 1. 1. xa\n>       - b\n>    > c
+> 1. 1. x	10. a\n> b\nc	> 1. 1. xa\n>    > b\n>    > c
+> 1. 1. x	10. a\n> b\n- c	> 1. 1. xa\n>    > b\n>    - c
+> 1. 1. x	10. a\n> b\n  - c	> 1. 1. xa\n>    > b\n>      - c
+> 1. 1. x	10. a\n> b\n3. c	> 1. 1. xa\n>    > b\n>    3. c
+> 1. 1. x	10. a\n> b\n> c	> 1. 1. xa\n>    > b\n>    > c
+> 1. 1. x	10. a\n# b\nc	> 1. 1. xa\n>    # b\n>    c
+> 1. 1. x	10. a\n# b\n- c	> 1. 1. xa\n>    # b\n>    - c
+> 1. 1. x	10. a\n# b\n  - c	> 1. 1. xa\n>    # b\n>      - c
+> 1. 1. x	10. a\n# b\n3. c	> 1. 1. xa\n>    # b\n>    3. c
+> 1. 1. x	10. a\n# b\n> c	> 1. 1. xa\n>    # b\n>    > c
+> 1. 1. x	10. a\n\nc	> 1. 1. xa\n>\n>    c
+> 1. 1. x	10. a\n\n- c	> 1. 1. xa\n>\n>    2. c
+> 1. 1. x	10. a\n\n  - c	> 1. 1. xa\n>\n>    2. c
+> 1. 1. x	10. a\n\n3. c	> 1. 1. xa\n>\n>    2. c
+> 1. 1. x	10. a\n\n> c	> 1. 1. xa\n>\n>    > c
+> 1. 9. x	a\nb\nc	> 1. 9. xa\n>       b\n>       c
+> 1. 9. x	a\nb\n- c	> 1. 9. xa\n>       b\n>    10. c
+> 1. 9. x	a\nb\n  - c	> 1. 9. xa\n>       b\n>    10. c
+> 1. 9. x	a\nb\n3. c	> 1. 9. xa\n>       b\n>       3. c
+> 1. 9. x	a\nb\n> c	> 1. 9. xa\n>       b\n>       > c
+> 1. 9. x	a\n- b\nc	> 1. 9. xa\n>    10. b\n>        c
+> 1. 9. x	a\n- b\n- c	> 1. 9. xa\n>    10. b\n>    11. c
+> 1. 9. x	a\n- b\n  - c	> 1. 9. xa\n>    10. b\n>        - c
+> 1. 9. x	a\n- b\n3. c	> 1. 9. xa\n>    10. b\n>    11. c
+> 1. 9. x	a\n- b\n> c	> 1. 9. xa\n>    10. b\n>    > c
+> 1. 9. x	a\n2. b\nc	> 1. 9. xa\n>       2. b\n>       c
+> 1. 9. x	a\n2. b\n- c	> 1. 9. xa\n>       2. b\n>    10. c
+> 1. 9. x	a\n2. b\n  - c	> 1. 9. xa\n>       2. b\n>    10. c
+> 1. 9. x	a\n2. b\n3. c	> 1. 9. xa\n>       2. b\n>       3. c
+> 1. 9. x	a\n2. b\n> c	> 1. 9. xa\n>       2. b\n>       > c
+> 1. 9. x	a\n  b\nc	> 1. 9. xa\n>         b\n>       c
+> 1. 9. x	a\n  b\n- c	> 1. 9. xa\n>         b\n>    10. c
+> 1. 9. x	a\n  b\n  - c	> 1. 9. xa\n>         b\n>    10. c
+> 1. 9. x	a\n  b\n3. c	> 1. 9. xa\n>         b\n>       3. c
+> 1. 9. x	a\n  b\n> c	> 1. 9. xa\n>         b\n>       > c
+> 1. 9. x	a\n   - b\nc	> 1. 9. xa\n>    10. b\n>        c
+> 1. 9. x	a\n   - b\n- c	> 1. 9. xa\n>    10. b\n>    11. c
+> 1. 9. x	a\n   - b\n  - c	> 1. 9. xa\n>    10. b\n>    11. c
+> 1. 9. x	a\n   - b\n3. c	> 1. 9. xa\n>    10. b\n>    11. c
+> 1. 9. x	a\n   - b\n> c	> 1. 9. xa\n>    10. b\n>    > c
+> 1. 9. x	a\n> b\nc	> 1. 9. xa\n>       > b\n>       > c
+> 1. 9. x	a\n> b\n- c	> 1. 9. xa\n>       > b\n>       - c
+> 1. 9. x	a\n> b\n  - c	> 1. 9. xa\n>       > b\n>         - c
+> 1. 9. x	a\n> b\n3. c	> 1. 9. xa\n>       > b\n>       3. c
+> 1. 9. x	a\n> b\n> c	> 1. 9. xa\n>       > b\n>       > c
+> 1. 9. x	a\n# b\nc	> 1. 9. xa\n>       # b\n>       c
+> 1. 9. x	a\n# b\n- c	> 1. 9. xa\n>       # b\n>    10. c
+> 1. 9. x	a\n# b\n  - c	> 1. 9. xa\n>       # b\n>    10. c
+> 1. 9. x	a\n# b\n3. c	> 1. 9. xa\n>       # b\n>    10. c
+> 1. 9. x	a\n# b\n> c	> 1. 9. xa\n>       # b\n>       > c
+> 1. 9. x	a\n\nc	> 1. 9. xa\n>\n>       c
+> 1. 9. x	a\n\n- c	> 1. 9. xa\n>\n>    10. c
+> 1. 9. x	a\n\n  - c	> 1. 9. xa\n>\n>    10. c
+> 1. 9. x	a\n\n3. c	> 1. 9. xa\n>\n>    10. c
+> 1. 9. x	a\n\n> c	> 1. 9. xa\n>\n>       > c
+> 1. 9. x	- a\nb\nc	> 1. 9. xa\n>       b\n>       c
+> 1. 9. x	- a\nb\n- c	> 1. 9. xa\n>       b\n>    10. c
+> 1. 9. x	- a\nb\n  - c	> 1. 9. xa\n>       b\n>       - c
+> 1. 9. x	- a\nb\n3. c	> 1. 9. xa\n>       b\n>    10. c
+> 1. 9. x	- a\nb\n> c	> 1. 9. xa\n>       b\n>    > c
+> 1. 9. x	- a\n- b\nc	> 1. 9. xa\n>    10. b\n>        c
+> 1. 9. x	- a\n- b\n- c	> 1. 9. xa\n>    10. b\n>    11. c
+> 1. 9. x	- a\n- b\n  - c	> 1. 9. xa\n>    10. b\n>        - c
+> 1. 9. x	- a\n- b\n3. c	> 1. 9. xa\n>    10. b\n>    11. c
+> 1. 9. x	- a\n- b\n> c	> 1. 9. xa\n>    10. b\n>    > c
+> 1. 9. x	- a\n2. b\nc	> 1. 9. xa\n>    10. b\n>        c
+> 1. 9. x	- a\n2. b\n- c	> 1. 9. xa\n>    10. b\n>    11. c
+> 1. 9. x	- a\n2. b\n  - c	> 1. 9. xa\n>    10. b\n>    11. c
+> 1. 9. x	- a\n2. b\n3. c	> 1. 9. xa\n>    10. b\n>    11. c
+> 1. 9. x	- a\n2. b\n> c	> 1. 9. xa\n>    10. b\n>    > c
+> 1. 9. x	- a\n  b\nc	> 1. 9. xa\n>       b\n>       c
+> 1. 9. x	- a\n  b\n- c	> 1. 9. xa\n>       b\n>    10. c
+> 1. 9. x	- a\n  b\n  - c	> 1. 9. xa\n>       b\n>       - c
+> 1. 9. x	- a\n  b\n3. c	> 1. 9. xa\n>       b\n>    10. c
+> 1. 9. x	- a\n  b\n> c	> 1. 9. xa\n>       b\n>    > c
+> 1. 9. x	- a\n   - b\nc	> 1. 9. xa\n>        - b\n>          c
+> 1. 9. x	- a\n   - b\n- c	> 1. 9. xa\n>        - b\n>    10. c
+> 1. 9. x	- a\n   - b\n  - c	> 1. 9. xa\n>        - b\n>       - c
+> 1. 9. x	- a\n   - b\n3. c	> 1. 9. xa\n>        - b\n>    10. c
+> 1. 9. x	- a\n   - b\n> c	> 1. 9. xa\n>        - b\n>    > c
+> 1. 9. x	- a\n    - b\nc	> 1. 9. xa\n>         - b\n>           c
+> 1. 9. x	- a\n    - b\n- c	> 1. 9. xa\n>         - b\n>    10. c
+> 1. 9. x	- a\n    - b\n  - c	> 1. 9. xa\n>         - b\n>       - c
+> 1. 9. x	- a\n    - b\n3. c	> 1. 9. xa\n>         - b\n>    10. c
+> 1. 9. x	- a\n    - b\n> c	> 1. 9. xa\n>         - b\n>    > c
+> 1. 9. x	- a\n> b\nc	> 1. 9. xa\n>    > b\n>    > c
+> 1. 9. x	- a\n> b\n- c	> 1. 9. xa\n>    > b\n>    - c
+> 1. 9. x	- a\n> b\n  - c	> 1. 9. xa\n>    > b\n>      - c
+> 1. 9. x	- a\n> b\n3. c	> 1. 9. xa\n>    > b\n>    3. c
+> 1. 9. x	- a\n> b\n> c	> 1. 9. xa\n>    > b\n>    > c
+> 1. 9. x	- a\n# b\nc	> 1. 9. xa\n>    # b\n>    c
+> 1. 9. x	- a\n# b\n- c	> 1. 9. xa\n>    # b\n>    - c
+> 1. 9. x	- a\n# b\n  - c	> 1. 9. xa\n>    # b\n>      - c
+> 1. 9. x	- a\n# b\n3. c	> 1. 9. xa\n>    # b\n>    3. c
+> 1. 9. x	- a\n# b\n> c	> 1. 9. xa\n>    # b\n>    > c
+> 1. 9. x	- a\n\nc	> 1. 9. xa\n>\n>    c
+> 1. 9. x	- a\n\n- c	> 1. 9. xa\n>\n>    10. c
+> 1. 9. x	- a\n\n  - c	> 1. 9. xa\n>\n>       - c
+> 1. 9. x	- a\n\n3. c	> 1. 9. xa\n>\n>    10. c
+> 1. 9. x	- a\n\n> c	> 1. 9. xa\n>\n>    > c
+> 1. 9. x	1. a\nb\nc	> 1. 9. xa\n>       b\n>       c
+> 1. 9. x	1. a\nb\n- c	> 1. 9. xa\n>       b\n>    10. c
+> 1. 9. x	1. a\nb\n  - c	> 1. 9. xa\n>       b\n>    10. c
+> 1. 9. x	1. a\nb\n3. c	> 1. 9. xa\n>       b\n>    10. c
+> 1. 9. x	1. a\nb\n> c	> 1. 9. xa\n>       b\n>    > c
+> 1. 9. x	1. a\n- b\nc	> 1. 9. xa\n>    10. b\n>        c
+> 1. 9. x	1. a\n- b\n- c	> 1. 9. xa\n>    10. b\n>    11. c
+> 1. 9. x	1. a\n- b\n  - c	> 1. 9. xa\n>    10. b\n>        - c
+> 1. 9. x	1. a\n- b\n3. c	> 1. 9. xa\n>    10. b\n>    11. c
+> 1. 9. x	1. a\n- b\n> c	> 1. 9. xa\n>    10. b\n>    > c
+> 1. 9. x	1. a\n2. b\nc	> 1. 9. xa\n>    10. b\n>        c
+> 1. 9. x	1. a\n2. b\n- c	> 1. 9. xa\n>    10. b\n>    11. c
+> 1. 9. x	1. a\n2. b\n  - c	> 1. 9. xa\n>    10. b\n>    11. c
+> 1. 9. x	1. a\n2. b\n3. c	> 1. 9. xa\n>    10. b\n>    11. c
+> 1. 9. x	1. a\n2. b\n> c	> 1. 9. xa\n>    10. b\n>    > c
+> 1. 9. x	1. a\n  b\nc	> 1. 9. xa\n>         b\n>       c
+> 1. 9. x	1. a\n  b\n- c	> 1. 9. xa\n>         b\n>    10. c
+> 1. 9. x	1. a\n  b\n  - c	> 1. 9. xa\n>         b\n>    10. c
+> 1. 9. x	1. a\n  b\n3. c	> 1. 9. xa\n>         b\n>    10. c
+> 1. 9. x	1. a\n  b\n> c	> 1. 9. xa\n>         b\n>    > c
+> 1. 9. x	1. a\n   - b\nc	> 1. 9. xa\n>       - b\n>         c
+> 1. 9. x	1. a\n   - b\n- c	> 1. 9. xa\n>       - b\n>    10. c
+> 1. 9. x	1. a\n   - b\n  - c	> 1. 9. xa\n>       - b\n>    10. c
+> 1. 9. x	1. a\n   - b\n3. c	> 1. 9. xa\n>       - b\n>    10. c
+> 1. 9. x	1. a\n   - b\n> c	> 1. 9. xa\n>       - b\n>    > c
+> 1. 9. x	1. a\n    - b\nc	> 1. 9. xa\n>        - b\n>          c
+> 1. 9. x	1. a\n    - b\n- c	> 1. 9. xa\n>        - b\n>    10. c
+> 1. 9. x	1. a\n    - b\n  - c	> 1. 9. xa\n>        - b\n>    10. c
+> 1. 9. x	1. a\n    - b\n3. c	> 1. 9. xa\n>        - b\n>    10. c
+> 1. 9. x	1. a\n    - b\n> c	> 1. 9. xa\n>        - b\n>    > c
+> 1. 9. x	1. a\n> b\nc	> 1. 9. xa\n>    > b\n>    > c
+> 1. 9. x	1. a\n> b\n- c	> 1. 9. xa\n>    > b\n>    - c
+> 1. 9. x	1. a\n> b\n  - c	> 1. 9. xa\n>    > b\n>      - c
+> 1. 9. x	1. a\n> b\n3. c	> 1. 9. xa\n>    > b\n>    3. c
+> 1. 9. x	1. a\n> b\n> c	> 1. 9. xa\n>    > b\n>    > c
+> 1. 9. x	1. a\n# b\nc	> 1. 9. xa\n>    # b\n>    c
+> 1. 9. x	1. a\n# b\n- c	> 1. 9. xa\n>    # b\n>    - c
+> 1. 9. x	1. a\n# b\n  - c	> 1. 9. xa\n>    # b\n>      - c
+> 1. 9. x	1. a\n# b\n3. c	> 1. 9. xa\n>    # b\n>    3. c
+> 1. 9. x	1. a\n# b\n> c	> 1. 9. xa\n>    # b\n>    > c
+> 1. 9. x	1. a\n\nc	> 1. 9. xa\n>\n>    c
+> 1. 9. x	1. a\n\n- c	> 1. 9. xa\n>\n>    10. c
+> 1. 9. x	1. a\n\n  - c	> 1. 9. xa\n>\n>    10. c
+> 1. 9. x	1. a\n\n3. c	> 1. 9. xa\n>\n>    10. c
+> 1. 9. x	1. a\n\n> c	> 1. 9. xa\n>\n>    > c
+> 1. 9. x	10. a\nb\nc	> 1. 9. xa\n>       b\n>       c
+> 1. 9. x	10. a\nb\n- c	> 1. 9. xa\n>       b\n>    10. c
+> 1. 9. x	10. a\nb\n  - c	> 1. 9. xa\n>       b\n>    10. c
+> 1. 9. x	10. a\nb\n3. c	> 1. 9. xa\n>       b\n>    10. c
+> 1. 9. x	10. a\nb\n> c	> 1. 9. xa\n>       b\n>    > c
+> 1. 9. x	10. a\n- b\nc	> 1. 9. xa\n>    10. b\n>        c
+> 1. 9. x	10. a\n- b\n- c	> 1. 9. xa\n>    10. b\n>    11. c
+> 1. 9. x	10. a\n- b\n  - c	> 1. 9. xa\n>    10. b\n>        - c
+> 1. 9. x	10. a\n- b\n3. c	> 1. 9. xa\n>    10. b\n>    11. c
+> 1. 9. x	10. a\n- b\n> c	> 1. 9. xa\n>    10. b\n>    > c
+> 1. 9. x	10. a\n2. b\nc	> 1. 9. xa\n>    10. b\n>        c
+> 1. 9. x	10. a\n2. b\n- c	> 1. 9. xa\n>    10. b\n>    11. c
+> 1. 9. x	10. a\n2. b\n  - c	> 1. 9. xa\n>    10. b\n>    11. c
+> 1. 9. x	10. a\n2. b\n3. c	> 1. 9. xa\n>    10. b\n>    11. c
+> 1. 9. x	10. a\n2. b\n> c	> 1. 9. xa\n>    10. b\n>    > c
+> 1. 9. x	10. a\n  b\nc	> 1. 9. xa\n>         b\n>       c
+> 1. 9. x	10. a\n  b\n- c	> 1. 9. xa\n>         b\n>    10. c
+> 1. 9. x	10. a\n  b\n  - c	> 1. 9. xa\n>         b\n>    10. c
+> 1. 9. x	10. a\n  b\n3. c	> 1. 9. xa\n>         b\n>    10. c
+> 1. 9. x	10. a\n  b\n> c	> 1. 9. xa\n>         b\n>    > c
+> 1. 9. x	10. a\n   - b\nc	> 1. 9. xa\n>    10. b\n>        c
+> 1. 9. x	10. a\n   - b\n- c	> 1. 9. xa\n>    10. b\n>    11. c
+> 1. 9. x	10. a\n   - b\n  - c	> 1. 9. xa\n>    10. b\n>    11. c
+> 1. 9. x	10. a\n   - b\n3. c	> 1. 9. xa\n>    10. b\n>    11. c
+> 1. 9. x	10. a\n   - b\n> c	> 1. 9. xa\n>    10. b\n>    > c
+> 1. 9. x	10. a\n    - b\nc	> 1. 9. xa\n>       - b\n>         c
+> 1. 9. x	10. a\n    - b\n- c	> 1. 9. xa\n>       - b\n>    10. c
+> 1. 9. x	10. a\n    - b\n  - c	> 1. 9. xa\n>       - b\n>    10. c
+> 1. 9. x	10. a\n    - b\n3. c	> 1. 9. xa\n>       - b\n>    10. c
+> 1. 9. x	10. a\n    - b\n> c	> 1. 9. xa\n>       - b\n>    > c
+> 1. 9. x	10. a\n> b\nc	> 1. 9. xa\n>    > b\n>    > c
+> 1. 9. x	10. a\n> b\n- c	> 1. 9. xa\n>    > b\n>    - c
+> 1. 9. x	10. a\n> b\n  - c	> 1. 9. xa\n>    > b\n>      - c
+> 1. 9. x	10. a\n> b\n3. c	> 1. 9. xa\n>    > b\n>    3. c
+> 1. 9. x	10. a\n> b\n> c	> 1. 9. xa\n>    > b\n>    > c
+> 1. 9. x	10. a\n# b\nc	> 1. 9. xa\n>    # b\n>    c
+> 1. 9. x	10. a\n# b\n- c	> 1. 9. xa\n>    # b\n>    - c
+> 1. 9. x	10. a\n# b\n  - c	> 1. 9. xa\n>    # b\n>      - c
+> 1. 9. x	10. a\n# b\n3. c	> 1. 9. xa\n>    # b\n>    3. c
+> 1. 9. x	10. a\n# b\n> c	> 1. 9. xa\n>    # b\n>    > c
+> 1. 9. x	10. a\n\nc	> 1. 9. xa\n>\n>    c
+> 1. 9. x	10. a\n\n- c	> 1. 9. xa\n>\n>    10. c
+> 1. 9. x	10. a\n\n  - c	> 1. 9. xa\n>\n>    10. c
+> 1. 9. x	10. a\n\n3. c	> 1. 9. xa\n>\n>    10. c
+> 1. 9. x	10. a\n\n> c	> 1. 9. xa\n>\n>    > c
+> > - x	a\nb\nc	> > - xa\n> >   b\n> >   c
+> > - x	a\nb\n- c	> > - xa\n> >   b\n> > - c
+> > - x	a\nb\n  - c	> > - xa\n> >   b\n> > - c
+> > - x	a\nb\n3. c	> > - xa\n> >   b\n> >   3. c
+> > - x	a\nb\n> c	> > - xa\n> >   b\n> >   > c
+> > - x	a\n- b\nc	> > - xa\n> > - b\n> >   c
+> > - x	a\n- b\n- c	> > - xa\n> > - b\n> > - c
+> > - x	a\n- b\n  - c	> > - xa\n> > - b\n> >   - c
+> > - x	a\n- b\n3. c	> > - xa\n> > - b\n> > - c
+> > - x	a\n- b\n> c	> > - xa\n> > - b\n> > > c
+> > - x	a\n2. b\nc	> > - xa\n> >   2. b\n> >   c
+> > - x	a\n2. b\n- c	> > - xa\n> >   2. b\n> > - c
+> > - x	a\n2. b\n  - c	> > - xa\n> >   2. b\n> > - c
+> > - x	a\n2. b\n3. c	> > - xa\n> >   2. b\n> >   3. c
+> > - x	a\n2. b\n> c	> > - xa\n> >   2. b\n> >   > c
+> > - x	a\n  b\nc	> > - xa\n> >     b\n> >   c
+> > - x	a\n  b\n- c	> > - xa\n> >     b\n> > - c
+> > - x	a\n  b\n  - c	> > - xa\n> >     b\n> > - c
+> > - x	a\n  b\n3. c	> > - xa\n> >     b\n> >   3. c
+> > - x	a\n  b\n> c	> > - xa\n> >     b\n> >   > c
+> > - x	a\n   - b\nc	> > - xa\n> > - b\n> >   c
+> > - x	a\n   - b\n- c	> > - xa\n> > - b\n> > - c
+> > - x	a\n   - b\n  - c	> > - xa\n> > - b\n> > - c
+> > - x	a\n   - b\n3. c	> > - xa\n> > - b\n> > - c
+> > - x	a\n   - b\n> c	> > - xa\n> > - b\n> > > c
+> > - x	a\n> b\nc	> > - xa\n> >   > b\n> >   > c
+> > - x	a\n> b\n- c	> > - xa\n> >   > b\n> >   - c
+> > - x	a\n> b\n  - c	> > - xa\n> >   > b\n> >     - c
+> > - x	a\n> b\n3. c	> > - xa\n> >   > b\n> >   3. c
+> > - x	a\n> b\n> c	> > - xa\n> >   > b\n> >   > c
+> > - x	a\n# b\nc	> > - xa\n> >   # b\n> >   c
+> > - x	a\n# b\n- c	> > - xa\n> >   # b\n> > - c
+> > - x	a\n# b\n  - c	> > - xa\n> >   # b\n> > - c
+> > - x	a\n# b\n3. c	> > - xa\n> >   # b\n> > - c
+> > - x	a\n# b\n> c	> > - xa\n> >   # b\n> >   > c
+> > - x	a\n\nc	> > - xa\n> >\n> >   c
+> > - x	a\n\n- c	> > - xa\n> >\n> > - c
+> > - x	a\n\n  - c	> > - xa\n> >\n> > - c
+> > - x	a\n\n3. c	> > - xa\n> >\n> > - c
+> > - x	a\n\n> c	> > - xa\n> >\n> >   > c
+> > - x	- a\nb\nc	> > - xa\n> >   b\n> >   c
+> > - x	- a\nb\n- c	> > - xa\n> >   b\n> > - c
+> > - x	- a\nb\n  - c	> > - xa\n> >   b\n> >   - c
+> > - x	- a\nb\n3. c	> > - xa\n> >   b\n> > - c
+> > - x	- a\nb\n> c	> > - xa\n> >   b\n> > > c
+> > - x	- a\n- b\nc	> > - xa\n> > - b\n> >   c
+> > - x	- a\n- b\n- c	> > - xa\n> > - b\n> > - c
+> > - x	- a\n- b\n  - c	> > - xa\n> > - b\n> >   - c
+> > - x	- a\n- b\n3. c	> > - xa\n> > - b\n> > - c
+> > - x	- a\n- b\n> c	> > - xa\n> > - b\n> > > c
+> > - x	- a\n2. b\nc	> > - xa\n> > - b\n> >   c
+> > - x	- a\n2. b\n- c	> > - xa\n> > - b\n> > - c
+> > - x	- a\n2. b\n  - c	> > - xa\n> > - b\n> > - c
+> > - x	- a\n2. b\n3. c	> > - xa\n> > - b\n> > - c
+> > - x	- a\n2. b\n> c	> > - xa\n> > - b\n> > > c
+> > - x	- a\n  b\nc	> > - xa\n> >   b\n> >   c
+> > - x	- a\n  b\n- c	> > - xa\n> >   b\n> > - c
+> > - x	- a\n  b\n  - c	> > - xa\n> >   b\n> >   - c
+> > - x	- a\n  b\n3. c	> > - xa\n> >   b\n> > - c
+> > - x	- a\n  b\n> c	> > - xa\n> >   b\n> > > c
+> > - x	- a\n   - b\nc	> > - xa\n> >    - b\n> >      c
+> > - x	- a\n   - b\n- c	> > - xa\n> >    - b\n> > - c
+> > - x	- a\n   - b\n  - c	> > - xa\n> >    - b\n> >   - c
+> > - x	- a\n   - b\n3. c	> > - xa\n> >    - b\n> > - c
+> > - x	- a\n   - b\n> c	> > - xa\n> >    - b\n> > > c
+> > - x	- a\n    - b\nc	> > - xa\n> >     - b\n> >       c
+> > - x	- a\n    - b\n- c	> > - xa\n> >     - b\n> > - c
+> > - x	- a\n    - b\n  - c	> > - xa\n> >     - b\n> >   - c
+> > - x	- a\n    - b\n3. c	> > - xa\n> >     - b\n> > - c
+> > - x	- a\n    - b\n> c	> > - xa\n> >     - b\n> > > c
+> > - x	- a\n> b\nc	> > - xa\n> > > b\n> > > c
+> > - x	- a\n> b\n- c	> > - xa\n> > > b\n> > - c
+> > - x	- a\n> b\n  - c	> > - xa\n> > > b\n> >   - c
+> > - x	- a\n> b\n3. c	> > - xa\n> > > b\n> > 3. c
+> > - x	- a\n> b\n> c	> > - xa\n> > > b\n> > > c
+> > - x	- a\n# b\nc	> > - xa\n> > # b\n> > c
+> > - x	- a\n# b\n- c	> > - xa\n> > # b\n> > - c
+> > - x	- a\n# b\n  - c	> > - xa\n> > # b\n> >   - c
+> > - x	- a\n# b\n3. c	> > - xa\n> > # b\n> > 3. c
+> > - x	- a\n# b\n> c	> > - xa\n> > # b\n> > > c
+> > - x	- a\n\nc	> > - xa\n> >\n> > c
+> > - x	- a\n\n- c	> > - xa\n> >\n> > - c
+> > - x	- a\n\n  - c	> > - xa\n> >\n> >   - c
+> > - x	- a\n\n3. c	> > - xa\n> >\n> > - c
+> > - x	- a\n\n> c	> > - xa\n> >\n> > > c
+> > - x	1. a\nb\nc	> > - xa\n> >   b\n> >   c
+> > - x	1. a\nb\n- c	> > - xa\n> >   b\n> > - c
+> > - x	1. a\nb\n  - c	> > - xa\n> >   b\n> > - c
+> > - x	1. a\nb\n3. c	> > - xa\n> >   b\n> > - c
+> > - x	1. a\nb\n> c	> > - xa\n> >   b\n> > > c
+> > - x	1. a\n- b\nc	> > - xa\n> > - b\n> >   c
+> > - x	1. a\n- b\n- c	> > - xa\n> > - b\n> > - c
+> > - x	1. a\n- b\n  - c	> > - xa\n> > - b\n> >   - c
+> > - x	1. a\n- b\n3. c	> > - xa\n> > - b\n> > - c
+> > - x	1. a\n- b\n> c	> > - xa\n> > - b\n> > > c
+> > - x	1. a\n2. b\nc	> > - xa\n> > - b\n> >   c
+> > - x	1. a\n2. b\n- c	> > - xa\n> > - b\n> > - c
+> > - x	1. a\n2. b\n  - c	> > - xa\n> > - b\n> > - c
+> > - x	1. a\n2. b\n3. c	> > - xa\n> > - b\n> > - c
+> > - x	1. a\n2. b\n> c	> > - xa\n> > - b\n> > > c
+> > - x	1. a\n  b\nc	> > - xa\n> >     b\n> >   c
+> > - x	1. a\n  b\n- c	> > - xa\n> >     b\n> > - c
+> > - x	1. a\n  b\n  - c	> > - xa\n> >     b\n> > - c
+> > - x	1. a\n  b\n3. c	> > - xa\n> >     b\n> > - c
+> > - x	1. a\n  b\n> c	> > - xa\n> >     b\n> > > c
+> > - x	1. a\n   - b\nc	> > - xa\n> >   - b\n> >     c
+> > - x	1. a\n   - b\n- c	> > - xa\n> >   - b\n> > - c
+> > - x	1. a\n   - b\n  - c	> > - xa\n> >   - b\n> > - c
+> > - x	1. a\n   - b\n3. c	> > - xa\n> >   - b\n> > - c
+> > - x	1. a\n   - b\n> c	> > - xa\n> >   - b\n> > > c
+> > - x	1. a\n    - b\nc	> > - xa\n> >    - b\n> >      c
+> > - x	1. a\n    - b\n- c	> > - xa\n> >    - b\n> > - c
+> > - x	1. a\n    - b\n  - c	> > - xa\n> >    - b\n> > - c
+> > - x	1. a\n    - b\n3. c	> > - xa\n> >    - b\n> > - c
+> > - x	1. a\n    - b\n> c	> > - xa\n> >    - b\n> > > c
+> > - x	1. a\n> b\nc	> > - xa\n> > > b\n> > > c
+> > - x	1. a\n> b\n- c	> > - xa\n> > > b\n> > - c
+> > - x	1. a\n> b\n  - c	> > - xa\n> > > b\n> >   - c
+> > - x	1. a\n> b\n3. c	> > - xa\n> > > b\n> > 3. c
+> > - x	1. a\n> b\n> c	> > - xa\n> > > b\n> > > c
+> > - x	1. a\n# b\nc	> > - xa\n> > # b\n> > c
+> > - x	1. a\n# b\n- c	> > - xa\n> > # b\n> > - c
+> > - x	1. a\n# b\n  - c	> > - xa\n> > # b\n> >   - c
+> > - x	1. a\n# b\n3. c	> > - xa\n> > # b\n> > 3. c
+> > - x	1. a\n# b\n> c	> > - xa\n> > # b\n> > > c
+> > - x	1. a\n\nc	> > - xa\n> >\n> > c
+> > - x	1. a\n\n- c	> > - xa\n> >\n> > - c
+> > - x	1. a\n\n  - c	> > - xa\n> >\n> > - c
+> > - x	1. a\n\n3. c	> > - xa\n> >\n> > - c
+> > - x	1. a\n\n> c	> > - xa\n> >\n> > > c
+> > - x	10. a\nb\nc	> > - xa\n> >   b\n> >   c
+> > - x	10. a\nb\n- c	> > - xa\n> >   b\n> > - c
+> > - x	10. a\nb\n  - c	> > - xa\n> >   b\n> > - c
+> > - x	10. a\nb\n3. c	> > - xa\n> >   b\n> > - c
+> > - x	10. a\nb\n> c	> > - xa\n> >   b\n> > > c
+> > - x	10. a\n- b\nc	> > - xa\n> > - b\n> >   c
+> > - x	10. a\n- b\n- c	> > - xa\n> > - b\n> > - c
+> > - x	10. a\n- b\n  - c	> > - xa\n> > - b\n> >   - c
+> > - x	10. a\n- b\n3. c	> > - xa\n> > - b\n> > - c
+> > - x	10. a\n- b\n> c	> > - xa\n> > - b\n> > > c
+> > - x	10. a\n2. b\nc	> > - xa\n> > - b\n> >   c
+> > - x	10. a\n2. b\n- c	> > - xa\n> > - b\n> > - c
+> > - x	10. a\n2. b\n  - c	> > - xa\n> > - b\n> > - c
+> > - x	10. a\n2. b\n3. c	> > - xa\n> > - b\n> > - c
+> > - x	10. a\n2. b\n> c	> > - xa\n> > - b\n> > > c
+> > - x	10. a\n  b\nc	> > - xa\n> >     b\n> >   c
+> > - x	10. a\n  b\n- c	> > - xa\n> >     b\n> > - c
+> > - x	10. a\n  b\n  - c	> > - xa\n> >     b\n> > - c
+> > - x	10. a\n  b\n3. c	> > - xa\n> >     b\n> > - c
+> > - x	10. a\n  b\n> c	> > - xa\n> >     b\n> > > c
+> > - x	10. a\n   - b\nc	> > - xa\n> > - b\n> >   c
+> > - x	10. a\n   - b\n- c	> > - xa\n> > - b\n> > - c
+> > - x	10. a\n   - b\n  - c	> > - xa\n> > - b\n> > - c
+> > - x	10. a\n   - b\n3. c	> > - xa\n> > - b\n> > - c
+> > - x	10. a\n   - b\n> c	> > - xa\n> > - b\n> > > c
+> > - x	10. a\n    - b\nc	> > - xa\n> >   - b\n> >     c
+> > - x	10. a\n    - b\n- c	> > - xa\n> >   - b\n> > - c
+> > - x	10. a\n    - b\n  - c	> > - xa\n> >   - b\n> > - c
+> > - x	10. a\n    - b\n3. c	> > - xa\n> >   - b\n> > - c
+> > - x	10. a\n    - b\n> c	> > - xa\n> >   - b\n> > > c
+> > - x	10. a\n> b\nc	> > - xa\n> > > b\n> > > c
+> > - x	10. a\n> b\n- c	> > - xa\n> > > b\n> > - c
+> > - x	10. a\n> b\n  - c	> > - xa\n> > > b\n> >   - c
+> > - x	10. a\n> b\n3. c	> > - xa\n> > > b\n> > 3. c
+> > - x	10. a\n> b\n> c	> > - xa\n> > > b\n> > > c
+> > - x	10. a\n# b\nc	> > - xa\n> > # b\n> > c
+> > - x	10. a\n# b\n- c	> > - xa\n> > # b\n> > - c
+> > - x	10. a\n# b\n  - c	> > - xa\n> > # b\n> >   - c
+> > - x	10. a\n# b\n3. c	> > - xa\n> > # b\n> > 3. c
+> > - x	10. a\n# b\n> c	> > - xa\n> > # b\n> > > c
+> > - x	10. a\n\nc	> > - xa\n> >\n> > c
+> > - x	10. a\n\n- c	> > - xa\n> >\n> > - c
+> > - x	10. a\n\n  - c	> > - xa\n> >\n> > - c
+> > - x	10. a\n\n3. c	> > - xa\n> >\n> > - c
+> > - x	10. a\n\n> c	> > - xa\n> >\n> > > c
+> > *   x	a\nb\nc	> > *   xa\n> >     b\n> >     c
+> > *   x	a\nb\n- c	> > *   xa\n> >     b\n> > *   c
+> > *   x	a\nb\n  - c	> > *   xa\n> >     b\n> > *   c
+> > *   x	a\nb\n3. c	> > *   xa\n> >     b\n> >     3. c
+> > *   x	a\nb\n> c	> > *   xa\n> >     b\n> >     > c
+> > *   x	a\n- b\nc	> > *   xa\n> > *   b\n> >     c
+> > *   x	a\n- b\n- c	> > *   xa\n> > *   b\n> > *   c
+> > *   x	a\n- b\n  - c	> > *   xa\n> > *   b\n> >     - c
+> > *   x	a\n- b\n3. c	> > *   xa\n> > *   b\n> > *   c
+> > *   x	a\n- b\n> c	> > *   xa\n> > *   b\n> > > c
+> > *   x	a\n2. b\nc	> > *   xa\n> >     2. b\n> >     c
+> > *   x	a\n2. b\n- c	> > *   xa\n> >     2. b\n> > *   c
+> > *   x	a\n2. b\n  - c	> > *   xa\n> >     2. b\n> > *   c
+> > *   x	a\n2. b\n3. c	> > *   xa\n> >     2. b\n> >     3. c
+> > *   x	a\n2. b\n> c	> > *   xa\n> >     2. b\n> >     > c
+> > *   x	a\n  b\nc	> > *   xa\n> >       b\n> >     c
+> > *   x	a\n  b\n- c	> > *   xa\n> >       b\n> > *   c
+> > *   x	a\n  b\n  - c	> > *   xa\n> >       b\n> > *   c
+> > *   x	a\n  b\n3. c	> > *   xa\n> >       b\n> >     3. c
+> > *   x	a\n  b\n> c	> > *   xa\n> >       b\n> >     > c
+> > *   x	a\n   - b\nc	> > *   xa\n> > *   b\n> >     c
+> > *   x	a\n   - b\n- c	> > *   xa\n> > *   b\n> > *   c
+> > *   x	a\n   - b\n  - c	> > *   xa\n> > *   b\n> > *   c
+> > *   x	a\n   - b\n3. c	> > *   xa\n> > *   b\n> > *   c
+> > *   x	a\n   - b\n> c	> > *   xa\n> > *   b\n> > > c
+> > *   x	a\n> b\nc	> > *   xa\n> >     > b\n> >     > c
+> > *   x	a\n> b\n- c	> > *   xa\n> >     > b\n> >     - c
+> > *   x	a\n> b\n  - c	> > *   xa\n> >     > b\n> >       - c
+> > *   x	a\n> b\n3. c	> > *   xa\n> >     > b\n> >     3. c
+> > *   x	a\n> b\n> c	> > *   xa\n> >     > b\n> >     > c
+> > *   x	a\n# b\nc	> > *   xa\n> >     # b\n> >     c
+> > *   x	a\n# b\n- c	> > *   xa\n> >     # b\n> > *   c
+> > *   x	a\n# b\n  - c	> > *   xa\n> >     # b\n> > *   c
+> > *   x	a\n# b\n3. c	> > *   xa\n> >     # b\n> > *   c
+> > *   x	a\n# b\n> c	> > *   xa\n> >     # b\n> >     > c
+> > *   x	a\n\nc	> > *   xa\n> >\n> >     c
+> > *   x	a\n\n- c	> > *   xa\n> >\n> > *   c
+> > *   x	a\n\n  - c	> > *   xa\n> >\n> > *   c
+> > *   x	a\n\n3. c	> > *   xa\n> >\n> > *   c
+> > *   x	a\n\n> c	> > *   xa\n> >\n> >     > c
+> > *   x	- a\nb\nc	> > *   xa\n> >     b\n> >     c
+> > *   x	- a\nb\n- c	> > *   xa\n> >     b\n> > *   c
+> > *   x	- a\nb\n  - c	> > *   xa\n> >     b\n> >     - c
+> > *   x	- a\nb\n3. c	> > *   xa\n> >     b\n> > *   c
+> > *   x	- a\nb\n> c	> > *   xa\n> >     b\n> > > c
+> > *   x	- a\n- b\nc	> > *   xa\n> > *   b\n> >     c
+> > *   x	- a\n- b\n- c	> > *   xa\n> > *   b\n> > *   c
+> > *   x	- a\n- b\n  - c	> > *   xa\n> > *   b\n> >     - c
+> > *   x	- a\n- b\n3. c	> > *   xa\n> > *   b\n> > *   c
+> > *   x	- a\n- b\n> c	> > *   xa\n> > *   b\n> > > c
+> > *   x	- a\n2. b\nc	> > *   xa\n> > *   b\n> >     c
+> > *   x	- a\n2. b\n- c	> > *   xa\n> > *   b\n> > *   c
+> > *   x	- a\n2. b\n  - c	> > *   xa\n> > *   b\n> > *   c
+> > *   x	- a\n2. b\n3. c	> > *   xa\n> > *   b\n> > *   c
+> > *   x	- a\n2. b\n> c	> > *   xa\n> > *   b\n> > > c
+> > *   x	- a\n  b\nc	> > *   xa\n> >     b\n> >     c
+> > *   x	- a\n  b\n- c	> > *   xa\n> >     b\n> > *   c
+> > *   x	- a\n  b\n  - c	> > *   xa\n> >     b\n> >     - c
+> > *   x	- a\n  b\n3. c	> > *   xa\n> >     b\n> > *   c
+> > *   x	- a\n  b\n> c	> > *   xa\n> >     b\n> > > c
+> > *   x	- a\n   - b\nc	> > *   xa\n> >      - b\n> >        c
+> > *   x	- a\n   - b\n- c	> > *   xa\n> >      - b\n> > *   c
+> > *   x	- a\n   - b\n  - c	> > *   xa\n> >      - b\n> >     - c
+> > *   x	- a\n   - b\n3. c	> > *   xa\n> >      - b\n> > *   c
+> > *   x	- a\n   - b\n> c	> > *   xa\n> >      - b\n> > > c
+> > *   x	- a\n    - b\nc	> > *   xa\n> >       - b\n> >         c
+> > *   x	- a\n    - b\n- c	> > *   xa\n> >       - b\n> > *   c
+> > *   x	- a\n    - b\n  - c	> > *   xa\n> >       - b\n> >     - c
+> > *   x	- a\n    - b\n3. c	> > *   xa\n> >       - b\n> > *   c
+> > *   x	- a\n    - b\n> c	> > *   xa\n> >       - b\n> > > c
+> > *   x	- a\n> b\nc	> > *   xa\n> > > b\n> > > c
+> > *   x	- a\n> b\n- c	> > *   xa\n> > > b\n> > - c
+> > *   x	- a\n> b\n  - c	> > *   xa\n> > > b\n> >   - c
+> > *   x	- a\n> b\n3. c	> > *   xa\n> > > b\n> > 3. c
+> > *   x	- a\n> b\n> c	> > *   xa\n> > > b\n> > > c
+> > *   x	- a\n# b\nc	> > *   xa\n> > # b\n> > c
+> > *   x	- a\n# b\n- c	> > *   xa\n> > # b\n> > - c
+> > *   x	- a\n# b\n  - c	> > *   xa\n> > # b\n> >   - c
+> > *   x	- a\n# b\n3. c	> > *   xa\n> > # b\n> > 3. c
+> > *   x	- a\n# b\n> c	> > *   xa\n> > # b\n> > > c
+> > *   x	- a\n\nc	> > *   xa\n> >\n> > c
+> > *   x	- a\n\n- c	> > *   xa\n> >\n> > *   c
+> > *   x	- a\n\n  - c	> > *   xa\n> >\n> >     - c
+> > *   x	- a\n\n3. c	> > *   xa\n> >\n> > *   c
+> > *   x	- a\n\n> c	> > *   xa\n> >\n> > > c
+> > *   x	1. a\nb\nc	> > *   xa\n> >     b\n> >     c
+> > *   x	1. a\nb\n- c	> > *   xa\n> >     b\n> > *   c
+> > *   x	1. a\nb\n  - c	> > *   xa\n> >     b\n> > *   c
+> > *   x	1. a\nb\n3. c	> > *   xa\n> >     b\n> > *   c
+> > *   x	1. a\nb\n> c	> > *   xa\n> >     b\n> > > c
+> > *   x	1. a\n- b\nc	> > *   xa\n> > *   b\n> >     c
+> > *   x	1. a\n- b\n- c	> > *   xa\n> > *   b\n> > *   c
+> > *   x	1. a\n- b\n  - c	> > *   xa\n> > *   b\n> >     - c
+> > *   x	1. a\n- b\n3. c	> > *   xa\n> > *   b\n> > *   c
+> > *   x	1. a\n- b\n> c	> > *   xa\n> > *   b\n> > > c
+> > *   x	1. a\n2. b\nc	> > *   xa\n> > *   b\n> >     c
+> > *   x	1. a\n2. b\n- c	> > *   xa\n> > *   b\n> > *   c
+> > *   x	1. a\n2. b\n  - c	> > *   xa\n> > *   b\n> > *   c
+> > *   x	1. a\n2. b\n3. c	> > *   xa\n> > *   b\n> > *   c
+> > *   x	1. a\n2. b\n> c	> > *   xa\n> > *   b\n> > > c
+> > *   x	1. a\n  b\nc	> > *   xa\n> >       b\n> >     c
+> > *   x	1. a\n  b\n- c	> > *   xa\n> >       b\n> > *   c
+> > *   x	1. a\n  b\n  - c	> > *   xa\n> >       b\n> > *   c
+> > *   x	1. a\n  b\n3. c	> > *   xa\n> >       b\n> > *   c
+> > *   x	1. a\n  b\n> c	> > *   xa\n> >       b\n> > > c
+> > *   x	1. a\n   - b\nc	> > *   xa\n> >     - b\n> >       c
+> > *   x	1. a\n   - b\n- c	> > *   xa\n> >     - b\n> > *   c
+> > *   x	1. a\n   - b\n  - c	> > *   xa\n> >     - b\n> > *   c
+> > *   x	1. a\n   - b\n3. c	> > *   xa\n> >     - b\n> > *   c
+> > *   x	1. a\n   - b\n> c	> > *   xa\n> >     - b\n> > > c
+> > *   x	1. a\n    - b\nc	> > *   xa\n> >      - b\n> >        c
+> > *   x	1. a\n    - b\n- c	> > *   xa\n> >      - b\n> > *   c
+> > *   x	1. a\n    - b\n  - c	> > *   xa\n> >      - b\n> > *   c
+> > *   x	1. a\n    - b\n3. c	> > *   xa\n> >      - b\n> > *   c
+> > *   x	1. a\n    - b\n> c	> > *   xa\n> >      - b\n> > > c
+> > *   x	1. a\n> b\nc	> > *   xa\n> > > b\n> > > c
+> > *   x	1. a\n> b\n- c	> > *   xa\n> > > b\n> > - c
+> > *   x	1. a\n> b\n  - c	> > *   xa\n> > > b\n> >   - c
+> > *   x	1. a\n> b\n3. c	> > *   xa\n> > > b\n> > 3. c
+> > *   x	1. a\n> b\n> c	> > *   xa\n> > > b\n> > > c
+> > *   x	1. a\n# b\nc	> > *   xa\n> > # b\n> > c
+> > *   x	1. a\n# b\n- c	> > *   xa\n> > # b\n> > - c
+> > *   x	1. a\n# b\n  - c	> > *   xa\n> > # b\n> >   - c
+> > *   x	1. a\n# b\n3. c	> > *   xa\n> > # b\n> > 3. c
+> > *   x	1. a\n# b\n> c	> > *   xa\n> > # b\n> > > c
+> > *   x	1. a\n\nc	> > *   xa\n> >\n> > c
+> > *   x	1. a\n\n- c	> > *   xa\n> >\n> > *   c
+> > *   x	1. a\n\n  - c	> > *   xa\n> >\n> > *   c
+> > *   x	1. a\n\n3. c	> > *   xa\n> >\n> > *   c
+> > *   x	1. a\n\n> c	> > *   xa\n> >\n> > > c
+> > *   x	10. a\nb\nc	> > *   xa\n> >     b\n> >     c
+> > *   x	10. a\nb\n- c	> > *   xa\n> >     b\n> > *   c
+> > *   x	10. a\nb\n  - c	> > *   xa\n> >     b\n> > *   c
+> > *   x	10. a\nb\n3. c	> > *   xa\n> >     b\n> > *   c
+> > *   x	10. a\nb\n> c	> > *   xa\n> >     b\n> > > c
+> > *   x	10. a\n- b\nc	> > *   xa\n> > *   b\n> >     c
+> > *   x	10. a\n- b\n- c	> > *   xa\n> > *   b\n> > *   c
+> > *   x	10. a\n- b\n  - c	> > *   xa\n> > *   b\n> >     - c
+> > *   x	10. a\n- b\n3. c	> > *   xa\n> > *   b\n> > *   c
+> > *   x	10. a\n- b\n> c	> > *   xa\n> > *   b\n> > > c
+> > *   x	10. a\n2. b\nc	> > *   xa\n> > *   b\n> >     c
+> > *   x	10. a\n2. b\n- c	> > *   xa\n> > *   b\n> > *   c
+> > *   x	10. a\n2. b\n  - c	> > *   xa\n> > *   b\n> > *   c
+> > *   x	10. a\n2. b\n3. c	> > *   xa\n> > *   b\n> > *   c
+> > *   x	10. a\n2. b\n> c	> > *   xa\n> > *   b\n> > > c
+> > *   x	10. a\n  b\nc	> > *   xa\n> >       b\n> >     c
+> > *   x	10. a\n  b\n- c	> > *   xa\n> >       b\n> > *   c
+> > *   x	10. a\n  b\n  - c	> > *   xa\n> >       b\n> > *   c
+> > *   x	10. a\n  b\n3. c	> > *   xa\n> >       b\n> > *   c
+> > *   x	10. a\n  b\n> c	> > *   xa\n> >       b\n> > > c
+> > *   x	10. a\n   - b\nc	> > *   xa\n> > *   b\n> >     c
+> > *   x	10. a\n   - b\n- c	> > *   xa\n> > *   b\n> > *   c
+> > *   x	10. a\n   - b\n  - c	> > *   xa\n> > *   b\n> > *   c
+> > *   x	10. a\n   - b\n3. c	> > *   xa\n> > *   b\n> > *   c
+> > *   x	10. a\n   - b\n> c	> > *   xa\n> > *   b\n> > > c
+> > *   x	10. a\n    - b\nc	> > *   xa\n> >     - b\n> >       c
+> > *   x	10. a\n    - b\n- c	> > *   xa\n> >     - b\n> > *   c
+> > *   x	10. a\n    - b\n  - c	> > *   xa\n> >     - b\n> > *   c
+> > *   x	10. a\n    - b\n3. c	> > *   xa\n> >     - b\n> > *   c
+> > *   x	10. a\n    - b\n> c	> > *   xa\n> >     - b\n> > > c
+> > *   x	10. a\n> b\nc	> > *   xa\n> > > b\n> > > c
+> > *   x	10. a\n> b\n- c	> > *   xa\n> > > b\n> > - c
+> > *   x	10. a\n> b\n  - c	> > *   xa\n> > > b\n> >   - c
+> > *   x	10. a\n> b\n3. c	> > *   xa\n> > > b\n> > 3. c
+> > *   x	10. a\n> b\n> c	> > *   xa\n> > > b\n> > > c
+> > *   x	10. a\n# b\nc	> > *   xa\n> > # b\n> > c
+> > *   x	10. a\n# b\n- c	> > *   xa\n> > # b\n> > - c
+> > *   x	10. a\n# b\n  - c	> > *   xa\n> > # b\n> >   - c
+> > *   x	10. a\n# b\n3. c	> > *   xa\n> > # b\n> > 3. c
+> > *   x	10. a\n# b\n> c	> > *   xa\n> > # b\n> > > c
+> > *   x	10. a\n\nc	> > *   xa\n> >\n> > c
+> > *   x	10. a\n\n- c	> > *   xa\n> >\n> > *   c
+> > *   x	10. a\n\n  - c	> > *   xa\n> >\n> > *   c
+> > *   x	10. a\n\n3. c	> > *   xa\n> >\n> > *   c
+> > *   x	10. a\n\n> c	> > *   xa\n> >\n> > > c
+> > 1. x	a\nb\nc	> > 1. xa\n> >    b\n> >    c
+> > 1. x	a\nb\n- c	> > 1. xa\n> >    b\n> > 2. c
+> > 1. x	a\nb\n  - c	> > 1. xa\n> >    b\n> > 2. c
+> > 1. x	a\nb\n3. c	> > 1. xa\n> >    b\n> >    3. c
+> > 1. x	a\nb\n> c	> > 1. xa\n> >    b\n> >    > c
+> > 1. x	a\n- b\nc	> > 1. xa\n> > 2. b\n> >    c
+> > 1. x	a\n- b\n- c	> > 1. xa\n> > 2. b\n> > 3. c
+> > 1. x	a\n- b\n  - c	> > 1. xa\n> > 2. b\n> >    - c
+> > 1. x	a\n- b\n3. c	> > 1. xa\n> > 2. b\n> > 3. c
+> > 1. x	a\n- b\n> c	> > 1. xa\n> > 2. b\n> > > c
+> > 1. x	a\n2. b\nc	> > 1. xa\n> >    2. b\n> >    c
+> > 1. x	a\n2. b\n- c	> > 1. xa\n> >    2. b\n> > 2. c
+> > 1. x	a\n2. b\n  - c	> > 1. xa\n> >    2. b\n> > 2. c
+> > 1. x	a\n2. b\n3. c	> > 1. xa\n> >    2. b\n> >    3. c
+> > 1. x	a\n2. b\n> c	> > 1. xa\n> >    2. b\n> >    > c
+> > 1. x	a\n  b\nc	> > 1. xa\n> >      b\n> >    c
+> > 1. x	a\n  b\n- c	> > 1. xa\n> >      b\n> > 2. c
+> > 1. x	a\n  b\n  - c	> > 1. xa\n> >      b\n> > 2. c
+> > 1. x	a\n  b\n3. c	> > 1. xa\n> >      b\n> >    3. c
+> > 1. x	a\n  b\n> c	> > 1. xa\n> >      b\n> >    > c
+> > 1. x	a\n   - b\nc	> > 1. xa\n> > 2. b\n> >    c
+> > 1. x	a\n   - b\n- c	> > 1. xa\n> > 2. b\n> > 3. c
+> > 1. x	a\n   - b\n  - c	> > 1. xa\n> > 2. b\n> > 3. c
+> > 1. x	a\n   - b\n3. c	> > 1. xa\n> > 2. b\n> > 3. c
+> > 1. x	a\n   - b\n> c	> > 1. xa\n> > 2. b\n> > > c
+> > 1. x	a\n> b\nc	> > 1. xa\n> >    > b\n> >    > c
+> > 1. x	a\n> b\n- c	> > 1. xa\n> >    > b\n> >    - c
+> > 1. x	a\n> b\n  - c	> > 1. xa\n> >    > b\n> >      - c
+> > 1. x	a\n> b\n3. c	> > 1. xa\n> >    > b\n> >    3. c
+> > 1. x	a\n> b\n> c	> > 1. xa\n> >    > b\n> >    > c
+> > 1. x	a\n# b\nc	> > 1. xa\n> >    # b\n> >    c
+> > 1. x	a\n# b\n- c	> > 1. xa\n> >    # b\n> > 2. c
+> > 1. x	a\n# b\n  - c	> > 1. xa\n> >    # b\n> > 2. c
+> > 1. x	a\n# b\n3. c	> > 1. xa\n> >    # b\n> > 2. c
+> > 1. x	a\n# b\n> c	> > 1. xa\n> >    # b\n> >    > c
+> > 1. x	a\n\nc	> > 1. xa\n> >\n> >    c
+> > 1. x	a\n\n- c	> > 1. xa\n> >\n> > 2. c
+> > 1. x	a\n\n  - c	> > 1. xa\n> >\n> > 2. c
+> > 1. x	a\n\n3. c	> > 1. xa\n> >\n> > 2. c
+> > 1. x	a\n\n> c	> > 1. xa\n> >\n> >    > c
+> > 1. x	- a\nb\nc	> > 1. xa\n> >    b\n> >    c
+> > 1. x	- a\nb\n- c	> > 1. xa\n> >    b\n> > 2. c
+> > 1. x	- a\nb\n  - c	> > 1. xa\n> >    b\n> >    - c
+> > 1. x	- a\nb\n3. c	> > 1. xa\n> >    b\n> > 2. c
+> > 1. x	- a\nb\n> c	> > 1. xa\n> >    b\n> > > c
+> > 1. x	- a\n- b\nc	> > 1. xa\n> > 2. b\n> >    c
+> > 1. x	- a\n- b\n- c	> > 1. xa\n> > 2. b\n> > 3. c
+> > 1. x	- a\n- b\n  - c	> > 1. xa\n> > 2. b\n> >    - c
+> > 1. x	- a\n- b\n3. c	> > 1. xa\n> > 2. b\n> > 3. c
+> > 1. x	- a\n- b\n> c	> > 1. xa\n> > 2. b\n> > > c
+> > 1. x	- a\n2. b\nc	> > 1. xa\n> > 2. b\n> >    c
+> > 1. x	- a\n2. b\n- c	> > 1. xa\n> > 2. b\n> > 3. c
+> > 1. x	- a\n2. b\n  - c	> > 1. xa\n> > 2. b\n> > 3. c
+> > 1. x	- a\n2. b\n3. c	> > 1. xa\n> > 2. b\n> > 3. c
+> > 1. x	- a\n2. b\n> c	> > 1. xa\n> > 2. b\n> > > c
+> > 1. x	- a\n  b\nc	> > 1. xa\n> >    b\n> >    c
+> > 1. x	- a\n  b\n- c	> > 1. xa\n> >    b\n> > 2. c
+> > 1. x	- a\n  b\n  - c	> > 1. xa\n> >    b\n> >    - c
+> > 1. x	- a\n  b\n3. c	> > 1. xa\n> >    b\n> > 2. c
+> > 1. x	- a\n  b\n> c	> > 1. xa\n> >    b\n> > > c
+> > 1. x	- a\n   - b\nc	> > 1. xa\n> >     - b\n> >       c
+> > 1. x	- a\n   - b\n- c	> > 1. xa\n> >     - b\n> > 2. c
+> > 1. x	- a\n   - b\n  - c	> > 1. xa\n> >     - b\n> >    - c
+> > 1. x	- a\n   - b\n3. c	> > 1. xa\n> >     - b\n> > 2. c
+> > 1. x	- a\n   - b\n> c	> > 1. xa\n> >     - b\n> > > c
+> > 1. x	- a\n    - b\nc	> > 1. xa\n> >      - b\n> >        c
+> > 1. x	- a\n    - b\n- c	> > 1. xa\n> >      - b\n> > 2. c
+> > 1. x	- a\n    - b\n  - c	> > 1. xa\n> >      - b\n> >    - c
+> > 1. x	- a\n    - b\n3. c	> > 1. xa\n> >      - b\n> > 2. c
+> > 1. x	- a\n    - b\n> c	> > 1. xa\n> >      - b\n> > > c
+> > 1. x	- a\n> b\nc	> > 1. xa\n> > > b\n> > > c
+> > 1. x	- a\n> b\n- c	> > 1. xa\n> > > b\n> > - c
+> > 1. x	- a\n> b\n  - c	> > 1. xa\n> > > b\n> >   - c
+> > 1. x	- a\n> b\n3. c	> > 1. xa\n> > > b\n> > 3. c
+> > 1. x	- a\n> b\n> c	> > 1. xa\n> > > b\n> > > c
+> > 1. x	- a\n# b\nc	> > 1. xa\n> > # b\n> > c
+> > 1. x	- a\n# b\n- c	> > 1. xa\n> > # b\n> > - c
+> > 1. x	- a\n# b\n  - c	> > 1. xa\n> > # b\n> >   - c
+> > 1. x	- a\n# b\n3. c	> > 1. xa\n> > # b\n> > 3. c
+> > 1. x	- a\n# b\n> c	> > 1. xa\n> > # b\n> > > c
+> > 1. x	- a\n\nc	> > 1. xa\n> >\n> > c
+> > 1. x	- a\n\n- c	> > 1. xa\n> >\n> > 2. c
+> > 1. x	- a\n\n  - c	> > 1. xa\n> >\n> >    - c
+> > 1. x	- a\n\n3. c	> > 1. xa\n> >\n> > 2. c
+> > 1. x	- a\n\n> c	> > 1. xa\n> >\n> > > c
+> > 1. x	1. a\nb\nc	> > 1. xa\n> >    b\n> >    c
+> > 1. x	1. a\nb\n- c	> > 1. xa\n> >    b\n> > 2. c
+> > 1. x	1. a\nb\n  - c	> > 1. xa\n> >    b\n> > 2. c
+> > 1. x	1. a\nb\n3. c	> > 1. xa\n> >    b\n> > 2. c
+> > 1. x	1. a\nb\n> c	> > 1. xa\n> >    b\n> > > c
+> > 1. x	1. a\n- b\nc	> > 1. xa\n> > 2. b\n> >    c
+> > 1. x	1. a\n- b\n- c	> > 1. xa\n> > 2. b\n> > 3. c
+> > 1. x	1. a\n- b\n  - c	> > 1. xa\n> > 2. b\n> >    - c
+> > 1. x	1. a\n- b\n3. c	> > 1. xa\n> > 2. b\n> > 3. c
+> > 1. x	1. a\n- b\n> c	> > 1. xa\n> > 2. b\n> > > c
+> > 1. x	1. a\n2. b\nc	> > 1. xa\n> > 2. b\n> >    c
+> > 1. x	1. a\n2. b\n- c	> > 1. xa\n> > 2. b\n> > 3. c
+> > 1. x	1. a\n2. b\n  - c	> > 1. xa\n> > 2. b\n> > 3. c
+> > 1. x	1. a\n2. b\n3. c	> > 1. xa\n> > 2. b\n> > 3. c
+> > 1. x	1. a\n2. b\n> c	> > 1. xa\n> > 2. b\n> > > c
+> > 1. x	1. a\n  b\nc	> > 1. xa\n> >      b\n> >    c
+> > 1. x	1. a\n  b\n- c	> > 1. xa\n> >      b\n> > 2. c
+> > 1. x	1. a\n  b\n  - c	> > 1. xa\n> >      b\n> > 2. c
+> > 1. x	1. a\n  b\n3. c	> > 1. xa\n> >      b\n> > 2. c
+> > 1. x	1. a\n  b\n> c	> > 1. xa\n> >      b\n> > > c
+> > 1. x	1. a\n   - b\nc	> > 1. xa\n> >    - b\n> >      c
+> > 1. x	1. a\n   - b\n- c	> > 1. xa\n> >    - b\n> > 2. c
+> > 1. x	1. a\n   - b\n  - c	> > 1. xa\n> >    - b\n> > 2. c
+> > 1. x	1. a\n   - b\n3. c	> > 1. xa\n> >    - b\n> > 2. c
+> > 1. x	1. a\n   - b\n> c	> > 1. xa\n> >    - b\n> > > c
+> > 1. x	1. a\n    - b\nc	> > 1. xa\n> >     - b\n> >       c
+> > 1. x	1. a\n    - b\n- c	> > 1. xa\n> >     - b\n> > 2. c
+> > 1. x	1. a\n    - b\n  - c	> > 1. xa\n> >     - b\n> > 2. c
+> > 1. x	1. a\n    - b\n3. c	> > 1. xa\n> >     - b\n> > 2. c
+> > 1. x	1. a\n    - b\n> c	> > 1. xa\n> >     - b\n> > > c
+> > 1. x	1. a\n> b\nc	> > 1. xa\n> > > b\n> > > c
+> > 1. x	1. a\n> b\n- c	> > 1. xa\n> > > b\n> > - c
+> > 1. x	1. a\n> b\n  - c	> > 1. xa\n> > > b\n> >   - c
+> > 1. x	1. a\n> b\n3. c	> > 1. xa\n> > > b\n> > 3. c
+> > 1. x	1. a\n> b\n> c	> > 1. xa\n> > > b\n> > > c
+> > 1. x	1. a\n# b\nc	> > 1. xa\n> > # b\n> > c
+> > 1. x	1. a\n# b\n- c	> > 1. xa\n> > # b\n> > - c
+> > 1. x	1. a\n# b\n  - c	> > 1. xa\n> > # b\n> >   - c
+> > 1. x	1. a\n# b\n3. c	> > 1. xa\n> > # b\n> > 3. c
+> > 1. x	1. a\n# b\n> c	> > 1. xa\n> > # b\n> > > c
+> > 1. x	1. a\n\nc	> > 1. xa\n> >\n> > c
+> > 1. x	1. a\n\n- c	> > 1. xa\n> >\n> > 2. c
+> > 1. x	1. a\n\n  - c	> > 1. xa\n> >\n> > 2. c
+> > 1. x	1. a\n\n3. c	> > 1. xa\n> >\n> > 2. c
+> > 1. x	1. a\n\n> c	> > 1. xa\n> >\n> > > c
+> > 1. x	10. a\nb\nc	> > 1. xa\n> >    b\n> >    c
+> > 1. x	10. a\nb\n- c	> > 1. xa\n> >    b\n> > 2. c
+> > 1. x	10. a\nb\n  - c	> > 1. xa\n> >    b\n> > 2. c
+> > 1. x	10. a\nb\n3. c	> > 1. xa\n> >    b\n> > 2. c
+> > 1. x	10. a\nb\n> c	> > 1. xa\n> >    b\n> > > c
+> > 1. x	10. a\n- b\nc	> > 1. xa\n> > 2. b\n> >    c
+> > 1. x	10. a\n- b\n- c	> > 1. xa\n> > 2. b\n> > 3. c
+> > 1. x	10. a\n- b\n  - c	> > 1. xa\n> > 2. b\n> >    - c
+> > 1. x	10. a\n- b\n3. c	> > 1. xa\n> > 2. b\n> > 3. c
+> > 1. x	10. a\n- b\n> c	> > 1. xa\n> > 2. b\n> > > c
+> > 1. x	10. a\n2. b\nc	> > 1. xa\n> > 2. b\n> >    c
+> > 1. x	10. a\n2. b\n- c	> > 1. xa\n> > 2. b\n> > 3. c
+> > 1. x	10. a\n2. b\n  - c	> > 1. xa\n> > 2. b\n> > 3. c
+> > 1. x	10. a\n2. b\n3. c	> > 1. xa\n> > 2. b\n> > 3. c
+> > 1. x	10. a\n2. b\n> c	> > 1. xa\n> > 2. b\n> > > c
+> > 1. x	10. a\n  b\nc	> > 1. xa\n> >      b\n> >    c
+> > 1. x	10. a\n  b\n- c	> > 1. xa\n> >      b\n> > 2. c
+> > 1. x	10. a\n  b\n  - c	> > 1. xa\n> >      b\n> > 2. c
+> > 1. x	10. a\n  b\n3. c	> > 1. xa\n> >      b\n> > 2. c
+> > 1. x	10. a\n  b\n> c	> > 1. xa\n> >      b\n> > > c
+> > 1. x	10. a\n   - b\nc	> > 1. xa\n> > 2. b\n> >    c
+> > 1. x	10. a\n   - b\n- c	> > 1. xa\n> > 2. b\n> > 3. c
+> > 1. x	10. a\n   - b\n  - c	> > 1. xa\n> > 2. b\n> > 3. c
+> > 1. x	10. a\n   - b\n3. c	> > 1. xa\n> > 2. b\n> > 3. c
+> > 1. x	10. a\n   - b\n> c	> > 1. xa\n> > 2. b\n> > > c
+> > 1. x	10. a\n    - b\nc	> > 1. xa\n> >    - b\n> >      c
+> > 1. x	10. a\n    - b\n- c	> > 1. xa\n> >    - b\n> > 2. c
+> > 1. x	10. a\n    - b\n  - c	> > 1. xa\n> >    - b\n> > 2. c
+> > 1. x	10. a\n    - b\n3. c	> > 1. xa\n> >    - b\n> > 2. c
+> > 1. x	10. a\n    - b\n> c	> > 1. xa\n> >    - b\n> > > c
+> > 1. x	10. a\n> b\nc	> > 1. xa\n> > > b\n> > > c
+> > 1. x	10. a\n> b\n- c	> > 1. xa\n> > > b\n> > - c
+> > 1. x	10. a\n> b\n  - c	> > 1. xa\n> > > b\n> >   - c
+> > 1. x	10. a\n> b\n3. c	> > 1. xa\n> > > b\n> > 3. c
+> > 1. x	10. a\n> b\n> c	> > 1. xa\n> > > b\n> > > c
+> > 1. x	10. a\n# b\nc	> > 1. xa\n> > # b\n> > c
+> > 1. x	10. a\n# b\n- c	> > 1. xa\n> > # b\n> > - c
+> > 1. x	10. a\n# b\n  - c	> > 1. xa\n> > # b\n> >   - c
+> > 1. x	10. a\n# b\n3. c	> > 1. xa\n> > # b\n> > 3. c
+> > 1. x	10. a\n# b\n> c	> > 1. xa\n> > # b\n> > > c
+> > 1. x	10. a\n\nc	> > 1. xa\n> >\n> > c
+> > 1. x	10. a\n\n- c	> > 1. xa\n> >\n> > 2. c
+> > 1. x	10. a\n\n  - c	> > 1. xa\n> >\n> > 2. c
+> > 1. x	10. a\n\n3. c	> > 1. xa\n> >\n> > 2. c
+> > 1. x	10. a\n\n> c	> > 1. xa\n> >\n> > > c
+> > 9. x	a\nb\nc	> > 9. xa\n> >    b\n> >    c
+> > 9. x	a\nb\n- c	> > 9. xa\n> >    b\n> > 10. c
+> > 9. x	a\nb\n  - c	> > 9. xa\n> >    b\n> > 10. c
+> > 9. x	a\nb\n3. c	> > 9. xa\n> >    b\n> >    3. c
+> > 9. x	a\nb\n> c	> > 9. xa\n> >    b\n> >    > c
+> > 9. x	a\n- b\nc	> > 9. xa\n> > 10. b\n> >     c
+> > 9. x	a\n- b\n- c	> > 9. xa\n> > 10. b\n> > 11. c
+> > 9. x	a\n- b\n  - c	> > 9. xa\n> > 10. b\n> >     - c
+> > 9. x	a\n- b\n3. c	> > 9. xa\n> > 10. b\n> > 11. c
+> > 9. x	a\n- b\n> c	> > 9. xa\n> > 10. b\n> > > c
+> > 9. x	a\n2. b\nc	> > 9. xa\n> >    2. b\n> >    c
+> > 9. x	a\n2. b\n- c	> > 9. xa\n> >    2. b\n> > 10. c
+> > 9. x	a\n2. b\n  - c	> > 9. xa\n> >    2. b\n> > 10. c
+> > 9. x	a\n2. b\n3. c	> > 9. xa\n> >    2. b\n> >    3. c
+> > 9. x	a\n2. b\n> c	> > 9. xa\n> >    2. b\n> >    > c
+> > 9. x	a\n  b\nc	> > 9. xa\n> >      b\n> >    c
+> > 9. x	a\n  b\n- c	> > 9. xa\n> >      b\n> > 10. c
+> > 9. x	a\n  b\n  - c	> > 9. xa\n> >      b\n> > 10. c
+> > 9. x	a\n  b\n3. c	> > 9. xa\n> >      b\n> >    3. c
+> > 9. x	a\n  b\n> c	> > 9. xa\n> >      b\n> >    > c
+> > 9. x	a\n   - b\nc	> > 9. xa\n> > 10. b\n> >     c
+> > 9. x	a\n   - b\n- c	> > 9. xa\n> > 10. b\n> > 11. c
+> > 9. x	a\n   - b\n  - c	> > 9. xa\n> > 10. b\n> > 11. c
+> > 9. x	a\n   - b\n3. c	> > 9. xa\n> > 10. b\n> > 11. c
+> > 9. x	a\n   - b\n> c	> > 9. xa\n> > 10. b\n> > > c
+> > 9. x	a\n> b\nc	> > 9. xa\n> >    > b\n> >    > c
+> > 9. x	a\n> b\n- c	> > 9. xa\n> >    > b\n> >    - c
+> > 9. x	a\n> b\n  - c	> > 9. xa\n> >    > b\n> >      - c
+> > 9. x	a\n> b\n3. c	> > 9. xa\n> >    > b\n> >    3. c
+> > 9. x	a\n> b\n> c	> > 9. xa\n> >    > b\n> >    > c
+> > 9. x	a\n# b\nc	> > 9. xa\n> >    # b\n> >    c
+> > 9. x	a\n# b\n- c	> > 9. xa\n> >    # b\n> > 10. c
+> > 9. x	a\n# b\n  - c	> > 9. xa\n> >    # b\n> > 10. c
+> > 9. x	a\n# b\n3. c	> > 9. xa\n> >    # b\n> > 10. c
+> > 9. x	a\n# b\n> c	> > 9. xa\n> >    # b\n> >    > c
+> > 9. x	a\n\nc	> > 9. xa\n> >\n> >    c
+> > 9. x	a\n\n- c	> > 9. xa\n> >\n> > 10. c
+> > 9. x	a\n\n  - c	> > 9. xa\n> >\n> > 10. c
+> > 9. x	a\n\n3. c	> > 9. xa\n> >\n> > 10. c
+> > 9. x	a\n\n> c	> > 9. xa\n> >\n> >    > c
+> > 9. x	- a\nb\nc	> > 9. xa\n> >    b\n> >    c
+> > 9. x	- a\nb\n- c	> > 9. xa\n> >    b\n> > 10. c
+> > 9. x	- a\nb\n  - c	> > 9. xa\n> >    b\n> >    - c
+> > 9. x	- a\nb\n3. c	> > 9. xa\n> >    b\n> > 10. c
+> > 9. x	- a\nb\n> c	> > 9. xa\n> >    b\n> > > c
+> > 9. x	- a\n- b\nc	> > 9. xa\n> > 10. b\n> >     c
+> > 9. x	- a\n- b\n- c	> > 9. xa\n> > 10. b\n> > 11. c
+> > 9. x	- a\n- b\n  - c	> > 9. xa\n> > 10. b\n> >     - c
+> > 9. x	- a\n- b\n3. c	> > 9. xa\n> > 10. b\n> > 11. c
+> > 9. x	- a\n- b\n> c	> > 9. xa\n> > 10. b\n> > > c
+> > 9. x	- a\n2. b\nc	> > 9. xa\n> > 10. b\n> >     c
+> > 9. x	- a\n2. b\n- c	> > 9. xa\n> > 10. b\n> > 11. c
+> > 9. x	- a\n2. b\n  - c	> > 9. xa\n> > 10. b\n> > 11. c
+> > 9. x	- a\n2. b\n3. c	> > 9. xa\n> > 10. b\n> > 11. c
+> > 9. x	- a\n2. b\n> c	> > 9. xa\n> > 10. b\n> > > c
+> > 9. x	- a\n  b\nc	> > 9. xa\n> >    b\n> >    c
+> > 9. x	- a\n  b\n- c	> > 9. xa\n> >    b\n> > 10. c
+> > 9. x	- a\n  b\n  - c	> > 9. xa\n> >    b\n> >    - c
+> > 9. x	- a\n  b\n3. c	> > 9. xa\n> >    b\n> > 10. c
+> > 9. x	- a\n  b\n> c	> > 9. xa\n> >    b\n> > > c
+> > 9. x	- a\n   - b\nc	> > 9. xa\n> >     - b\n> >       c
+> > 9. x	- a\n   - b\n- c	> > 9. xa\n> >     - b\n> > 10. c
+> > 9. x	- a\n   - b\n  - c	> > 9. xa\n> >     - b\n> >    - c
+> > 9. x	- a\n   - b\n3. c	> > 9. xa\n> >     - b\n> > 10. c
+> > 9. x	- a\n   - b\n> c	> > 9. xa\n> >     - b\n> > > c
+> > 9. x	- a\n    - b\nc	> > 9. xa\n> >      - b\n> >        c
+> > 9. x	- a\n    - b\n- c	> > 9. xa\n> >      - b\n> > 10. c
+> > 9. x	- a\n    - b\n  - c	> > 9. xa\n> >      - b\n> >    - c
+> > 9. x	- a\n    - b\n3. c	> > 9. xa\n> >      - b\n> > 10. c
+> > 9. x	- a\n    - b\n> c	> > 9. xa\n> >      - b\n> > > c
+> > 9. x	- a\n> b\nc	> > 9. xa\n> > > b\n> > > c
+> > 9. x	- a\n> b\n- c	> > 9. xa\n> > > b\n> > - c
+> > 9. x	- a\n> b\n  - c	> > 9. xa\n> > > b\n> >   - c
+> > 9. x	- a\n> b\n3. c	> > 9. xa\n> > > b\n> > 3. c
+> > 9. x	- a\n> b\n> c	> > 9. xa\n> > > b\n> > > c
+> > 9. x	- a\n# b\nc	> > 9. xa\n> > # b\n> > c
+> > 9. x	- a\n# b\n- c	> > 9. xa\n> > # b\n> > - c
+> > 9. x	- a\n# b\n  - c	> > 9. xa\n> > # b\n> >   - c
+> > 9. x	- a\n# b\n3. c	> > 9. xa\n> > # b\n> > 3. c
+> > 9. x	- a\n# b\n> c	> > 9. xa\n> > # b\n> > > c
+> > 9. x	- a\n\nc	> > 9. xa\n> >\n> > c
+> > 9. x	- a\n\n- c	> > 9. xa\n> >\n> > 10. c
+> > 9. x	- a\n\n  - c	> > 9. xa\n> >\n> >    - c
+> > 9. x	- a\n\n3. c	> > 9. xa\n> >\n> > 10. c
+> > 9. x	- a\n\n> c	> > 9. xa\n> >\n> > > c
+> > 9. x	1. a\nb\nc	> > 9. xa\n> >    b\n> >    c
+> > 9. x	1. a\nb\n- c	> > 9. xa\n> >    b\n> > 10. c
+> > 9. x	1. a\nb\n  - c	> > 9. xa\n> >    b\n> > 10. c
+> > 9. x	1. a\nb\n3. c	> > 9. xa\n> >    b\n> > 10. c
+> > 9. x	1. a\nb\n> c	> > 9. xa\n> >    b\n> > > c
+> > 9. x	1. a\n- b\nc	> > 9. xa\n> > 10. b\n> >     c
+> > 9. x	1. a\n- b\n- c	> > 9. xa\n> > 10. b\n> > 11. c
+> > 9. x	1. a\n- b\n  - c	> > 9. xa\n> > 10. b\n> >     - c
+> > 9. x	1. a\n- b\n3. c	> > 9. xa\n> > 10. b\n> > 11. c
+> > 9. x	1. a\n- b\n> c	> > 9. xa\n> > 10. b\n> > > c
+> > 9. x	1. a\n2. b\nc	> > 9. xa\n> > 10. b\n> >     c
+> > 9. x	1. a\n2. b\n- c	> > 9. xa\n> > 10. b\n> > 11. c
+> > 9. x	1. a\n2. b\n  - c	> > 9. xa\n> > 10. b\n> > 11. c
+> > 9. x	1. a\n2. b\n3. c	> > 9. xa\n> > 10. b\n> > 11. c
+> > 9. x	1. a\n2. b\n> c	> > 9. xa\n> > 10. b\n> > > c
+> > 9. x	1. a\n  b\nc	> > 9. xa\n> >      b\n> >    c
+> > 9. x	1. a\n  b\n- c	> > 9. xa\n> >      b\n> > 10. c
+> > 9. x	1. a\n  b\n  - c	> > 9. xa\n> >      b\n> > 10. c
+> > 9. x	1. a\n  b\n3. c	> > 9. xa\n> >      b\n> > 10. c
+> > 9. x	1. a\n  b\n> c	> > 9. xa\n> >      b\n> > > c
+> > 9. x	1. a\n   - b\nc	> > 9. xa\n> >    - b\n> >      c
+> > 9. x	1. a\n   - b\n- c	> > 9. xa\n> >    - b\n> > 10. c
+> > 9. x	1. a\n   - b\n  - c	> > 9. xa\n> >    - b\n> > 10. c
+> > 9. x	1. a\n   - b\n3. c	> > 9. xa\n> >    - b\n> > 10. c
+> > 9. x	1. a\n   - b\n> c	> > 9. xa\n> >    - b\n> > > c
+> > 9. x	1. a\n    - b\nc	> > 9. xa\n> >     - b\n> >       c
+> > 9. x	1. a\n    - b\n- c	> > 9. xa\n> >     - b\n> > 10. c
+> > 9. x	1. a\n    - b\n  - c	> > 9. xa\n> >     - b\n> > 10. c
+> > 9. x	1. a\n    - b\n3. c	> > 9. xa\n> >     - b\n> > 10. c
+> > 9. x	1. a\n    - b\n> c	> > 9. xa\n> >     - b\n> > > c
+> > 9. x	1. a\n> b\nc	> > 9. xa\n> > > b\n> > > c
+> > 9. x	1. a\n> b\n- c	> > 9. xa\n> > > b\n> > - c
+> > 9. x	1. a\n> b\n  - c	> > 9. xa\n> > > b\n> >   - c
+> > 9. x	1. a\n> b\n3. c	> > 9. xa\n> > > b\n> > 3. c
+> > 9. x	1. a\n> b\n> c	> > 9. xa\n> > > b\n> > > c
+> > 9. x	1. a\n# b\nc	> > 9. xa\n> > # b\n> > c
+> > 9. x	1. a\n# b\n- c	> > 9. xa\n> > # b\n> > - c
+> > 9. x	1. a\n# b\n  - c	> > 9. xa\n> > # b\n> >   - c
+> > 9. x	1. a\n# b\n3. c	> > 9. xa\n> > # b\n> > 3. c
+> > 9. x	1. a\n# b\n> c	> > 9. xa\n> > # b\n> > > c
+> > 9. x	1. a\n\nc	> > 9. xa\n> >\n> > c
+> > 9. x	1. a\n\n- c	> > 9. xa\n> >\n> > 10. c
+> > 9. x	1. a\n\n  - c	> > 9. xa\n> >\n> > 10. c
+> > 9. x	1. a\n\n3. c	> > 9. xa\n> >\n> > 10. c
+> > 9. x	1. a\n\n> c	> > 9. xa\n> >\n> > > c
+> > 9. x	10. a\nb\nc	> > 9. xa\n> >    b\n> >    c
+> > 9. x	10. a\nb\n- c	> > 9. xa\n> >    b\n> > 10. c
+> > 9. x	10. a\nb\n  - c	> > 9. xa\n> >    b\n> > 10. c
+> > 9. x	10. a\nb\n3. c	> > 9. xa\n> >    b\n> > 10. c
+> > 9. x	10. a\nb\n> c	> > 9. xa\n> >    b\n> > > c
+> > 9. x	10. a\n- b\nc	> > 9. xa\n> > 10. b\n> >     c
+> > 9. x	10. a\n- b\n- c	> > 9. xa\n> > 10. b\n> > 11. c
+> > 9. x	10. a\n- b\n  - c	> > 9. xa\n> > 10. b\n> >     - c
+> > 9. x	10. a\n- b\n3. c	> > 9. xa\n> > 10. b\n> > 11. c
+> > 9. x	10. a\n- b\n> c	> > 9. xa\n> > 10. b\n> > > c
+> > 9. x	10. a\n2. b\nc	> > 9. xa\n> > 10. b\n> >     c
+> > 9. x	10. a\n2. b\n- c	> > 9. xa\n> > 10. b\n> > 11. c
+> > 9. x	10. a\n2. b\n  - c	> > 9. xa\n> > 10. b\n> > 11. c
+> > 9. x	10. a\n2. b\n3. c	> > 9. xa\n> > 10. b\n> > 11. c
+> > 9. x	10. a\n2. b\n> c	> > 9. xa\n> > 10. b\n> > > c
+> > 9. x	10. a\n  b\nc	> > 9. xa\n> >      b\n> >    c
+> > 9. x	10. a\n  b\n- c	> > 9. xa\n> >      b\n> > 10. c
+> > 9. x	10. a\n  b\n  - c	> > 9. xa\n> >      b\n> > 10. c
+> > 9. x	10. a\n  b\n3. c	> > 9. xa\n> >      b\n> > 10. c
+> > 9. x	10. a\n  b\n> c	> > 9. xa\n> >      b\n> > > c
+> > 9. x	10. a\n   - b\nc	> > 9. xa\n> > 10. b\n> >     c
+> > 9. x	10. a\n   - b\n- c	> > 9. xa\n> > 10. b\n> > 11. c
+> > 9. x	10. a\n   - b\n  - c	> > 9. xa\n> > 10. b\n> > 11. c
+> > 9. x	10. a\n   - b\n3. c	> > 9. xa\n> > 10. b\n> > 11. c
+> > 9. x	10. a\n   - b\n> c	> > 9. xa\n> > 10. b\n> > > c
+> > 9. x	10. a\n    - b\nc	> > 9. xa\n> >    - b\n> >      c
+> > 9. x	10. a\n    - b\n- c	> > 9. xa\n> >    - b\n> > 10. c
+> > 9. x	10. a\n    - b\n  - c	> > 9. xa\n> >    - b\n> > 10. c
+> > 9. x	10. a\n    - b\n3. c	> > 9. xa\n> >    - b\n> > 10. c
+> > 9. x	10. a\n    - b\n> c	> > 9. xa\n> >    - b\n> > > c
+> > 9. x	10. a\n> b\nc	> > 9. xa\n> > > b\n> > > c
+> > 9. x	10. a\n> b\n- c	> > 9. xa\n> > > b\n> > - c
+> > 9. x	10. a\n> b\n  - c	> > 9. xa\n> > > b\n> >   - c
+> > 9. x	10. a\n> b\n3. c	> > 9. xa\n> > > b\n> > 3. c
+> > 9. x	10. a\n> b\n> c	> > 9. xa\n> > > b\n> > > c
+> > 9. x	10. a\n# b\nc	> > 9. xa\n> > # b\n> > c
+> > 9. x	10. a\n# b\n- c	> > 9. xa\n> > # b\n> > - c
+> > 9. x	10. a\n# b\n  - c	> > 9. xa\n> > # b\n> >   - c
+> > 9. x	10. a\n# b\n3. c	> > 9. xa\n> > # b\n> > 3. c
+> > 9. x	10. a\n# b\n> c	> > 9. xa\n> > # b\n> > > c
+> > 9. x	10. a\n\nc	> > 9. xa\n> >\n> > c
+> > 9. x	10. a\n\n- c	> > 9. xa\n> >\n> > 10. c
+> > 9. x	10. a\n\n  - c	> > 9. xa\n> >\n> > 10. c
+> > 9. x	10. a\n\n3. c	> > 9. xa\n> >\n> > 10. c
+> > 9. x	10. a\n\n> c	> > 9. xa\n> >\n> > > c

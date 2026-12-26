@@ -1,0 +1,174 @@
+/**
+ * Where a copy of several lines starts. The lines under the first are written
+ * against its markers and indent, which are hidden: where the copy leaves them
+ * out, no paste can tell an item in the first from one beside it. They travel
+ * on the clipboard beside the text, which stays as it was for every other app.
+ */
+
+import { type ChangeSet, type EditorState, Text, type TransactionSpec } from "@codemirror/state";
+
+import { type FenceNode, inOpenFence, isClosedFence, lineStructure, nestedMarkersEnd } from "../core/lineStructure";
+import { treeAt } from "../core/treeAt";
+import { markersHidden } from "../core/markersHidden";
+import { withoutMargins } from "../structure/copiedMargin";
+import { inContainer } from "../structure/pasteLines";
+import { readSpan } from "../structure/read";
+import { settle } from "../structure/settle";
+import { inGrowingWindow } from "../structure/window";
+
+/** The clipboard's type for where a copy starts. */
+export const COPIED_FROM = "application/x-live-markdown-from";
+
+/** The user event of a paste that goes in as it is written. */
+export const IN_PLACE = "input.paste.inplace";
+
+/** A copy from the start of a line, which holds the line's markers. */
+const LINE = "line";
+/** In front of the markers and indent a copy leaves out: one from the start of
+ *  a line's text, from inside it, and from indented code. */
+const TEXT = "text:";
+const INSIDE = "inside:";
+export const CODE = "code:";
+const LEFT_OUT = /^(?:text|inside|code):/;
+
+/** Where the markers and indent in front of the text of `pos`'s line end. */
+function prefixEnd(state: EditorState, pos: number): number {
+  const line = state.doc.lineAt(pos);
+  const spaces = /^[ \t>]*/.exec(line.text)![0].length;
+  return Math.max(line.from + spaces, nestedMarkersEnd(state, line));
+}
+
+interface CodeNode extends FenceNode {
+  readonly name: string;
+  readonly from: number;
+  readonly to: number;
+  readonly parent: CodeNode | null;
+}
+
+/** The code block the line of `pos` is in. */
+function codeAround(state: EditorState, pos: number): CodeNode | null {
+  const { inCode: isCode, contentFrom } = lineStructure(state, state.doc.lineAt(pos));
+  if (!isCode) return null;
+  for (let node = treeAt(state, contentFrom).resolveInner(contentFrom, 1) as CodeNode | null; node; node = node.parent) {
+    if (node.name === "FencedCode" || node.name === "CodeBlock") return node;
+  }
+  return null;
+}
+
+/** Whether `pos` is in a code block, and not in front of all of it or behind
+ *  its closing fence. */
+export function inCode(state: EditorState, pos: number): boolean {
+  const code = codeAround(state, pos);
+  if (inOpenFence(state, state.doc.lineAt(pos))) return true;
+  return code !== null && pos > code.from && !(pos >= code.to && isClosedFence(code));
+}
+
+/** Where a copy that starts at `pos` starts, for the clipboard; null in a
+ *  marker and in code. */
+export function copiedFrom(state: EditorState, pos: number): string | null {
+  const isIndentedCode = codeAround(state, pos)?.name === "CodeBlock";
+  if (!markersHidden(state) || (!isIndentedCode && inCode(state, pos))) return null;
+  const { from } = state.doc.lineAt(pos);
+  const end = prefixEnd(state, pos);
+  if (pos === from) return LINE;
+  if (pos < end) return null;
+  const kind = isIndentedCode ? CODE : pos === end ? TEXT : INSIDE;
+  return kind + state.sliceDoc(from, end);
+}
+
+/** A prefix with its numbers and boxes made alike: lines written against one
+ *  read the same under the other. */
+const shapeOf = (prefix: string): string => prefix.replace(/\d/g, "0").replace(/\[[xX]\]/, "[ ]");
+
+const PREFIX = /^(?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t]|\[[ xX]\][ \t]|#{1,6}[ \t])*/;
+const ITEM = /^[ \t>]*(?:[-*+]|\d{1,9}[.)])[ \t]/;
+
+interface Place {
+  from: number;
+  to: number;
+  /** The markers the text needs in front. */
+  prefix?: string;
+}
+
+/** What the paste of a copy that starts at `from` replaces where it goes in as
+ *  it is written: the selection, and the markers the copy brings its own of.
+ *  Null where the lines would stand behind other markers than they did. */
+function placeOf(state: EditorState, text: string, from: string): Place | null {
+  const { main } = state.selection;
+  const line = state.doc.lineAt(main.from);
+  const end = prefixEnd(state, main.from);
+  if (LEFT_OUT.test(from)) {
+    const prefix = from.replace(LEFT_OUT, "");
+    const same = shapeOf(state.sliceDoc(line.from, Math.min(end, main.from))) === shapeOf(prefix);
+    const atText = main.from - line.from === prefix.length;
+    if (!same || (main.from < end && !atText)) return null;
+    const rest = state.sliceDoc(main.to, line.to);
+    // A cut up to the next item, or the next line of a quote, leaves its
+    // markers behind the first one's.
+    const isCut = ITEM.test(rest) || (prefix.includes(">") && rest.startsWith(">"));
+    if (!main.empty || !text.endsWith("\n") || prefix.trim() === "" || isCut) return main;
+    // A line's text and its line break go above the line, which keeps its
+    // markers. An indent there is what a cut left of the next line.
+    if (atText && from.startsWith(TEXT) && text.trim() !== "" && /^ ?\S/.test(rest)) return { from: line.from, to: line.from, prefix };
+    return /^\S/.test(rest) && !/^(?:>|#{1,6}[ \t])/.test(rest) ? null : main;
+  }
+  if (from !== LINE) return null;
+  const sameMarkers = shapeOf(PREFIX.exec(text)![0]) === shapeOf(state.sliceDoc(line.from, end));
+  if (!main.empty) return main.from === line.from && sameMarkers ? main : null;
+  if (line.text === "") return main;
+  if (main.from > end) return null;
+  // Whole lines go above the caret's line, which keeps its markers.
+  if (text.endsWith("\n")) return line.to > end ? { from: line.from, to: line.from } : null;
+  return sameMarkers || end === line.from ? { from: line.from, to: main.from } : null;
+}
+
+/** The paste of `text`, copied from `from`, as it is written; null where its
+ *  lines would not read there as they did. What it writes was an item or a
+ *  quote where it was copied, so none of it is escaped. */
+export function pasteInPlace(state: EditorState, text: string, from: string): TransactionSpec | null {
+  const { main, ranges } = state.selection;
+  if (ranges.length > 1) return null;
+  const endsInCode = inCode(state, main.to) && !/\n(?: {4}|\t).*$/.test(text);
+  if (!from.startsWith(CODE) && (inCode(state, main.from) || endsInCode)) return null;
+  // Text right behind a closing fence would open the block again.
+  if (codeAround(state, main.from)?.name === "FencedCode" && main.from > state.doc.lineAt(main.from).from && main.empty && !text.startsWith("\n")) return null;
+  const place = placeOf(state, text, from);
+  if (!place) return null;
+  const inserted = state.changes({ from: place.from, to: place.to, insert: Text.of(((place.prefix ?? "") + text).split("\n")) });
+  const own = { first: state.doc.lineAt(place.from).number, last: state.doc.lineAt(Math.max(place.to, main.to)).number };
+  // Between the markers a cut joined, the paste parts them again.
+  const partsMarkers = main.empty && main.from > state.doc.lineAt(main.from).from && main.from < prefixEnd(state, main.from) && text.endsWith("\n");
+  const settled = partsMarkers ? null : inGrowingWindow(state, own, (window) => settle(state, inserted, own, window, { addsCode: true, escapes: false, keepsCounted: true }));
+  const changes = settled?.changes ?? inserted;
+  if (!from.startsWith(CODE) && !startsAsCopied(state, changes, text, own.first)) return null;
+  // The caret stays in front of the text it was in front of.
+  const caret = inserted.mapPos(main.to, 1);
+  return { changes, selection: { anchor: settled ? settled.then.mapPos(caret, -1) : caret } };
+}
+
+/** Whether the first of the pasted lines to hold its own markers reads as an
+ *  item where it is written as one. */
+function startsAsCopied(state: EditorState, changes: ChangeSet, text: string, first: number): boolean {
+  const lines = text.split("\n");
+  const at = lines.findIndex((line, i) => line.trim() !== "" && (i > 0 || ITEM.test(line)));
+  if (at < 0 || !ITEM.test(lines[at])) return true;
+  return readSpan(state.update({ changes }).state, first + at, first + at).lines[0].marks.size > 0;
+}
+
+/** `text`, copied from `from`, as it is pasted behind other markers: with the
+ *  prefix it was copied from behind where its lines need one to be read. */
+export function pastedElsewhere(state: EditorState, text: string, from: string): string {
+  if (from === LINE) return withoutMargins(text);
+  const prefix = from.replace(LEFT_OUT, "");
+  const [first, ...rest] = text.split("\n");
+  if (prefix === "" || first.trim() === "" || from.startsWith(CODE)) return text;
+  const at = state.selection.main.from;
+  const hasItem = rest.some((line) => ITEM.test(line));
+  const joinsText = at > prefixEnd(state, at) && !(hasItem && inContainer(state, state.doc.lineAt(at)));
+  const isIndent = prefix.trim() === "";
+  if (isIndent && !hasItem) return [first, ...rest.map((line) => (line.startsWith(prefix) ? line.slice(prefix.length) : line))].join("\n");
+  if (joinsText || (from.startsWith(INSIDE) && !hasItem)) return text;
+  // An item's further line that an item follows stands for the item: what is
+  // under it stays in one.
+  return withoutMargins(isIndent && prefix.length > 1 ? `${prefix.slice(0, -2)}- ${text}` : prefix + text);
+}

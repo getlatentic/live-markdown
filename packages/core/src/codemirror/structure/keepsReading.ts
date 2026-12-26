@@ -7,7 +7,7 @@
  * key acts on them. A line that continues the paragraph of an own line
  * goes where that paragraph goes: it keeps its text and stays paragraph
  * text, on its own where the key takes the rest of the paragraph. The
- * key's own lines turn into no code.
+ * key's own lines turn into no code, but for a paste, which can hold it.
  */
 
 import type { ChangeSet, EditorState } from "@codemirror/state";
@@ -22,8 +22,8 @@ import type { Grow, Lines } from "./window";
 /** Whether every line of `window` outside `own` reads after `changes` as
  *  it did. A change to the line at the window's edge, or to the line past
  *  it, asks for a larger window: what it changes may go on. */
-export function keepsReading(before: EditorState, changes: ChangeSet, own: Lines, window: Lines): boolean | Grow {
-  return keeps(before, changes, own, window, "reading");
+export function keepsReading(before: EditorState, changes: ChangeSet, own: Lines, window: Lines, addsCode = false): boolean | Grow {
+  return keeps(before, changes, own, window, "reading", addsCode);
 }
 
 /** Whether every line of `window` outside `own` holds the code it held:
@@ -33,7 +33,7 @@ export function keepsCode(before: EditorState, changes: ChangeSet, own: Lines, w
   return keeps(before, changes, own, window, "code");
 }
 
-function keeps(before: EditorState, changes: ChangeSet, own: Lines, window: Lines, what: "reading" | "code"): boolean | Grow {
+function keeps(before: EditorState, changes: ChangeSet, own: Lines, window: Lines, what: "reading" | "code", addsCode = false): boolean | Grow {
   const after = before.update({ changes }).state;
   const lineAfter = (number: number, side: -1 | 1) => {
     const line = before.doc.line(number);
@@ -48,7 +48,7 @@ function keeps(before: EditorState, changes: ChangeSet, own: Lines, window: Line
   if (edge) return edge;
   // The key's own lines become no code: an empty line it leaves under an
   // unclosed fence would be more of that code.
-  if (what === "reading" && codeLinesIn(after, ownAfter) > codeLinesIn(before, own)) return false;
+  if (what === "reading" && !addsCode && codeLinesIn(after, ownAfter) > codeLinesIn(before, own)) return false;
   const [codeWas, codeIs] = [codeOf(was), codeOf(is)];
   const kept = what === "code" ? (line: ModelLine, now: ModelLine) => codeWas.get(line) === codeIs.get(now) : keptLine(was, is, own, ownAfter, codeWas, codeIs);
   let inOwnParagraph = false;

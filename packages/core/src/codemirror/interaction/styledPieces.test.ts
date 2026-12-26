@@ -41,7 +41,7 @@ describe("markdown put in place of a selection stays markdown", () => {
     ["a <!-- x «y» --> b", "**q**", "a <!-- x **q**‸ --> b"],
     ["**a.«b»c**", "x\n\ny", "**a**.x\n\ny‸**c**"],
     ["**a«b».c**", "x\n\ny", "**a**x\n\ny‸.**c**"],
-    ["**a «b» c**", "one\n\n- [ ] two *x* [n]\n", "**a** one\n\n- [ ] two *x* [n]\n‸ **c**"],
+    ["**a «b» c**", "one\n\n- [ ] two *x* [n]\n", "**a** one\n\n- [ ] two *x* [n]\n\n‸**c**"],
   ])("%s, %s", (before, text, expected) => {
     expect(after(before, pasted(text))).toBe(expected);
   });

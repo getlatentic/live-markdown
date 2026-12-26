@@ -675,12 +675,209 @@ theorem backspace_undoes_enter (st : State) (kept outer : List Container) (own a
   have := rest_back (kept ++ outer) [] own added _ rest (by simpa [Row.after, Row.containers] using h.2)
   simp only [join, k, this]
 
-/-! ## What the definitions answer, for `structure/prefixModel.test.ts` -/
+/-! ## A paste in an item
+
+What is pasted is a note of its own (`structure/pasteLines.ts`). Its first
+line gives its text to the line it lands in. An item at its margin follows the
+item it lands in, with that list's marker, and every other line stands in the
+containers it had, inside the ones it lands in. -/
 
 def nextMarker (m : Line) : Line :=
   match m.takeWhile Char.isDigit with
   | [] => m
   | ds => (toString (ds.foldl (fun n d => 10 * n + (d.toNat - '0'.toNat)) 0 + 1)).toList ++ m.dropWhile Char.isDigit
+
+/-- The item after `c` in its list. -/
+def follow : Container → Container
+  | item i m p => item i (nextMarker m) p
+  | quote => quote
+
+/-- Lines pasted inside `base`, each in the containers it had. -/
+def within (base : List Container) (rows : List Row) : List Row := rows.map fun r => { r with kept := base ++ r.kept }
+
+/-- Lines under a pasted item that `own` stands for, in `outer`. A line that
+opens no item at the margin ends the list. -/
+def underItem (outer : List Container) (own : Container) : List Row → List Row
+  | [] => []
+  | r :: rest =>
+    match r.kept, r.new with
+    | _ :: more, _ => { r with kept := outer ++ own :: more } :: underItem outer own rest
+    | [], item _ _ _ :: more => { r with kept := outer, new := follow own :: more } :: underItem outer (follow own) rest
+    | [], _ => within outer (r :: rest)
+
+/-- Lines under pasted text, which goes on in `own` up to the first item. -/
+def underText (outer : List Container) (own : Container) : List Row → List Row
+  | [] => []
+  | r :: rest =>
+    match r.new with
+    | [] => { r with kept := outer ++ [own] } :: underText outer own rest
+    | item _ _ _ :: more => { r with kept := outer, new := follow own :: more } :: underItem outer (follow own) rest
+    | quote :: _ => within (outer ++ [own]) (r :: rest)
+
+theorem within_sound (base open_ : List Container) (para : Bool) (rows : List Row) (h : Sound ⟨open_, para⟩ rows) :
+    Sound ⟨base ++ open_, para⟩ (within base rows) := by
+  induction rows generalizing open_ para with
+  | nil => trivial
+  | cons r rest ih =>
+    obtain ⟨⟨dropped, ho, hc⟩, hrest⟩ := h
+    simp only at ho
+    refine ⟨⟨dropped, by simp [ho], hc⟩, ?_⟩
+    simpa [Row.after, Row.containers, within] using ih _ _ hrest
+
+/-- `own` is an item, and so are the `k` items after it: a number of nine
+digits has no next one. -/
+def Counts : Nat → Container → Prop
+  | 0, own => own ≠ quote ∧ own.Valid
+  | k + 1, own => (own ≠ quote ∧ own.Valid) ∧ Counts k (follow own)
+
+theorem counts_now {k : Nat} {own : Container} (h : Counts k own) : own ≠ quote ∧ own.Valid := by
+  cases k with
+  | zero => exact h
+  | succ k => exact h.1
+
+theorem counts_less {k : Nat} {own : Container} (h : Counts (k + 1) own) : Counts k own := by
+  induction k generalizing own with
+  | zero => exact h.1
+  | succ k ih => exact ⟨h.1, ih h.2⟩
+
+/-- A pasted line at the margin leaves the item above it, whatever that item. -/
+theorem leaves_own {own : Container} (hi : own ≠ quote) (hv : own.Valid) (new : List Container)
+    (h : ∀ i m p more, new = item i m p :: more → i < own.width) : Leaves own new := by
+  cases own with
+  | quote => exact absurd rfl hi
+  | item i m p =>
+    have wide : 0 < (item i m p).width := by simp only [width]; have := hv.2.2.1; omega
+    cases new with
+    | nil => exact wide
+    | cons c more => cases c with
+      | quote => exact wide
+      | item j n q => exact h j n q more rfl
+
+theorem follow_item {own : Container} (h : own ≠ quote) : ∃ i m m' p, own = item i m p ∧ follow own = item i m' p := by
+  cases own with
+  | quote => exact absurd rfl h
+  | item i m p => exact ⟨i, m, _, p, rfl, rfl⟩
+
+/-- A pasted item at the margin, written as the one after `own`, fits below it. -/
+theorem sibling_fits (outer more news : List Container) (own c : Container) (para : Bool) (text : Line)
+    (hc : c ≠ quote) (ho : own ≠ quote ∧ own.Valid) (hf : (follow own).Valid)
+    (ht : Solid text) (hv : ∀ x ∈ c :: news, x.Valid) (hs : Stacks (c :: news)) :
+    Fits ⟨outer ++ own :: more, para⟩ ⟨outer, follow own :: news, text⟩ := by
+  obtain ⟨i, m, m', p, rfl, hfollow⟩ := follow_item ho.1
+  rw [hfollow] at hf ⊢
+  refine ⟨item i m p :: more, rfl, .inr ⟨ht, ?_, ?_, ?_, fun _ => ⟨fun e => by simp at e, fun _ => .inl (by simp)⟩⟩⟩
+  · intro x hx
+    rcases List.mem_cons.mp hx with rfl | hx
+    · exact hf
+    · exact hv x (by simp [hx])
+  · cases c with
+    | quote => exact absurd rfl hc
+    | item => cases news with
+      | nil => trivial
+      | cons d ds => cases d <;> exact hs
+  · intro d ds e
+    simp only [List.cons.injEq] at e
+    rw [← e.1]
+    have := ho.2.2.2.1
+    simp only [Leaves, width]; omega
+
+theorem under_item_sound (outer more : List Container) (own c : Container) (para : Bool) (rows : List Row)
+    (hc : c ≠ quote) (ho : Counts rows.length own) (h : Sound ⟨c :: more, para⟩ rows) :
+    Sound ⟨outer ++ own :: more, para⟩ (underItem outer own rows) := by
+  induction rows generalizing more own c para with
+  | nil => trivial
+  | cons r rest ih =>
+    obtain ⟨⟨dropped, hd, hcase⟩, hrest⟩ := h
+    obtain ⟨kept, new, text⟩ := r
+    simp only at hd hcase
+    cases kept with
+    | cons k ks =>
+      simp only [List.cons_append, List.cons.injEq] at hd
+      obtain ⟨rfl, rfl⟩ := hd
+      refine ⟨⟨dropped, by simp, hcase⟩, ?_⟩
+      have := ih (ks ++ new) own c (isPara text) hc (counts_less ho) (by simpa [Row.after, Row.containers] using hrest)
+      simpa [Row.after, Row.containers, underItem] using this
+    | nil =>
+      simp only [List.nil_append] at hd
+      rcases hcase with ⟨_, hq⟩ | ⟨ht, hv, hs, hl, hp⟩
+      · exact absurd (hq c more hd.symm) hc
+      · cases new with
+        | cons d ds => cases d with
+          | item i m p =>
+            refine ⟨sibling_fits outer more ds own (item i m p) para text (by simp) (counts_now ho) (counts_now ho.2).2 ht hv hs, ?_⟩
+            have := ih ds (follow own) (item i m p) (isPara text) (by simp) ho.2 (by simpa [Row.after, Row.containers] using hrest)
+            simpa [Row.after, Row.containers, underItem] using this
+          | quote =>
+            refine ⟨⟨own :: more, by simp, .inr ⟨ht, hv, hs, ?_, fun _ => ⟨fun e => by simp at e, fun _ => .inl (by simp)⟩⟩⟩, ?_⟩
+            · intro x xs e; simp only [List.cons.injEq] at e; rw [← e.1]
+              exact leaves_own (counts_now ho).1 (counts_now ho).2 _ (by simp)
+            · simpa [Row.after, Row.containers, within] using within_sound outer _ _ rest hrest
+        | nil =>
+          refine ⟨⟨own :: more, by simp, .inr ⟨ht, hv, hs, ?_, ?_⟩⟩, ?_⟩
+          · intro x xs e; simp only [List.cons.injEq] at e; rw [← e.1]
+            exact leaves_own (counts_now ho).1 (counts_now ho).2 _ (by simp)
+          · intro hpara; exact ⟨fun e => by simp at e, fun _ => (hp hpara).2 (by rw [← hd]; simp)⟩
+          · simpa [Row.after, Row.containers, within] using within_sound outer _ _ rest hrest
+
+theorem under_text_sound (outer : List Container) (own : Container) (para : Bool) (rows : List Row)
+    (ho : Counts rows.length own) (h : Sound ⟨[], para⟩ rows) :
+    Sound ⟨outer ++ [own], para⟩ (underText outer own rows) := by
+  induction rows generalizing own para with
+  | nil => trivial
+  | cons r rest ih =>
+    have whole := h
+    obtain ⟨⟨dropped, hd, hcase⟩, hrest⟩ := h
+    obtain ⟨kept, new, text⟩ := r
+    simp only at hd hcase
+    obtain ⟨rfl, rfl⟩ := List.append_eq_nil_iff.mp hd.symm
+    cases new with
+    | nil =>
+      refine ⟨⟨[], by simp, hcase⟩, ?_⟩
+      have := ih own (isPara text) (counts_less ho) (by simpa [Row.after, Row.containers] using hrest)
+      simpa [Row.after, Row.containers, underText] using this
+    | cons d ds => cases d with
+      | quote => simpa [underText] using within_sound (outer ++ [own]) [] para _ whole
+      | item i m p =>
+        rcases hcase with ⟨he, _⟩ | ⟨ht, hv, hs, _, _⟩
+        · simp [Row.Empty] at he
+        · refine ⟨sibling_fits outer [] ds own (item i m p) para text (by simp) (counts_now ho) (counts_now ho.2).2 ht hv hs, ?_⟩
+          have := under_item_sound outer ds (follow own) (item i m p) (isPara text) rest (by simp) ho.2 (by simpa [Row.after, Row.containers] using hrest)
+          simpa [Row.after, Row.containers, underText] using this
+
+/-- What the note's first line makes of the lines under it. -/
+def pasted (outer : List Container) (own : Container) (first : Row) (rest : List Row) : List Row :=
+  match first.new with
+  | [item _ _ _] => underItem outer own rest
+  | _ => underText outer own rest
+
+/-- **A paste at the end of an item's text.** The note pasted starts with text
+or with an item. Whatever its length and depth, the lines written are read in
+the containers the paste gives them: no line of it falls out of the quotes and
+items around the caret, and none shows its marker as text. -/
+theorem paste_reads (st : State) (kept outer : List Container) (own : Container) (text joined : Line) (first : Row) (rest : List Row)
+    (h : Fits st ⟨kept, outer ++ [own], text⟩) (hj : Solid joined) (same : isPara joined = isPara first.text)
+    (ho : Counts rest.length own) (hp : Sound ⟨[], false⟩ (first :: rest))
+    (hf : first.new = [] ∨ ∃ i m p, first.new = [item i m p]) :
+    let rows := ⟨kept, outer ++ [own], joined⟩ :: pasted (kept ++ outer) own first rest
+    readNote st (rows.map Row.write) = rows := by
+  intro rows
+  apply reads_note
+  obtain ⟨dropped, hd, hc⟩ := h
+  have here : Fits st ⟨kept, outer ++ [own], joined⟩ := by
+    refine ⟨dropped, hd, ?_⟩
+    rcases hc with ⟨he, _⟩ | ⟨_, hv, hs, hl, hq⟩
+    · simp [Row.Empty] at he
+    · exact .inr ⟨hj, hv, hs, hl, fun e => ⟨(hq e).1, fun _ => .inl (by simp)⟩⟩
+  refine ⟨here, ?_⟩
+  obtain ⟨⟨_, hk, _⟩, hrest⟩ := hp
+  obtain ⟨hk, -⟩ := List.append_eq_nil_iff.mp hk.symm
+  rcases hf with e | ⟨i, m, p, e⟩
+  · have := under_text_sound (kept ++ outer) own (isPara first.text) rest ho (by simpa [Row.after, Row.containers, hk, e] using hrest)
+    simpa [Row.after, Row.containers, same, pasted, e] using this
+  · have := under_item_sound (kept ++ outer) [] own (item i m p) (isPara first.text) rest (by simp) ho (by simpa [Row.after, Row.containers, hk, e] using hrest)
+    simpa [Row.after, Row.containers, same, pasted, e] using this
+
+/-! ## What the definitions answer, for `structure/prefixModel.test.ts` -/
 
 def Container.shown : Container → String
   | quote => ">"
@@ -729,5 +926,22 @@ def enters : List String :=
       let write := fun rows : List Row => joined (rows.map (String.ofList ·.write))
       s!"{write (row "x‸y" :: rest)}\t{write (row "x" :: made :: moveRest outer.length next rest)}"
 
+/-- A note pasted at the end of the item's text `x`, and what it makes. -/
+def pastes : List String :=
+  let around : List (List Container) := [[], [quote], [item 0 ['-'] 1], [quote, item 0 ['1', '.'] 1], [quote, quote]]
+  let items : List Container := [item 0 ['-'] 1, item 0 ['*'] 3, item 0 ['1', '.'] 1, item 0 ['9', '.'] 1]
+  let firsts := ["a", "- a", "1. a", "10. a"]
+  let more := ["b", "- b", "2. b", "  b", "   - b", "    - b", "> b", "# b", ""]
+  let notes := firsts.flatMap fun a => more.flatMap fun b => ["c", "- c", "  - c", "3. c", "> c"].map fun c => [a, b, c]
+  around.flatMap fun outer => items.flatMap fun own => notes.filterMap fun note =>
+    match readNote ⟨[], false⟩ (note.map String.toList) with
+    | [] => none
+    | first :: rest =>
+      if rest.any (fun r => 3 < leading r.text) then none
+      else
+        let row (text : Line) : Row := ⟨[], outer ++ [own], text⟩
+        let made := row ('x' :: first.text) :: pasted outer own first rest
+        some s!"{String.ofList (row ['x']).write}\t{joined note}\t{joined (made.map (String.ofList ·.write))}"
+
 def main (args : List String) : IO Unit := do
-  for row in (if args.contains "enter" then enters else readings) do IO.println row
+  for row in (if args.contains "enter" then enters else if args.contains "paste" then pastes else readings) do IO.println row

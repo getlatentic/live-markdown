@@ -52,13 +52,18 @@ export interface SettleOptions {
   /** Restore items the edit leaves as text by their number and, with
    *  "markers", by moving their marker in. Default "markers". */
   restores?: "numbers" | "markers";
+  /** The edit itself can put code on its own lines, as a paste does. */
+  addsCode?: boolean;
+  /** Lines pasted where they were cut from can bring back the item the ones
+   *  after them count on from. */
+  keepsCounted?: boolean;
 }
 
 /** Settle `edit`, which acts on the lines `own` of `state`, reading the
  *  lines `window`. Null when the result would change how another line
  *  reads, both from `state` and from the document a baseline leaves; a
  *  larger window where it reaches past this one. */
-export function settle(state: EditorState, edit: ChangeSet, own: Lines, window: Lines, { baseline, escapes = true, restores = "markers" }: SettleOptions = {}): Settled | Grow | null {
+export function settle(state: EditorState, edit: ChangeSet, own: Lines, window: Lines, { baseline, escapes = true, restores = "markers", addsCode = false, keepsCounted = false }: SettleOptions = {}): Settled | Grow | null {
   const before = readSpan(state, window.first, window.last);
   const was = snapshot(before);
   const edited = state.update({ changes: edit }).state;
@@ -79,13 +84,13 @@ export function settle(state: EditorState, edit: ChangeSet, own: Lines, window: 
   const stillItems = new Set([...found].filter(([at]) => marked.has(at)).map(([, entry]) => entry.item));
   const wasOf = (item: Item) => (item.markAt === null ? undefined : found.get(item.markAt));
   const stillItem = (item: Item) => stillItems.has(item);
-  const grow = renumber(region, wasOf, stillItem);
+  const grow = renumber(region, wasOf, stillItem, keepsCounted);
   if (grow) return { grow };
   if (window.last < state.doc.lines && numbersPastChange(before, region, wasOf, stillItem)) return { grow: "below" };
   const numbered = fixedState.changes(printRegion(fixedState, region).changes);
   const then = fixes.compose(numbered);
   const changes = edit.compose(then);
-  let kept = keepsReading(state, changes, own, window);
+  let kept = keepsReading(state, changes, own, window, addsCode);
   if (kept === false && baseline) {
     const lines = (range: Lines) => ({ first: range.first, last: range.last - baseline.joined });
     kept = keepsReading(baseline.state, baseline.undo.compose(changes), lines(own), lines(window));

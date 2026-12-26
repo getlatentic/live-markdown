@@ -4,6 +4,7 @@
 import type { EditorState } from "@codemirror/state";
 
 import { inText } from "../core/inlineSpan";
+import { lineStructure, nestedMarkersEnd } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
 import { treeAt } from "../core/treeAt";
 import { type Block, blocksOf, readsAt } from "./block";
@@ -12,9 +13,29 @@ import { type Replacement, seamIn, trimmed } from "./edit";
 import { type Inline, inserted, merged, part } from "./model";
 import { print, settled } from "./print";
 
-/** `from` to `to` as markdown of its own. */
+/** Where the text of the line `pos` is on starts, behind its markers and its
+ *  indent; the line's start in code and where it has no text. */
+function textStart(state: EditorState, pos: number): number {
+  const line = state.doc.lineAt(pos);
+  const structure = lineStructure(state, line);
+  if (structure.inCode) return line.from;
+  const end = nestedMarkersEnd(state, line, structure);
+  const indent = state.sliceDoc(end, line.to).search(/\S/);
+  return end + Math.max(0, indent);
+}
+
+/** `from` to `to` as markdown of its own. Markers at either end that stand in
+ *  front of a line's text are taken as they are written. */
 export function excerpt(state: EditorState, from: number, to: number): string {
   if (!markersHidden(state)) return state.sliceDoc(from, to);
+  const start = textStart(state, from);
+  const end = to <= textStart(state, to) ? state.doc.lineAt(to).from - 1 : to;
+  if (end <= start && (from < start || end < to)) return state.sliceDoc(from, to);
+  if (from < start || end < to) return state.sliceDoc(from, Math.max(from, start)) + textExcerpt(state, Math.max(from, start), end) + state.sliceDoc(end, to);
+  return textExcerpt(state, from, to);
+}
+
+function textExcerpt(state: EditorState, from: number, to: number): string {
   const { first, last, left, right } = blocksOf(state, from, to);
   const source = (inline: Inline, block: Block) => (block.isText ? (checked(inline, readsAt(state, block), { exact: true, lossy: true }) ?? print(settled(inline))).source : inline.text);
   if (first === last) return source(part(left.inline, left.offsetOf(from), right.offsetOf(to)), first);
