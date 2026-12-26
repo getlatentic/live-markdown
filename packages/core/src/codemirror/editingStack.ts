@@ -14,7 +14,7 @@ import type { MarkdownConfig } from "@lezer/markdown";
 
 import { fenceAutoCloseKeymap, fenceCaretGuard, fenceHolds, fenceTabKeymap, fenceTypeAutoClose } from "./code";
 import { blockCommandsKeymap, formatCommandsKeymap, typingFormat } from "./format";
-import { blockEdgeTyping, cursorModelKeymap, deleteNormalizerKeymap, flankingGuard, groupDeleteKeymap, linePrefixGuard, lineStartCaret, lineStartKeymap, selectionSync } from "./interaction";
+import { blockEdgeTyping, cursorModelKeymap, deleteNormalizerKeymap, flankingGuard, groupDeleteKeymap, linePrefixGuard, lineStartCaret, lineStartKeymap, selectionSync, wholeLineKeymap } from "./interaction";
 import { lineKeysKeymap, typedMarkers } from "./lineKeys/lineKey";
 import { continuationIndent, numberEditing } from "./list";
 import { editorDialect } from "./editorDialect";
@@ -112,6 +112,9 @@ export const visibleTextKeys: Extension[] = [
   deleteNormalizerKeymap,
   // Word and line deletion by the same rules (groupDelete.ts).
   groupDeleteKeymap,
+  // Lines moved, copied and deleted, and the other names of the keys above
+  // (wholeLineKeys.ts).
+  wholeLineKeymap,
   // An edit leaves the browser's selection where the editor's is
   // (selectionSync.ts).
   selectionSync,

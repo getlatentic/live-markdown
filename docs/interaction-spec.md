@@ -163,6 +163,14 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
 - **8.4** Tables delete in two steps: first press parks the caret at the
   table's edge and arms it; the second press removes the whole block. The
   hidden `| … |` source is never partially edited.
+- **8.7** The keys CodeMirror binds itself follow these rules
+  (`wholeLineKeys.ts`). Shift-Backspace, Ctrl-H and Ctrl-D are Backspace and
+  Delete; Cmd-] and Cmd-[ are Tab and Shift-Tab. Option-Up and Option-Down
+  move a line of a paragraph or of code past the next one, and an item or any
+  other block whole, with all that is in it (`structure/moveLines.ts`). An item
+  stays in its list; the last sub-item goes into the next item. Nothing moves
+  where a line would then read in another way. `wholeLineKeys.test.ts` fails
+  for a key that leaves an edit to CodeMirror's own command.
 
 ## §9 Insertion
 

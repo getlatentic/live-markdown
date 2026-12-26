@@ -34,6 +34,15 @@
   the last item. Whole lines dropped at the end of a line now go under it, and
   a list keeps the number it starts at. A drop beside a table, formula or
   diagram goes on a line of its own.
+- **Shift+Backspace, Ctrl+H and Ctrl+D delete as Backspace and Delete do.** They
+  took one of a pair of hidden asterisks, and left a list's numbers as they were.
+- **Option+Up and Option+Down move an item with all that is in it.** The list
+  counts on, and a line that would read in another way stays where it is. With
+  Shift they copy it.
+- **CodeMirror's other keys keep to the note.** Cmd+] and Cmd+[ do what Tab and
+  Shift+Tab do. Cmd+Enter starts the next line or item. Cmd+Shift+K and Ctrl+O
+  number the list again. Ctrl+T swaps two letters and no marker. Cmd+/ comments
+  code only, and writes no HTML around text.
 - **A page pasted in a read-only note no longer changes it.**
 - **A line under a paragraph is not read as a link definition.** With
   `@lezer/common` older than 1.5.6, `[x]: /x` right under a paragraph could
