@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { editorBaseTheme } from "../core/editorTheme";
 import { mount, unmount } from "../lineKeys/drive";
+import { SELECTED_CLASS } from "./tableV2Selection";
 
 const TABLE = "| a | b |\n| - | - |\n| c | d |";
 
@@ -28,6 +29,13 @@ function open(doc: string) {
 
 async function clickIn(wrap: HTMLElement, y: number): Promise<void> {
   await userEvent.click(wrap, { position: { x: 120, y } });
+}
+
+function dragOver(from: Element, to: Element): void {
+  for (const [type, cell] of [["mousedown", from], ["mousemove", to], ["mouseup", to]] as const) {
+    const { left, top } = cell.getBoundingClientRect();
+    cell.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: left + 5, clientY: top + 5 }));
+  }
 }
 
 describe("the space around a table", () => {
@@ -50,6 +58,30 @@ describe("the space around a table", () => {
     const { view, wrap, height, below } = open(doc);
     await clickIn(wrap, height - below / 2);
     expect(view.state.selection.main.head).toBe(doc.indexOf("After"));
+  });
+
+  it("takes the keys from selected cells when it is clicked", async () => {
+    const doc = `top\n\n${TABLE}\n\nend`;
+    const { view, wrap, height, below } = open(doc);
+    dragOver(wrap.querySelector("th")!, wrap.querySelectorAll("td")[1]);
+    expect(wrap.querySelectorAll(`.${SELECTED_CLASS}`)).toHaveLength(4);
+    await clickIn(wrap, height - below / 2);
+    expect(view.dom.querySelectorAll(`.${SELECTED_CLASS}`)).toHaveLength(0);
+    await userEvent.keyboard("x");
+    expect(view.state.doc.toString()).toBe(`top\n\n${TABLE}\n\nx\nend`);
+  });
+
+  it("lets text be typed on either side of a note that is only a table", async () => {
+    const after = open(TABLE);
+    await clickIn(after.wrap, after.height - after.below / 2);
+    await userEvent.keyboard("x");
+    expect(after.view.state.doc.toString()).toBe(`${TABLE}\n\nx`);
+    unmount(after.view);
+
+    const before = open(TABLE);
+    await clickIn(before.wrap, before.above / 2);
+    await userEvent.keyboard("x");
+    expect(before.view.state.doc.toString()).toBe(`x\n${TABLE}`);
   });
 
   it("still opens a cell clicked in the grid", async () => {

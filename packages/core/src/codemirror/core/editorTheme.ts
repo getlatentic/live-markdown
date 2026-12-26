@@ -321,6 +321,10 @@ export const editorBaseTheme = EditorView.theme({
     overflowWrap: "break-word",
     wordBreak: "normal",
   },
+  // A row of empty cells is as tall as a line of text, to be seen and clicked.
+  ".cm-table-widget th:empty::before, .cm-table-widget td:empty::before": {
+    content: '"\\200b"',
+  },
   ".cm-table-widget thead th": {
     background: "var(--cds-layer-accent-01, #e8e8e8)",
     fontWeight: "600",
@@ -441,6 +445,12 @@ export const editorBaseTheme = EditorView.theme({
 
   ".cm-math-inline": {
     fontFamily: "KaTeX_Main, serif",
+  },
+  // KaTeX positions this element, and WebKit then paints the formula where it
+  // stood before the text in front of it changed. Only its MathML, which the
+  // editor does not write, needs the position.
+  ".cm-math-inline > .katex": {
+    position: "static",
   },
   // A block widget is measured by its border box, so it spaces itself with
   // padding: a margin is left out of the editor's line heights, and every

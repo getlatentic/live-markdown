@@ -24,8 +24,9 @@ The editor is organized as a compiler whose program is the markdown source:
 - **Middle**: commands are tree-queried, source-emitted transforms — they
   read node ranges (marker positions, construct extents) and emit minimal
   source edits whose re-parse yields the intended tree (`blockCommands`,
-  `formatCommands`, `deleteNormalizer`, `flankingGuard`, `listContinuation`,
-  `fenceAutoClose`).
+  `deleteNormalizer`, `flankingGuard`, `listContinuation`,
+  `fenceAutoClose`). Edits of styled text work on letters and styles
+  ([the inline core](inline-core.md)).
 - **Back-end**: the decoration registry maps every node type to its visual
   treatment (`registry.ts` — audited for completeness against the parser's
   node set), rendered as CM decorations/widgets.
@@ -90,13 +91,15 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
   selection because an intermediate sample touched the line's hidden prefix
   or crossed the line's vertical edge.
 
-- **7.5** *(open cells)* Selection across an atomic object's boundary
-  (prose→code block, prose→table): typing over or deleting such a selection
-  must treat the atomic object as a unit — either the whole object is
-  inside the selection (and is removed with it) or the selection stops at
-  its boundary; a delete may never remove PART of a fence pair or table
-  source. Conformance cells tracked in the matrix; behavior to be defined
-  alongside §12.
+- **7.5** Selection across a block's boundary. Deleting, cutting, typing
+  over, pasting over or pressing Enter over a selection with an end in a
+  code block leaves each block what the selection leaves of it: the first
+  keeps the text in front, with what is typed after it, the last keeps the
+  text behind, and the blocks between go. Text and code never join. A code
+  block keeps both fences until all of it goes, and an item whose marker is
+  in the selection keeps the marker on the first line it has left. An empty
+  line goes between two blocks that would read as one. A table goes whole or
+  not at all.
 
 ## §8 Deletion
 
@@ -118,7 +121,12 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
   heading's hashes after a list marker (`- > a`, `- # a`) go first, whole,
   and the item stays; Delete that joins such a line takes every marker.
 - **8.3** A deletion that empties a styled span removes the whole construct
-  — markers included — never leaving `****` husks.
+  — markers included — never leaving `****` husks. A selection that cuts
+  through a span leaves the rest of it styled. Two spans of a kind
+  that meet become one, so Backspace undoes Enter. Delete, cut, and text typed
+  or pasted over a selection all follow this (`inline/edit.ts`), and
+  the new text takes the style the selection starts in. Copied or dragged
+  elsewhere, a part of a span keeps its style (`inline/excerpt.ts`).
 - **8.2b** A heading below an empty line: Backspace at its start removes the
   empty line and the heading stays a heading (Word/Docs convention).
 - **8.2c** A heading below a line with text joins that line in one press and
@@ -165,14 +173,16 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
   **outside** its markers — `**Compose** ` — because CommonMark makes a
   whitespace-flanked delimiter literal (I1). Hops outward through nesting.
   Inline code is exempt: no flanking rule, edge spaces meaningful. (#94)
-- **9.3** Enter mid-construct: emphasis, inline code, and link text all
-  legitimately span a soft line break in CommonMark — the construct stays
-  valid and the conformance matrix asserts it survives the parse. The rule
-  has teeth only for genuinely single-line constructs: wikilinks (regex-
-  scanned today; conformance deferred until the `WikiLink` grammar node
-  lands, #61) and table cells (handled by the cell subview's single-line
-  filter). For those, Enter must split into valid halves or move the break
-  outside — never emit a broken half-construct (I1).
+- **9.3** Enter in styled text. A break inside a paragraph or a quote leaves
+  bold, italic, struck text, inline code and a link as they are: each may span
+  a soft line break. A break that starts a new block (a list item, or the line
+  after a heading) closes the markers on the first line and opens them again
+  on the next, so both halves keep the style. At the edge of the text, the
+  break goes outside the markers (I1). Shift-Enter follows the same rule
+  (`inline/break.ts`). A highlight and a wikilink end with their
+  line, so any break closes them. Each half of `[[note]]` still links to the
+  note: `[[note|no]]` and `[[note|te]]`. Table cells are one line (the cell
+  editor filters breaks).
 - **9.4** Splitting a list/task item at its content start yields a valid
   empty item above (task: `- [ ] ` with its space — the grammar's minimal
   parseable spelling) and moves the content down with its marker and state.
@@ -182,9 +192,25 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
 - **9.6** In-cell edits escape what the cell grammar requires (`\|`), and
   fence wrapping sizes its markers past the content's longest run (#85).
 - **9.7** A format toggle with nothing selected acts at the line's text, never
-  in front of its marker. Its markers stay hidden until something is typed
-  between them, and go when the caret leaves first. Source mode shows and
-  keeps them.
+  in front of its marker, and leaves the note as it is: the markers are
+  written with the first letter typed. The format stays on, through spaces and
+  signs, until it is toggled again or the caret goes elsewhere. A space stays
+  outside the markers until a letter follows it (9.2). Source mode writes the
+  markers at once (`format/typingFormat.ts`).
+- **9.8** A format toggle with a selection acts on the selected letters. When
+  all of them have the format it comes off them, and stays on the rest of the
+  word or sentence. When some do not, all of them get it, as in Word, Docs and
+  Notion (`inline/restyle.ts`).
+- **9.9** Text typed or pasted at the edge of a drawn block (a formula, a
+  diagram, a table) goes on lines of its own, in the block's item or quote.
+  Under a table an empty line stays between them, unless the text starts with
+  a pipe: that is one more row (`interaction/blockEdgeTyping.ts`).
+- **9.10** While cells of a table are selected by a drag or from the menu, the
+  table has the focus, and nothing happens at the caret in the text. Formats go
+  on or off each selected cell. Backspace, Delete and a cut empty the cells,
+  unless the table would lose a row or column by it. A typed letter replaces
+  the first cell's text; Enter, Tab and the arrows go into it. Escape lets the
+  cells go. Commands for lines do nothing (`tablev2/selectedCellKeys.ts`).
 
 ## §10 Conformance
 
@@ -257,6 +283,9 @@ opener with a later fence, swallowing unrelated content (I1).
   UNCLOSED opener still types in place (the language flow for a pasted
   fence); editing an existing tag is a RAW-mode operation. This also closes
   the old gap where lengthening a closed opener re-opened the block.
+- **12.7a Code holds any fence.** An edit that puts a line in the code which
+  would close the block (typed, pasted, or left by a deletion) lengthens the
+  block's own two fences.
 - **12.8 Tab indents in code.** Inside a block's content, Tab inserts an
   indent unit and Shift-Tab removes leading indent — never focus
   navigation. Outside code both decline (lists keep `listIndent`,

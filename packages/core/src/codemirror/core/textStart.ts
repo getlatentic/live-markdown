@@ -1,11 +1,13 @@
 /**
- * Where a line's text starts, behind the markers in front of it. Asked for
+ * Where a line's text starts, behind the markers in front of it, or the end
+ * of a link's address that began on the line above. Asked for
  * every caret move and letter, so the line's first characters are looked at
  * before its syntax tree: a caret in the text costs no tree work.
  */
 
 import type { EditorState, Line } from "@codemirror/state";
 
+import { linkTailEnd } from "./inlineSpan";
 import { lineStructure, nestedMarkersEnd } from "./lineStructure";
 import { markersHidden } from "./markersHidden";
 
@@ -29,6 +31,9 @@ export function textStart(state: EditorState, line: Line): number {
 export function textStartFrom(state: EditorState, pos: number): number | null {
   if (!markersHidden(state)) return null;
   const line = state.doc.lineAt(pos);
+  const firstParen = line.text.indexOf(")") + 1;
+  const tail = pos - line.from < firstParen ? linkTailEnd(state, line) : null;
+  if (tail !== null) return pos <= tail ? tail : null;
   const markers = CAN_BE_MARKERS.exec(line.text);
   if (!markers || pos - line.from > markers[0].length) return null;
   const start = textStart(state, line);

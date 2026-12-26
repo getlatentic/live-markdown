@@ -74,7 +74,7 @@ jobs:
       - name: Fetch TLC
         run: |
           mkdir -p .tools
-          curl -fsSL -o .tools/tla2tools.jar https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
+          curl -fsSL --retry 5 --retry-all-errors -o .tools/tla2tools.jar https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
           echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  .tools/tla2tools.jar" | sha256sum -c -
       # `LineKeysRules.tla` is generated; the test job fails when it is stale.
       - name: Check the line-key model
@@ -86,3 +86,44 @@ jobs:
         run: |
           cp ../LineKeys.tla ../LineKeys.cfg .
           java -cp ../../../../.tools/tla2tools.jar tlc2.TLC -config LineKeys.cfg LineKeys.tla
+      - name: Check that drawing a long line comes to rest
+        working-directory: packages/core/model
+        run: java -cp ../../../.tools/tla2tools.jar tlc2.TLC -config LongLine.cfg LongLine.tla
+      # Without the rule the model must loop, or it no longer describes the bug.
+      # 13 is TLC's exit code for a liveness property that does not hold.
+      - name: Check that it does not without the rule
+        working-directory: packages/core/model
+        run: |
+          code=0
+          java -cp ../../../.tools/tla2tools.jar tlc2.TLC -config LongLineCrossed.cfg LongLine.tla || code=$?
+          test "$code" -eq 13
+
+  proof:
+    name: proof (Lean)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lean
+        run: |
+          curl -fsSL --retry 5 --retry-all-errors -o elan-init.sh https://raw.githubusercontent.com/leanprover/elan/v4.4.0/elan-init.sh
+          sh elan-init.sh -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Check the edits of styled text
+        working-directory: packages/core/model
+        run: lean -DwarningAsError=true InlineEdit.lean
+      - name: Check the prefixes of lists and quotes
+        working-directory: packages/core/model
+        run: lean -DwarningAsError=true BlockPrefix.lean
+      - name: Check the blocks and the edits across them
+        working-directory: packages/core/model
+        run: lean -DwarningAsError=true LeafBlocks.lean
+      # `model.test.ts`, `prefixModel.test.ts` and `leafModel.test.ts` hold the editor to these answers.
+      - name: Check that its answers are the ones the tests read
+        working-directory: packages/core/model
+        run: |
+          lean --run InlineEdit.lean | diff - inline-edit.tsv
+          lean --run InlineEdit.lean styles | diff - inline-styles.tsv
+          lean --run BlockPrefix.lean | diff - block-prefix.tsv
+          lean --run BlockPrefix.lean enter | diff - block-enter.tsv
+          lean --run LeafBlocks.lean | diff - leaf-blocks.tsv
+          lean --run LeafBlocks.lean edits | diff - leaf-edits.tsv

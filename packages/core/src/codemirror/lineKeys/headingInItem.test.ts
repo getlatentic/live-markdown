@@ -58,18 +58,18 @@ describe("Delete from the line above a heading in an item", () => {
 
 describe("Enter in front of a heading in an item", () => {
   it.each([
-    ["- ‸text", "-\n- ‸text"],
-    ["- # ‸Head", "-\n- # ‸Head"],
-    ["1. ## ‸Head", "1.\n2. ## ‸Head"],
-    ["> - # ‸Head", "> -\n> - # ‸Head"],
+    ["- ‸text", "- \n- ‸text"],
+    ["- # ‸Head", "- \n- # ‸Head"],
+    ["1. ## ‸Head", "1. \n2. ## ‸Head"],
+    ["> - # ‸Head", "> - \n> - # ‸Head"],
     ["- > # ‸Head", "- >\n  > # ‸Head"],
-    ["- #  ‸Head", "-\n- #  ‸Head"],
+    ["- #  ‸Head", "- \n- #  ‸Head"],
   ])("moves the text down whole, as in an item with none: %j gives %j", (before, after) => {
     expect(pressed("Enter", before)).toBe(after);
   });
 
   it("keeps an empty item apart from the paragraph above", () => {
-    expect(pressed("Enter", "x\n- # ‸Head")).toBe("x\n\n-\n- # ‸Head");
+    expect(pressed("Enter", "x\n- # ‸Head")).toBe("x\n\n- \n- # ‸Head");
   });
 
   it("splits the text inside the heading", () => {

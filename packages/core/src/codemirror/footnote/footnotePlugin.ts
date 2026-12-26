@@ -37,6 +37,9 @@ function buildDecorations(view: EditorView): { decorations: DecorationSet; atomi
         while ((m = FOOTNOTE_REF_RE.exec(line.text)) !== null) {
           const matchStart = line.from + m.index;
           const matchEnd = matchStart + m[0].length;
+          // Text beyond the drawn part of a long line has a placeholder, which
+          // nothing may run into (core/plugin.ts).
+          if (matchStart < from || matchEnd > to) continue;
           if (inCode(tree, matchStart) || inCode(tree, matchEnd - 1)) continue;
           const labelStart = matchStart + 2;
           const labelEnd = matchEnd - 1;

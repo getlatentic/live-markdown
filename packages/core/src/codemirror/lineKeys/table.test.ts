@@ -6,7 +6,7 @@ import { actionsFor, TABLE, type LineKeyName } from "./table";
 
 const KINDS: LineKind[] = [
   "none", "empty", "gap", "quoteGap", "tableGap", "paragraph", "indented", "heading", "rule", "bullet", "ordered", "task", "nested",
-  "nestedOrdered", "nestedTask", "quotedItem", "quotedOrdered", "quotedTask", "quotedNested", "quotedNestedOrdered", "quotedNestedTask", "continuation", "lazy", "quote", "emptyQuote", "lazyQuote", "indentedQuote", "fence", "code", "table",
+  "nestedOrdered", "nestedTask", "quotedItem", "quotedOrdered", "quotedTask", "quotedNested", "quotedNestedOrdered", "quotedNestedTask", "continuation", "quotedContinuation", "lazy", "quote", "emptyQuote", "quotedGap", "lazyQuote", "indentedQuote", "fence", "code", "table",
 ];
 const PLACES: CaretAt[] = ["blank", "start", "middle", "end", "margin", "indent", "marker", "number", "selection"];
 const KEYS = Object.keys(TABLE) as LineKeyName[];
@@ -39,6 +39,7 @@ describe("the line-key table", () => {
     ["Backspace", "heading", "paragraph", "start", "joinHeadingAbove"],
     ["Backspace", "heading", "none", "start", "removeMarker"],
     ["Backspace", "continuation", "bullet", "start", "removeIndent"],
+    ["Backspace", "quotedContinuation", "quotedItem", "start", "removeIndent"],
     ["Backspace", "paragraph", "paragraph", "start", "deleteBefore"],
     ["Backspace", "bullet", "bullet", "middle", "deleteBefore"],
     ["Enter", "bullet", "bullet", "blank", "leaveList"],

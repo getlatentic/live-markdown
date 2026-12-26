@@ -14,8 +14,8 @@ import { caretCanRest, seen } from "./seen";
 
 const LINES = [
   "", "word", "a **bold** z", "a *it* z", "a `co` z", "a ~~st~~ z", "a [li](u) z",
-  "# Head", "# ", "# **bold**", "- item", "- ", "- **bold**", "1. item", "1. ", "- [ ] task", "- [ ] ",
-  "> quoted", "> ", "> - item", "> # Head", "- # Head", "- > item",
+  "# Head", "# ", "# **bold**", "# a *it* z", "# a [li](u) z", "- item", "- ", "- **bold**", "- a *it* z", "- a `co` z", "- a [link](u) z", "- ***both***", "- [**li**nk](u)", "- [ ] **ta sk**", "1. **bold**", "1. item", "1. ", "- [ ] task", "- [ ] ",
+  "> quoted", "> ", "> - item", "> # Head", "- # Head", "- > item", "- > **bold**", "> # **Head**", "> - **bold**",
 ];
 const AROUND: readonly [above: string, below: string][] = [["", ""], ["para\n\n", "\n\nend"], ["- above\n", "\n- below"], ["> above\n", "\n> below"]];
 

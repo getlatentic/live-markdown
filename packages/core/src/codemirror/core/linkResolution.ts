@@ -13,7 +13,7 @@
  * nothing looked broken enough to report.
  */
 
-import { type EditorState, RangeSet, RangeValue, StateField } from "@codemirror/state";
+import { type EditorState, Facet, RangeSet, RangeValue, StateField } from "@codemirror/state";
 
 import { DefinedLabels, LabelCounts } from "./labelCounts";
 import { treeEdits } from "./treeEdits";
@@ -102,11 +102,16 @@ export const linkDefinitions = StateField.define<Definitions>({
   provide: () => treeEdits,
 });
 
+/** The labels of another note, for a part of it read on its own. */
+export const givenLabels = Facet.define<ReadonlySet<string>, ReadonlySet<string> | null>({ combine: ([labels]) => labels ?? null });
+
 const labelsWithoutField = new WeakMap<EditorState, ReadonlySet<string>>();
 
 /** Every label the document defines, as far as it is parsed. The painter
  *  installs the field; a state without it (source mode) is read once. */
 export function definedLabels(state: EditorState): ReadonlySet<string> {
+  const given = state.facet(givenLabels);
+  if (given) return given;
   const field = state.field(linkDefinitions, false);
   if (field) return field.labels;
   let labels = labelsWithoutField.get(state);

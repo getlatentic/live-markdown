@@ -102,8 +102,8 @@ describe("Backspace or Delete over a selection across ordered items", () => {
       expect(pressing("«- a»\n      code\n  - b", "Backspace")).toBe("«- a»\n      code\n  - b");
     });
 
-    it("deletes where the code reads as it did", () => {
-      expect(pressing("«- a\n»  ```\n  x\n  ```\n- b", "Backspace")).toBe("‸  ```\n  x\n  ```\n- b");
+    it("keeps the item the code is in", () => {
+      expect(pressing("«- a\n»  ```\n  x\n  ```\n- b", "Backspace")).toBe("‸- ```\n  x\n  ```\n- b");
       expect(pressing("- x\n- «a»\n  ```\n  x\n  ```\n- b", "Backspace")).toBe("- x\n- ‸\n  ```\n  x\n  ```\n- b");
     });
   });

@@ -2,8 +2,95 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Bold, italic and code act on the letters you select.** With part of a bold
+  word selected, the button took bold off the whole word. It now comes off the
+  selected letters. A selection that is only partly bold becomes bold.
+
 ### Fixed
 
+- **Bold, italic and code stay on while you type.** Turned on with nothing
+  selected, bold ended at the first space, and italic inside bold showed the
+  asterisks of both. The format now lasts until it is turned off or the caret
+  moves, and the note does not change before something is typed.
+- **A file keeps its line endings.** Saving a file with Windows line endings
+  gave every line a Unix one, so Git showed all of it as changed; with front
+  matter it was left with both. New lines get the ending most lines have, and in
+  a mixed file the others keep theirs. Selection ranges count both characters.
+- **A file that starts with a byte order mark reads like any other.** Some
+  Windows programs write one. It kept a heading on the first line from showing
+  as one, and front matter from being read. It is kept in the file.
+- **A very long paragraph with links opens at once.** A line of 100 KB could
+  freeze the page for 14 seconds in WebKit: where the drawn part of the line
+  ended inside a link's hidden address, all of it was drawn, three times over.
+- **A row of empty cells keeps its height.** It shrank to a thin strip.
+- **Keys and buttons act on the selected cells of a table.** After a drag over
+  cells they acted at the hidden caret: Backspace took a letter from the text
+  elsewhere in the note. Bold, italic and code now go on each cell, Backspace,
+  Delete and a cut empty the cells, and a letter replaces the first one's text.
+- **Text at the edge of a table stays out of it.** With the caret at the end of
+  a table, typed text became one more row and pasted text joined the last cell.
+  It now goes on a line of its own. A note that is only a table can be typed in.
+- **Bold turned on stays on when the caret is set to where it already is.** The
+  next letter was typed without it.
+- **A formula moves with the text in front of it.** On macOS it was drawn over
+  the words before it when they grew wider.
+- **Enter at the start of a list item leaves a bullet above it.** The empty
+  item was saved as a bare `-`, which showed as a dash until a space was typed.
+- **The heading and task buttons work on a quote or a heading in a list
+  item.** On `- > text` they wrote `# > text` and `- [ ] > text`, where the
+  marks showed as text.
+- **Enter inside bold keeps both halves bold.** In a list item or a heading,
+  Enter in the middle of bold, italic, struck text, inline code or a link left
+  half of the markers on each line, so they showed as text. Each line now has
+  its own. Backspace joins the two halves again, and so does deleting the text
+  between two bold words. Highlights and wikilinks split the same way.
+- **Removing part of a styled word keeps the rest styled.** A selection that
+  started outside bold, a link or code and ended inside it, or the reverse,
+  took one marker of the two when it was deleted, cut, typed over or pasted
+  over, and the other showed as text. A selection dragged to another place
+  takes its style along.
+- **A dragged or copied piece of styled text is whole markdown.** Dropped into
+  other styled text it broke the markers there, and the letter in both of two
+  italics was copied as bold.
+- **A reference link hides the name of its address.** `[text][name]` showed the
+  `[name]`. Typing in `[text][]` keeps the link.
+- **Text from an input method keeps its format when a key follows at once.**
+  With bold on, a space or Enter right after a composed word left it plain.
+- **Bold, italic and code with only a hidden marker selected no longer fail.**
+  Shift and an arrow key at the edge of bold text selects its marker, which
+  is not shown. The button then set an invalid selection.
+- **Text put on the empty line under a table is a paragraph.** With no empty
+  line between, Markdown reads it as one more row. Typing or pasting there now
+  leaves an empty line. Text that starts with `|` is still a row.
+- **Bold, italic and code leave a wikilink's target and a formula alone.** They
+  wrote their markers inside. A wikilink cut at its edge still links to its
+  note.
+- **A selection with an end in a code block can be deleted, cut, typed over and
+  pasted over.** Cutting one left a lone fence, which made code of the rest of
+  the note, and the keys did nothing. The code block now keeps its fences and
+  the code outside the selection, and the text around it keeps its own block.
+- **Three backticks typed or pasted inside a code block stay code.** They ended
+  the block, and the rest of the note turned into code.
+- **Backspace undoes Enter in a list inside a quote in as many presses as
+  outside one.** It took the hidden indent one space at a time.
+- **Joining item 10 back onto item 9 moves the lines below it back too.** They
+  stayed one column too far in.
+- **Bold, italic and code go on each cell of a table that is selected.** The
+  markers went across the cells.
+- **A format that would cost a letter another one is not made.** Bold ends at a
+  letter only behind a letter, so `[a](u)b` has no bold for the link alone.
+- **Cutting a part of a formula or a footnote together with the text beside it
+  takes all of it.** Its `$` or `]` stayed behind.
+- **The caret stays out of a link's title on the next line.** A letter typed
+  there broke the link.
+- **Enter in a heading with closing hashes leaves none on the new line.**
+  `# Title #` split in two showed the last `#` as text.
+- **Shift-Enter at the edge of styled text breaks outside its markers.** It
+  put them on two lines, where they showed as text.
+- **The arrow keys pass the end of a link in one step.** They stopped inside
+  its hidden address, where a letter typed changed the address unseen.
 - **The space around a table is the same above and below, and a click in it
   works.** The space above was five times the one below, and a click in it did
   nothing. It now puts the caret on the line beside the table.

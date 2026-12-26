@@ -4,14 +4,18 @@
  * where in the line the caret is — and the table names the action for it.
  */
 
-import { type EditorState, type Line, Prec } from "@codemirror/state";
-import { EditorView, keymap } from "@codemirror/view";
+import { insertNewlineAndIndent } from "@codemirror/commands";
+import { EditorSelection, type EditorState, type Line, Prec, type Transaction, type TransactionSpec } from "@codemirror/state";
+import { type Command, EditorView, keymap } from "@codemirror/view";
 
 import { lineStructure, type LineStructure, splitPoint } from "../core/lineStructure";
-import { lineBreakSite } from "../interaction/flankingGuard";
+import { lineBreakSite } from "../interaction/lineBreak";
+import { selectedTextFrom } from "../interaction/linePrefixGuard";
+import { softBreak } from "../interaction/softBreak";
 import { tableBefore } from "../interaction/visibleDelete";
 import { visibleCharBefore } from "../interaction/visiblePosition";
 import { openNumberRange } from "../list/numberEditing";
+import { replaceAcross } from "../structure/replaceAcross";
 import { startsTable } from "../table/tableJoinGuard";
 import { ACTIONS, type Press } from "./actions";
 import { hostCaretAt, hostLine, lineKeyRulesFacet, namedKindOfLine, runHostRules } from "./hostRules";
@@ -73,7 +77,8 @@ export function lineKey(view: EditorView, key: "Backspace" | "Delete" | "Enter" 
   const { state } = view;
   const { main } = state.selection;
   // Enter at the edge of styled text splits the line outside its markers.
-  const from = key === "Enter" && main.empty ? lineBreakSite(state, main.from) : main.from;
+  const from = key === "Enter" ? lineBreakSite(state, main.from) : main.from;
+  const to = key === "Enter" ? Math.max(from, lineBreakSite(state, main.to)) : main.to;
   const line = state.doc.lineAt(from);
   const structure = lineStructure(state, line);
   const kind = kindOfLine(state, line.number);
@@ -86,7 +91,7 @@ export function lineKey(view: EditorView, key: "Backspace" | "Delete" | "Enter" 
     const splitsAt = splitPoint(state, line, structure, pos);
     if (splitsAt !== pos) at = caretAt(state, line, splitsAt);
   }
-  const press: Press = { pos, to: main.empty ? pos : main.to, line, structure };
+  const press: Press = { pos, to: main.empty ? pos : to, line, structure };
   if (key === "Backspace" && main.empty) at = backspaceAt(view, press, kind);
   return run(view, key, press, kind, at);
 }
@@ -141,11 +146,32 @@ function ownStructure(state: EditorState, line: Line, typedTo: number): LineStru
   return outer.list && outer.list.markTo <= list.markFrom ? outer : structure;
 }
 
-/** Enter, Tab and Shift-Tab by the table, ahead of every other binding.
+const enterAt: Command = (view) => lineKey(view, "Enter");
+
+/** `breaks` where a selection with an end in a code block was, in one edit
+ *  with the deletion. False for any other selection. */
+function overBlocks(view: EditorView, breaks: Command): boolean {
+  const { state } = view;
+  const { main, ranges } = state.selection;
+  const cut = ranges.length > 1 ? null : replaceAcross(state, selectedTextFrom(state, main.from, main.to, true), main.to);
+  if (!cut || cut === "refused") return cut !== null;
+  const left = state.update({ changes: cut.changes, selection: EditorSelection.cursor(cut.caret) }).state;
+  let broken: Transaction | null = null;
+  // These commands ask a view for its state and dispatch alone.
+  const target = { state: left, dispatch: (tr: Transaction) => void (broken = tr) };
+  const asView = { ...target, dispatch: (...specs: TransactionSpec[]) => target.dispatch(left.update(...specs)) } as unknown as EditorView;
+  if (!breaks(asView)) insertNewlineAndIndent(target);
+  if (!broken) return true;
+  const { changes, newSelection } = broken as Transaction;
+  view.dispatch({ changes: cut.changes.compose(changes), selection: newSelection, userEvent: "input", scrollIntoView: true });
+  return true;
+}
+
+/** Enter, Tab and Shift-Tab by the table, and Shift-Enter, ahead of every other binding.
  *  Backspace and Delete are bound in `deleteNormalizerKeymap`. */
 export const lineKeysKeymap = Prec.highest(
   keymap.of([
-    { key: "Enter", run: (view) => lineKey(view, "Enter") },
+    { key: "Enter", run: (view) => overBlocks(view, enterAt) || lineKey(view, "Enter"), shift: (view) => overBlocks(view, softBreak) || softBreak(view) },
     { key: "Tab", run: (view) => lineKey(view, "Tab"), shift: (view) => lineKey(view, "Shift-Tab") },
   ]),
 );

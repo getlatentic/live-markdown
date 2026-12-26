@@ -41,7 +41,7 @@ describe("a bracketed span renders as a link only when it resolves", () => {
   });
 
   it("collapsed [ref][] resolves on its own label", () => {
-    expect(render(`see [ref][] now${DEFINITION}`).text.split("\n")[0]).toBe("see ref[] now");
+    expect(render(`see [ref][] now${DEFINITION}`).text.split("\n")[0]).toBe("see ref now");
   });
 
   it("matches labels case-insensitively, collapsing whitespace", () => {

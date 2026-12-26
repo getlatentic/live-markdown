@@ -93,7 +93,8 @@ describe("Delete and Backspace that join onto a bare marker, in the cases found 
   });
 
   it("does not join a fence line onto the line above it", () => {
-    for (const doc of ["a«\n»```\nx", "- a«\n  »```\n  x"]) expect(pressing(doc, "Backspace"), doc).toBe(doc);
+    expect(pressing("a«\n»```\nx", "Backspace")).toBe("a‸\n```\nx");
+    expect(pressing("- a«\n  »```\n  x", "Backspace")).toBe("- a‸\n  ```\n  x");
   });
 
   it("keeps an empty item before an indented fence", () => {

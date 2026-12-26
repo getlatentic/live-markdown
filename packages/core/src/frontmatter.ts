@@ -50,9 +50,16 @@ export interface MarkdownDocument {
    * down. Absent when there is no block, or when the caller builds one.
    */
   separator?: string;
+  /** What ends the lines of the block. Absent when it is "\n". */
+  lineBreak?: "\r\n";
+  /** The file starts with a byte order mark, which is in no other field. */
+  byteOrderMark?: true;
   /** The prose portion — everything after the separator. */
   body: string;
 }
+
+/** Some Windows programs put it at the start of a UTF-8 file. */
+const BYTE_ORDER_MARK = "\uFEFF";
 
 /**
  * Regex matches the frontmatter block at the start of a file:
@@ -76,6 +83,15 @@ const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---((?:\r?\n)*)/;
  *   - Empty frontmatter block (`---\n---`) → `frontmatter: {}`
  */
 export function parseFrontmatter(markdown: string): MarkdownDocument {
+  const marked = markdown.startsWith(BYTE_ORDER_MARK);
+  const doc = splitFrontmatter(marked ? markdown.slice(BYTE_ORDER_MARK.length) : markdown);
+  if (marked) doc.byteOrderMark = true;
+  const firstBreak = markdown.indexOf("\n");
+  if (firstBreak > 0 && markdown[firstBreak - 1] === "\r") doc.lineBreak = "\r\n";
+  return doc;
+}
+
+function splitFrontmatter(markdown: string): MarkdownDocument {
   const match = markdown.match(FRONTMATTER_RE);
   if (!match) {
     return { frontmatter: null, body: markdown };
@@ -110,11 +126,12 @@ export function parseFrontmatter(markdown: string): MarkdownDocument {
  *     block is semantically the same as "no frontmatter" and we
  *     prefer the cleaner shape on save)
  *   - Otherwise → `---\n<yaml>\n---<separator><body>`, the separator
- *     defaulting to one line break
+ *     defaulting to one line break, and `lineBreak` ending the block's lines
  */
 export function serializeMarkdown(doc: MarkdownDocument): string {
+  const mark = doc.byteOrderMark ? BYTE_ORDER_MARK : "";
   if (doc.frontmatter == null || Object.keys(doc.frontmatter).length === 0) {
-    return doc.body;
+    return mark + doc.body;
   }
   const yamlBlock = stringify(doc.frontmatter, {
     // Match the conventional GitHub / Obsidian dialect: 2-space
@@ -123,7 +140,9 @@ export function serializeMarkdown(doc: MarkdownDocument): string {
     indent: 2,
     lineWidth: 0,
   }).trimEnd();
-  return `---\n${yamlBlock}\n---${doc.separator ?? "\n"}${doc.body}`;
+  const lineBreak = doc.lineBreak ?? "\n";
+  const block = `---\n${yamlBlock}\n---`.replace(/\n/g, lineBreak);
+  return `${mark}${block}${doc.separator ?? lineBreak}${doc.body}`;
 }
 
 /**

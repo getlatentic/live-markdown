@@ -17,7 +17,7 @@ function after(run: Command, doc: string, caret: number): string {
 
 describe("deleting a word backward", () => {
   it("takes the word and leaves the formatting around what remains", () => {
-    expect(after(deleteWordBackward, "**Compose rocks**", 15)).toBe("**Compose **");
+    expect(after(deleteWordBackward, "**Compose rocks**", 15)).toBe("**Compose** ");
   });
 
   it("takes a bold word whole, markers and all, from outside its closing marker", () => {
@@ -73,7 +73,7 @@ describe("deleting a word forward", () => {
   });
 
   it("takes the next word inside formatting and keeps the rest formatted", () => {
-    expect(after(deleteWordForward, "**one two**", 2)).toBe("** two**");
+    expect(after(deleteWordForward, "**one two**", 2)).toBe(" **two**");
   });
 
   it("at the end of a line joins the next, as Delete does", () => {

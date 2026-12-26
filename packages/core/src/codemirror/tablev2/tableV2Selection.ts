@@ -10,10 +10,12 @@
 
 import { type EditorView } from "@codemirror/view";
 
+import type { CellText, EditCells } from "../core/selectedCells";
 import { cellAt } from "../table/tableCellNav";
 import { modelAt } from "../table/tableGeometry";
-import { type CellRef, cellElement } from "./cellEditingSurface";
+import { type CellRef, cellElement, cellRange } from "./cellEditingSurface";
 import { unescapePipes } from "./cellText";
+import { TABLE_WRAP_CLASS } from "./tableWidgetV2";
 
 // The V1 theme already styles this class; reuse it wholesale.
 export const SELECTED_CLASS = "cm-table-cell--selected";
@@ -68,7 +70,35 @@ export class CellSelectionController {
     for (const ref of refsIn(rect)) {
       cellElement(view, tableFrom, ref)?.classList.add(SELECTED_CLASS);
     }
+    this.focus(view);
   }
+
+  /** The table has the focus while its cells are selected. */
+  focus(view: EditorView): void {
+    const table = this.table(view);
+    if (!table || table === view.dom.ownerDocument.activeElement) return;
+    table.tabIndex = -1;
+    table.style.outline = "none";
+    table.focus({ preventScroll: true });
+  }
+
+  hasFocus(view: EditorView): boolean {
+    const table = this.table(view);
+    return table !== null && table === view.dom.ownerDocument.activeElement;
+  }
+
+  /** See {@link EditCells}. */
+  edit: EditCells = (view, edit) => {
+    const { sel } = this;
+    if (!sel) return false;
+    const cells = refsIn(sel.rect).map((ref) => cellRange(view.state, sel.tableFrom, ref));
+    const spec = edit(cells.filter((cell): cell is CellText => cell !== null && cell.from < cell.to));
+    if (!spec) return true;
+    view.dispatch(spec);
+    // The edit let the cells go with the document they were in.
+    this.set(view, sel.tableFrom, sel.rect);
+    return true;
+  };
 
   get(): { tableFrom: number; rect: CellRect } | null {
     return this.sel;
@@ -95,6 +125,12 @@ export class CellSelectionController {
       lines.push(cells.join("\t"));
     }
     return lines.join("\n");
+  }
+
+  private table(view: EditorView): HTMLElement | null {
+    if (!this.sel) return null;
+    const { tableFrom, rect } = this.sel;
+    return cellElement(view, tableFrom, { row: rect.r0, col: rect.c0 })?.closest<HTMLElement>(`.${TABLE_WRAP_CLASS}`) ?? null;
   }
 
   private unpaint(view: EditorView): void {

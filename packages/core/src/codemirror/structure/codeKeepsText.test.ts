@@ -67,32 +67,26 @@ describe("Delete taking an empty item's marker onto the line above", () => {
   });
 });
 
+/** What stands in the note, with the selection gone. */
+const note = (doc: string): string => doc.replace(/[«»‸]/g, "");
+
 describe("Deleting a selection that holds a fence's opener but not its closer", () => {
-  // The closer would open a block that takes in the lines after it.
-  it("does nothing", () => {
+  it("takes the code and leaves both fences", () => {
     const doc = "- a\n  «```\n  x»\n  ```\n  - y\n\n  z";
-    expect(pressing(doc, "Backspace")).toBe(doc);
-    expect(pressing(doc, "Delete")).toBe(doc);
+    for (const key of ["Backspace", "Delete"]) expect(pressing(doc, key)).toBe("- a\n  ```\n  ‸\n  ```\n  - y\n\n  z");
   });
 });
 
-describe("Deleting the line break before a closing fence", () => {
-  // The closer would join the content line and leave the block open.
-  it("does nothing", () => {
-    const doc = "```\nw2«\n»```\nw3";
-    expect(pressing(doc, "Delete")).toBe(doc);
-    expect(pressing(doc, "Backspace")).toBe(doc);
-  });
-});
-
-describe("Deleting the line break after a fence line", () => {
-  // The next line would join the fence line: a closer with text after it
-  // closes nothing, an opener takes the code line into its info string.
-  it("does nothing", () => {
-    for (const doc of ["```\nw1\n```«\n»w2\nw3", "```«\n»w1\n```\nw2", "````«\nw1\n»w2"]) {
-      expect(pressing(doc, "Delete"), doc).toBe(doc);
-      expect(pressing(doc, "Backspace"), doc).toBe(doc);
+describe("Deleting the line break beside a fence line", () => {
+  // Another line's text on a fence's line would leave the block open.
+  it("leaves the note as it is", () => {
+    for (const doc of ["```\nw2«\n»```\nw3", "```\nw1\n```«\n»w2\nw3", "```«\n»w1\n```\nw2"]) {
+      for (const key of ["Delete", "Backspace"]) expect(note(pressing(doc, key)), doc).toBe(note(doc));
     }
+  });
+
+  it("takes only the code that goes with it", () => {
+    for (const key of ["Delete", "Backspace"]) expect(pressing("````«\nw1\n»w2", key)).toBe("````\n‸w2");
   });
 });
 

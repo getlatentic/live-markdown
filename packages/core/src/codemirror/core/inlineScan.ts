@@ -17,10 +17,24 @@
 
 import { Facet } from "@codemirror/state";
 
+/** Where the text of a match stands, between the markers the editor hides. */
+export interface ScannedText {
+  /** Offsets into the match. */
+  readonly from: number;
+  readonly to: number;
+  /** What opens and closes a part of the text that means the same as the
+   *  whole: half of `[[note]]` still links to `note`, as `[[note|ha]]`. */
+  readonly open: string;
+  readonly close: string;
+}
+
 export interface InlineScanRule {
   readonly name: string;
   /** Global-flagged; the scanner drives `exec` and resets `lastIndex`. */
   readonly pattern: RegExp;
+  /** The text an edit may cut, or null in a match that is none. Left out for
+   *  a construct with no text of its own to edit (a formula). */
+  text?(match: RegExpExecArray): ScannedText | null;
   /** Markup for one match. Escaping document text is the rule's job. */
   render(match: RegExpExecArray): string;
   /**

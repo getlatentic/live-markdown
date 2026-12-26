@@ -28,7 +28,7 @@
  * `firstChild.to .. lastChild.from`.
  */
 
-import { countColumn, EditorSelection, type ChangeSpec, type EditorState, type Line } from "@codemirror/state";
+import { countColumn, EditorSelection, type EditorState, type Line } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 
 import { fenceBackspaceGuard, fenceDeleteGuard } from "../code/fenceDeleteGuards";
@@ -39,35 +39,15 @@ import { armedTable, setArmedTable } from "../table/tableArmed";
 import { editChangesTable } from "../table/tableExtent";
 import { tableField } from "../table/tableField";
 import { closingGapBreaksTable, hasText, joinedReadsAsRow, joinsHeader, readsAsRow, tableEndingOn, tableStartingOn, tableUnder } from "../table/tableJoinGuard";
+import { replaceStyled } from "../inline/edit";
 import { visibleCharAfter, visibleCharBefore } from "./visiblePosition";
 import { blockPrefixEnd, codeContainerColumn, lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { takeBlankLineAboveCode } from "../code/codeBlankLine";
+import { replaceAcross } from "../structure/replaceAcross";
 import { settledKeyEdit, withListNumbers, withListNumbersKeepingCode } from "../structure/listNumbersAfter";
 
 export { blockPrefixEnd };
-
-// Lezer's SyntaxNode type isn't directly exposed via @codemirror/language's
-// public types and `@lezer/common` is a transitive dep. The structural
-// shape we use is small enough to inline rather than pull a new direct
-// dependency just for the type.
-type SyntaxNodeLike = {
-  readonly name: string;
-  readonly from: number;
-  readonly to: number;
-  readonly parent: SyntaxNodeLike | null;
-  readonly firstChild: SyntaxNodeLike | null;
-  readonly lastChild: SyntaxNodeLike | null;
-  readonly nextSibling: SyntaxNodeLike | null;
-};
-
-const COLLAPSIBLE_SPAN_NAMES = new Set([
-  "StrongEmphasis",
-  "Emphasis",
-  "InlineCode",
-  "Link",
-  "Strikethrough",
-]);
 
 /**
  * Length of a line's leading block prefix, read from its text alone.
@@ -82,85 +62,9 @@ export function blockPrefixLength(lineText: string): number {
   return match ? match[0].length : 0;
 }
 
-/**
- * If the planned deletion `[from, to]` would empty (or already empties)
- * a collapsible styled span, return the span's full source range
- * (markers included). Otherwise return `null`.
- */
-function findCollapsibleSpan(
-  view: EditorView,
-  from: number,
-  to: number,
-): { from: number; to: number } | null {
-  const tree = treeAt(view.state, to);
-  // Walk up from the deletion's left edge.
-  let node: SyntaxNodeLike | null = tree.resolveInner(from, 1) as unknown as SyntaxNodeLike;
-  while (node) {
-    if (COLLAPSIBLE_SPAN_NAMES.has(node.name)) {
-      const first = node.firstChild;
-      const last = closingMark(node);
-      if (first && last && first !== last) {
-        const contentStart = first.to;
-        const contentEnd = last.from;
-        // Remaining content after deletion =
-        //   [contentStart, from) ∪ [to, contentEnd)
-        // span collapses if both halves are empty.
-        const leftKept = Math.max(0, from - contentStart);
-        const rightKept = Math.max(0, contentEnd - to);
-        if (leftKept === 0 && rightKept === 0) {
-          return { from: node.from, to: node.to };
-        }
-      }
-      // Stop at the first collapsible match — outer spans aren't
-      // affected by inner-content deletes.
-      break;
-    }
-    node = node.parent;
-  }
-  return null;
-}
-
-/** The mark that closes a span's content: a link's `]`, since its address
- *  follows the text; any other span's last child. */
-function closingMark(span: SyntaxNodeLike): SyntaxNodeLike | null {
-  if (span.name !== "Link") return span.lastChild;
-  for (let child = span.firstChild?.nextSibling ?? null; child; child = child.nextSibling) {
-    if (child.name === "LinkMark") return child;
-  }
-  return span.lastChild;
-}
-
 export interface TextRange {
   from: number;
   to: number;
-}
-
-/** `ranges` in order, with any that touch or overlap made one. */
-function merged(ranges: readonly TextRange[]): TextRange[] {
-  const out: TextRange[] = [];
-  for (const range of [...ranges].sort((a, b) => a.from - b.from)) {
-    const last = out[out.length - 1];
-    if (last && range.from <= last.to) last.to = Math.max(last.to, range.to);
-    else out.push({ ...range });
-  }
-  return out;
-}
-
-/** Each range widened over the styled span it empties (§8.3), until none
- *  widens further: emptying an inner span can empty the one around it. */
-function withEmptiedSpans(view: EditorView, ranges: readonly TextRange[]): TextRange[] {
-  let current = merged(ranges);
-  for (;;) {
-    const widened = merged(
-      current.map((range) => {
-        const span = findCollapsibleSpan(view, range.from, range.to);
-        return span ? { from: Math.min(range.from, span.from), to: Math.max(range.to, span.to) } : range;
-      }),
-    );
-    const settled = widened.length === current.length && widened.every((range, i) => range.from === current[i].from && range.to === current[i].to);
-    if (settled) return widened;
-    current = widened;
-  }
 }
 
 /**
@@ -170,38 +74,52 @@ function withEmptiedSpans(view: EditorView, ranges: readonly TextRange[]): TextR
  * first's going forward.
  */
 export function deleteVisible(view: EditorView, ranges: readonly TextRange[], direction: "backward" | "forward", keepsCode = false): boolean {
-  const deletions = withEmptiedSpans(view, ranges.filter((range) => range.from < range.to));
-  if (deletions.length === 0) return true;
+  const taken = ranges.filter((range) => range.from < range.to);
+  if (taken.length === 0) return true;
+  // What stands between two runs is hidden.
+  const { caret, ...change } = replaceStyled(view.state, Math.min(...taken.map((range) => range.from)), Math.max(...taken.map((range) => range.to)));
+  const deletions = [change];
   // Nothing goes that would change a table it does not take whole.
   if (editChangesTable(view.state, deletions)) return true;
   // Nor would one that leaves a lone fence line to swallow what follows.
   if (splitsFence(view.state, deletions)) return true;
-  const plain = view.state.changes(deletions.map((range): ChangeSpec => ({ ...range, insert: "" })));
+  const plain = view.state.changes(change);
   const changes = keepsCode ? withListNumbersKeepingCode(view.state, plain) : withListNumbers(view.state, plain);
   // A selection that would change the code of a line it leaves does nothing.
   if (!changes) return true;
-  const nearest = direction === "backward" ? deletions[deletions.length - 1] : deletions[0];
   view.dispatch({
     changes,
-    selection: EditorSelection.cursor(changes.mapPos(nearest.from, -1)),
+    selection: EditorSelection.cursor(changes.mapPos(change.from, -1) + caret),
     userEvent: `delete.${direction}`,
     scrollIntoView: true,
   });
   return true;
 }
 
+/** Delete a selection with an end in a code block, which keeps its fences.
+ *  False where it has none: its text goes, and what is left joins. */
+export function deleteAcross(view: EditorView, from: number, to: number): boolean {
+  const edited = replaceAcross(view.state, from, to);
+  if (!edited) return false;
+  if (edited !== "refused") {
+    view.dispatch({ changes: edited.changes, selection: EditorSelection.cursor(edited.caret), userEvent: "delete.backward", scrollIntoView: true });
+  }
+  return true;
+}
+
 /** Join the next line, whose item's marker the join takes, with the
  *  ordered items after it numbered as the joined document reads them. */
-function joinTakingMarker(view: EditorView, from: number, to: number): boolean {
+function joinTakingMarker(view: EditorView, lineEnd: number, textFrom: number): boolean {
   const { state } = view;
+  const { from, to, insert, caret } = replaceStyled(state, lineEnd, textFrom);
   if (editChangesTable(state, [{ from, to }])) return true;
   // A task's text that starts a block would stop being text without its box.
   const taken = lineStructure(state, state.doc.lineAt(to)).list;
   if (taken?.task && startsBlock(state, state.sliceDoc(to, state.doc.lineAt(to).to))) return true;
   if (joinAfterBareMarker(view, from, to, "forward")) return true;
   // Taking it would turn an item after it into code: the key does nothing.
-  const changes = settledKeyEdit(state, state.changes({ from, to }));
-  if (changes) view.dispatch({ changes, selection: EditorSelection.cursor(from), userEvent: "delete.forward", scrollIntoView: true });
+  const changes = settledKeyEdit(state, state.changes({ from, to, insert }));
+  if (changes) view.dispatch({ changes, selection: EditorSelection.cursor(from + caret), userEvent: "delete.forward", scrollIntoView: true });
   return true;
 }
 

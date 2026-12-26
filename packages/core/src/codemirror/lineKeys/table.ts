@@ -32,7 +32,7 @@ export type Action =
   | "deleteBefore" // the visible character before the caret, or join the line above
   | "removeMarker" // the line becomes plain text where it stands
   | "markerToIndent" // the item's text stays in the item above
-  | "removeIndent" // an item's further line moves to the margin
+  | "removeIndent" // an item's further line moves to the margin, or to its quote marks
   | "closeGapAbove" // the empty line above goes, the heading stays
   | "joinHeadingAbove" // the heading joins the line above and takes its kind
   | "parkAtTable" // the caret goes to the table's end; from there, the table goes (§8.4)
@@ -80,23 +80,22 @@ const TASKS: LineKind[] = ["task", "nestedTask", "quotedTask", "quotedNestedTask
 const ITEMS: LineKind[] = ["bullet", "ordered", "nested", "nestedOrdered", "quotedItem", "quotedOrdered", "quotedNested", "quotedNestedOrdered", ...TASKS];
 
 /** Lines an item's text can stay under once its marker is gone. */
-const IN_A_LIST: LineKind[] = [...ITEMS, "continuation", "lazy", "gap"];
+const IN_A_LIST: LineKind[] = [...ITEMS, "continuation", "quotedContinuation", "lazy", "gap", "quotedGap"];
 /** Text that is not part of a list: an empty item cannot begin a list under it. */
 const PLAIN_TEXT: LineKind[] = ["paragraph", "indented", "quote", "lazyQuote", "indentedQuote", "table"];
-const EMPTY: LineKind[] = ["empty", "gap", "quoteGap"];
+const EMPTY: LineKind[] = ["empty", "gap", "quoteGap", "emptyQuote", "quotedGap"];
 /** A table, or the empty lines after one: nothing but space up to the table. */
 const AFTER_TABLE = all(["table", "tableGap"], "parkAtTable");
 
 /** The marker becomes an indent where the text then still reads as part of
  *  the item above, which the item's own indent and a gap can prevent. */
 const itemBackspace: Row = {
-  // An empty quote line in a quoted list stands where an empty line would.
-  start: { ...all<Action>([...IN_A_LIST, "emptyQuote"], ["markerToIndent", "removeMarker"]), else: "removeMarker" },
+  start: { ...all<Action>(IN_A_LIST, ["markerToIndent", "removeMarker"]), else: "removeMarker" },
   blank: "removeMarker",
   else: "deleteBefore",
 };
 
-const headingBackspace: Cell<Action> = { none: "removeMarker", fence: "parkAtFence", ...AFTER_TABLE, ...all([...EMPTY, "emptyQuote"], "closeGapAbove"), else: "joinHeadingAbove" };
+const headingBackspace: Cell<Action> = { none: "removeMarker", fence: "parkAtFence", ...AFTER_TABLE, ...all(EMPTY, "closeGapAbove"), else: "joinHeadingAbove" };
 
 /** Text with nothing in front of it on its line: only space stands between
  *  the caret and a table above. */
@@ -151,18 +150,18 @@ export const TABLE: Record<LineKeyName, KeyTable> = {
   Backspace: onSelection("deleteSelection", underTable({
     ...rows(ITEMS, itemBackspace),
     heading: { start: headingBackspace, blank: headingBackspace, else: "deleteBefore" },
-    continuation: { start: "removeIndent", else: "deleteBefore" },
+    ...rows(["continuation", "quotedContinuation"], { start: "removeIndent", else: "deleteBefore" }),
     paragraph: textBackspace,
     indented: textBackspace,
     quote: textBackspace,
     tableGap: { else: "parkAtTable" },
     // Joined up, an empty quote line would bring the lines after it under
     // the table.
-    emptyQuote: { else: { table: "parkAtTable", else: "deleteBefore" } },
+    ...rows(["emptyQuote", "quotedGap"], { else: { table: "parkAtTable", else: "deleteBefore" } }),
     // `start` is before the table's source and `end` is after it; a table
     // is one block, so Backspace before it only closes an empty line above,
     // or an empty line of its quote.
-    table: { start: { ...all([...EMPTY, "emptyQuote"], "closeGapAbove"), else: "nothing" }, end: "parkAtTable", else: "deleteBefore" },
+    table: { start: { ...all(EMPTY, "closeGapAbove"), else: "nothing" }, end: "parkAtTable", else: "deleteBefore" },
     else: { else: "deleteBefore" },
   })),
   Delete: onSelection("deleteSelection", { else: { else: "deleteAfter" } }),
@@ -176,7 +175,8 @@ export const TABLE: Record<LineKeyName, KeyTable> = {
     ...rows(["nestedTask", "quotedNestedTask"], { ...itemEnter, start: "splitTask", blank: ["leaveInnerList", "outdentItem"] }),
     continuation: { start: "openLineAbove", else: "newline" },
     quote: quoted,
-    emptyQuote: { else: ["leaveItemQuote", "continueQuote"] },
+    quotedContinuation: quoted,
+    ...rows(["emptyQuote", "quotedGap"], { else: ["leaveItemQuote", "continueQuote"] }),
     lazyQuote: quoted,
     indentedQuote: quoted,
     heading: { start: "moveHeadingDown", else: "newline" },

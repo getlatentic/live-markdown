@@ -12,10 +12,11 @@ import { backspaceAtItem, type Unmark } from "../structure/backspaceAtItem";
 import { enterInItem } from "../structure/enterInItem";
 import { settledKeyEdit, withListNumbers } from "../structure/listNumbersAfter";
 
-import { blockPrefixEnd, lineStructure, type LineStructure, paragraphContainerAbove, splitPoint } from "../core/lineStructure";
+import { blockPrefixEnd, headingTextEnd, lineStructure, type LineStructure, paragraphContainerAbove, splitPoint } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
+import { breakStyled } from "../inline/break";
 import { selectedTextFrom } from "../interaction/linePrefixGuard";
-import { applyDeletion, deleteAfter, deleteBefore, joinAfterBareMarker, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
+import { applyDeletion, deleteAcross, deleteAfter, deleteBefore, joinAfterBareMarker, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
 import { type ItemNode, itemBefore, itemMarkedAt } from "../list/itemNumbers";
 import { indentListItem, outdentListItem } from "../list/listIndent";
 import { closingGapBreaksTable, tableStartingOn } from "../table/tableJoinGuard";
@@ -74,13 +75,14 @@ function unmark(view: EditorView, line: Line, markFrom: number, markTo: number, 
   return edit(view, edited.changes, edited.caret, "delete.backward");
 }
 
-/** The item's further line goes to the margin; where that would change how
+/** The item's further line goes to the margin, or to its quote marks; where that would change how
  *  a line after it reads, the key does nothing. */
 const removeIndent: Run = (view, { line, structure }) => {
   const { state } = view;
-  if (editChangesTable(state, [{ from: line.from, to: structure.contentFrom }])) return true;
-  const changes = settledKeyEdit(state, state.changes({ from: line.from, to: structure.contentFrom }));
-  if (changes) view.dispatch({ changes, selection: EditorSelection.cursor(line.from), userEvent: "delete.backward", scrollIntoView: true });
+  const from = structure.quoteTo ?? line.from;
+  if (editChangesTable(state, [{ from, to: structure.contentFrom }])) return true;
+  const changes = settledKeyEdit(state, state.changes({ from, to: structure.contentFrom }));
+  if (changes) view.dispatch({ changes, selection: EditorSelection.cursor(from), userEvent: "delete.backward", scrollIntoView: true });
   return true;
 };
 
@@ -154,16 +156,22 @@ const leaveList: Run = (view, { line, structure }) => {
 
 /**
  * Split the line: what stands before `from` stays, `carried` starts the new
- * line, and the selection goes. Text split in front of a space starts the
- * new line without it.
+ * line, and the selection goes. Styled text cut in two is closed on one line
+ * and opened on the next. Text split in front of a space starts the new line
+ * without it.
  */
-function split(view: EditorView, { to }: Press, from: number, upper: string, carried: string): boolean {
+function split(view: EditorView, { pos, to, structure }: Press, from: number, upper: string, carried: string): boolean {
   const { state } = view;
   const rest = state.doc.lineAt(to);
   const inText = state.sliceDoc(rest.from, to).trim() !== "";
   const spaces = inText ? (/^[ \t]+(?=\S)/.exec(state.sliceDoc(to, rest.to))?.[0].length ?? 0) : 0;
-  const insert = upper + state.lineBreak + carried;
-  return enter(view, { from, to: to + spaces, insert }, from + insert.length);
+  // A heading is one line: what follows it is a block of its own.
+  const heading = Boolean(structure.heading ?? structure.headingInItem);
+  const cut = breakStyled(state, pos, to, heading);
+  const textEndsAt = heading ? headingTextEnd(state, rest, to) : rest.to;
+  const start = Math.min(from, cut.from);
+  const above = cut.before + upper + state.lineBreak + carried;
+  return enter(view, [{ from: start, to: Math.min(Math.max(to + spaces, cut.to), textEndsAt), insert: above + cut.after }, { from: textEndsAt, to: rest.to }], start + above.length + cut.caret);
 }
 
 /** Where the text before `pos` on its line ends, apart from spaces. */
@@ -286,7 +294,8 @@ const openItemAbove: Run = (view, press) => {
   const { state } = view;
   const { line } = press;
   const item = itemMarkedAt(state, list.markFrom);
-  const marker = state.sliceDoc(line.from, list.markTo).trimEnd();
+  // A marker with no space after it is drawn as text.
+  const marker = `${state.sliceDoc(line.from, list.markTo).trimEnd()} `;
   const inside = containerPrefix(state, line.from, list.markFrom);
   const insert = continuesParagraph(state, line, item) ? gapLine(state, inside) : "";
   const changes = withListNumbers(state, state.changes({ from: line.from, to: list.markFrom, insert: insert + marker + state.lineBreak + inside }));
@@ -329,6 +338,7 @@ const moveHeadingDown: Run = (view, { pos, line, structure }) => {
 function deleteSelection(view: EditorView, { pos, to }: Press): boolean {
   const from = selectedTextFrom(view.state, pos, to);
   return (
+    deleteAcross(view, from, to) ||
     selectionBreaksTable(view.state, pos, to) ||
     selectionBreaksTable(view.state, from, to) ||
     applyDeletion(view, from, to, true)
