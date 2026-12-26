@@ -1,0 +1,216 @@
+/**
+ * What no edit may do to a note, whatever it is: lose or make words, change
+ * how a line it was not on reads, show a marker, or make or lose a line
+ * break. Read from the parser's tree and the page drawn, without the code
+ * that made the edit.
+ */
+
+import type { EditorView } from "@codemirror/view";
+
+import { treeAt } from "../core/treeAt";
+import { seen } from "../seen/seen";
+import { type Action, PUT } from "./actions";
+import type { Place } from "./notes";
+
+const STYLES: ReadonlySet<string> = new Set(["StrongEmphasis", "Emphasis", "Strikethrough", "InlineCode", "Link"]);
+const BLOCK = /^(?:Paragraph|Task|(?:ATX|Setext)Heading\d|FencedCode|CodeBlock|Table|TableHeader|TableRow|HTMLBlock|LinkReference|BlockMath|Blockquote|ListItem)$/;
+
+interface Letter {
+  char: string;
+  line: number;
+  styles: string;
+  /** The blocks it is in, from the inside out. */
+  blocks: string;
+  /** Where the innermost of them starts. */
+  block: number;
+}
+
+export interface Reading {
+  letters: readonly Letter[];
+  signs: number;
+  /** Lines across the page, and runs of dashes, which are to be one. */
+  rules: number;
+  dashes: number;
+  /** The blocks the caret is in, and whether markers are text there. */
+  caret: { blocks: string; isLiteral: boolean };
+  /** The letters selected. */
+  selected: string;
+}
+
+const LITERAL: ReadonlySet<string> = new Set(["FencedCode", "InlineCode", "CodeBlock", "HTMLBlock", "Comment", "CommentBlock"]);
+
+/** Lines that start with a number and are no item: the page has it as text,
+ *  where `seen` leaves it out. */
+function numbersShown(view: EditorView): number {
+  const { doc } = view.state;
+  const tree = treeAt(view.state, doc.length);
+  let shown = 0;
+  for (let number = 1; number <= doc.lines; number++) {
+    const line = doc.line(number);
+    const marker = /^[\s>]*(?=\d+[.)] )/.exec(line.text);
+    if (marker && !tree.resolveInner(line.from + marker[0].length, 1).type.is("ListMark")) shown += 1;
+  }
+  return shown;
+}
+
+export function read(view: EditorView): Reading {
+  const { doc } = view.state;
+  // The words of a new table are no letters of the note.
+  const text = doc.toString().replace(/Header|Cell/g, (word) => "_".repeat(word.length));
+  const tree = treeAt(view.state, doc.length);
+  const letters: Letter[] = [];
+  for (let at = 0; at < text.length; at++) {
+    if (!/[a-w]/.test(text[at]) && text[at] !== PUT) continue;
+    const [styles, blocks]: [Set<string>, string[]] = [new Set(), []];
+    let isAddress = false;
+    let block = -1;
+    for (let node = tree.resolveInner(at, 1); node.parent; node = node.parent) {
+      if (node.name === "URL" || node.name === "CodeInfo") isAddress = true;
+      if (STYLES.has(node.name)) styles.add(node.name);
+      if (!BLOCK.test(node.name)) continue;
+      // The rows of a table are one block.
+      if (block < 0 || node.name === "Table") block = node.from;
+      blocks.push(node.name.replace("Task", "Paragraph"));
+    }
+    if (!isAddress) letters.push({ char: text[at], line: doc.lineAt(at).number, styles: [...styles].sort().join("+"), blocks: blocks.join(" in "), block });
+  }
+  const { main } = view.state.selection;
+  const namesAt = (pos: number, side: 1 | -1): string[] => {
+    const names: string[] = [];
+    for (let node = tree.resolveInner(pos, side); node.parent; node = node.parent) names.push(node.name);
+    return names;
+  };
+  const isLiteral = [...namesAt(main.from, 1), ...(main.empty ? namesAt(main.from, -1) : [])].some((name) => LITERAL.has(name));
+  const caret = { blocks: namesAt(main.head, -1).filter((name) => BLOCK.test(name) && !/Paragraph|Task|Heading/.test(name)).join(" in "), isLiteral };
+  const selected = view.state.sliceDoc(main.from, main.to).replace(NOT_LETTERS, "");
+  let rules = 0;
+  tree.iterate({ enter: ({ name }) => void (rules += name === "HorizontalRule" ? 1 : 0) });
+  return { caret, selected, letters, rules, dashes: (text.match(/-{3,}/g) ?? []).length, signs: seen(view).replace(/\w/g, "").length + numbersShown(view) };
+}
+
+const NOT_LETTERS = /[^a-w]/g;
+
+const chars = (letters: readonly Letter[]): string => letters.map((letter) => letter.char).join("");
+const sorted = (text: string): string => [...text].sort().join("");
+
+/** Whether `gone` are the letters `action` takes at a caret: next to it, and
+ *  no more than it says. */
+function isBeside({ takes }: Action, before: Reading, gone: string): boolean {
+  if (gone === "") return true;
+  if (takes === "nothing" || takes === "selection") return false;
+  const from = before.letters.filter(({ char }) => gone.includes(char));
+  if (from.every(({ blocks }) => blocks.includes("Table"))) return takes === "line";
+  return takes === "letter" ? gone.length === 1 : new Set(from.map(({ line }) => line)).size === 1;
+}
+
+/** Words: what was there is there, in its order, but for what the action
+ *  takes and what it puts in. */
+function words(action: Action, before: Reading, after: Reading, selected: string): string | null {
+  const put = after.letters.filter(({ char }) => char === PUT).length;
+  if (put !== action.puts) return `${put} letters put in, not ${action.puts}`;
+  const was = chars(before.letters);
+  const is = chars(after.letters).split(PUT).join("");
+  if (action.copies) return [...was].every((char) => is.includes(char)) ? null : `letters lost: ${was} is ${is}`;
+  const gone = [...was].filter((char) => !is.includes(char)).join("");
+  const isTaken = action.takes !== "nothing" && selected !== "" ? gone === selected || (action.takes === "line" && [...selected].every((char) => gone.includes(char))) : isBeside(action, before, gone);
+  if (!isTaken) return `letters gone: ${gone || "none"}, selected ${selected || "none"}`;
+  const left = [...was].filter((char) => !gone.includes(char)).join("");
+  if (is.length !== left.length) return `letters doubled: ${is}`;
+  if (action.moves) return sorted(is) === sorted(left) ? null : `letters lost: ${is}`;
+  return is === left ? null : `letters out of order: ${left} is ${is}`;
+}
+
+/** Reading: a letter that was not selected keeps its style, and on a line the
+ *  edit was not on, its blocks. */
+function reading(action: Action, before: Reading, after: Reading, selected: string, lines: ReadonlySet<number>): string | null {
+  const now = new Map(after.letters.map((letter) => [letter.char, letter]));
+  const beside = new Set(before.letters.filter(({ line }) => lines.has(line - 1) || lines.has(line + 1)).map(({ block }) => block));
+  for (const was of before.letters) {
+    const is = now.get(was.char);
+    if (!is || selected.includes(was.char)) continue;
+    const isOn = lines.has(was.line);
+    // A line of text right under a changed one can be more of it.
+    const isBesideOn = isOn || beside.has(was.block);
+    const isInside = action.restyles === "lines" && was.blocks.startsWith(is.blocks.split(" in ")[0]) && was.blocks.split(" in ").length > is.blocks.split(" in ").length;
+    if (is.styles !== was.styles && !(isOn && (action.restyles === "words" || action.shows))) return `${was.char} was ${was.styles || "plain"}, is ${is.styles || "plain"}`;
+    if (is.blocks !== was.blocks && !isInside && !(isBesideOn && action.restyles === "lines")) return `${was.char} was in ${was.blocks}, is in ${is.blocks}`;
+  }
+  return null;
+}
+
+/** Lines that move leave every two letters in one block, or in two, as they
+ *  were. */
+function movedApart(before: Reading, after: Reading): string | null {
+  const now = new Map(after.letters.map(({ char, block }) => [char, block]));
+  for (const a of before.letters) {
+    const b = before.letters.find((other) => other.char !== a.char && (other.block === a.block) !== (now.get(other.char) === now.get(a.char)));
+    if (b) return `${a.char} and ${b.char} are ${a.block === b.block ? "parted" : "in one block"}`;
+  }
+  return null;
+}
+
+/** The caret: what was selected of lines that move is selected still, and the
+ *  caret is in the same kind of block. */
+function caret(action: Action, before: Reading, after: Reading): string | null {
+  if ((action.moves !== "lines" && !action.copies) || before.caret.isLiteral) return null;
+  // Of a selection that reaches past the lines that move, the end is theirs.
+  if (before.selected !== "" || after.selected !== before.selected) return after.selected === before.selected ? null : `${JSON.stringify(before.selected)} was selected, ${JSON.stringify(after.selected)} is`;
+  return after.caret.blocks === before.caret.blocks ? null : `was in ${before.caret.blocks || "text"}, is in ${after.caret.blocks || "text"}`;
+}
+
+/** What a letter typed after `action` broke: the caret has to be where text
+ *  can go. */
+export function brokenByTyping(after: Reading, typed: Reading): string | null {
+  if (after.selected !== "" || after.caret.isLiteral) return null;
+  const was = chars(after.letters);
+  if (chars(typed.letters).replace("v", "") !== was) return `caret: a letter typed gives ${chars(typed.letters)}`;
+  if (typed.signs > after.signs) return `caret: a letter typed shows ${typed.signs - after.signs} markers`;
+  const now = typed.letters.filter(({ char }) => char !== "v");
+  const other = after.letters.find((letter, i) => now[i].styles !== letter.styles);
+  return other ? `caret: a letter typed makes ${other.char} other than ${other.styles || "plain"}` : null;
+}
+
+/** Breaks: two letters of lines the edit was not on stay on one line or on
+ *  two. */
+function breaks(action: Action, before: Reading, after: Reading, lines: ReadonlySet<number>): string | null {
+  if (action.copies) return null;
+  if (action.moves) return action.moves === "lines" ? movedApart(before, after) : null;
+  const now = new Map(after.letters.map((letter) => [letter.char, letter.line]));
+  for (let i = 1; i < before.letters.length; i++) {
+    const [a, b] = [before.letters[i - 1], before.letters[i]];
+    const [nowA, nowB] = [now.get(a.char), now.get(b.char)];
+    if (nowA === undefined || nowB === undefined || lines.has(a.line) || lines.has(b.line)) continue;
+    if ((a.line === b.line) !== (nowA === nowB)) return `${a.char} and ${b.char} are ${nowA === nowB ? "joined" : "parted"}`;
+  }
+  return null;
+}
+
+/** The lines of the blocks the edit is on. A caret's edit can join the line
+ *  beside it. */
+function linesOn(action: Action, before: Reading, place: Place, lineOf: (at: number) => number): Set<number> {
+  const beside = place.from === place.to && action.takes !== "nothing" ? 1 : 0;
+  const [first, last] = [lineOf(place.from) - beside, lineOf(place.to) + beside];
+  const lines = new Set<number>();
+  for (let line = first; line <= last; line++) lines.add(line);
+  const blocks = new Set(before.letters.filter(({ line }) => lines.has(line)).map(({ block }) => block));
+  for (const { block, line } of before.letters) if (blocks.has(block)) lines.add(line);
+  return lines;
+}
+
+/** What `action` broke, performed at `place`; null when it kept every law. */
+export function broken(action: Action, before: Reading, after: Reading, note: string, place: Place): string | null {
+  const selected = note.slice(place.from, place.to).replace(NOT_LETTERS, "");
+  const lines = linesOn(action, before, place, (at) => note.slice(0, at).split("\n").length);
+  if (action.moves === "selection") for (const { line } of [before.letters[0], before.letters[before.letters.length - 1]]) lines.add(line);
+  const lost = words(action, before, after, selected);
+  if (lost) return `words: ${lost}`;
+  if (after.signs > before.signs && !action.shows && !action.copies && !before.caret.isLiteral && !(place.from < place.to && after.caret.isLiteral)) return `markers: ${after.signs - before.signs} shown`;
+  if (after.rules < before.rules && after.dashes >= before.dashes && !action.shows) return "rules: a line across the page is text";
+  const read = reading(action, before, after, selected, lines);
+  if (read) return `reading: ${read}`;
+  const parted = breaks(action, before, after, lines);
+  if (parted) return `breaks: ${parted}`;
+  // Of empty lines alone there is no block to be in.
+  const misplaced = place.from < place.to && selected === "" ? null : caret(action, before, after);
+  return misplaced && `caret: ${misplaced}`;
+}

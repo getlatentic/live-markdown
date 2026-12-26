@@ -1,0 +1,74 @@
+// @vitest-environment jsdom
+/** Edits that `everyAction` found broken, each with what it is to give. */
+import { afterEach, expect, it } from "vitest";
+import type { EditorView } from "@codemirror/view";
+
+import { richCopy } from "../clipboard/copyRich";
+import { marked, mount, unmount } from "../lineKeys/drive";
+import { ACTIONS } from "./actions";
+
+let view: EditorView | null = null;
+afterEach(() => {
+  if (view) unmount(view);
+  view = null;
+});
+
+it.each([
+  ["toggleOrderedList", "1. ‸a\n2. b\n3. c", "‸a\n1. b\n2. c"],
+  ["toggleOrderedList", "a\n«\nb\n»\nc", "a\n«\n1. b\n»\nc"],
+  ["toggleOrderedList", "> 1. «a\n>    - b»", "> 1. «a\n>    1. b»"],
+  ["toggleBulletList", "a\n\n‸\n\nb", "a\n\n- ‸\n\nb"],
+  ["toggleBulletList", "a\n‸\nb", "a\n\n- ‸\n\nb"],
+  ["toggleBulletList", "---‸\n\na", "---‸\n\na"],
+  ["toggleBulletList", "**a\nb‸** c", "**a**\n- **b‸** c"],
+  ["toggleBold", "«---\n»\na", "«---\n»\na"],
+  ["insertTable", "**a‸\nb** c", "**a**\n\n| «Header» | Header |\n| --- | --- |\n| Cell | Cell |\n\n**b** c"],
+  ["toggleCodeBlock", "‸| a | b |\n| - | - |\n| c | d |", "```\n‸| a | b |\n| - | - |\n| c | d |\n```"],
+  ["paste bold", "a **b‸ c** d", "a **bX‸ c** d"],
+  ["paste bold", "`a‸b` c", "`a**X**‸b` c"],
+  ["paste bold", "«**a** b\n»\nc d", "**X‸**\n\nc d"],
+  ["paste two lines", "a **b‸ c** d", "a **bX\nX‸ c** d"],
+  ["paste two lines", "# a **b‸**", "# a **b**X\nX‸"],
+  ["paste two lines", "`a‸b` c", "`aX\nX‸b` c"],
+  ["paste a page's list", "**a‸\nb** c", "**a**X\n- X‸\n\n**b** c"],
+  ["paste a page's list", "```\na‸\n```", "```\na- X\n- X‸\n```"],
+  ["copy, and paste over it", "`«a»` b", "`a‸` b"],
+  ["copy, and paste over it", "[«a»](U)", "[a‸](U)"],
+  ["drop at the start", "**a** «b\n\nc» d", "b\n\nc‸**a**  d"],
+  ["drop at the start", "- a\n- «b\n\nc d»", "- «b\n\nc d»a\n\n- "],
+  ["drop at the end", "1. «a\n2. b»\n\nc d", "1. \n\nc d«a\n1. b»"],
+  ["a letter from an input method", "**a «b** c» d", "**a** X‸ d"],
+  ["a letter from an input method", "«# a\n»# b", "# X‸\n# b"],
+  ["a letter from an input method", "a\n\n‸\n| c | d |\n| - | - |\n| e | f |", "a\n\nX‸\n\n| c | d |\n| - | - |\n| e | f |"],
+  ["a letter", "«> a\n»> b", "> X‸\n> b"],
+  ["a letter", "«a b\n\n»# c", "X‸\n\n# c"],
+  ["a letter", "a «b\n\n1. c»\n2. d", "a X‸\n1. d"],
+  ["a letter", "a\n\n‸\n| c | d |\n| - | - |\n| e | f |", "a\n\nX‸\n\n| c | d |\n| - | - |\n| e | f |"],
+  ["a letter", "---‸\n\na", "---\nX‸\n\na"],
+  ["cut", "a b\n«\n1. c\n»2. d", "a b\n‸1. d"],
+  ["Enter", "**a‸\nb** c", "**a**\n‸\n**b** c"],
+  ["Enter", "- **a‸\n  b**\n- c", "- **a**\n- ‸\n  **b**\n- c"],
+  ["Enter", "«- [ ] a\n\n»# b", "- [ ] \n- [ ] ‸\n\n# b"],
+  ["Shift-Enter", "**a‸\nb** c", "**a**\n‸\n**b** c"],
+  ["Mod-Enter", "**‸a\nb** c", "**a**\n‸\n**b** c"],
+  ["Ctrl-o", "- # «a»\n- b", "- # ‸\n- \n- b"],
+  // At a line across the page.
+  ["Backspace", "---\n‸a", "---‸\na"],
+  ["Backspace", "---\n# ‸a", "---‸\n# a"],
+  ["Backspace", "a\n\n---‸", "a\n\n‸"],
+  ["Backspace", "a\n‸---", "a‸\n---"],
+  ["Delete", "a\n\n‸---\nb", "a\n\n‸\nb"],
+  ["Delete", "---‸\na", "---\n‸a"],
+  ["Delete", "a‸\n---", "a\n‸---"],
+  ["Cmd-Backspace", "---\n‸a", "---‸\na"],
+  ["Alt-ArrowDown", "‸a\n\n---\nb", "‸a\n\n---\nb"],
+  ["Alt-ArrowDown", "«a\n\n---\n»b", "b\n\n«a\n\n---»"],
+  ["drop at the start", "---\n\n«a»", "«a»\n\n---\n\n"],
+  ["-, then a letter", "a\n\n‸---", "a\n\n-X‸\n\n---"],
+  ["a letter", "‸---", "X‸\n\n---"],
+  ["Ctrl-o", "- «a»\n\n  ---", "- ‸\n\n  ---\n- "],
+])("%s: %s", (name, before, after) => {
+  view = mount(before, [{ name: "copies", version: "1.0.0", extensions: [richCopy] }]);
+  ACTIONS.find((action) => action.name === name)!.run(view);
+  expect(marked(view)).toBe(after);
+});
