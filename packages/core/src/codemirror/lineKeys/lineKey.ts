@@ -10,7 +10,7 @@ import { type Command, EditorView, keymap } from "@codemirror/view";
 
 import { lineStructure, type LineStructure, splitPoint } from "../core/lineStructure";
 import { lineBreakSite } from "../interaction/lineBreak";
-import { selectedTextFrom } from "../interaction/selectedText";
+import { selectedTextFrom, wholeLinesEnd } from "../interaction/selectedText";
 import { softBreak } from "../interaction/softBreak";
 import { tableBefore } from "../interaction/visibleDelete";
 import { visibleCharBefore } from "../interaction/visiblePosition";
@@ -78,7 +78,7 @@ export function lineKey(view: EditorView, key: "Backspace" | "Delete" | "Enter" 
   const { main } = state.selection;
   // Enter at the edge of styled text splits the line outside its markers.
   const from = key === "Enter" ? lineBreakSite(state, main.from) : main.from;
-  const to = key === "Enter" ? Math.max(from, lineBreakSite(state, main.to)) : main.to;
+  const to = key === "Enter" ? Math.max(from, lineBreakSite(state, wholeLinesEnd(state))) : main.to;
   const line = state.doc.lineAt(from);
   const structure = lineStructure(state, line);
   const kind = kindOfLine(state, line.number);

@@ -14,13 +14,15 @@ import { AS_MARKDOWN, IN_PLACE } from "../clipboard/copiedFrom";
 import { dropped } from "../clipboard/dropSelection";
 import { splitsFence } from "../code/fenceSplit";
 import { inText, isOwnName, spansTouching } from "../core/inlineSpan";
-import { nestedMarkersEnd } from "../core/lineStructure";
+import { lineStructure, nestedMarkersEnd } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
 import { textStartFrom } from "../core/textStart";
 import { inOpenNumber } from "../list/numberEditing";
+import { stylesEndedAfter } from "../inline/break";
 import { replaceStyled } from "../inline/edit";
-import { selectedTextFrom, withoutText } from "./selectedText";
+import { selectedTextFrom, withoutLastBreak, withoutText } from "./selectedText";
 import { lineBreakSite } from "./lineBreak";
+import { withItemsKept } from "../structure/listNumbersAfter";
 import { pasteLines } from "../structure/pasteLines";
 import { pasteOverBlocks } from "../structure/pasteOverBlocks";
 import { replaceAcross } from "../structure/replaceAcross";
@@ -36,11 +38,24 @@ interface Edit {
   caret: { inInsert: number } | { follows: number };
 }
 
+/** Whether a paste of lines or of styled text lands in a style. */
+function meetsStyle(state: EditorState, pos: number, inserted: Text): boolean {
+  if (!markersHidden(state) || lineStructure(state, state.doc.lineAt(pos)).inCode) return false;
+  const spans = spansTouching(state, pos);
+  if (inserted.lines > 1) return spans.length > 0;
+  return spans.some((span) => span.from < pos && pos < span.to) && /[*_~`[\]]/.test(inserted.toString());
+}
+
 /** The edit that puts `inserted` over the selection `from`–`to`. A bare caret
  *  at a line's text, or in front of its marker as when a note opens, types
  *  into the text. Whole lines pasted there go above a line with text: put
  *  behind its marker, the first would take it and the text would lose it. */
-function editOff(state: EditorState, from: number, to: number, inserted: Text): Edit {
+function editOff(state: EditorState, from: number, to: number, inserted: Text, isPaste: boolean): Edit {
+  if (isPaste && from === to && inserted.lines > 1) from = to = lineBreakSite(state, from);
+  if (isPaste && from === to && meetsStyle(state, from, inserted)) {
+    const { caret, ...edit } = replaceStyled(state, from, to, inserted.toString());
+    return { ...edit, caret: { inInsert: caret } };
+  }
   if (from !== to || (inserted.lines === 1 && inOwnName(state, from))) {
     const { caret, ...edit } = replaceStyled(state, selectedTextFrom(state, from, to, inserted.length > 0), to, inserted.toString());
     return { ...edit, caret: { inInsert: caret } };
@@ -98,8 +113,10 @@ function replacedAcross(tr: Transaction): TransactionSpec | readonly [] | null {
   const [edit] = edits;
   if (edits.length !== 1 || edit.from !== main.from || edit.to !== main.to) return null;
   const from = selectedTextFrom(startState, main.from, main.to, edit.inserted.length > 0);
-  const edited = replaceAcross(startState, from, main.to, edit.inserted.toString());
+  const isLines = tr.isUserEvent(AS_MARKDOWN) && edit.inserted.lines > 1 && !lineStructure(startState, startState.doc.lineAt(from)).inCode;
+  const edited = replaceAcross(startState, from, main.to, isLines ? "" : edit.inserted.toString());
   if (edited === null) return null;
+  if (isLines && edited !== "refused") return landed(tr, edited.changes, edited.caret, edit.inserted);
   if (edited === "refused") return [];
   return { changes: edited.changes, selection: EditorSelection.cursor(edited.caret), effects: tr.effects, userEvent: tr.annotation(Transaction.userEvent), scrollIntoView: tr.scrollIntoView };
 }
@@ -115,6 +132,25 @@ function pastedText(tr: Transaction): Text | null {
   return edits.length === 1 && edit.from === main.from && edit.to === main.to ? edit.inserted : null;
 }
 
+/** Lines pasted at the end of a line, or the start, that a style goes on past:
+ *  it ends there, and starts again behind them. Null anywhere else. */
+function pastedApart(tr: Transaction, text: Text): TransactionSpec | null {
+  const { startState: state } = tr;
+  const { main } = state.selection;
+  if (text.lines === 1 || !main.empty || !markersHidden(state)) return null;
+  const { number, from, to } = state.doc.lineAt(main.head);
+  const ended = stylesEndedAfter(state, [...(state.sliceDoc(from, main.head).trim() === "" ? [number - 1] : []), ...(main.head === to ? [number] : [])]);
+  return ended.empty ? null : landed(tr, ended, ended.mapPos(main.head, 1), text);
+}
+
+/** `text` pasted at `caret` of the note as `ready` leaves it. */
+function landed(tr: Transaction, ready: ChangeSet, caret: number, text: Text): TransactionSpec {
+  const userEvent = tr.annotation(Transaction.userEvent);
+  const { state } = tr.startState.update({ changes: ready, selection: { anchor: caret }, filter: false });
+  const { changes, newSelection } = state.update({ changes: { from: caret, insert: text }, selection: { anchor: caret + text.length }, userEvent });
+  return { changes: ready.compose(changes), selection: newSelection, effects: tr.effects, userEvent, scrollIntoView: tr.scrollIntoView };
+}
+
 /** The text pasted over the selection, as lines of the block it lands in
  *  (structure/pasteLines.ts), null where it goes in as it is. */
 function pastedLines(tr: Transaction): TransactionSpec | null {
@@ -122,6 +158,8 @@ function pastedLines(tr: Transaction): TransactionSpec | null {
   const { main } = state.selection;
   const text = pastedText(tr);
   if (text === null) return null;
+  const apart = pastedApart(tr, text);
+  if (apart) return apart;
   // A selection to the start of a line, as a triple click makes, leaves that
   // line, and the break above it, as they are.
   const wholeLines = !main.empty && state.doc.lineAt(main.to).from === main.to;
@@ -164,14 +202,54 @@ function pastedOverBlocks(tr: Transaction): TransactionSpec | null {
   return { changes: pasted.changes, selection: EditorSelection.cursor(pasted.caret), effects: tr.effects, userEvent: tr.annotation(Transaction.userEvent), scrollIntoView: tr.scrollIntoView };
 }
 
+/** Whether the selection takes text away up to a line of code, which has a
+ *  rule of its own (`structure/replaceAcross.ts`). */
+function reachesCode(state: EditorState): boolean {
+  const { from, to } = state.selection.main;
+  const isEmptyLines = state.doc.lineAt(from).from === from && state.sliceDoc(from, to).trim() === "";
+  return !isEmptyLines && lineStructure(state, state.doc.lineAt(to)).inCode;
+}
+
+/** The text a selection of whole lines gives up its place for, without the
+ *  break the selection ends in: that one stays, or the line below would go
+ *  on behind the text. Null for any other edit. */
+function overWholeLines(tr: Transaction): TransactionSpec | null {
+  const { startState: state } = tr;
+  const { main, ranges } = state.selection;
+  if (ranges.length > 1 || main.empty || !markersHidden(state) || !replacesSelection(tr) || tr.isUserEvent("input.paste.verbatim")) return null;
+  const kept = withoutLastBreak(state, !tr.isUserEvent("input.paste"));
+  const edits: { from: number; to: number; inserted: Text }[] = [];
+  tr.changes.iterChanges((from, to, _fromB, _toB, inserted) => void edits.push({ from, to, inserted }));
+  const [edit] = edits;
+  if (!kept || edits.length !== 1 || edit.from !== main.from || edit.to !== main.to) return null;
+  // Whole lines bring a break of their own.
+  if (edit.inserted.line(edit.inserted.lines).length === 0) return null;
+  const { state: before } = state.update({ selection: kept });
+  const { changes, newSelection } = before.update({ ...before.replaceSelection(edit.inserted), userEvent: tr.annotation(Transaction.userEvent) });
+  return { changes, selection: newSelection, effects: tr.effects, userEvent: tr.annotation(Transaction.userEvent), scrollIntoView: tr.scrollIntoView };
+}
+
+/** The edit as the rules leave it, with a numbered item it brings under a line
+ *  of text an item still. */
 export const linePrefixGuard = EditorState.transactionFilter.of((tr: Transaction) => {
+  const edit = guarded(tr);
+  const { startState: state } = tr;
+  if (!replacesSelection(tr) || state.selection.ranges.length > 1 || !markersHidden(state) || Array.isArray(edit)) return edit;
+  const { changes, newSelection } = edit === tr ? tr : state.update({ ...(edit as TransactionSpec), filter: false });
+  const kept = withItemsKept(state, changes);
+  if (kept === changes) return edit;
+  return { changes: kept, selection: newSelection, effects: tr.effects, userEvent: tr.annotation(Transaction.userEvent), scrollIntoView: tr.scrollIntoView };
+});
+
+function guarded(tr: Transaction): TransactionSpec | readonly TransactionSpec[] {
   const { startState } = tr;
   const drop = dropped(tr);
   if (drop) return drop;
   const overBlocks = pastedOverBlocks(tr);
   if (overBlocks) return overBlocks;
-  const across = replacedAcross(tr);
-  if (across) return across;
+  const [first, second] = tr.isUserEvent("input.paste") && !reachesCode(startState) ? [overWholeLines, replacedAcross] : [replacedAcross, overWholeLines];
+  const over = first(tr) ?? second(tr);
+  if (over) return over;
   if (leavesLoneFence(startState, tr)) return [];
   const pasted = pastedLines(tr);
   if (pasted) return pasted;
@@ -184,7 +262,7 @@ export const linePrefixGuard = EditorState.transactionFilter.of((tr: Transaction
   tr.changes.iterChanges((fromA, toA, _fromB, _toB, inserted) => {
     const replaced = selected.some((range) => range.from === fromA && range.to === toA);
     if (!replaced) return void changes.push({ from: fromA, to: toA, insert: inserted });
-    const edit = editOff(startState, fromA, toA, inserted);
+    const edit = editOff(startState, fromA, toA, inserted, tr.isUserEvent("input.paste") && !tr.isUserEvent("input.paste.verbatim"));
     edits.push(edit);
     changes.push({ from: edit.from, to: edit.to, insert: edit.insert });
     moved ||= edit.from !== fromA || edit.to !== toA || edit.insert.toString() !== inserted.toString() || ("follows" in edit.caret && edit.caret.follows !== toA);
@@ -200,4 +278,4 @@ export const linePrefixGuard = EditorState.transactionFilter.of((tr: Transaction
     userEvent: tr.annotation(Transaction.userEvent),
     scrollIntoView: tr.scrollIntoView,
   };
-});
+}
