@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.8.5] - 2026-12-26
+
 ### Fixed
 
 - **Items copied from inside a list stay items.** Copied from the text of a
