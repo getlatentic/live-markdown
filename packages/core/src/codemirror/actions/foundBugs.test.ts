@@ -4,6 +4,7 @@ import { afterEach, expect, it } from "vitest";
 import type { EditorView } from "@codemirror/view";
 
 import { richCopy } from "../clipboard/copyRich";
+import { mathExtension } from "../extensions";
 import { marked, mount, unmount } from "../lineKeys/drive";
 import { ACTIONS } from "./actions";
 
@@ -68,10 +69,22 @@ it.each([
   ["paste an item", "- a\n‸\n- ", "- a\n- X‸\n- "],
   ["paste an item", "a\n‸\n- ", "a\n- X‸\n- "],
   ["paste an item", "a\n‸\n| b |\n| - |", "a\n- X‸\n\n| b |\n| - |"],
+  ["paste a page's list", "a\n‸\n| b |\n| - |", "a\n- X\n- X‸\n\n| b |\n| - |"],
+  ["paste bold", "‸$$\na\n$$", "**X**‸\n$$\na\n$$"],
+  ["paste a word", "- a\n\n  ‸---", "- a\n\n  X‸\n\n    ---"],
   ["paste bold", "a\n‸\n- ", "a\n**X**‸\n\n- "],
   ["paste bold", "a\n‸\n2. b", "a\n**X**‸\n\n2. b"],
   ["paste two lines", "a\n‸\n- ", "a\nX\nX‸\n\n- "],
   ["toggleBlockquote", "> a\n> ‸\n> b", "> a\n>\n‸\n> b"],
+  ["Backspace", "a\n- b‸\n- c", "a\n\n- ‸\n- c"],
+  ["Backspace", "a\n1. b‸\n2. c", "a\n\n1. ‸\n2. c"],
+  ["Backspace", "a\n- bc‸", "a\n- b‸"],
+  ["a letter", "| a |\n| - |\n‸\n| b |\n| - |", "| a |\n| - |\n\nX‸\n\n| b |\n| - |"],
+  ["drop at the end", "a\n- «b»\n- c", "a\n\n- \n- c«b»"],
+  ["#, then a letter", "a\n\n‸| b |\n| - |", "a\n\n#X‸\n\n| b |\n| - |"],
+  ["Shift-Enter", "a\n- «b\n- c»", "a\n\n- \n‸"],
+  ["Shift-Enter", "above\n- ‸item", "above\n\n- \n‸item"],
+  ["Shift-Enter", "> above\n> - ‸item\n> below", "> above\n>\n> - \n‸item\n> below"],
   // The lines of an empty item are its own, not its list's.
   ["Alt-Shift-ArrowDown", "- a\n- ‸\n- b", "- a\n- \n- ‸\n- b"],
   ["Alt-Shift-ArrowUp", "1. ‸\n2. a", "1. ‸\n2. \n3. a"],
@@ -94,7 +107,7 @@ it.each([
   ["a letter", "‸---", "X‸\n\n---"],
   ["Ctrl-o", "- «a»\n\n  ---", "- ‸\n\n  ---\n- "],
 ])("%s: %s", (name, before, after) => {
-  view = mount(before, [{ name: "copies", version: "1.0.0", extensions: [richCopy] }]);
+  view = mount(before, [mathExtension, { name: "copies", version: "1.0.0", extensions: [richCopy] }]);
   ACTIONS.find((action) => action.name === name)!.run(view);
   expect(marked(view)).toBe(after);
 });

@@ -9,6 +9,8 @@ export const BLOCKS: readonly string[] = [
   "- _\n  - [ ] _", "> - [ ] _\n> - _", "> 1. _\n>    1. _", "> - _\n>   - [ ] _", "> - _\n>   _",
   // Lines written without the marks or the indent of the block they are in.
   "  _ _", "- _\n_", ">\n> _", "> - _\n>\n> _", "> _\n_", "> _\n  _",
+  // A list right under text.
+  "_\n- _\n- _", "_\n1. _\n2. _", "> _\n> - _\n> _",
   // A style, a break or a comment over two lines.
   "**_\n_** _", "_\n*_\n_*\n_", "`_\n_` _", "_\\\n_", "_ <!--\n_ --> _", "- **_\n  _**\n- _",
   // Empty lines, in code and between blocks.

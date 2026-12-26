@@ -52,7 +52,7 @@ function besideBlockBelow(state: EditorState, at: number, text: string, isPaste:
   const isOneLine = !insert.includes("\n");
   const takesItemIn = () => /^[\s>]*$/.test(line.text) && (isOneLine || !isPaste) && isLeftAsText(state.update({ changes: { from: at, insert }, filter: false }), line.number + 1);
   if (!tableStartingOn(state, state.doc.line(line.number + 1)) && !takesItemIn()) return null;
-  return { changes: { from: at, insert: insert + state.lineBreak + line.text.trimEnd() }, selection: EditorSelection.cursor(at + insert.length), userEvent: isPaste && isOneLine ? IN_PLACE : undefined };
+  return { changes: { from: at, insert: insert + state.lineBreak + /^[\s>]*/.exec(line.text)![0].trimEnd() }, selection: EditorSelection.cursor(at + insert.length), userEvent: isPaste && isOneLine ? IN_PLACE : undefined };
 }
 
 /** Text to insert, and where in it the caret goes. */

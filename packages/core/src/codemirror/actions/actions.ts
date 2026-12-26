@@ -32,6 +32,8 @@ export interface Action {
   /** Its markers are text: the fences it writes, or a marker pasted from
    *  elsewhere into the middle of a line. */
   readonly shows?: boolean;
+  /** The caret goes on another line than the text behind it. */
+  readonly opensLine?: boolean;
   /** What may read in another way on the lines the edit is on: the words'
    *  style, or the kind of line it is. Everything else reads as it did. */
   readonly restyles: "nothing" | "words" | "lines";
@@ -77,8 +79,8 @@ const keys: readonly Action[] = [
   bound("Mod-]", INPUT, LINES),
   bound("Mod-[", DELETE, LINES),
   bound("Mod-Shift-k", DELETE, { takes: "line", ...LINES }),
-  bound("Mod-Enter", BREAK, LINES),
-  bound("Ctrl-o", BREAK, { takes: "selection", ...LINES }),
+  bound("Mod-Enter", BREAK, { opensLine: true, ...LINES }),
+  bound("Ctrl-o", BREAK, { takes: "selection", opensLine: true, ...LINES }),
   bound("Mod-/", ["input"], { isInCode: true }),
   bound("Ctrl-A", ["input"], { isInCode: true }),
   bound("Alt-Mod-\\", ["indent"], { isInCode: true }),
@@ -127,7 +129,7 @@ const buttons: readonly Action[] = [
     action(name, ["input.format.wrap", "input.format.unwrap", "select.format"], (view) => void command(view), { restyles: "words" }),
   ),
   ...Object.entries(blockCommands).map(([name, command]) =>
-    action(name, ["input.format.heading", "input.format.list", "input.format.task", "input.format.blockquote", "input.format.code-block", "input.format.table"], (view) => void command(view), { ...LINES, shows: name === "toggleCodeBlock" }),
+    action(name, ["input.format.heading", "input.format.list", "input.format.task", "input.format.blockquote", "input.format.code-block", "input.format.table"], (view) => void command(view), { ...LINES, shows: name === "toggleCodeBlock", opensLine: name === "toggleCodeBlock" }),
   ),
 ];
 

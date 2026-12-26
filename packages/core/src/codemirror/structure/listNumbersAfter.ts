@@ -6,11 +6,11 @@
  * what numbering adds, against the document the edit leaves.
  */
 
-import type { ChangeSet, EditorState, Transaction } from "@codemirror/state";
+import { ChangeSet, type EditorSelection, type EditorState, type Transaction } from "@codemirror/state";
 
 import { treeAt } from "../core/treeAt";
 import { keepsCode } from "./keepsReading";
-import { MARKER_START, startsUnderText } from "./markers";
+import { EMPTY_ITEM, MARKER_START, startsUnderText } from "./markers";
 import { settle } from "./settle";
 import type { Lines } from "./window";
 import { inGrowingWindow } from "./window";
@@ -51,10 +51,13 @@ function keepsCodeInWindow(state: EditorState, edit: ChangeSet, own: Lines): boo
  *  as text restored where they stand. Null where it changes how
  *  another line reads, as an item after it turned to code: the key does
  *  nothing. */
-export function settledKeyEdit(state: EditorState, edit: ChangeSet): ChangeSet | null {
+export const settledKeyEdit = (state: EditorState, edit: ChangeSet): ChangeSet | null => settledEdit(state, edit)?.changes ?? null;
+
+/** {@link settledKeyEdit}, with what settling added in `then`. */
+function settledEdit(state: EditorState, edit: ChangeSet): { changes: ChangeSet; then: ChangeSet } | null {
   const own = linesOf(state, edit);
-  if (own === null) return edit;
-  return inGrowingWindow(state, own, (window) => settle(state, edit, own, window, { restores: "numbers" }))?.changes ?? null;
+  if (own === null) return { changes: edit, then: ChangeSet.empty(edit.newLength) };
+  return inGrowingWindow(state, own, (window) => settle(state, edit, own, window, { restores: "numbers" }));
 }
 
 function addsLines(edit: ChangeSet): boolean {
@@ -70,23 +73,35 @@ export function isLeftAsText(tr: Transaction, number: number): boolean {
   const line = state.doc.line(number);
   const mark = line.from + /^[\s>]*/.exec(line.text)![0].length;
   const isMark = (at: EditorState, pos: number) => treeAt(at, pos).resolveInner(pos, 1).name === "ListMark";
-  const text = state.sliceDoc(mark, line.to);
-  if (!MARKER_START.test(text) || startsUnderText(text) || !isMark(state, mark) || edit.touchesRange(mark) === "cover") return false;
-  return !isMark(tr.state, edit.mapPos(mark, 1));
+  if (!MARKER_START.test(state.sliceDoc(mark, line.to)) || !isMark(state, mark) || edit.touchesRange(mark) === "cover") return false;
+  const moved = edit.mapPos(mark, 1);
+  if (startsUnderText(tr.newDoc.sliceString(moved, tr.newDoc.lineAt(moved).to))) return false;
+  return !isMark(tr.state, moved);
 }
 
-/** The changes of `tr` with the items it leaves under a line of text items still: only one
- *  that has text, and no number but 1, can start there. */
-export function withItemsKept(tr: Transaction): ChangeSet {
+/** `tr` with the items it leaves under a line of text items still: only one
+ *  that has text, and no number but 1, can start there. Null where it leaves
+ *  none so. */
+export function withItemsKept(tr: Transaction): { changes: ChangeSet; selection: EditorSelection } | null {
   const { startState: state, changes: edit } = tr;
   const own = linesOf(state, edit);
-  // The item is the line below the edit, or what is left of its last line.
-  if (own === null || staysOnLine(state, edit, own) || ![own.last, own.last + 1].some((number) => isLeftAsText(tr, number))) return edit;
-  return settledKeyEdit(state, edit) ?? edit;
+  if (own === null) return null;
+  // The item is one the edit empties, what is left of its last line, or the
+  // line below.
+  const items = [...(isEmptied(tr, own.first) ? [own.first] : []), ...(staysOnLine(state, edit, own) ? [] : [own.last, own.last + 1])];
+  if (!items.some((number) => isLeftAsText(tr, number))) return null;
+  const settled = settledEdit(state, edit);
+  return settled && { changes: settled.changes, selection: tr.newSelection.map(settled.then, -1) };
 }
 
 /** The edit adds no line under text and puts none on an empty line. */
 const staysOnLine = (state: EditorState, edit: ChangeSet, { first, last }: Lines): boolean => first === last && !addsLines(edit) && state.doc.line(first).text.trim() !== "";
+
+/** Whether `tr` leaves of line `number` the marker of an item alone. */
+function isEmptied({ startState, changes, newDoc }: Transaction, number: number): boolean {
+  const { text } = newDoc.lineAt(changes.mapPos(startState.doc.line(number).from, -1));
+  return EMPTY_ITEM.test(text.replace(/^[\s>]*/, ""));
+}
 
 /** The edit changes one line, which keeps text: no block starts or ends. */
 function staysInLine(after: EditorState, edit: ChangeSet, own: Lines, joined: number): boolean {
