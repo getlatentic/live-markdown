@@ -20,8 +20,9 @@ import { type Command, EditorView, keymap } from "@codemirror/view";
 import { notOnCells } from "../core/selectedCells";
 import { fenceContentFrom } from "../code/fenceContent";
 import { blockPrefixEnd, lineStructure, type LineStructure } from "../core/lineStructure";
-import { textStartFrom } from "../core/textStart";
 import { treeAt } from "../core/treeAt";
+import { breakStyled } from "../inline/break";
+import { caretToText, lineCommand } from "./lineCommand";
 import { codeIndents, fencePrefix, indentedCodeAt, sharedPrefix } from "./indentedCode";
 
 /** The slice of Lezer's SyntaxNode the code-block toggle walks. */
@@ -34,57 +35,12 @@ type SyntaxNodeLike = {
   readonly nextSibling: SyntaxNodeLike | null;
 };
 
-function eachLineInSelection(view: EditorView): Line[] {
-  const lines: Line[] = [];
-  const seen = new Set<number>();
-  for (const range of view.state.selection.ranges) {
-    let pos = range.from;
-    while (pos <= range.to) {
-      const line = view.state.doc.lineAt(pos);
-      if (!seen.has(line.number)) {
-        seen.add(line.number);
-        lines.push(line);
-      }
-      if (line.to >= range.to) break;
-      pos = line.to + 1;
-    }
-  }
-  return lines;
-}
-
-/** Move a caret that a command left in front of its line's marker to the text.
- *  Asked of the tree after the edit, which says what is a marker now. */
-function caretToText(view: EditorView): void {
-  const { empty, head } = view.state.selection.main;
-  const start = empty ? textStartFrom(view.state, head) : null;
-  if (start !== null && start !== head) view.dispatch({ selection: EditorSelection.cursor(start), userEvent: "select" });
-}
-
-function dispatchLineChanges(view: EditorView, changes: ChangeSpec[], userEvent: string): boolean {
-  if (changes.length === 0) return true;
-  const changeSet = view.state.changes(changes);
-  // Map the selection with assoc +1 so the caret rides forward over a prepended
-  // marker, staying with the user's text rather than stranding before it.
-  view.dispatch({ changes: changeSet, selection: view.state.selection.map(changeSet, 1), userEvent });
-  caretToText(view);
-  return true;
-}
-
 // Heading, bullet, and ordered are mutually-exclusive line types: setting one
 // replaces any other already on the line (so `- x` → heading is `## x`, not
 // `## - x`). Blockquote and code are containers — they compose — so they're not
 // part of this set. Line classification comes from the SYNTAX TREE
 // (lineStructure, #61): a `- x` inside a code fence is code, not a bullet, and
 // a nested `  - x` is a bullet even though its marker isn't at column 0.
-
-/** The selected lines the structure commands may touch, each with what the
- * grammar says it is. Code lines are excluded wholesale — a formatting toolbar
- * must never rewrite code. */
-function structuredLines(view: EditorView): { line: Line; info: LineStructure }[] {
-  return eachLineInSelection(view)
-    .map((line) => ({ line, info: lineStructure(view.state, line) }))
-    .filter(({ info }) => !info.inCode);
-}
 
 /** Replace this line's current type marker (heading or list, whichever the
  * tree found) with `marker`, or insert `marker` at the content start — so
@@ -108,9 +64,9 @@ function textInItem({ headingInItem, marksAfterMarker }: LineStructure): { from:
 
 function makeToggleHeading(level: 1 | 2 | 3 | 4 | 5 | 6): Command {
   const marker = `${"#".repeat(level)} `;
-  return (view) => {
+  return lineCommand("input.format.heading", (_state, lines) => {
     const changes: ChangeSpec[] = [];
-    for (const entry of structuredLines(view)) {
+    for (const entry of lines) {
       // A heading in a list item changes level there: the item stays.
       const heading = entry.info.heading ?? entry.info.headingInItem;
       if (heading) {
@@ -121,8 +77,8 @@ function makeToggleHeading(level: 1 | 2 | 3 | 4 | 5 | 6): Command {
         changes.push(inItem ? { ...inItem, insert: marker } : swapLineMarker(entry, marker));
       }
     }
-    return dispatchLineChanges(view, changes, "input.format.heading");
-  };
+    return changes;
+  }, { isContainer: false });
 }
 
 /* -------- Bullet list -------- */
@@ -131,8 +87,7 @@ function makeToggleHeading(level: 1 | 2 | 3 | 4 | 5 | 6): Command {
 // already a bullet, otherwise make them all bullets (converting ordered items
 // and leaving existing bullets be). A per-line toggle would make a mixed
 // selection more inconsistent — un-bulleting some lines while bulleting others.
-const toggleBulletList: Command = (view) => {
-  const entries = structuredLines(view);
+const toggleBulletList = lineCommand("input.format.list", (_state, entries) => {
   const allBullets =
     entries.length > 0 && entries.every(({ info }) => info.list?.kind === "bullet");
   const changes: ChangeSpec[] = [];
@@ -144,39 +99,43 @@ const toggleBulletList: Command = (view) => {
       changes.push(swapLineMarker(entry, "- "));
     }
   }
-  return dispatchLineChanges(view, changes, "input.format.list");
-};
+  return changes;
+});
 
 /* -------- Ordered list -------- */
+
+/** The number of an item at `column`: a deeper list counts from 1. */
+function nextNumber(counts: { column: number; count: number }[], column: number): number {
+  while (counts.length > 0 && counts[counts.length - 1].column > column) counts.pop();
+  if (counts.length === 0 || counts[counts.length - 1].column < column) counts.push({ column, count: 0 });
+  return (counts[counts.length - 1].count += 1);
+}
 
 // All-or-nothing toggle (see bullets). When making the selection ordered, every
 // line is (re)numbered from 1 so a mixed or mis-numbered selection comes out
 // sequential.
-const toggleOrderedList: Command = (view) => {
-  const entries = structuredLines(view);
+const toggleOrderedList = lineCommand("input.format.list", (_state, entries) => {
   const allOrdered =
     entries.length > 0 && entries.every(({ info }) => info.list?.kind === "ordered");
   const changes: ChangeSpec[] = [];
-  let counter = 0;
+  const counts: { column: number; count: number }[] = [];
   for (const entry of entries) {
     const { info } = entry;
     if (allOrdered) {
       changes.push({ from: info.list!.markFrom, to: info.list!.markTo, insert: "" });
     } else {
-      counter += 1;
-      changes.push(swapLineMarker(entry, `${counter}. `));
+      changes.push(swapLineMarker(entry, `${nextNumber(counts, info.contentFrom - entry.line.from)}. `));
     }
   }
-  return dispatchLineChanges(view, changes, "input.format.list");
-};
+  return changes;
+});
 
 /* -------- Task list -------- */
 
 // All-or-nothing toggle: strip the checkbox prefix only when every selected line
 // is already a task, otherwise make them all tasks (replacing any other line
 // marker; a plain line or other list item gains a `- [ ] `).
-const toggleTaskList: Command = (view) => {
-  const entries = structuredLines(view);
+const toggleTaskList = lineCommand("input.format.task", (state, entries) => {
   const allTasks = entries.length > 0 && entries.every(({ info }) => info.list?.task);
   const changes: ChangeSpec[] = [];
   for (const entry of entries) {
@@ -186,28 +145,28 @@ const toggleTaskList: Command = (view) => {
     } else if (!info.list?.task) {
       const inItem = textInItem(info);
       // `- [ ] # a` and `- [ ] > a` have no box: a task's text is a paragraph.
-      if (inItem && view.state.sliceDoc(info.list!.markTo, inItem.from).includes(">")) changes.push({ ...inItem, insert: "- [ ] " });
+      if (inItem && state.sliceDoc(info.list!.markTo, inItem.from).includes(">")) changes.push({ ...inItem, insert: "- [ ] " });
       else changes.push(swapLineMarker(entry, "- [ ] "), ...(inItem ? [inItem] : []));
     }
   }
-  return dispatchLineChanges(view, changes, "input.format.task");
-};
+  return changes;
+});
 
 /* -------- Blockquote -------- */
 
 // Per-line (not all-or-nothing): quotes are containers, so each line
 // independently gains a level or sheds its outermost one.
-const toggleBlockquote: Command = (view) => {
+const toggleBlockquote = lineCommand("input.format.blockquote", (_state, lines) => {
   const changes: ChangeSpec[] = [];
-  for (const { info } of structuredLines(view)) {
+  for (const { info } of lines) {
     changes.push(
       info.quote
         ? { from: info.quote.markFrom, to: info.quote.markTo, insert: "" }
         : { from: info.contentFrom, insert: "> " },
     );
   }
-  return dispatchLineChanges(view, changes, "input.format.blockquote");
-};
+  return changes;
+});
 
 /* -------- Code block (toggle fenced block around selection) -------- */
 
@@ -287,13 +246,20 @@ function lastSelectedLine(state: EditorState, first: Line, to: number): Line {
   return last;
 }
 
+/** The table the line that ends at `end` is a row of. */
+function tableAround(state: EditorState, end: number): { from: number; to: number } | null {
+  let node: SyntaxNodeLike | null = treeAt(state, end).resolveInner(end, -1);
+  while (node && node.name !== "Table") node = node.parent;
+  return node;
+}
+
 /** The lines a new fence goes around: the selected ones, widened to the
- *  whole of a code block at either end. */
+ *  whole of a code block or a table at either end. */
 function linesToFence(state: EditorState, from: number, to: number): [Line, Line] {
   const first = state.doc.lineAt(from);
   const last = lastSelectedLine(state, first, to);
-  const firstBlock = indentedCodeAt(state, first);
-  const lastBlock = indentedCodeAt(state, last) ?? fencedCodeAt(state, Math.min(to, last.to));
+  const firstBlock = indentedCodeAt(state, first) ?? tableAround(state, first.to);
+  const lastBlock = indentedCodeAt(state, last) ?? tableAround(state, last.to) ?? fencedCodeAt(state, Math.min(to, last.to));
   return [firstBlock ? state.doc.lineAt(firstBlock.from) : first, lastBlock ? state.doc.lineAt(lastBlock.to) : last];
 }
 
@@ -322,12 +288,13 @@ function isEmptyItem(state: EditorState, line: Line): boolean {
   return !!list && !quote && !inCode && state.sliceDoc(blockPrefixEnd(state, line), line.to).trim() === "";
 }
 
-/** The line a table asked for at `pos` goes on or under: the caret's line, or
+/** The line a table asked for at `pos` goes on or under: the caret's line, the
+ *  last one of the table it is in, or
  *  the closing fence of the code block it is in. Null in a block with no
  *  closing fence, where nothing can go below. */
 function tableAnchor(state: EditorState, pos: number): Line | null {
   const block = fencedCodeAt(state, pos);
-  if (!block) return state.doc.lineAt(pos);
+  if (!block) return state.doc.lineAt(tableAround(state, state.doc.lineAt(pos).to)?.to ?? pos);
   return block.marks.length > 1 ? state.doc.lineAt(block.to) : null;
 }
 
@@ -344,11 +311,14 @@ const insertTable: Command = (view) => {
   const hasText = (number: number): boolean => number >= 1 && number <= state.doc.lines && state.doc.line(number).text.trim() !== "";
   const prefix = replacesLine ? (hasText(line.number - 1) ? "\n" : "") : "\n\n";
   const suffix = hasText(line.number + 1) ? "\n" : "";
-  const from = replacesLine ? line.from : line.to;
-  const caret = from + prefix.length + FIRST_CELL_OFFSET;
+  // A style that goes on past the line ends in front of the table.
+  const { inCode } = lineStructure(state, line);
+  const ended = replacesLine || inCode ? { from: replacesLine ? line.from : line.to, to: line.to, before: "", after: "" } : breakStyled(state, line.to, line.to, true);
+  const { from } = ended;
+  const caret = from + ended.before.length + prefix.length + FIRST_CELL_OFFSET;
 
   view.dispatch({
-    changes: { from, to: line.to, insert: `${prefix}${TABLE_SKELETON}${suffix}` },
+    changes: { from, to: ended.to, insert: `${ended.before}${prefix}${TABLE_SKELETON}${suffix}${ended.after}` },
     selection: EditorSelection.range(caret, caret + "Header".length),
     userEvent: "input.format.table",
   });

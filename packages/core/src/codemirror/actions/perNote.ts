@@ -1,0 +1,86 @@
+/** Actions performed at every place of notes, and what each broke. */
+
+import { history, undo } from "@codemirror/commands";
+import { Transaction } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
+
+import { richCopy } from "../clipboard/copyRich";
+import { parseWhole } from "../core/editorTestHarness";
+import { mathExtension } from "../extensions";
+import { marked, mount, type, unmount } from "../lineKeys/drive";
+import { caretCanRest } from "../seen/seen";
+import type { Action } from "./actions";
+import { broken, brokenByTyping, read } from "./laws";
+import { placesIn } from "./notes";
+
+export interface Finding {
+  action: string;
+  before: string;
+  after: string;
+  problem: string;
+}
+
+export interface Survey {
+  findings: Finding[];
+  performed: number;
+  changed: number;
+  /** The names of the edits made, by the action that made them. */
+  events: Map<string, Set<string>>;
+}
+
+/** `isTried` says which cases to perform, by their number. */
+export function survey(actions: readonly Action[], notes: readonly string[], isTried: (nth: number) => boolean = () => true): Survey {
+  const result: Survey = { findings: [], performed: 0, changed: 0, events: new Map() };
+  let made: string[] = [];
+  const watch = EditorView.updateListener.of(({ transactions }) => {
+    for (const tr of transactions) if (tr.docChanged) made.push(tr.annotation(Transaction.userEvent) ?? "");
+  });
+  const watched = [mathExtension, { name: "watched", version: "1.0.0", extensions: [history(), richCopy, watch] }];
+  let nth = 0;
+  for (const note of notes) {
+    const open = () => mount(`${note}‸`, watched);
+    let view = open();
+    for (const place of placesIn(note)) {
+      view.dispatch({ selection: { anchor: place.from, head: place.to } });
+      if (place.from === place.to && !caretCanRest(view)) continue;
+      const before = read(view);
+      const start = marked(view);
+      for (const action of actions) {
+        if (!isTried(nth++)) continue;
+        result.performed += 1;
+        made = [];
+        let after = "";
+        const report = (problem: string) => result.findings.push({ action: action.name, before: start, after, problem });
+        try {
+          view.dispatch({ selection: { anchor: place.from, head: place.to } });
+          action.run(view);
+          parseWhole(view);
+          after = marked(view);
+          const names = result.events.get(action.name) ?? new Set<string>();
+          for (const name of made) names.add(name);
+          result.events.set(action.name, names);
+          if (view.state.doc.toString() === note) continue;
+          result.changed += 1;
+          const reading = read(view);
+          const problem = broken(action, before, reading, note, place);
+          if (problem) report(problem);
+          else if (view.state.selection.main.empty) {
+            type(view, "v");
+            const mistyped = brokenByTyping(reading, read(view));
+            if (mistyped) report(mistyped);
+          }
+          while (undo(view));
+          parseWhole(view);
+          if (view.state.doc.toString() === note) continue;
+          report(`undo: gives ${JSON.stringify(view.state.doc.toString())}`);
+        } catch (error) {
+          report(`threw: ${String(error)}`);
+        }
+        unmount(view);
+        view = open();
+      }
+    }
+    unmount(view);
+  }
+  return result;
+}

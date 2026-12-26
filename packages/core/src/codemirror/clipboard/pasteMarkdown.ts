@@ -33,7 +33,7 @@ function pasteBack(state: EditorState, text: string): TransactionSpec | null {
 /** What is selected already stays as it is; null for any other text. */
 function pasteOverItself(state: EditorState, text: string): TransactionSpec | null {
   const { main } = state.selection;
-  const isSame = !main.empty && text.includes("\n") && excerpt(state, main.from, main.to) === text;
+  const isSame = !main.empty && excerpt(state, main.from, main.to) === text;
   return isSame ? { selection: { anchor: main.to } } : null;
 }
 

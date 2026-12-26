@@ -59,7 +59,9 @@ export function replaceStyled(state: EditorState, from: number, to: number, text
   const read = first.isText && last.isText && text.length > 1 ? reads(text) : null;
   const nestsLink = read?.covers.some(isLink) && whole.covers.some((cover) => isLink(cover) && cover.from <= start && start < cover.to);
   const inPlain = whole.covers.some(({ style, from: a, to: b }) => isPlain(style) && a <= start && start < b) || whole.atoms.some((atom) => atom.from < start && start < atom.to);
-  const piece = read && !nestsLink && !inPlain ? read : { text, covers: [], atoms: [] };
+  // Code pasted in code is more of it.
+  const isCode = inPlain && read?.covers.length === 1 && read.covers[0].style.name === "InlineCode" && read.covers[0].to - read.covers[0].from === read.text.length;
+  const piece = read && !nestsLink && !inPlain ? read : { text: isCode ? read.text : text, covers: [], atoms: [] };
   let wanted = merged(replaced(whole, start, end, piece.text), start, piece);
 
   const typed = { from: start, to: start + piece.text.length };

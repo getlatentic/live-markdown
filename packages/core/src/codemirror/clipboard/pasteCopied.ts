@@ -4,8 +4,9 @@
 import type { EditorState, TransactionSpec } from "@codemirror/state";
 
 import { besideBlock } from "../interaction/blockEdgeTyping";
+import { lineBreakSite } from "../interaction/lineBreak";
 import { takesBlockBelow } from "../structure/underBlock";
-import { AS_MARKDOWN, CODE, IN_PLACE, inCode, lineInText, MARKED, pasteInPlace, pastedElsewhere } from "./copiedFrom";
+import { AS_MARKDOWN, CODE, countedFromOne, IN_PLACE, inCode, lineInText, MARKED, pasteInPlace, pastedElsewhere, TEXT } from "./copiedFrom";
 
 export type PasteEvent = "input.paste" | "input.paste.verbatim" | typeof AS_MARKDOWN;
 
@@ -21,16 +22,24 @@ export function pasteBesideBlock(state: EditorState, text: string): TransactionS
 export const pasteText = (state: EditorState, text: string, userEvent: PasteEvent = "input.paste"): TransactionSpec =>
   pasteBesideBlock(state, text) ?? { ...state.replaceSelection(text), userEvent };
 
+/** `state` with the caret where a break in styled text goes, for a paste of lines. */
+function atLineBreak(state: EditorState, text: string): EditorState {
+  const { main, ranges } = state.selection;
+  if (!main.empty || ranges.length > 1 || !text.includes("\n") || inCode(state, main.head)) return state;
+  const site = lineBreakSite(state, main.head);
+  return site === main.head ? state : state.update({ selection: { anchor: site }, filter: false }).state;
+}
+
 /** The paste of `text`, which this editor copied from `from`; null for text
  *  whose start tells nothing. */
 export function pasteCopied(state: EditorState, text: string, from: string): TransactionSpec | null {
   // As it is written, this text would join a drawn block it stands before.
-  const beside = !text.endsWith("\n") || takesBlockBelow(text) ? pasteBesideBlock(state, text) : null;
+  const beside = !text.endsWith("\n") || takesBlockBelow(text) ? pasteBesideBlock(state, from.startsWith(TEXT) ? countedFromOne(text) : text) : null;
   if (beside) return beside;
   if (from === MARKED) return pasteText(state, lineInText(state, text, from) ?? text, AS_MARKDOWN);
   if (from === "" || (!from.startsWith(CODE) && inCode(state, state.selection.main.from))) return null;
   const line = lineInText(state, text, from);
   if (line !== null) return pasteText(state, line, AS_MARKDOWN);
-  const inPlace = pasteInPlace(state, text, from);
+  const inPlace = pasteInPlace(atLineBreak(state, text), text, from);
   return inPlace ? { ...inPlace, userEvent: IN_PLACE } : pasteText(state, pastedElsewhere(state, text, from));
 }

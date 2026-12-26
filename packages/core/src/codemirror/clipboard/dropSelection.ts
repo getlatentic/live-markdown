@@ -6,13 +6,15 @@
 
 import { type ChangeSet, EditorSelection, type EditorState, Transaction, type TransactionSpec } from "@codemirror/state";
 
+import { ruleEdgeAt } from "../core/drawnWholeLine";
 import { markersHidden } from "../core/markersHidden";
 import { dropStyled, excerpt, styledExcerpt } from "../inline/excerpt";
+import { inContainer } from "../structure/pasteLines";
 import { splitsFence } from "../code/fenceSplit";
 import { selectedTextFrom, withoutText } from "../interaction/selectedText";
 import { replaceAcross } from "../structure/replaceAcross";
 import { drawnBlockEdgeAt } from "../interaction/visiblePosition";
-import { copiedFrom, inCode, LINE } from "./copiedFrom";
+import { copiedFrom, countedFromOne, inCode, LINE, TEXT } from "./copiedFrom";
 import { pasteBesideBlock, pasteCopied, pasteText } from "./pasteCopied";
 
 /** Text to paste, and the edit that puts the caret where it goes. */
@@ -35,14 +37,16 @@ const caretAt = (state: EditorState, at: number, insert = ""): Transaction =>
 function underLine(state: EditorState, at: number, text: string): Landing | null {
   const line = state.doc.lineAt(at);
   if (!text.endsWith("\n") || at !== line.to || line.text.trim() === "" || inCode(state, at)) return null;
-  if (line.number < state.doc.lines) return { to: caretAt(state, line.to + 1), text };
-  return { to: caretAt(state, at, state.lineBreak), text: text.slice(0, -1) };
+  // Only an item numbered 1 can start a list under text.
+  const lines = inContainer(state, line) ? text : text.replace(/^\d+(?=[.)]\s)/, "1");
+  if (line.number < state.doc.lines) return { to: caretAt(state, line.to + 1), text: lines };
+  return { to: caretAt(state, at, state.lineBreak), text: lines.slice(0, -1) };
 }
 
 /** `text`, copied from `from`, pasted in `state` at `at`. */
 function pasteAt(state: EditorState, at: number, text: string, from: string | null): Landed {
   const plain = caretAt(state, at);
-  const beside = pasteBesideBlock(plain.state, text);
+  const beside = pasteBesideBlock(plain.state, from?.startsWith(TEXT) ? countedFromOne(text) : text);
   const { to, text: pasted } = (!beside && from === LINE && underLine(state, at, text)) || { to: plain, text };
   const tr = to.state.update(beside ?? pasteCopied(to.state, pasted, from ?? "") ?? pasteText(to.state, pasted));
   const end = tr.newSelection.main.head;
@@ -55,8 +59,9 @@ function pasteAt(state: EditorState, at: number, text: string, from: string | nu
 function landSelection(state: EditorState, left: EditorState, at: number): Landed {
   const { from, to } = state.selection.main;
   const start = copiedFrom(state, from, to);
-  const piece = start === null && markersHidden(state) ? styledExcerpt(state, from, to) : null;
-  const styled = piece && !drawnBlockEdgeAt(left, at) ? dropStyled(left, at, piece) : null;
+  const isOneLine = state.doc.lineAt(from).to >= to;
+  const piece = start === null && isOneLine && markersHidden(state) ? styledExcerpt(state, from, to) : null;
+  const styled = piece && !drawnBlockEdgeAt(left, at) && !ruleEdgeAt(left, at) ? dropStyled(left, at, piece) : null;
   if (!styled) return pasteAt(left, at, excerpt(state, from, to), start);
   const { from: styledFrom, to: styledTo, insert, caret } = styled.change;
   return { changes: left.changes({ from: styledFrom, to: styledTo, insert }), start: styled.start, end: styledFrom + caret };
@@ -66,8 +71,9 @@ function landSelection(state: EditorState, left: EditorState, at: number): Lande
  *  can not go, as one fence of a code block. */
 function takeSelection(state: EditorState): ChangeSet | null {
   const { from, to } = state.selection.main;
+  if (markersHidden(state) && splitsFence(state, [{ from, to }])) return null;
   const across = replaceAcross(state, selectedTextFrom(state, from, to, false), to, "");
-  if (across === "refused" || (across === null && markersHidden(state) && splitsFence(state, [{ from, to }]))) return null;
+  if (across === "refused") return null;
   return (across ?? withoutText(state, from, to, false)).changes;
 }
 
@@ -94,7 +100,7 @@ export function dropped(tr: Transaction): TransactionSpec | readonly [] | null {
   const moves = tr.isUserEvent("move.drop");
   if (moves && from <= drop.at && drop.at <= to) return [];
   const taken = moves ? takeSelection(state) : state.changes();
-  if (!taken) return [];
+  if (!taken || (moves && taken.empty)) return [];
   const left = state.update({ changes: taken, filter: false }).state;
   const at = taken.mapPos(drop.at, drop.at < from ? -1 : 1);
   const isOwn = moves || (from < to && state.sliceDoc(from, to) === drop.text);

@@ -1,0 +1,74 @@
+/** Small notes of every kind of line. `_` stands for a letter of its own. */
+
+export const BLOCKS: readonly string[] = [
+  "_ _", "_\n_", "_ **_ _** _", "_*_*", "`_` _", "[_](U) _", "# _ **_**", "_\n==",
+  "- _\n- _ _", "- _\n  - _\n- _", "- _\n  _", "- _\n\n- _", "1. _\n2. _\n3. _", "1. _\n   1. _\n2. _", "- [ ] _\n- [x] _",
+  "> _\n> _", "> - _\n> - _", "> 1. _\n>    - _", "- > _", "- # _\n- _",
+  "```\n_\n_\n```", "- _\n  ```\n  _\n  ```", "| _ | _ |\n| - | - |\n| _ | _ |", "$$\n_\n$$", "---\n\n_", "_\n\n---\n_", "- _\n\n  ---", "---\n# _",
+  // Tasks and numbers under other items, and in a quote.
+  "- _\n  - [ ] _", "> - [ ] _\n> - _", "> 1. _\n>    1. _", "> - _\n>   - [ ] _", "> - _\n>   _",
+  // Lines written without the marks or the indent of the block they are in.
+  "  _ _", "- _\n_", ">\n> _", "> - _\n>\n> _", "> _\n_", "> _\n  _",
+  // A style, a break or a comment over two lines.
+  "**_\n_** _", "_\n*_\n_*\n_", "`_\n_` _", "_\\\n_", "_ <!--\n_ --> _", "- **_\n  _**\n- _",
+  // Empty lines, in code and between blocks.
+  "```\n_\n\n_\n```", "```JS\n_\n_\n```", "_\n\n_\n\n_",
+];
+
+const PAIRED: readonly string[] = ["_ _", "**_** _", "# _", "- _\n- _", "1. _\n2. _", "- _\n  - _", "- [ ] _", "> _\n> _", "> - _", "```JS\n_\n```", "| _ | _ |\n| - | - |\n| _ | _ |"];
+
+function lettered(note: string): string {
+  let next = 0;
+  return note.replace(/_/g, () => String.fromCharCode(97 + next++));
+}
+
+/** Each block, and each of the plainer ones above each. */
+export const NOTES: readonly string[] = [...BLOCKS, ...PAIRED.flatMap((above) => PAIRED.map((below) => `${above}\n\n${below}`))].map(lettered);
+
+export interface Place {
+  from: number;
+  to: number;
+}
+
+/** The lines drawn as one thing, a table and a formula: a caret rests at its
+ *  two ends. */
+function drawnLines(lines: readonly string[]): boolean[] {
+  let inFormula = false;
+  return lines.map((line) => {
+    if (line === "$$") {
+      inFormula = !inFormula;
+      return true;
+    }
+    return inFormula || line.startsWith("|");
+  });
+}
+
+/** The carets and selections to act on: at each letter, on each empty line,
+ *  at both ends of a table and of a rule; each run of letters, and each of whole lines with
+ *  the break they end in. */
+export function placesIn(note: string): Place[] {
+  const carets = new Set<number>();
+  const letters: number[] = [];
+  const starts: number[] = [];
+  let from = 0;
+  const lines = note.split("\n");
+  const drawn = drawnLines(lines);
+  lines.forEach((line, i) => {
+    if (drawn[i]) {
+      if (!drawn[i - 1]) carets.add(from);
+      if (!drawn[i + 1]) carets.add(from + line.length);
+    } else {
+      starts.push(from);
+      if (line === "") carets.add(from);
+      if (/^ *---$/.test(line)) carets.add(from + line.indexOf("-")).add(from + line.length);
+      for (const { index } of line.replace(/\]\(U\)|^```JS/g, (part) => " ".repeat(part.length)).matchAll(/[a-w]/g)) {
+        letters.push(from + index);
+        carets.add(from + index).add(from + index + 1);
+      }
+    }
+    from += line.length + 1;
+  });
+  const runs = letters.flatMap((first, i) => letters.slice(i).map((last) => ({ from: first, to: last + 1 })));
+  const wholeLines = starts.flatMap((first, i) => starts.slice(i + 1).map((last) => ({ from: first, to: last })));
+  return [...[...carets].map((at) => ({ from: at, to: at })), ...runs, ...wholeLines];
+}

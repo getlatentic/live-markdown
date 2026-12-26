@@ -1,6 +1,6 @@
 /**
- * Where the lines of a paste stand: `paste_reads` of `BlockPrefix.lean`
- * proves the rule for an item. An item at the paste's margin follows the item
+ * Where the lines of a paste stand: `paste_reads` and `paste_inside_reads`
+ * of `BlockPrefix.lean` prove the rule for an item. An item at the paste's margin follows the item
  * it lands in, with that list's marker; every other line stands in the
  * containers it had, inside the ones it lands in. The first item that is
  * neither ends the list.
