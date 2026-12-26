@@ -43,7 +43,7 @@ const COPIES: Record<string, Copy> = {
   "from the text of an item": (list, first, last) => {
     const state = EditorState.create({ doc: list, extensions: [markdown({ base: markdownLanguage, extensions: [...editorDialect] }), hidesMarkers.of(true)] });
     const from = state.doc.line(first + 1).to - 2;
-    return { text: excerpt(state, from, state.doc.line(last + 1).to), from: copiedFrom(state, from) };
+    return { text: excerpt(state, from, state.doc.line(last + 1).to), from: copiedFrom(state, from, state.doc.line(last + 1).to) };
   },
 };
 

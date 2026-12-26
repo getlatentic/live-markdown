@@ -22,8 +22,13 @@ export const COPIED_FROM = "application/x-live-markdown-from";
 /** The user event of a paste that goes in as it is written. */
 export const IN_PLACE = "input.paste.inplace";
 
+/** The user event of a paste known to be markdown, whose markers are no text. */
+export const AS_MARKDOWN = "input.paste.markdown";
+
 /** A copy from the start of a line, which holds the line's markers. */
 const LINE = "line";
+/** A copy of one line, or a part of it, with its marker. */
+export const MARKED = "marked";
 /** In front of the markers and indent a copy leaves out: one from the start of
  *  a line's text, from inside it, and from indented code. */
 const TEXT = "text:";
@@ -63,13 +68,18 @@ export function inCode(state: EditorState, pos: number): boolean {
   return code !== null && pos > code.from && !(pos >= code.to && isClosedFence(code));
 }
 
-/** Where a copy that starts at `pos` starts, for the clipboard; null in a
- *  marker and in code. */
-export function copiedFrom(state: EditorState, pos: number): string | null {
+/** Where the copy of `pos`–`to` starts, for the clipboard; null in a marker
+ *  and in code, and for one line without its marker. */
+export function copiedFrom(state: EditorState, pos: number, to: number): string | null {
   const isIndentedCode = codeAround(state, pos)?.name === "CodeBlock";
   if (!markersHidden(state) || (!isIndentedCode && inCode(state, pos))) return null;
-  const { from } = state.doc.lineAt(pos);
+  const line = state.doc.lineAt(pos);
+  const { from } = line;
   const end = prefixEnd(state, pos);
+  if (to <= line.to) {
+    const { quote, list, heading } = lineStructure(state, line);
+    return pos === from && to > end && quote === null && (list !== null || heading !== null) ? MARKED : null;
+  }
   if (pos === from) return LINE;
   if (pos < end) return null;
   const kind = isIndentedCode ? CODE : pos === end ? TEXT : INSIDE;

@@ -101,7 +101,7 @@ describe.each(Object.entries(NOTES))("%s", (name, note) => {
         if (!note.slice(from, to).includes("\n") || (way === "elsewhere" && needsTheCut(name, note, from, to))) continue;
         all += 1;
         let view = mount(`${note.slice(0, from)}«${note.slice(from, to)}»${note.slice(to)}`);
-        const pasted = { text: excerpt(view.state, from, to), from: copiedFrom(view.state, from) };
+        const pasted = { text: excerpt(view.state, from, to), from: copiedFrom(view.state, from, to) };
         if (cuts) view.dispatch(view.state.replaceSelection(""), { userEvent: "delete.cut" });
         // Beside a code block, a line break it needs is not cut.
         if (cuts && view.state.doc.toString() === note) {

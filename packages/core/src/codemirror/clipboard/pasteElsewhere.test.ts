@@ -11,7 +11,7 @@ import { copiedFrom } from "./copiedFrom";
 function pasted(source: string, target: string): string {
   const copy = mount(source);
   const { from, to } = copy.state.selection.main;
-  const copied = { text: excerpt(copy.state, from, to), from: copiedFrom(copy.state, from) };
+  const copied = { text: excerpt(copy.state, from, to), from: copiedFrom(copy.state, from, to) };
   unmount(copy);
   const view = mount(target);
   paste(view, copied);
@@ -78,7 +78,7 @@ it.each([
 it.each(["- aa\n\n      bb\n«      cc\n\n- d»d", "- aa\n«\n      bb\n»      cc\n\n- dd", "- x\n\n  ```\n  «bb\n  cc»", "> «aa\n> ```\n> bb»\n> ```", "- «x\n\n  ```\n  bb\n  cc»"])("changes nothing over itself: %s", (source) => {
   const view = mount(source);
   const { from, to } = view.state.selection.main;
-  paste(view, { text: excerpt(view.state, from, to), from: copiedFrom(view.state, from) });
+  paste(view, { text: excerpt(view.state, from, to), from: copiedFrom(view.state, from, to) });
   expect(view.state.doc.toString()).toBe(source.replace(/[«»]/g, ""));
   unmount(view);
 });
@@ -86,7 +86,7 @@ it.each(["- aa\n\n      bb\n«      cc\n\n- d»d", "- aa\n«\n      bb\n»      
 it.each(["- x\n\n  ```\n  «bb\n  cc»", "3. «aa\n4. bb\n\n1. cc\n2. »dd\n3. ee", "> aa\n«\n> bb\n> cc» dd", "- aa\n\n      bb\n«      cc\n\n- d»d", "## hh\n«\n    aa\n    bb» cc", "> - «cc» dd", "«**aa** bb»"])("puts back what was cut: %s", (source) => {
   const view = mount(source);
   const { from, to } = view.state.selection.main;
-  const copied = { text: excerpt(view.state, from, to), from: copiedFrom(view.state, from) };
+  const copied = { text: excerpt(view.state, from, to), from: copiedFrom(view.state, from, to) };
   view.dispatch(view.state.replaceSelection(""), { userEvent: "delete.cut" });
   paste(view, copied);
   expect(view.state.doc.toString()).toBe(source.replace(/[«»]/g, ""));
@@ -110,7 +110,7 @@ describe("the last cut", () => {
   const cutAndPaste = (between: (view: EditorView) => void): string => {
     const view = mount(SOURCE);
     const { from, to } = view.state.selection.main;
-    const copied = { text: excerpt(view.state, from, to), from: copiedFrom(view.state, from) };
+    const copied = { text: excerpt(view.state, from, to), from: copiedFrom(view.state, from, to) };
     view.dispatch(view.state.replaceSelection(""), { userEvent: "delete.cut" });
     between(view);
     paste(view, copied);

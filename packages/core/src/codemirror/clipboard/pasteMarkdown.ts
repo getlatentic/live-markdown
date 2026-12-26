@@ -16,7 +16,7 @@ import { type Extension } from "@codemirror/state";
 import { excerpt } from "../inline/excerpt";
 import { putBesideBlock } from "../interaction/blockEdgeTyping";
 import { takesBlockBelow } from "../structure/underBlock";
-import { CODE, COPIED_FROM, IN_PLACE, inCode, pasteInPlace, pastedElsewhere } from "./copiedFrom";
+import { AS_MARKDOWN, CODE, COPIED_FROM, IN_PLACE, inCode, MARKED, pasteInPlace, pastedElsewhere } from "./copiedFrom";
 import { lastCut, undoneCut } from "./lastCut";
 import { htmlToMarkdown, isComposeClipboardHtml } from "./htmlToMarkdown";
 
@@ -26,7 +26,7 @@ function pasteBesideBlock(view: EditorView, text: string): boolean {
   return ranges.length === 1 && main.empty && plain.trim() !== "" && !view.state.readOnly && putBesideBlock(view, main.from, plain, "input.paste");
 }
 
-function insertText(view: EditorView, text: string, userEvent: "input.paste" | "input.paste.verbatim" = "input.paste"): void {
+function insertText(view: EditorView, text: string, userEvent: "input.paste" | "input.paste.verbatim" | typeof AS_MARKDOWN = "input.paste"): void {
   if (pasteBesideBlock(view, text)) return;
   view.dispatch(view.state.replaceSelection(text), {
     userEvent,
@@ -51,6 +51,10 @@ function pasteCopied(view: EditorView, text: string, from: string): boolean {
   }
   // As it is written, this text would join a drawn block it stands before.
   if ((!text.endsWith("\n") || takesBlockBelow(text)) && pasteBesideBlock(view, text)) return true;
+  if (from === MARKED && !view.state.readOnly) {
+    insertText(view, text, AS_MARKDOWN);
+    return true;
+  }
   if (from === "" || view.state.readOnly || (!from.startsWith(CODE) && inCode(view.state, view.state.selection.main.from))) return false;
   const inPlace = pasteInPlace(view.state, text, from);
   if (inPlace) view.dispatch({ ...inPlace, userEvent: IN_PLACE, scrollIntoView: true });
@@ -60,7 +64,7 @@ function pasteCopied(view: EditorView, text: string, from: string): boolean {
 
 const pasteHandler = EditorView.domEventHandlers({
   paste(event, view) {
-    if (event.defaultPrevented) return false;
+    if (event.defaultPrevented || view.state.readOnly) return false;
     const data = event.clipboardData;
     if (!data) return false;
     // Image bytes → the image pipeline, not text conversion.
@@ -74,7 +78,7 @@ const pasteHandler = EditorView.domEventHandlers({
       return true;
     }
     event.preventDefault();
-    insertText(view, markdown);
+    insertText(view, markdown, AS_MARKDOWN);
     return true;
   },
 });

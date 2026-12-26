@@ -83,9 +83,11 @@ hashes behind. A block that cannot join a line, as a code block, goes on lines
 of its own. Whole lines pasted in front of a line's text go above it. The
 parser reads the result, and the text goes in as it is where a pasted line
 would be read in other containers. So does a paste in code, in a table and
-with Paste as plain text. A marker pasted in a sentence, as the `>` of
-`> 100 ms`, is text. Blocks pasted over whole blocks replace them, markers and
-all (`pasteOverBlocks.ts`).
+with Paste as plain text. A marker in plain text pasted in a sentence, as the
+`>` of `> 100 ms`, is text. A heading or an item from a web page, or copied here
+with its marker, is known to be one, and only its text joins the sentence.
+Blocks pasted over whole blocks replace them, markers and all
+(`pasteOverBlocks.ts`).
 
 What was cut, pasted back where it was, undoes the cut
 (`clipboard/lastCut.ts`). A copy of several lines says where it started, beside

@@ -10,7 +10,7 @@
 
 import { ChangeSet, EditorSelection, EditorState, Text, Transaction, type ChangeSpec, type TransactionSpec } from "@codemirror/state";
 
-import { IN_PLACE } from "../clipboard/copiedFrom";
+import { AS_MARKDOWN, IN_PLACE } from "../clipboard/copiedFrom";
 import { splitsFence } from "../code/fenceSplit";
 import { inText, isOwnName, spansTouching } from "../core/inlineSpan";
 import { blockPrefixEnd, nestedMarkersEnd } from "../core/lineStructure";
@@ -179,7 +179,7 @@ function pastedLines(tr: Transaction): TransactionSpec | null {
   const inserted = lines.append(Text.of([kept]));
   const at = inserted.lines > 1 ? lineBreakSite(left, pos) : pos;
   if (joinsBlockAbove(left, at, inserted.line(1).text)) return null;
-  const pasted = pasteLines(left, at, inserted);
+  const pasted = pasteLines(left, at, inserted, tr.isUserEvent(AS_MARKDOWN));
   if (!pasted) return null;
   const spec = { effects: tr.effects, userEvent: tr.annotation(Transaction.userEvent), scrollIntoView: tr.scrollIntoView };
   if ("changes" in pasted) return { ...spec, changes: taken.compose(pasted.changes), selection: EditorSelection.cursor(pasted.caret - kept.length) };

@@ -66,8 +66,9 @@ function goesInAsItIs(state: EditorState, line: Line, inserted: Text, { marked, 
 /** The marker `text` is, when it is no more than one. */
 const bareMarker = (text: string): string => /^(?:#+|[-*+])(?:[ \t]+\[[ xX]\])?(?=[ \t]*$)/.exec(text)?.[0] ?? "";
 
-/** The paste of `inserted` at `pos`; null where it goes in as it is. */
-export function pasteLines(state: EditorState, pos: number, inserted: Text): PastedLines | null {
+/** The paste of `inserted` at `pos`; null where it goes in as it is.
+ *  `isMarkdown` says its markers are known to be markers. */
+export function pasteLines(state: EditorState, pos: number, inserted: Text, isMarkdown = false): PastedLines | null {
   if (!markersHidden(state)) return null;
   const line = state.doc.lineAt(pos);
   const structure = lineStructure(state, line);
@@ -84,7 +85,7 @@ export function pasteLines(state: EditorState, pos: number, inserted: Text): Pas
   if (!pasted) return null;
   const [first] = pasted.lines;
   const joins = landing.marked || !atStart;
-  if (joins && marksAreText(state, line, pasted, landing)) return null;
+  if (joins && marksAreText(state, line, pasted, landing, isMarkdown)) return null;
   if (pasted.lines.length === 1 && joins && !isQuoted(first)) {
     const bare = bareText(first);
     return bare === "" || bare === text ? null : { text: bare };
@@ -114,15 +115,16 @@ function indented(state: EditorState, line: Line, text: string): Edited {
 
 /** Whether the marker the paste starts with is text to the user, as the `>`
  *  of `> 100 ms` pasted in a sentence. It is one where it meets a marker of
- *  its kind or starts a paste of several lines. A number of four digits is a
- *  year or a quantity. */
-function marksAreText(state: EditorState, line: Line, { lines }: Region, { atStart }: Landing): boolean {
+ *  its kind, starts a paste of several lines, or was copied as one. A number
+ *  of four digits is a year or a quantity. */
+function marksAreText(state: EditorState, line: Line, { lines }: Region, { atStart }: Landing, isMarkdown: boolean): boolean {
   const [first] = lines;
   const target = lineStructure(state, line);
-  if (isHeading(first)) return lines.length === 1 && target.heading === null;
+  if (isHeading(first)) return !isMarkdown && lines.length === 1 && target.heading === null;
   const item = [...first.marks][0];
   if (!item) return lines.length === 1 && isQuoted(first) && !atStart;
   if (item.list.ordered && /^\d{4}/.test(item.marker)) return true;
+  if (isMarkdown && !isQuoted(first)) return false;
   // A further item, or a line written in this one, shows it is an item.
   const isWrittenIn = (each: ModelLine) => each.leaf !== "blank" && each.containers.length > 0 && each.written === each.containers.length;
   if (lines.slice(1).some((each) => each.marks.size > 0 || isWrittenIn(each))) return false;

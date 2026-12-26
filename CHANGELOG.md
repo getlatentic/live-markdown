@@ -19,6 +19,10 @@
   heading pasted in a heading leaves its hashes behind. A code block or a table
   goes on lines of its own, and lines copied from a quote stay at its depth.
   Paste as plain text still writes the text as it is.
+- **A heading or an item pasted in a sentence leaves its marker behind.** Copied
+  here with its hidden marker, or from a web page, it wrote `Hel# Otherlo`. In
+  plain text from another app `# 5` or `> 100 ms` stays as it is.
+- **A page pasted in a read-only note no longer changes it.**
 
 ## [0.8.4] - 2026-12-26
 

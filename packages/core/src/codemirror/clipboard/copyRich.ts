@@ -48,8 +48,8 @@ function handleClipboard(event: ClipboardEvent, view: EditorView, cut: boolean):
     .map((range) => excerpt(view.state, range.from, range.to))
     .join(view.state.lineBreak);
   data.setData("text/plain", markdown);
-  const [{ from }] = ranges;
-  const start = ranges.length === 1 && markdown.includes("\n") ? copiedFrom(view.state, from) : null;
+  const [{ from, to }] = ranges;
+  const start = ranges.length === 1 ? copiedFrom(view.state, from, to) : null;
   if (start !== null) data.setData(COPIED_FROM, start);
   const render = view.state.facet(renderClipboardHtmlFacet);
   const html = render?.(markdown);
