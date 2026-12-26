@@ -6,6 +6,7 @@
 
 import type { ChangeSet, EditorState } from "@codemirror/state";
 
+import { inlineOnLine } from "./inlineOnLine";
 import { type Way, unitToCopy, unitToMove } from "./blockUnit";
 import type { ModelLine } from "./model";
 import { readSpan } from "./read";
@@ -18,7 +19,7 @@ const linesIn = ({ first, last }: Lines): number => last - first + 1;
 const seen = (line: ModelLine): string => `${line.containers.map((each) => (each.kind === "item" ? (each.list.ordered ? "1" : "-") : ">")).join("")}|${line.marks.size}|${line.leaf}|${line.text.trim()}`;
 
 const readLines = (state: EditorState, { first, last }: Lines): string[] =>
-  readSpan(state, first, last).lines.map(seen);
+  readSpan(state, first, last).lines.map((line, i) => `${seen(line)}|${inlineOnLine(state, first + i, line)}`);
 
 /** `edit` of the lines `own` with the lists numbered, where its lines then
  *  read as `expected`. `gap` lines of it are new empty ones. */
@@ -27,10 +28,11 @@ function settled(state: EditorState, edit: ChangeSet, own: Lines, expected: read
   if (!done) return null;
   const after = state.update({ changes: done.changes }).state;
   const read = readLines(after, { first: own.first, last: own.first + expected.length - 1 });
-  return expected.every((line, i) => line === read[i] || line === BLANK) ? done.changes : null;
+  return expected.every((line, i) => line === read[i] || (line === BLANK && isEmpty(after, own.first + i))) ? done.changes : null;
 }
 
 const BLANK = "";
+const isEmpty = (state: EditorState, number: number): boolean => /^[ \t>]*$/.test(state.doc.line(number).text);
 
 /** The quote marks an empty line beside the line `number` needs to stay in its quote. */
 const emptyBeside = (state: EditorState, number: number): string => /^(?:[ \t]*>)*/.exec(state.doc.line(number).text)![0];
@@ -44,6 +46,14 @@ export function selectedLines(state: EditorState): Lines {
   const first = state.doc.lineAt(from).number;
   const end = state.doc.lineAt(to);
   return { first, last: end.number > first && end.from === to ? end.number - 1 : end.number };
+}
+
+/** Where a place in the lines `selected` is after `changes`. The end of a
+ *  selection of whole lines stands on the line below them, and goes with them. */
+export function carried(state: EditorState, changes: ChangeSet, selected: Lines, pos: number, way: Way): number {
+  const end = state.doc.line(selected.last).to;
+  if (pos <= end) return changes.mapPos(pos, way === "down" ? 1 : -1);
+  return Math.min(changes.mapPos(end, end === state.doc.line(selected.last).from && way === "down" ? 1 : -1) + 1, changes.newLength);
 }
 
 /** The unit selected moved past the lines beside it; null where it can not. */

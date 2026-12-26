@@ -36,11 +36,12 @@ interface Run {
 const numberAt = (state: EditorState, pos: number): number => state.doc.lineAt(pos).number;
 const linesOf = (state: EditorState, { first, last }: Run): Lines => ({ first: numberAt(state, first.from), last: numberAt(state, last.to) });
 
-/** The innermost block the text of the line `number` is in; null on an empty line. */
+/** The innermost block the text of the line `number` is in; null on an empty
+ *  line that is not of code. */
 function blockOn(state: EditorState, number: number): BlockNode | null {
   const line = state.doc.line(number);
   const text = line.from + line.text.search(/[^\s>]/);
-  if (text < line.from) return null;
+  if (text < line.from && !lineStructure(state, line).inCode) return null;
   let node: BlockNode | null = treeAt(state, line.to).resolveInner(line.to, -1);
   while (node?.parent && !HOLDS_BLOCKS.has(node.parent.name)) node = node.parent;
   if (node && MARKS.has(node.name)) node = node.parent;
@@ -129,10 +130,25 @@ function besideRun(state: EditorState, run: Run, way: Way): Unit {
   return { lines, beside: parent && LISTS.has(parent.name) ? besideParent(state, parent, way) : null };
 }
 
-/** What a move of the lines `selected` takes and goes past. */
-export function unitToMove(state: EditorState, selected: Lines, way: Way): Unit {
+/** `lines` without the empty ones at either end, which are in no block. */
+function withText(state: EditorState, { first, last }: Lines): Lines {
+  while (first < last && !blockOn(state, first)) first += 1;
+  while (last > first && !blockOn(state, last)) last -= 1;
+  return { first, last };
+}
+
+/** Whether `lines` are in one block of code, its fences apart. */
+export function areInCode(state: EditorState, lines: Lines): boolean {
+  const [a, b] = [blockOn(state, lines.first), blockOn(state, lines.last)];
+  return a?.name === "FencedCode" && b !== null && same(a, b) && isPartOf(state, a, lines);
+}
+
+/** What a move of the lines `chosen` takes and goes past. An empty line is
+ *  the space between two blocks, and stays there. */
+export function unitToMove(state: EditorState, chosen: Lines, way: Way): Unit {
+  const selected = withText(state, chosen);
   const [a, b] = [blockOn(state, selected.first), blockOn(state, selected.last)];
-  if (!a || !b) return { lines: selected, beside: besideLine({ first: 1, last: state.doc.lines }, selected, way) };
+  if (!a || !b) return { lines: selected, beside: null };
   if (same(a, b) && isPartOf(state, a, selected)) {
     const whole = linesOf(state, { first: a, last: a });
     const code = a.name === "FencedCode";
@@ -145,8 +161,9 @@ export function unitToMove(state: EditorState, selected: Lines, way: Way): Unit 
   return run ? besideRun(state, withMarker(state, run), way) : { lines: selected, beside: null };
 }
 
-/** What a copy of the lines `selected` takes. */
-export function unitToCopy(state: EditorState, selected: Lines): Lines {
+/** What a copy of the lines `chosen` takes. */
+export function unitToCopy(state: EditorState, chosen: Lines): Lines {
+  const selected = withText(state, chosen);
   const [a, b] = [blockOn(state, selected.first), blockOn(state, selected.last)];
   if (!a || !b) return selected;
   if (same(a, b) && isPartOf(state, a, selected) && !startsItem(state, a, selected.first)) return selected;

@@ -10,14 +10,14 @@ import { markdownLanguage } from "@codemirror/lang-markdown";
 import { type ChangeSet, EditorSelection, type EditorState, Prec } from "@codemirror/state";
 import { type Command, type EditorView, keymap, runScopeHandlers } from "@codemirror/view";
 
-import { lineStructure } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
 import { textStartFrom } from "../core/textStart";
-import type { Way } from "../structure/blockUnit";
-import { copyLines, moveLines, selectedLines } from "../structure/moveLines";
+import { swapped } from "../inline/swap";
+import { areInCode, type Way } from "../structure/blockUnit";
+import { carried, copyLines, moveLines, selectedLines } from "../structure/moveLines";
 import { visibleBackspace, visibleDeleteForward } from "./deleteNormalizer";
 import { deleteWordBackward } from "./groupDelete";
-import { drawnBlockEdgeAt, visibleCharAfter, visibleCharBefore } from "./visiblePosition";
+import { drawnBlockEdgeAt, pastPrefix } from "./visiblePosition";
 
 /** `command` while the markers are hidden and one place is selected. */
 const inNote =
@@ -33,11 +33,11 @@ const asKey =
   (view) =>
     runScopeHandlers(view, new KeyboardEvent("keydown", { key, shiftKey }), "editor");
 
-/** What goes in above the caret's lines, or below them, moves no caret past it. */
 function dispatchLines(view: EditorView, changes: ChangeSet | null, way: Way, userEvent: string): boolean {
   if (!changes) return true;
-  const { anchor, head } = view.state.selection.main;
-  const place = (pos: number) => changes.mapPos(pos, way === "down" ? 1 : -1);
+  const { state } = view;
+  const { anchor, head } = state.selection.main;
+  const place = (pos: number) => carried(state, changes, selectedLines(state), pos, way);
   view.dispatch({ changes, selection: { anchor: place(anchor), head: place(head) }, userEvent, scrollIntoView: true });
   return true;
 }
@@ -63,43 +63,44 @@ const deleteLines: Command = (view) => {
   return true;
 };
 
-/** Enter at the end of the line, wherever in it the caret is. */
+/** Enter at the end of the line, wherever in it the caret is, or of the drawn
+ *  block the caret is beside. */
 const lineBelow: Command = (view) => {
-  view.dispatch({ selection: { anchor: view.state.doc.lineAt(view.state.selection.main.to).to } });
+  const { state } = view;
+  const { to } = state.selection.main;
+  view.dispatch({ selection: { anchor: drawnBlockEdgeAt(state, to)?.to ?? state.doc.lineAt(to).to } });
   return asKey("Enter")(view);
 };
 
 /** Enter, with the caret left where it was. */
 const breakBehindCaret: Command = (view) => {
-  const { main } = view.state.selection;
+  const { lines } = view.state.update(view.state.replaceSelection("")).state.doc;
   asKey("Enter")(view);
-  view.dispatch({ selection: { anchor: Math.min(main.from, view.state.doc.length) } });
+  const { doc, selection } = view.state;
+  const { number } = doc.lineAt(selection.main.head);
+  if (doc.lines > lines) view.dispatch({ selection: { anchor: doc.line(number - 1).to } });
   return true;
 };
 
 /** The two letters around the caret change places, or the last two of the
- *  line at its end. Markers between them stay. */
+ *  line at its end. */
 const swapLetters: Command = (view) => {
   const { state } = view;
   const { main } = state.selection;
   if (!main.empty) return true;
-  const line = state.doc.lineAt(main.head);
-  const inLine = (char: { from: number; to: number } | null) => (char && char.from >= line.from && char.to <= line.to ? char : null);
-  const after = inLine(visibleCharAfter(view, main.head)) ?? inLine(visibleCharBefore(view, main.head));
-  const before = after && inLine(visibleCharBefore(view, after.from));
-  if (!before || !after) return true;
-  const text = (char: { from: number; to: number }) => state.sliceDoc(char.from, char.to);
-  const isLetter = (char: { from: number; to: number }) => [...text(char)].length === 1;
-  if (!isLetter(before) || !isLetter(after)) return true;
-  const changes = [{ ...before, insert: text(after) }, { ...after, insert: text(before) }];
-  view.dispatch({ changes, selection: EditorSelection.cursor(after.to), userEvent: "move.character", scrollIntoView: true });
+  const edit = swapped(state, main.head, pastPrefix(state, state.doc.lineAt(main.head)));
+  if (!edit || drawnBlockEdgeAt(state, main.head)) return true;
+  const { from, to, insert, caret } = edit;
+  view.dispatch({ changes: { from, to, insert }, selection: EditorSelection.cursor(from + caret), userEvent: "move.character", scrollIntoView: true });
   return true;
 };
 
-/** Whether the caret is in code of a language that is known. */
+/** Whether all that is selected is in one block of code, of a language that
+ *  is known. */
 function inKnownCode(state: EditorState): boolean {
-  const { head } = state.selection.main;
-  return lineStructure(state, state.doc.lineAt(head)).inCode && !markdownLanguage.isActiveAt(state, head);
+  const { from, to } = state.selection.main;
+  const lines = { first: state.doc.lineAt(from).number, last: state.doc.lineAt(to).number };
+  return areInCode(state, lines) && [from, to].every((pos) => !markdownLanguage.isActiveAt(state, pos));
 }
 
 /** A comment is for code: around text it would write HTML in the note. */

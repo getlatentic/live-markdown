@@ -91,6 +91,16 @@ describe("Option and an arrow", () => {
     ["a paragraph goes past the list under it", "a‸\n\n- b\n- c\n\nd", "ArrowDown", "- b\n- c\n\na‸\n\nd"],
     ["the last item stays in its list", "- a\n- b‸\n\nc", "ArrowDown", "- a\n- b‸\n\nc"],
     ["all the lines selected go", "- «a\n- b»\n- c", "ArrowDown", "- c\n- «a\n- b»"],
+    ["bold that goes on past the line keeps it there", "**aa‸\nbb** cc", "ArrowDown", "**aa‸\nbb** cc"],
+    ["a line does not come between bold and its end", "*a\nb*\nc‸c", "ArrowUp", "*a\nb*\nc‸c"],
+    ["a line break written as a backslash stays between its lines", "aa‸\\\nbb", "ArrowDown", "aa‸\\\nbb"],
+    ["code that goes on past the line keeps it there", "`aa‸\nbb` cc", "ArrowDown", "`aa‸\nbb` cc"],
+    ["a line with its break selected goes up", "aa\n«bb\n»cc\ndd", "ArrowUp", "«bb\n»aa\ncc\ndd"],
+    ["a line with its break selected goes down", "«aa\n»bb\ncc", "ArrowDown", "bb\n«aa\n»cc"],
+    ["items with their break selected go up", "- a\n- b\n«- c\n»- d", "ArrowUp", "- a\n«- c\n»- b\n- d"],
+    ["the space between two paragraphs stays", "aa\n‸\nbb", "ArrowDown", "aa\n‸\nbb"],
+    ["an empty line of code stays in its block", "```\naa\n‸\n```", "ArrowDown", "```\naa\n‸\n```"],
+    ["an empty line of code goes past the next", "```\n‸\naa\n```", "ArrowDown", "```\naa\n‸\n```"],
     ["a line of code stays in its block", "```\na‸\n```\n\nb", "ArrowDown", "```\na‸\n```\n\nb"],
   ])("%s", (_name, before, key, after) => {
     expect(pressed(before, key)).toBe(after);

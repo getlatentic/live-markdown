@@ -4,6 +4,7 @@ import * as stock from "@codemirror/commands";
 import { type Command, type EditorView, keymap } from "@codemirror/view";
 import { describe, expect, it } from "vitest";
 
+import { mathExtension, type MarkdownExtension, wikilinkExtension } from "../extensions";
 import { marked, mount, unmount } from "../lineKeys/drive";
 
 interface Bound {
@@ -27,8 +28,8 @@ function keysOf(view: EditorView): Map<string, Bound[]> {
   return keys;
 }
 
-function pressed(before: string, chord: string): string {
-  const view = mount(before);
+function pressed(before: string, chord: string, modules: readonly MarkdownExtension[] = []): string {
+  const view = mount(before, modules);
   const bound = keysOf(view).get(chord);
   if (!bound) throw new Error(`${chord} is not bound`);
   bound.some(({ run }) => run(view));
@@ -69,6 +70,9 @@ describe("a line", () => {
     ["Mod-Enter", "# T‸T\n\nx", "# TT\n‸\n\nx"],
     ["Ctrl-o", "1. a‸b\n2. c", "1. a‸\n2. b\n3. c"],
     ["Ctrl-o", "> a‸b", "> a‸\n> b"],
+    ["Mod-Enter", "x\n\n‸| a |\n| - |\n| c |", "x\n\n| a |\n| - |\n| c |\n‸"],
+    ["Ctrl-o", "a **b‸b** c", "a **b‸\nb** c"],
+    ["Ctrl-o", "a **‸bold** c", "a ‸\n**bold** c"],
     ["Mod-Shift-k", "1. a\n2. b‸b\n3. c", "1. a\n2. ‸c"],
     ["Mod-Shift-k", "‸1. a\n2. b", "1. ‸b"],
     ["Mod-Shift-k", "a\n\nb‸b", "a\n‸"],
@@ -87,11 +91,27 @@ describe("Ctrl-t", () => {
     ["- ‸ab", "- ‸ab"],
     ["- a‸", "- a‸"],
     ["a\n‸b", "a\n‸b"],
+    ["- a\n  - ‸b", "- a\n  - ‸b"],
+    ["a b‸c d", "a cb‸ d"],
+    ["a ‸b", "ab ‸"],
+    // A space beside a hidden marker would bring it into view.
+    ["a **‸b c** d", "ab ‸ **c** d"],
+    ["**a‸** b", "**a‸** b"],
+    ["a **b‸** c", "a **b‸** c"],
+    ["see ‸`code`", "seec` ‸ode`"],
+    ["&amp;‸a", "&amp;‸a"],
+    ["\\*‸a", "\\*‸a"],
+    ["<b>‸a</b>", "<b>‸a</b>"],
+    ["```\na‸b\n```", "```\nba‸\n```"],
   ])("swaps the letters around the caret, and no marker: %j", (before, after) => {
     expect(pressed(before, "Ctrl-t")).toBe(after);
   });
 });
 
+it.each(["a‸[[w]]", "$x$‸ a"])("Ctrl-t takes no letter from the name of a note or from a formula: %s", (note) => {
+  expect(pressed(note, "Ctrl-t", [wikilinkExtension, mathExtension])).toBe(note);
+});
+
 it.each(["Mod-/", "Ctrl-A", "Alt-Mod-\\"])("%s writes nothing around text", (key) => {
-  for (const note of ["a‸b", "- a‸b", "- «a\n- b»", "```\na‸b\n```"]) expect(pressed(note, key)).toBe(note);
+  for (const note of ["a‸b", "- a‸b", "- «a\n- b»", "```\na‸b\n```", "te«xt\n\n```js\nx = 1»\n```", "```js\nx «= 1\n```\n\nte»xt"]) expect(pressed(note, key)).toBe(note);
 });
