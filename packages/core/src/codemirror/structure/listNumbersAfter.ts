@@ -11,7 +11,8 @@ import { ChangeSet, type EditorSelection, type EditorState, type Transaction } f
 import { treeAt } from "../core/treeAt";
 import { keepsCode } from "./keepsReading";
 import { EMPTY_ITEM, MARKER_START, startsUnderText } from "./markers";
-import { settle } from "./settle";
+import { readSpan } from "./read";
+import { settle, type Settled } from "./settle";
 import type { Lines } from "./window";
 import { inGrowingWindow } from "./window";
 
@@ -35,6 +36,8 @@ export function withListNumbers(state: EditorState, edit: ChangeSet): ChangeSet 
  *  otherwise, and the lines after it with it. The edit does nothing. */
 export function withListNumbersKeepingCode(state: EditorState, edit: ChangeSet): ChangeSet | null {
   const own = linesOf(state, edit);
+  const gapped = own && emptiedUnderText(state, edit, own);
+  if (gapped) return gapped.changes;
   if (own !== null && inList(state, own) && !keepsCodeInWindow(state, edit, own)) return null;
   return withListNumbers(state, edit);
 }
@@ -54,7 +57,7 @@ function keepsCodeInWindow(state: EditorState, edit: ChangeSet, own: Lines): boo
 export const settledKeyEdit = (state: EditorState, edit: ChangeSet): ChangeSet | null => settledEdit(state, edit)?.changes ?? null;
 
 /** {@link settledKeyEdit}, with what settling added in `then`. */
-function settledEdit(state: EditorState, edit: ChangeSet): { changes: ChangeSet; then: ChangeSet } | null {
+function settledEdit(state: EditorState, edit: ChangeSet): Settled | null {
   const own = linesOf(state, edit);
   if (own === null) return { changes: edit, then: ChangeSet.empty(edit.newLength) };
   return inGrowingWindow(state, own, (window) => settle(state, edit, own, window, { restores: "numbers" }));
@@ -82,24 +85,58 @@ export function isLeftAsText(tr: Transaction, number: number): boolean {
 /** `tr` with the items it leaves under a line of text items still: only one
  *  that has text, and no number but 1, can start there. Null where it leaves
  *  none so. */
-export function withItemsKept(tr: Transaction): { changes: ChangeSet; selection: EditorSelection } | null {
+export function withItemsKept(tr: Transaction): (Settled & { selection: EditorSelection }) | null {
   const { startState: state, changes: edit } = tr;
   const own = linesOf(state, edit);
   if (own === null) return null;
-  // The item is one the edit empties, what is left of its last line, or the
-  // line below.
-  const items = [...(isEmptied(tr, own.first) ? [own.first] : []), ...(staysOnLine(state, edit, own) ? [] : [own.last, own.last + 1])];
+  const gapped = emptiedUnderText(state, edit, own);
+  if (gapped) return { ...gapped, selection: tr.newSelection.map(gapped.then, 1) };
+  // The item is one the edit empties, or the one under its text, which goes
+  // on by itself; what is left of the edit's last line, or the line below.
+  const items = [...(isEmptied(state, edit, own.first) ? [own.first, belowText(state, own.last)] : []), ...(staysOnLine(state, edit, own) ? [] : [own.last, own.last + 1])];
   if (!items.some((number) => isLeftAsText(tr, number))) return null;
   const settled = settledEdit(state, edit);
-  return settled && { changes: settled.changes, selection: tr.newSelection.map(settled.then, -1) };
+  return settled && { ...settled, selection: tr.newSelection.map(settled.then, -1) };
+}
+
+/** `edit`, which empties the first item on its lines, right under text, with
+ *  an empty line above the item; null for any other. The line goes in with
+ *  the edit: without it the items after the first can all read as its text. */
+function emptiedUnderText(state: EditorState, edit: ChangeSet, { first }: Lines): Settled | null {
+  const marker = markerUnderText(state, first);
+  if (marker === null || edit.touchesRange(state.doc.line(first).from, marker) || !isEmptied(state, edit, first)) return null;
+  const from = edit.mapPos(state.doc.line(first).from, -1);
+  const { text } = edit.apply(state.doc).lineAt(from);
+  const gap = ChangeSet.of({ from, insert: /^[\s>]*/.exec(text)![0].trimEnd() + state.lineBreak }, edit.newLength, state.lineBreak);
+  const settled = settledEdit(state, edit.compose(gap));
+  return settled && { changes: settled.changes, then: gap.compose(settled.then) };
+}
+
+/** Where the marker stands of an item that line `number` starts right under
+ *  text outside every list, null for any other line. With no text the item can
+ *  not start there; in a list it can. */
+function markerUnderText(state: EditorState, number: number): number | null {
+  if (number === 1) return null;
+  const [above, line] = readSpan(state, number - 1, number).lines;
+  const [item] = line.marks;
+  if (!item || above.leaf !== "Paragraph") return null;
+  const isAround = line.containers.slice(0, line.containers.indexOf(item)).every((container, depth) => container.kind === "quote" && above.containers[depth] === container);
+  return isAround && above.containers.length === line.containers.indexOf(item) ? item.markAt : null;
 }
 
 /** The edit adds no line under text and puts none on an empty line. */
 const staysOnLine = (state: EditorState, edit: ChangeSet, { first, last }: Lines): boolean => first === last && !addsLines(edit) && state.doc.line(first).text.trim() !== "";
 
-/** Whether `tr` leaves of line `number` the marker of an item alone. */
-function isEmptied({ startState, changes, newDoc }: Transaction, number: number): boolean {
-  const { text } = newDoc.lineAt(changes.mapPos(startState.doc.line(number).from, -1));
+/** The line under the text that goes on from line `number`. */
+function belowText(state: EditorState, number: number): number {
+  let below = number + 1;
+  while (below <= state.doc.lines && !/^[\s>]*(?:$|[-*+]|\d+[.)])/.test(state.doc.line(below).text)) below++;
+  return below;
+}
+
+/** Whether `edit` leaves of line `number` the marker of an item alone. */
+function isEmptied(state: EditorState, edit: ChangeSet, number: number): boolean {
+  const { text } = edit.apply(state.doc).lineAt(edit.mapPos(state.doc.line(number).from, -1));
   return EMPTY_ITEM.test(text.replace(/^[\s>]*/, ""));
 }
 
