@@ -15,3 +15,4 @@ export * from "./linePrefixGuard";
 export * from "./lineStartCaret";
 export * from "./selectionSync";
 export * from "./wholeLineKeys";
+export * from "./composition";

@@ -14,7 +14,7 @@ import type { MarkdownConfig } from "@lezer/markdown";
 
 import { fenceAutoCloseKeymap, fenceCaretGuard, fenceHolds, fenceTabKeymap, fenceTypeAutoClose } from "./code";
 import { blockCommandsKeymap, formatCommandsKeymap, typingFormat } from "./format";
-import { blockEdgeTyping, cursorModelKeymap, deleteNormalizerKeymap, flankingGuard, groupDeleteKeymap, linePrefixGuard, lineStartCaret, lineStartKeymap, selectionSync, wholeLineKeymap } from "./interaction";
+import { blockEdgeTyping, compositionPlace, cursorModelKeymap, deleteNormalizerKeymap, flankingGuard, groupDeleteKeymap, linePrefixGuard, lineStartCaret, lineStartKeymap, selectionSync, wholeLineKeymap } from "./interaction";
 import { lineKeysKeymap, typedMarkers } from "./lineKeys/lineKey";
 import { continuationIndent, numberEditing } from "./list";
 import { editorDialect } from "./editorDialect";
@@ -44,6 +44,8 @@ export const lineEditing: Extension[] = [
   // Text typed beside a drawn formula or diagram goes on its own line, off
   // the `$$` or fence line it would break (blockEdgeTyping.ts).
   blockEdgeTyping,
+  // The place text from an input method goes, made ready before it is there.
+  compositionPlace,
   // A line continuing a list item draws under the item's text
   // (continuationIndent.ts).
   continuationIndent,
