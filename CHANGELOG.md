@@ -14,6 +14,9 @@
   start of its line, as under a list item, the first line came out twice.
 - **The first key in a long note does less work.** It parsed the whole note to
   answer about one line. It now parses the block the line is in.
+- **A long list opens without being parsed to its end.** With a wrapped line of
+  an item, or a rule the caret is in, on the first screen, drawing it parsed the
+  whole list first.
 - **A paste joins the list, quote or heading it lands in.** Pasting `- one` and
   `- two` at the end of `- word` wrote `- word- one` and put the second line
   outside a nested or quoted list. The first line now gives its text to the line

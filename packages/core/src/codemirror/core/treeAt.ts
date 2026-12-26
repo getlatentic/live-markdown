@@ -34,9 +34,10 @@ import type { EditorState, StateField } from "@codemirror/state";
  * viewport: the tree plateaus at 100,739 for a 167k-character document and a
  * 341k one alike, and stays there.
  *
- * Only for questions about a *position*. Decoration plugins iterate
- * `view.visibleRanges` and should keep using `syntaxTree` directly: there,
- * being limited to the viewport is the point.
+ * Only for questions about a *position*, asked by a command. Decoration plugins
+ * iterate `view.visibleRanges` and use `syntaxTree` directly: there, being
+ * limited to the viewport is the point, and a parse here would run on every
+ * draw, through all of a long list whose first lines are on screen.
  */
 /// The tree type, named without importing `@lezer/common` (see `paint.ts`).
 type Tree = ReturnType<typeof syntaxTree>;
@@ -52,9 +53,25 @@ export function treeAt(state: EditorState, pos: number): Tree {
   for (let reach = FIRST_REACH; ; reach *= 2) {
     const upto = Math.min(end, pos + reach);
     // Null only without a language, where the empty tree is the answer.
-    const tree = coveringTree(state, upto) ?? ensureSyntaxTree(state, upto, Infinity) ?? syntaxTree(state);
+    const tree = parsedTo(state, upto) ?? syntaxTree(state);
     if (upto === end || blockStartsAfter(tree, pos)) return tree;
   }
+}
+
+/**
+ * The tree parsed through `upto`, or null when `budget` (ms) runs out first.
+ *
+ * A parse paused earlier keeps the place it was told to stop at. When that
+ * place comes before `upto`, `ensureSyntaxTree` finishes the paused parse and
+ * goes on in a new one with no place to stop, which reads the note to its
+ * end. So the paused parse is finished first, on its own.
+ */
+export function parsedTo(state: EditorState, upto: number, budget = Infinity): Tree | null {
+  const covering = coveringTree(state, upto);
+  if (covering) return covering;
+  const stop = languageState(state)?.context?.parse?.stoppedAt;
+  if (typeof stop === "number" && stop < upto && !ensureSyntaxTree(state, stop, budget)) return null;
+  return ensureSyntaxTree(state, upto, budget);
 }
 
 /** Whether the parser has started a top-level block past `pos`. */
@@ -95,7 +112,7 @@ export function parsedSoFar(state: EditorState): { tree: Tree; reach: number } {
 /** The editor's parse context: its tree and how far that tree is right.
  *  CodeMirror marks both internal, as it does the field holding them; null
  *  when their shape is not the one read here, so the lookup parses instead. */
-type LanguageState = { context?: { tree?: Partial<Tree>; treeLen?: unknown } };
+type LanguageState = { context?: { tree?: Partial<Tree>; treeLen?: unknown; parse?: { stoppedAt?: unknown } | null } };
 
 const languageState = (state: EditorState): LanguageState | undefined => {
   const field = (Language as unknown as { state?: StateField<LanguageState> }).state;
