@@ -29,8 +29,10 @@ export interface Span {
  *  blocks Lezer reads with a context open (quotes, list items). The others
  *  hold only inline content. */
 export function holdsBlocks(type: NodeType): boolean {
-  return type.isTop || type.is("BlockContext") || type.name === "BulletList" || type.name === "OrderedList";
+  return type.isTop || type.is("BlockContext") || isList(type);
 }
+
+const isList = ({ name }: { name: string }) => name === "BulletList" || name === "OrderedList";
 
 /** The block child of `parent` that starts at `pos`, if one does. */
 function blockStarting(parent: SyntaxNode, pos: number): SyntaxNode | null {
@@ -58,7 +60,7 @@ function nextBlock(block: SyntaxNode): SyntaxNode | null {
  *  the same way: an item depends on its own lines and on the one before it,
  *  which a list's first item has none of. */
 function startsAtItemOf(before: SyntaxNode, block: SyntaxNode, at: number): boolean {
-  if (block.name !== "BulletList" && block.name !== "OrderedList") return false;
+  if (!isList(block)) return false;
   const list = blockAbove(before, at);
   return list !== null && list.name === block.name && blockStarting(list, at)?.name === "ListItem";
 }
@@ -171,34 +173,33 @@ class LevelReader {
   }
 }
 
-/** Where the opening of `block` ends on its first line: its marker and the
- *  spaces after it, through those of the blocks it opens with. Past it the
- *  first line is content. Infinity where the content is not on that line. */
+/** Where the opening of `block`, an item or a quote, ends on its first line:
+ *  with the spaces after its marker, or with the line where the content
+ *  starts further down. An edit past it leaves the column the content
+ *  starts at. */
 function openingEnd(block: SyntaxNode, doc: Text): number {
-  const first = block.firstChild;
-  if (!first) return Infinity;
-  if (block.name === "BulletList" || block.name === "OrderedList") return openingEnd(first, doc);
-  const content = first.nextSibling;
-  return content && content.from <= doc.lineAt(block.from).to ? content.from : Infinity;
+  const content = block.firstChild?.nextSibling;
+  return Math.min(content?.from ?? Infinity, doc.lineAt(block.from).to);
 }
 
 /**
  * The level below to look in, when the span `found` at a level is one
  * block that holds blocks and the edit (from `fromB` to `below`) lies inside
- * it, under its first line. Everything above that line is the same text, so
+ * it. Under its first line, everything above the edit is the same text, so
  * the block opens the same way in both trees: its first line fixes what it
  * is (a list's marker, an item's indent). Inside it the same argument as at
  * the top level holds, between its own children.
  *
- * An edit that starts in the first line's content, past that opening, leaves
- * the opening as it was: the block is the same kind in both trees, and the
- * level below is the block's items, of which the edit reaches the first.
+ * On the first line, the block must be of one kind in both trees, and an
+ * item or a quote must open as it did, which an edit past its opening
+ * leaves. A list may open in another way: from an item that both lists have
+ * on, they read the same, as an item says on its own line which list it is in.
  */
 function levelInside({ span, block, next, before }: Found, doc: Text, editFrom: number, fromB: number, below: number): Level | null {
-  if (!block || !holdsBlocks(block.type) || below > block.to) return null;
+  if (!block || !before || !holdsBlocks(block.type) || below > block.to) return null;
   if (next && next.from < span.to) return null;
-  if (fromB <= doc.lineAt(block.from).to && !(before?.type === block.type && editFrom > openingEnd(block, doc))) return null;
-  return before && { before, after: block };
+  const opensAlike = fromB > doc.lineAt(block.from).to || (before.type === block.type && (isList(block) || editFrom > openingEnd(block, doc)));
+  return opensAlike ? { before, after: block } : null;
 }
 
 export interface EditedBlocks {
