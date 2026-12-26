@@ -207,6 +207,9 @@ and notes of any length:
 
 `packages/core/model/LeafBlocks.lean` takes the lines inside those prefixes:
 
+- **`reads_above`.** How the lines above a line read does not depend on what
+  follows it. A lookup in a note not parsed yet therefore parses up to the next
+  top-level block and no further (`core/treeAt.ts`).
 - **`reads_blocks`.** Paragraphs, headings, code blocks and tables, with any
   number of empty lines between them, are read back as the same blocks. An
   empty line has to stand only where `needsGap` says so.

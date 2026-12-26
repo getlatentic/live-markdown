@@ -439,6 +439,13 @@ def readNote (st : State) : List Line → List Row
   | [] => []
   | s :: rest => let r := readLine st s; r :: readNote r.after rest
 
+/-- The quotes and items of a line do not depend on the lines below it. -/
+theorem note_above (st : State) (above below : List Line) :
+    (readNote st (above ++ below)).take above.length = readNote st above := by
+  induction above generalizing st with
+  | nil => simp [readNote]
+  | cons s rest ih => simp [readNote, ih]
+
 /-- A line that opens `new` leaves `d` when it stands in front of `d`'s text,
 and does not go on in its quote. -/
 def Leaves (d : Container) (new : List Container) : Prop :=

@@ -12,6 +12,8 @@
   `- **a** b` lost its asterisks, and an item in a quote got its text twice.
 - **A copy of an indented paragraph has its first line once.** Copied from the
   start of its line, as under a list item, the first line came out twice.
+- **The first key in a long note does less work.** It parsed the whole note to
+  answer about one line. It now parses the block the line is in.
 - **A paste joins the list, quote or heading it lands in.** Pasting `- one` and
   `- two` at the end of `- word` wrote `- word- one` and put the second line
   outside a nested or quoted list. The first line now gives its text to the line
