@@ -9,16 +9,43 @@ on:
   # commit, in the same run, rather than trusting an earlier green tick.
   workflow_call:
 
+# A push to a pull request stops the run of the push before it. Every other run
+# is in a group of its own, and ends.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
+  # The core's tests, in shards that take about as long (vitest.shards.ts).
   test:
-    name: test (${{ matrix.os }})
+    name: test (${{ matrix.os }}, ${{ matrix.shard }} of 4)
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
     strategy:
       # Every platform reports independently: one break must not cancel the
       # others, since the point is to see the whole picture in one run.
       fail-fast: false
       matrix:
         # macOS has its own workflow, macos.yml, which no merge or release waits for.
+        os: [ubuntu-latest, windows-latest]
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @latentic/live-markdown-core exec vitest run --shard=${{ matrix.shard }}/4
+
+  build:
+    name: build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
         os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
@@ -39,11 +66,13 @@ jobs:
       # The React package was the whole editor before the core was split out:
       # every module path and export of 0.4.7 must still be there.
       - run: pnpm check:api
-      - run: pnpm test
+      # The React and Vue packages read the core's build.
+      - run: pnpm --filter @latentic/live-markdown --filter @latentic/live-markdown-vue test
 
   browser:
     name: browser (ubuntu-latest)
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -53,6 +82,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @latentic/live-markdown-core exec playwright install --with-deps webkit
+        # It takes half a minute, or hangs.
+        timeout-minutes: 5
       # Layout is the whole point of this tier — jsdom has no layout engine and
       # green-lights caret geometry, click placement, and KaTeX metrics alike.
       - run: pnpm test:browser
@@ -60,6 +91,7 @@ jobs:
   model:
     name: model (TLA+)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -73,11 +105,11 @@ jobs:
           mkdir -p .tools
           curl -fsSL --retry 5 --retry-all-errors -o .tools/tla2tools.jar https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
           echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  .tools/tla2tools.jar" | sha256sum -c -
-      # `LineKeysRules.tla` is generated; the test job fails when it is stale.
+      # `LineKeysRules.tla` is generated; the test jobs fail when it is stale.
       - name: Check the line-key model
         working-directory: packages/core/model
         run: java -cp ../../../.tools/tla2tools.jar tlc2.TLC -config LineKeys.cfg LineKeys.tla
-      # The same model over the rules of a host's module (hostExample.test.ts).
+      # The same model over the rules of a host's module (hostExample.ts).
       - name: Check the line-key model with a host's rules
         working-directory: packages/core/model/host-example
         run: |
@@ -98,6 +130,7 @@ jobs:
   proof:
     name: proof (Lean)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: Install Lean
