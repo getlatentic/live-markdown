@@ -103,8 +103,9 @@ export function withItemsKept(tr: Transaction): (Settled & { selection: EditorSe
  *  an empty line above the item; null for any other. The line goes in with
  *  the edit: without it the items after the first can all read as its text. */
 function emptiedUnderText(state: EditorState, edit: ChangeSet, { first }: Lines): Settled | null {
+  if (!isEmptied(state, edit, first)) return null;
   const marker = markerUnderText(state, first);
-  if (marker === null || edit.touchesRange(state.doc.line(first).from, marker) || !isEmptied(state, edit, first)) return null;
+  if (marker === null || edit.touchesRange(state.doc.line(first).from, marker)) return null;
   const from = edit.mapPos(state.doc.line(first).from, -1);
   const { text } = edit.apply(state.doc).lineAt(from);
   const gap = ChangeSet.of({ from, insert: /^[\s>]*/.exec(text)![0].trimEnd() + state.lineBreak }, edit.newLength, state.lineBreak);
