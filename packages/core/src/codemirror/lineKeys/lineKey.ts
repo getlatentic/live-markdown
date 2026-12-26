@@ -10,7 +10,7 @@ import { type Command, EditorView, keymap } from "@codemirror/view";
 
 import { lineStructure, type LineStructure, splitPoint } from "../core/lineStructure";
 import { lineBreakSite } from "../interaction/lineBreak";
-import { selectedTextFrom } from "../interaction/linePrefixGuard";
+import { selectedTextFrom } from "../interaction/selectedText";
 import { softBreak } from "../interaction/softBreak";
 import { tableBefore } from "../interaction/visibleDelete";
 import { visibleCharBefore } from "../interaction/visiblePosition";

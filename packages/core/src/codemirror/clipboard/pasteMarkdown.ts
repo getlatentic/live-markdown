@@ -11,55 +11,30 @@
  */
 
 import { EditorView, keymap } from "@codemirror/view";
-import { type Extension } from "@codemirror/state";
+import type { EditorState, Extension, TransactionSpec } from "@codemirror/state";
 
 import { excerpt } from "../inline/excerpt";
-import { putBesideBlock } from "../interaction/blockEdgeTyping";
-import { takesBlockBelow } from "../structure/underBlock";
-import { AS_MARKDOWN, CODE, COPIED_FROM, IN_PLACE, inCode, MARKED, pasteInPlace, pastedElsewhere } from "./copiedFrom";
+import { AS_MARKDOWN, COPIED_FROM, IN_PLACE } from "./copiedFrom";
 import { lastCut, undoneCut } from "./lastCut";
 import { htmlToMarkdown, isComposeClipboardHtml } from "./htmlToMarkdown";
+import { pasteBesideBlock, pasteCopied, pasteText } from "./pasteCopied";
 
-function pasteBesideBlock(view: EditorView, text: string): boolean {
-  const { main, ranges } = view.state.selection;
-  const plain = text.replace(/\r\n?/g, "\n");
-  return ranges.length === 1 && main.empty && plain.trim() !== "" && !view.state.readOnly && putBesideBlock(view, main.from, plain, "input.paste");
+function dispatchPaste(view: EditorView, spec: TransactionSpec | null): boolean {
+  if (spec) view.dispatch({ ...spec, scrollIntoView: true });
+  return spec !== null;
 }
 
-function insertText(view: EditorView, text: string, userEvent: "input.paste" | "input.paste.verbatim" | typeof AS_MARKDOWN = "input.paste"): void {
-  if (pasteBesideBlock(view, text)) return;
-  view.dispatch(view.state.replaceSelection(text), {
-    userEvent,
-    scrollIntoView: true,
-  });
+/** Puts back what was cut last; null for any other text. */
+function pasteBack(state: EditorState, text: string): TransactionSpec | null {
+  const back = undoneCut(state, text);
+  return back && { ...back, userEvent: IN_PLACE };
 }
 
-/** Puts back what was cut last; false for any other text. */
-function pasteBack(view: EditorView, text: string): boolean {
-  const back = view.state.readOnly ? null : undoneCut(view.state, text);
-  if (back) view.dispatch({ ...back, userEvent: IN_PLACE, scrollIntoView: true });
-  return back !== null;
-}
-
-/** Pastes several lines this editor copied; false for any other text. What is
- *  selected already stays as it is. */
-function pasteCopied(view: EditorView, text: string, from: string): boolean {
-  const { main } = view.state.selection;
-  if (!main.empty && !view.state.readOnly && text.includes("\n") && excerpt(view.state, main.from, main.to) === text) {
-    view.dispatch({ selection: { anchor: main.to }, scrollIntoView: true });
-    return true;
-  }
-  // As it is written, this text would join a drawn block it stands before.
-  if ((!text.endsWith("\n") || takesBlockBelow(text)) && pasteBesideBlock(view, text)) return true;
-  if (from === MARKED && !view.state.readOnly) {
-    insertText(view, text, AS_MARKDOWN);
-    return true;
-  }
-  if (from === "" || view.state.readOnly || (!from.startsWith(CODE) && inCode(view.state, view.state.selection.main.from))) return false;
-  const inPlace = pasteInPlace(view.state, text, from);
-  if (inPlace) view.dispatch({ ...inPlace, userEvent: IN_PLACE, scrollIntoView: true });
-  else insertText(view, pastedElsewhere(view.state, text, from));
-  return true;
+/** What is selected already stays as it is; null for any other text. */
+function pasteOverItself(state: EditorState, text: string): TransactionSpec | null {
+  const { main } = state.selection;
+  const isSame = !main.empty && text.includes("\n") && excerpt(state, main.from, main.to) === text;
+  return isSame ? { selection: { anchor: main.to } } : null;
 }
 
 const pasteHandler = EditorView.domEventHandlers({
@@ -73,12 +48,14 @@ const pasteHandler = EditorView.domEventHandlers({
     const markdown = html && !isComposeClipboardHtml(html) ? htmlToMarkdown(html) : "";
     if (!markdown) {
       const text = data.getData("text/plain").replace(/\r\n?/g, "\n");
-      if (!pasteBack(view, text) && !pasteCopied(view, text, data.getData(COPIED_FROM)) && !pasteBesideBlock(view, text)) return false;
+      const { state } = view;
+      const spec = pasteBack(state, text) ?? pasteOverItself(state, text) ?? pasteCopied(state, text, data.getData(COPIED_FROM));
+      if (!dispatchPaste(view, spec ?? pasteBesideBlock(state, text))) return false;
       event.preventDefault();
       return true;
     }
     event.preventDefault();
-    insertText(view, markdown, AS_MARKDOWN);
+    dispatchPaste(view, pasteText(view.state, markdown, AS_MARKDOWN));
     return true;
   },
 });
@@ -93,7 +70,7 @@ const verbatimPasteKeymap = keymap.of([
       void navigator.clipboard
         .readText()
         .then((text) => {
-          if (text) insertText(view, text, "input.paste.verbatim");
+          if (text) dispatchPaste(view, pasteText(view.state, text, "input.paste.verbatim"));
         })
         .catch(() => {});
       return true;

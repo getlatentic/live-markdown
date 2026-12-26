@@ -47,6 +47,33 @@ it.each([
 });
 
 it.each([
+  ["a heading", "«# Other\n»next"],
+  ["an item", "«- Other\n»- next"],
+  ["a task", "«- [x] Other\n»- next"],
+  ["a nested item", "- up\n«  - Other\n»- next"],
+  ["an item's further line", "- up\n«  Other\n»- next"],
+  ["a line of text", "«Other\n»next"],
+])("%s copied with its line break joins the text it is pasted in", (_name, source) => {
+  const clip = copied(source);
+  expect(pasted("Hel‸lo", clip)).toBe("HelOther‸lo");
+  expect(pasted("Hello‸\nyou", clip)).toBe("HelloOther‸\nyou");
+  expect(pasted("- it‸em\n- next", clip)).toBe("- itOther‸em\n- next");
+  expect(pasted("> quo‸te", clip)).toBe("> quoOther‸te");
+  expect(pasted("# Hea‸ding", clip)).toBe("# HeaOther‸ding");
+  expect(pasted("a «big» day", clip)).toBe("a Other‸ day");
+});
+
+it.each([
+  ["a line on an empty line", "a\n‸\nb", copied("«# Other\n»x"), "a\n# Other\n‸\nb"],
+  ["an item at an item's text", "- ‸item", copied("«- Other\n»- x"), "- Other\n- ‸item"],
+  ["a line in code", "```\nco‸de\n```", copied("«Other\n»x"), "```\ncoOther\n‸de\n```"],
+  ["two lines in text", "Hel‸lo", copied("«one\ntwo\n»x"), "Helone\ntwo\n‸lo"],
+  ["a line from another app", "Hel‸lo", { text: "Other\n" }, "HelOther\n‸lo"],
+])("%s keeps its line break", (_name, target, clip, after) => {
+  expect(pasted(target, clip)).toBe(after);
+});
+
+it.each([
   ["a heading on an empty line", "‸", HEADING, "# Other‸"],
   ["a heading at the start of a line", "‸word", HEADING, "# Other‸word"],
   ["a heading in code", "```\nco‸de\n```", HEADING, "```\nco# Other‸de\n```"],

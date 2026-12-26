@@ -11,38 +11,20 @@
 import { ChangeSet, EditorSelection, EditorState, Text, Transaction, type ChangeSpec, type TransactionSpec } from "@codemirror/state";
 
 import { AS_MARKDOWN, IN_PLACE } from "../clipboard/copiedFrom";
+import { dropped } from "../clipboard/dropSelection";
 import { splitsFence } from "../code/fenceSplit";
 import { inText, isOwnName, spansTouching } from "../core/inlineSpan";
-import { blockPrefixEnd, nestedMarkersEnd } from "../core/lineStructure";
+import { nestedMarkersEnd } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
 import { textStartFrom } from "../core/textStart";
 import { inOpenNumber } from "../list/numberEditing";
 import { replaceStyled } from "../inline/edit";
-import { dropStyled, excerpt, styledExcerpt } from "../inline/excerpt";
+import { selectedTextFrom, withoutText } from "./selectedText";
 import { lineBreakSite } from "./lineBreak";
 import { pasteLines } from "../structure/pasteLines";
 import { pasteOverBlocks } from "../structure/pasteOverBlocks";
 import { replaceAcross } from "../structure/replaceAcross";
-import { type Edited, settle } from "../structure/settle";
 import { joinsBlockAbove } from "../structure/underBlock";
-import { inGrowingWindow } from "../structure/window";
-
-/** Where the visible text of the selection `from`–`to` starts: past the
- *  marker of the line it starts on, when it starts in front of the marker and
- *  reaches past it. A selection of the marker alone is left as it is, and so
- *  is one that deletes whole lines, line break included: nothing remains for
- *  the marker to style. `typed` says text takes the selection's place. */
-export function selectedTextFrom(state: EditorState, from: number, to: number, typed = false): number {
-  if (!markersHidden(state)) return from;
-  if (!typed && state.doc.lineAt(to).from === to) return from;
-  const line = state.doc.lineAt(from);
-  const prefixEnd = blockPrefixEnd(state, line);
-  // Hashes with no space after them are a marker only while nothing follows:
-  // text put behind them would make them text (`#z`).
-  const bareHashes = /#+$/.exec(state.sliceDoc(line.from, prefixEnd))?.[0].length ?? 0;
-  const textFrom = prefixEnd - bareHashes;
-  return from < textFrom && to > prefixEnd ? textFrom : from;
-}
 
 /** An edit that leaves the markers: what it replaces, with what, and where the
  *  caret goes: an offset into `insert`, or a place in the text before the
@@ -81,33 +63,10 @@ function editOff(state: EditorState, from: number, to: number, inserted: Text): 
 /** The edits CodeMirror makes from a selection the user replaces. An IME
  *  composition is left alone: its text is already in the page, and moving it
  *  would split the composition from the text it composes. */
-const REPLACING = ["input.type", "input.paste", "input.drop", "delete.cut"];
+const REPLACING = ["input.type", "input.paste", "delete.cut"];
 
 function replacesSelection(tr: Transaction): boolean {
   return tr.docChanged && !tr.isUserEvent("input.type.compose") && !tr.isUserEvent(IN_PLACE) && REPLACING.some((event) => tr.isUserEvent(event));
-}
-
-/** A selection dragged elsewhere leaves and arrives with its markers whole. */
-function movedSelection(tr: Transaction): Transaction | TransactionSpec {
-  const { startState: state } = tr;
-  const { main, ranges } = state.selection;
-  const drops: number[] = [];
-  let elsewhere = 0;
-  tr.changes.iterChanges((from, to, _fromB, _toB, inserted) => {
-    if (from === to && inserted.length > 0) drops.push(from);
-    else if (from !== main.from || to !== main.to || inserted.length > 0) elsewhere += 1;
-  });
-  if (ranges.length > 1 || drops.length !== 1 || elsewhere > 0) return tr;
-  const [at] = drops;
-  const { caret: _, ...removed } = replaceStyled(state, main.from, main.to);
-  const leaving = state.changes(removed);
-  const left = state.update({ changes: leaving }).state;
-  const place = leaving.mapPos(at, at < main.from ? -1 : 1);
-  const piece = styledExcerpt(state, main.from, main.to);
-  const text = excerpt(state, main.from, main.to);
-  const { change, start } = (piece && markersHidden(state) && dropStyled(left, place, piece)) || { change: { from: place, to: place, insert: text, caret: text.length }, start: place };
-  const arriving = left.changes({ from: change.from, to: change.to, insert: change.insert });
-  return { changes: leaving.compose(arriving), selection: EditorSelection.range(start, change.from + change.caret), userEvent: "move.drop", scrollIntoView: tr.scrollIntoView };
 }
 
 /** A letter typed here must leave the name of the link's address as it was. */
@@ -117,7 +76,7 @@ const inOwnName = (state: EditorState, pos: number): boolean =>
 /** The edits that put something in place of the selection. The buttons that
  *  write code blocks see to their fences. */
 const takesSelection = (tr: Transaction): boolean =>
-  !tr.startState.selection.main.empty && !tr.isUserEvent("input.format") && ["input", "delete.cut", "move.drop"].some((event) => tr.isUserEvent(event));
+  !tr.startState.selection.main.empty && !tr.isUserEvent("input.format") && ["input", "delete.cut"].some((event) => tr.isUserEvent(event));
 
 /** Whether the edit takes one fence of a code block and leaves the other,
  *  which would make code of what follows. */
@@ -169,7 +128,7 @@ function pastedLines(tr: Transaction): TransactionSpec | null {
   const to = wholeLines ? main.to - 1 : main.to;
   const endsLine = text.lines > 1 && text.line(text.lines).length === 0;
   const lines = wholeLines && endsLine ? text.slice(0, text.length - 1) : text;
-  const removed = main.empty ? { changes: state.changes(), caret: main.from } : withoutText(state, main.from, to);
+  const removed = main.empty ? { changes: state.changes(), caret: main.from } : withoutText(state, main.from, to, true);
   const spaces = main.empty || text.lines === 1 ? 0 : spacesBehindMarker(state.update({ changes: removed.changes }).state, removed.caret);
   const taken = spaces === 0 ? removed.changes : removed.changes.compose(ChangeSet.of({ from: removed.caret, to: removed.caret + spaces }, removed.changes.newLength));
   const pos = removed.caret;
@@ -195,18 +154,6 @@ function spacesBehindMarker(state: EditorState, pos: number): number {
   return /^ */.exec(state.sliceDoc(pos, line.to))![0].length;
 }
 
-/** The document without the selected text, its lists numbered as after a
- *  Delete: the paste then counts on from there. */
-function withoutText(state: EditorState, from: number, to: number): Edited {
-  const removed = replaceStyled(state, selectedTextFrom(state, from, to, true), to);
-  const changes = state.changes({ from: removed.from, to: removed.to, insert: removed.insert });
-  const caret = removed.from + removed.caret;
-  const own = { first: state.doc.lineAt(from).number, last: state.doc.lineAt(to).number };
-  if (own.first === own.last) return { changes, caret };
-  const settled = inGrowingWindow(state, own, (window) => settle(state, changes, own, window));
-  return settled ? { changes: settled.changes, caret: settled.then.mapPos(caret, 1) } : { changes, caret };
-}
-
 /** Blocks pasted over the whole blocks selected, null for any other edit. */
 function pastedOverBlocks(tr: Transaction): TransactionSpec | null {
   const { startState: state } = tr;
@@ -219,12 +166,13 @@ function pastedOverBlocks(tr: Transaction): TransactionSpec | null {
 
 export const linePrefixGuard = EditorState.transactionFilter.of((tr: Transaction) => {
   const { startState } = tr;
+  const drop = dropped(tr);
+  if (drop) return drop;
   const overBlocks = pastedOverBlocks(tr);
   if (overBlocks) return overBlocks;
   const across = replacedAcross(tr);
   if (across) return across;
   if (leavesLoneFence(startState, tr)) return [];
-  if (tr.isUserEvent("move.drop")) return movedSelection(tr);
   const pasted = pastedLines(tr);
   if (pasted) return pasted;
   if (!replacesSelection(tr)) return tr;

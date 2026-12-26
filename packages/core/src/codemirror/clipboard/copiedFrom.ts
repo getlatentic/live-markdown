@@ -26,8 +26,8 @@ export const IN_PLACE = "input.paste.inplace";
 export const AS_MARKDOWN = "input.paste.markdown";
 
 /** A copy from the start of a line, which holds the line's markers. */
-const LINE = "line";
-/** A copy of one line, or a part of it, with its marker. */
+export const LINE = "line";
+/** A copy of one line, or a part of it, with its marker or indent. */
 export const MARKED = "marked";
 /** In front of the markers and indent a copy leaves out: one from the start of
  *  a line's text, from inside it, and from indented code. */
@@ -78,7 +78,7 @@ export function copiedFrom(state: EditorState, pos: number, to: number): string 
   const end = prefixEnd(state, pos);
   if (to <= line.to) {
     const { quote, list, heading } = lineStructure(state, line);
-    return pos === from && to > end && quote === null && (list !== null || heading !== null) ? MARKED : null;
+    return pos === from && to > end && quote === null && (list !== null || heading !== null || end > from) ? MARKED : null;
   }
   if (pos === from) return LINE;
   if (pos < end) return null;
@@ -163,6 +163,17 @@ function startsAsCopied(state: EditorState, changes: ChangeSet, text: string, fi
   const at = lines.findIndex((line, i) => line.trim() !== "" && (i > 0 || ITEM.test(line)));
   if (at < 0 || !ITEM.test(lines[at])) return true;
   return readSpan(state.update({ changes }).state, first + at, first + at).lines[0].marks.size > 0;
+}
+
+/** The one whole line of a copy, where it goes inside the text of another:
+ *  without its margin, and the line break a triple click takes along.
+ *  Null for any other copy or place, and for a quote, which stays a block. */
+export function lineInText(state: EditorState, text: string, from: string): string | null {
+  const { main } = state.selection;
+  const isInText = main.from > prefixEnd(state, main.from) && main.to <= state.doc.lineAt(main.from).to;
+  const line = text.replace(/\n$/, "").trimStart();
+  const isOneLine = (from === LINE || from === MARKED) && line !== "" && !line.includes("\n");
+  return isInText && isOneLine && !line.startsWith(">") ? line : null;
 }
 
 /** `text`, copied from `from`, as it is pasted behind other markers: with the

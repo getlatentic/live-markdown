@@ -26,6 +26,7 @@ import { findClusterBreak, type EditorState, type Line } from "@codemirror/state
 import { EditorView } from "@codemirror/view";
 
 import { isContentWidget } from "../core/contentWidget";
+import { drawnBlocks } from "../core/drawnBlocks";
 import { blockPrefixEnd, lineStructure, nestedMarkersEnd } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
 import { tableField } from "../table/tableField";
@@ -54,11 +55,11 @@ function atomicSets(view: EditorView): RangeQueryable[] {
  *  as markup would land on the line break past it, and a delete there would
  *  join lines inside the block. Tables have their own steps (`tableEdgeAt`). */
 function isContent(view: EditorView, from: number, to: number, value: unknown): boolean {
-  return isContentWidget(value) || (isBlock(view, from, to) && !isTable(view, from, to));
+  return isContentWidget(value) || (isBlock(view.state, from, to) && !isTable(view, from, to));
 }
 
 /** Drawn over lines, not over part of one. */
-const isBlock = (view: EditorView, from: number, to: number): boolean => view.state.doc.lineAt(from).to < to;
+const isBlock = (state: EditorState, from: number, to: number): boolean => state.doc.lineAt(from).to < to;
 
 function isTable(view: EditorView, from: number, to: number): boolean {
   let found = false;
@@ -91,11 +92,20 @@ export function pastPrefix(state: EditorState, line: Line): number {
 
 /** A drawn block (a formula, a diagram, a table) with an edge at `pos` that
  *  is also the edge of its line's text: where the caret rests beside it. */
-export function drawnBlockEdgeAt(view: EditorView, pos: number): { from: number; to: number } | null {
-  const line = view.state.doc.lineAt(pos);
-  const textFrom = pastPrefix(view.state, line);
+export function drawnBlockEdgeAt(state: EditorState, pos: number): { from: number; to: number } | null {
+  const line = state.doc.lineAt(pos);
+  const textFrom = pastPrefix(state, line);
   const atEdge = (from: number, to: number) => (line.from <= from && from <= pos && pos <= textFrom) || (to === pos && pos === line.to);
-  return findAtom(view, pos, (from, to) => atEdge(from, to) && isBlock(view, from, to));
+  let found: { from: number; to: number } | null = null;
+  for (const blocks of state.facet(drawnBlocks)) {
+    blocks(state).between(pos, pos, (from, to) => {
+      if (!atEdge(from, to) || !isBlock(state, from, to)) return;
+      found = { from, to };
+      return false;
+    });
+    if (found) break;
+  }
+  return found;
 }
 
 /** The atomic range strictly containing `p` (inline marker or table), or null. */

@@ -1,6 +1,7 @@
 import { type EditorState, type Range, StateField, type Text, type Transaction } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView } from "@codemirror/view";
 
+import { drawnBlocks } from "../core/drawnBlocks";
 import { docTree, inCode } from "../core/codeContext";
 import { type Span } from "../core/editedBlocks";
 import { contentWidget } from "../core/contentWidget";
@@ -312,5 +313,6 @@ export const mathPlugin = StateField.define<Marks>({
     treeEdits,
     EditorView.decorations.from(field, (value) => value.decorations),
     EditorView.atomicRanges.of((view) => view.state.field(field, false)?.atomic ?? Decoration.none),
+    drawnBlocks.of((state) => state.field(field, false)?.atomic ?? Decoration.none),
   ],
 });
