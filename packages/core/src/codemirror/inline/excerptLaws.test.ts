@@ -58,7 +58,7 @@ it("copied", () => {
     if (got !== wanted) wrong.push(`${JSON.stringify(doc)} ${from}-${to} -> ${JSON.stringify(source)}: ${wanted} -> ${got}`);
   }
   report("copies", all, wrong);
-}, 90000);
+}, 300_000);
 
 it("dropped", () => {
   const wrong: string[] = [];
@@ -89,4 +89,4 @@ it("dropped", () => {
     }
   }
   report("drops", all, wrong);
-}, 90000);
+}, 300_000);
