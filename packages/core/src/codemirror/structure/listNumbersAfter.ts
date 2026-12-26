@@ -10,7 +10,7 @@ import type { ChangeSet, EditorState } from "@codemirror/state";
 
 import { treeAt } from "../core/treeAt";
 import { keepsCode } from "./keepsReading";
-import { MARKER_START } from "./markers";
+import { MARKER_START, startsUnderText } from "./markers";
 import { settle } from "./settle";
 import type { Lines } from "./window";
 import { inGrowingWindow } from "./window";
@@ -64,12 +64,13 @@ function addsLines(edit: ChangeSet): boolean {
 }
 
 /** Whether the item on line `number` of `state` is text after `edit`. */
-function isLeftAsText(state: EditorState, edit: ChangeSet, number: number): boolean {
+export function isLeftAsText(state: EditorState, edit: ChangeSet, number: number): boolean {
   if (number > state.doc.lines) return false;
   const line = state.doc.line(number);
   const mark = line.from + /^[\s>]*/.exec(line.text)![0].length;
   const isMark = (at: EditorState, pos: number) => treeAt(at, pos).resolveInner(pos, 1).name === "ListMark";
-  if (!MARKER_START.test(state.sliceDoc(mark, line.to)) || !isMark(state, mark) || edit.touchesRange(mark) === "cover") return false;
+  const text = state.sliceDoc(mark, line.to);
+  if (!MARKER_START.test(text) || startsUnderText(text) || !isMark(state, mark) || edit.touchesRange(mark) === "cover") return false;
   return !isMark(state.update({ changes: edit, filter: false }).state, edit.mapPos(mark, 1));
 }
 
