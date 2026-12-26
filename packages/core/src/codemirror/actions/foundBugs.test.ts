@@ -63,6 +63,12 @@ it.each([
   ["a letter", "a\n«\n»- ", "a\nX‸\n\n- "],
   ["cut", "a\n«\n»- ", "a\n‸\n- "],
   ["paste a word", "a\n«\n»- ", "a\nX‸\n\n- "],
+  // The lines of an empty item are its own, not its list's.
+  ["Alt-Shift-ArrowDown", "- a\n- ‸\n- b", "- a\n- \n- ‸\n- b"],
+  ["Alt-Shift-ArrowUp", "1. ‸\n2. a", "1. ‸\n2. \n3. a"],
+  ["Alt-ArrowDown", "- ‸\n- a\n- b", "- a\n- ‸\n- b"],
+  ["Alt-ArrowUp", "- a\n- ‸\n- b", "- ‸\n- a\n- b"],
+  ["Alt-ArrowDown", "> - ‸\n> - a", "> - a\n> - ‸"],
   // At a line across the page.
   ["Backspace", "---\n‸a", "---‸\na"],
   ["Backspace", "---\n# ‸a", "---‸\n# a"],
