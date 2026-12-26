@@ -4,7 +4,7 @@
  * key to the next action the table names, then to the bindings below it.
  */
 
-import { EditorSelection, type ChangeSpec, type EditorState, type Line } from "@codemirror/state";
+import { ChangeSet, EditorSelection, type ChangeSpec, type EditorState, type Line } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 
 import { fenceBackspaceGuard } from "../code/fenceDeleteGuards";
@@ -14,9 +14,9 @@ import { settledKeyEdit, withListNumbers } from "../structure/listNumbersAfter";
 
 import { blockPrefixEnd, headingTextEnd, lineStructure, type LineStructure, paragraphContainerAbove, splitPoint } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
-import { breakStyled } from "../inline/break";
+import { breakStyled, stylesEndedAfter } from "../inline/break";
 import { selectedTextFrom } from "../interaction/selectedText";
-import { applyDeletion, deleteAcross, deleteAfter, deleteBefore, joinAfterBareMarker, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
+import { applyDeletion, deleteAcross, deleteAfter, deleteBefore, joinAfterBareMarker, parkAtRule, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
 import { type ItemNode, itemBefore, itemMarkedAt } from "../list/itemNumbers";
 import { indentListItem, outdentListItem } from "../list/listIndent";
 import { closingGapBreaksTable, tableStartingOn } from "../table/tableJoinGuard";
@@ -97,7 +97,7 @@ const closeGapAbove: Run = (view, { pos, line }) => {
 const joinHeadingAbove: Run = (view, { line, structure }) => {
   if (!structure.heading) return false;
   const above = view.state.doc.line(line.number - 1);
-  return joinAfterBareMarker(view, above.to, structure.heading.markTo, "backward") || erase(view, { from: above.to, to: structure.heading.markTo }, above.to);
+  return parkAtRule(view, above, line) || joinAfterBareMarker(view, above.to, structure.heading.markTo, "backward") || erase(view, { from: above.to, to: structure.heading.markTo }, above.to);
 };
 
 /** Never edits the table's hidden source: the caret parks at the table's
@@ -171,7 +171,10 @@ function split(view: EditorView, { pos, to, structure }: Press, from: number, up
   const textEndsAt = heading ? headingTextEnd(state, rest, to) : rest.to;
   const start = Math.min(from, cut.from);
   const above = cut.before + upper + state.lineBreak + carried;
-  return enter(view, [{ from: start, to: Math.min(Math.max(to + spaces, cut.to), textEndsAt), insert: above + cut.after }, { from: textEndsAt, to: rest.to }], start + above.length + cut.caret);
+  const end = Math.max(to + spaces, cut.to);
+  // A style that goes on past the line's end starts on the line after it.
+  const edits = heading ? [{ from: start, to: Math.min(end, textEndsAt), insert: above + cut.after }, { from: textEndsAt, to: rest.to }] : [{ from: start, to: end, insert: above + cut.after }];
+  return enter(view, edits, start + above.length + cut.caret);
 }
 
 /** Where the text before `pos` on its line ends, apart from spaces. */
@@ -280,8 +283,12 @@ function continuesParagraph(state: EditorState, line: Line, item: ItemNode | nul
 
 /** Insert `above` and a line break in front of the caret's line. */
 function openAbove(view: EditorView, { pos, line }: Press, above: string): boolean {
-  const insert = above + view.state.lineBreak;
-  return enter(view, { from: line.from, insert }, pos + insert.length);
+  const { state } = view;
+  const insert = above + state.lineBreak;
+  const ended = stylesEndedAfter(state, [line.number - 1]);
+  const { doc } = state.update({ changes: ended, filter: false }).state;
+  const opened = ended.compose(ChangeSet.of({ from: doc.line(line.number).from, insert }, doc.length));
+  return enter(view, opened, ended.mapPos(pos, 1) + insert.length);
 }
 
 /** The new empty item takes the line's start, outer markers included, and

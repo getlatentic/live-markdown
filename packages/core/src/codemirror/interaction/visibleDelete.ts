@@ -31,6 +31,7 @@
 import { countColumn, EditorSelection, type EditorState, type Line } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 
+import { ruleOn } from "../core/drawnWholeLine";
 import { fenceBackspaceGuard, fenceDeleteGuard } from "../code/fenceDeleteGuards";
 import { startsBlock } from "../list/itemLines";
 import { splitsFence } from "../code/fenceSplit";
@@ -225,6 +226,14 @@ export function tableDeleteStep(
   return true;
 }
 
+/** The caret goes onto the line across the page `above`, which the text of
+ *  `line` would make text. False where there is none. */
+export function parkAtRule(view: EditorView, above: Line, line: Line): boolean {
+  const rule = hasText(view.state, line) ? ruleOn(view.state, above) : null;
+  if (rule) view.dispatch({ selection: EditorSelection.cursor(rule.to), userEvent: "select", scrollIntoView: true });
+  return rule !== null;
+}
+
 /**
  * Backspace where the line's own rules do not apply: the visible character
  * before the caret goes, or, with none on this line, the line joins the one
@@ -269,6 +278,7 @@ export function deleteBefore(view: EditorView, pos: number): boolean {
     // empty line it stands under the table, where only a paragraph is a row.
     const under = hasText(view.state, line) ? tableUnder(view.state, above) : null;
     if (under && (tableEndingOn(view.state, above) || joinedReadsAsRow(view.state, line, true))) return tableDeleteStep(view, under, pos, under.to);
+    if (parkAtRule(view, above, line)) return true;
     if (joinsHeader(view.state, above, line)) return true;
     if (takeBlankLineAboveCode(view, above, line, "backward")) return true;
     const joined = blockPrefixEnd(view.state, line);
