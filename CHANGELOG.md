@@ -91,6 +91,9 @@
   put them on two lines, where they showed as text.
 - **The arrow keys pass the end of a link in one step.** They stopped inside
   its hidden address, where a letter typed changed the address unseen.
+- **The space around a table is the same above and below, and a click in it
+  works.** The space above was five times the one below, and a click in it did
+  nothing. It now puts the caret on the line beside the table.
 - **A heading inside a list item keeps its hashes together.** Backspace in
   front of `- # Head` took the hidden `#` signs one at a time, and Delete from
   the line above left them in the text. Enter there left the heading behind

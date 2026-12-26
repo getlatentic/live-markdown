@@ -8,7 +8,8 @@
  *     Presses inside the active editing element stay native. Handled by
  *     NATIVE listeners because the widget's `ignoreEvent() → true` hides
  *     these events from CodeMirror — which is also what keeps a table click
- *     from ever moving the main caret.
+ *     from ever moving the main caret. A press in the space above or below
+ *     the grid puts the main caret on the line there.
  *   - keys: a document-capture keydown runs {@link bridgeKey} while an edit is
  *     active — mid-text keys stay native; boundary keys commit and step to the
  *     neighbour cell or exit to the main document (exitCaretPos).
@@ -25,7 +26,7 @@ import { type Extension } from "@codemirror/state";
 
 import { textStartFrom } from "../core/textStart";
 import { showTableMenu } from "../table/tableContextMenu";
-import { exitCaretPos, rowCount } from "../table/tableCellNav";
+import { type ExitEdge, exitCaretPos, rowCount } from "../table/tableCellNav";
 import { modelAt } from "../table/tableGeometry";
 import {
   type CellEditingSurface,
@@ -52,6 +53,25 @@ function hitCell(view: EditorView, target: EventTarget | null): { cellEl: HTMLEl
   const wrap = target.closest?.(`.${TABLE_WRAP_CLASS}`);
   if (!(cellEl instanceof HTMLElement) || !(wrap instanceof HTMLElement)) return null;
   return { cellEl, tableFrom: tableStart(view, wrap) };
+}
+
+/** Put the main caret on the line beside the table, at its text. The caret
+ *  may have stood anywhere, so this is no step from where it was. */
+function leaveTable(view: EditorView, tableFrom: number, edge: ExitEdge): void {
+  const model = modelAt(view.state, tableFrom);
+  if (!model) return;
+  const pos = exitCaretPos(edge, model.from, model.to, view.state.doc.length);
+  view.focus();
+  view.dispatch({ selection: { anchor: textStartFrom(view.state, pos) ?? pos }, scrollIntoView: true });
+}
+
+/** The table whose own space a press landed in, above or below its grid. */
+function hitSpace(event: MouseEvent): { wrap: HTMLElement; edge: ExitEdge } | null {
+  const wrap = event.target;
+  if (!(wrap instanceof HTMLElement) || !wrap.classList.contains(TABLE_WRAP_CLASS)) return null;
+  const grid = wrap.querySelector("table")?.getBoundingClientRect();
+  if (!grid || (event.clientY >= grid.top && event.clientY <= grid.bottom)) return null;
+  return { wrap, edge: event.clientY < grid.top ? "above" : "below" };
 }
 
 /** Map a KeyboardEvent to a bridge key; null = not the bridge's business. */
@@ -116,8 +136,14 @@ function pointerPlugin(surface: CellEditingSurface, selection: CellSelectionCont
       if (editing && event.target instanceof Node && editing.contains(event.target)) return;
       const hit = hitCell(view, event.target);
       if (!hit) {
-        // A press outside any table (prose, gutters): selection is done.
+        // A press outside any grid: selection is done.
         selection.clear(view);
+        const space = hitSpace(event);
+        if (space) {
+          event.preventDefault();
+          surface.commit(view);
+          leaveTable(view, tableStart(view, space.wrap), space.edge);
+        }
         return;
       }
       event.preventDefault();
@@ -214,18 +240,7 @@ function keyPlugin(surface: CellEditingSurface) {
         );
         return;
       }
-      const after = modelAt(view.state, tableFrom);
-      if (!after) return;
-      const pos = exitCaretPos(
-        action.edge === "before" ? "above" : "below",
-        after.from,
-        after.to,
-        view.state.doc.length,
-      );
-      view.focus();
-      // The main caret stayed where it was while the cell was edited, so this
-      // is no step from there: the text of the line is looked up here.
-      view.dispatch({ selection: { anchor: textStartFrom(view.state, pos) ?? pos }, scrollIntoView: true });
+      leaveTable(view, tableFrom, action.edge === "before" ? "above" : "below");
     };
     document.addEventListener("keydown", onKeyDown, true);
     return {
