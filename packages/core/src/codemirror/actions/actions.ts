@@ -50,6 +50,8 @@ const bound = (name: string, events: readonly string[], rest: Rest): Action => a
 
 const DELETE = ["delete", "delete.backward", "delete.forward", "delete.dedent"];
 const INPUT = ["input", "input.type"];
+/** Enter on an empty item leaves the list. */
+const BREAK = [...INPUT, "delete.dedent"];
 const LINES = { restyles: "lines" } as const;
 
 const keys: readonly Action[] = [
@@ -59,7 +61,7 @@ const keys: readonly Action[] = [
   action("Option-Delete", DELETE, (view) => void deleteWordForward(view), { takes: "word", ...LINES }),
   action("Cmd-Backspace", DELETE, (view) => void deleteLineBackward(view), { takes: "line", ...LINES }),
   action("Cmd-Delete", DELETE, (view) => void deleteLineForward(view), { takes: "line", ...LINES }),
-  key("Enter", "Enter", INPUT, { takes: "selection", ...LINES }),
+  key("Enter", "Enter", BREAK, { takes: "selection", ...LINES }),
   key("Shift-Enter", { key: "Enter", shift: true }, INPUT, { takes: "selection", ...LINES }),
   key("Tab", "Tab", INPUT, LINES),
   key("Shift-Tab", { key: "Tab", shift: true }, DELETE, LINES),
@@ -75,8 +77,8 @@ const keys: readonly Action[] = [
   bound("Mod-]", INPUT, LINES),
   bound("Mod-[", DELETE, LINES),
   bound("Mod-Shift-k", DELETE, { takes: "line", ...LINES }),
-  bound("Mod-Enter", INPUT, LINES),
-  bound("Ctrl-o", INPUT, { takes: "selection", ...LINES }),
+  bound("Mod-Enter", BREAK, LINES),
+  bound("Ctrl-o", BREAK, { takes: "selection", ...LINES }),
   bound("Mod-/", ["input"], { isInCode: true }),
   bound("Ctrl-A", ["input"], { isInCode: true }),
   bound("Alt-Mod-\\", ["indent"], { isInCode: true }),

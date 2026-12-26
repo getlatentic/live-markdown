@@ -52,6 +52,17 @@ it.each([
   ["Shift-Enter", "**a‸\nb** c", "**a**\n‸\n**b** c"],
   ["Mod-Enter", "**‸a\nb** c", "**a**\n‸\n**b** c"],
   ["Ctrl-o", "- # «a»\n- b", "- # ‸\n- \n- b"],
+  // An empty item right under text is text itself, or makes the line a heading.
+  ["Backspace", "- ‸a\n- \n- b", "‸a\n\n- \n- b"],
+  ["Backspace", "> 1. ‸a\n> 2. \n> 3. b", "> ‸a\n>\n> 1. \n> 2. b"],
+  ["Cmd-Backspace", "- ‸a\n- ", "‸a\n\n- "],
+  ["toggleBulletList", "- a‸\n- \n- b", "a‸\n\n- \n- b"],
+  ["Shift-Enter", "- ‸a\n- ", "- \n‸a\n\n- "],
+  ["a letter", "- a\n\nb\n‸\n- ", "- a\n\nb\nX‸\n\n- "],
+  ["a letter", "«1. \n»2. a", "1. X‸\n2. a"],
+  ["a letter", "a\n«\n»- ", "a\nX‸\n\n- "],
+  ["cut", "a\n«\n»- ", "a\n‸\n- "],
+  ["paste a word", "a\n«\n»- ", "a\nX‸\n\n- "],
   // At a line across the page.
   ["Backspace", "---\n‸a", "---‸\na"],
   ["Backspace", "---\n# ‸a", "---‸\n# a"],

@@ -13,7 +13,8 @@ import { inGrowingWindow } from "../structure/window";
  *  marker of the line it starts on, when it starts in front of the marker and
  *  reaches past it. A selection of the marker alone is left as it is, and so
  *  is one that deletes whole lines, line break included: nothing remains for
- *  the marker to style. `typed` says text takes the selection's place. */
+ *  the marker to style. `typed` says text takes the selection's place, which
+ *  goes behind the marker of an empty item or heading too. */
 export function selectedTextFrom(state: EditorState, from: number, to: number, typed = false): number {
   if (!markersHidden(state)) return from;
   if (!typed && state.doc.lineAt(to).from === to) return from;
@@ -23,7 +24,8 @@ export function selectedTextFrom(state: EditorState, from: number, to: number, t
   // text put behind them would make them text (`#z`).
   const bareHashes = /#+$/.exec(state.sliceDoc(line.from, prefixEnd))?.[0].length ?? 0;
   const textFrom = prefixEnd - bareHashes;
-  return from < textFrom && to > prefixEnd ? textFrom : from;
+  const reachesText = to > prefixEnd || (typed && to === line.to);
+  return from < textFrom && reachesText ? textFrom : from;
 }
 
 /** The selection of whole lines without the break it ends in, and without the

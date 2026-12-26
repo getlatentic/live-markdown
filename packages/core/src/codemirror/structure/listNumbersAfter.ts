@@ -10,6 +10,7 @@ import type { ChangeSet, EditorState } from "@codemirror/state";
 
 import { treeAt } from "../core/treeAt";
 import { keepsCode } from "./keepsReading";
+import { MARKER_START } from "./markers";
 import { settle } from "./settle";
 import type { Lines } from "./window";
 import { inGrowingWindow } from "./window";
@@ -47,7 +48,7 @@ function keepsCodeInWindow(state: EditorState, edit: ChangeSet, own: Lines): boo
 }
 
 /** A key's own `edit` of the lines it takes, settled with items it leaves
- *  as text restored by their number alone. Null where it changes how
+ *  as text restored where they stand. Null where it changes how
  *  another line reads, as an item after it turned to code: the key does
  *  nothing. */
 export function settledKeyEdit(state: EditorState, edit: ChangeSet): ChangeSet | null {
@@ -56,32 +57,33 @@ export function settledKeyEdit(state: EditorState, edit: ChangeSet): ChangeSet |
   return inGrowingWindow(state, own, (window) => settle(state, edit, own, window, { restores: "numbers" }))?.changes ?? null;
 }
 
-const ITEM = /^[\s>]*\d+[.)]\s/;
-
 function addsLines(edit: ChangeSet): boolean {
   let adds = false;
   edit.iterChanges((_fromA, _toA, _fromB, _toB, inserted) => void (adds ||= inserted.lines > 1));
   return adds;
 }
 
-/** Whether the numbered item on line `number` of `state` is text after `edit`. */
+/** Whether the item on line `number` of `state` is text after `edit`. */
 function isLeftAsText(state: EditorState, edit: ChangeSet, number: number): boolean {
   if (number > state.doc.lines) return false;
   const line = state.doc.line(number);
-  const digits = ITEM.exec(line.text)?.[0].search(/\d/) ?? -1;
+  const mark = line.from + /^[\s>]*/.exec(line.text)![0].length;
   const isMark = (at: EditorState, pos: number) => treeAt(at, pos).resolveInner(pos, 1).name === "ListMark";
-  if (digits < 0 || !isMark(state, line.from + digits) || edit.touchesRange(line.from + digits) === "cover") return false;
-  return !isMark(state.update({ changes: edit, filter: false }).state, edit.mapPos(line.from + digits, 1));
+  if (!MARKER_START.test(state.sliceDoc(mark, line.to)) || !isMark(state, mark) || edit.touchesRange(mark) === "cover") return false;
+  return !isMark(state.update({ changes: edit, filter: false }).state, edit.mapPos(mark, 1));
 }
 
-/** `edit` with the numbered items it leaves under a line of text items still:
- *  only an item numbered 1 can start there. */
+/** `edit` with the items it leaves under a line of text items still: only one
+ *  that has text, and no number but 1, can start there. */
 export function withItemsKept(state: EditorState, edit: ChangeSet): ChangeSet {
   const own = linesOf(state, edit);
   // The item is the line below the edit, or what is left of its last line.
-  if (own === null || (own.first === own.last && !addsLines(edit)) || ![own.last, own.last + 1].some((number) => isLeftAsText(state, edit, number))) return edit;
+  if (own === null || staysOnLine(state, edit, own) || ![own.last, own.last + 1].some((number) => isLeftAsText(state, edit, number))) return edit;
   return settledKeyEdit(state, edit) ?? edit;
 }
+
+/** The edit adds no line under text and puts none on an empty line. */
+const staysOnLine = (state: EditorState, edit: ChangeSet, { first, last }: Lines): boolean => first === last && !addsLines(edit) && state.doc.line(first).text.trim() !== "";
 
 /** The edit changes one line, which keeps text: no block starts or ends. */
 function staysInLine(after: EditorState, edit: ChangeSet, own: Lines, joined: number): boolean {

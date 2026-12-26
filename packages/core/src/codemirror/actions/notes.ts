@@ -13,7 +13,11 @@ export const BLOCKS: readonly string[] = [
   "**_\n_** _", "_\n*_\n_*\n_", "`_\n_` _", "_\\\n_", "_ <!--\n_ --> _", "- **_\n  _**\n- _",
   // Empty lines, in code and between blocks.
   "```\n_\n\n_\n```", "```JS\n_\n_\n```", "_\n\n_\n\n_",
+  // Items with no text of their own.
+  "- \n- _", "- _\n- \n- _", "- _\n- ", "- \n  _\n- _", "- _\n  - \n- _", "1. _\n2. \n3. _", "1. \n2. _", "- [ ] \n- [ ] _", "> - \n> - _", "_\n\n- ", "> _\n> \n> _",
 ];
+
+const EMPTY_ITEM = /^[ >]*(?:[-*+]|\d+\.) (?:\[.\] )?$/;
 
 const PAIRED: readonly string[] = ["_ _", "**_** _", "# _", "- _\n- _", "1. _\n2. _", "- _\n  - _", "- [ ] _", "> _\n> _", "> - _", "```JS\n_\n```", "| _ | _ |\n| - | - |\n| _ | _ |"];
 
@@ -43,7 +47,7 @@ function drawnLines(lines: readonly string[]): boolean[] {
   });
 }
 
-/** The carets and selections to act on: at each letter, on each empty line,
+/** The carets and selections to act on: at each letter, on each empty line and empty item,
  *  at both ends of a table and of a rule; each run of letters, and each of whole lines with
  *  the break they end in. */
 export function placesIn(note: string): Place[] {
@@ -59,7 +63,8 @@ export function placesIn(note: string): Place[] {
       if (!drawn[i + 1]) carets.add(from + line.length);
     } else {
       starts.push(from);
-      if (line === "") carets.add(from);
+      if (/^[ >]*$/.test(line)) carets.add(from + line.length);
+      if (EMPTY_ITEM.test(line)) carets.add(from + line.length);
       if (/^ *---$/.test(line)) carets.add(from + line.indexOf("-")).add(from + line.length);
       for (const { index } of line.replace(/\]\(U\)|^```JS/g, (part) => " ".repeat(part.length)).matchAll(/[a-w]/g)) {
         letters.push(from + index);

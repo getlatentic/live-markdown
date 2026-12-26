@@ -15,6 +15,9 @@ const MARKER_AND_BOX = /^[ \t]*(?:(?:[-*+]|\d{1,9}[.)])(?:[ \t]+\[[ xX]\])?[ \t]
 /** An ordered marker: its number and its delimiter. */
 export const ORDERED_MARKER = /^(\d{1,9})([.)])/;
 
+/** An item with no text: a paragraph right above takes it in. */
+export const EMPTY_ITEM = /^(?:[-*+]|\d{1,9}[.)])[ \t]*$/;
+
 /** Spaces after a marker before its text: past four, the text is code. */
 export const MAX_PADDING = 4;
 

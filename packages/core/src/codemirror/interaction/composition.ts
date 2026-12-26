@@ -31,13 +31,10 @@ export const compositionPlace = EditorView.domEventHandlers({
   compositionstart(_event, view) {
     const { state } = view;
     if (!markersHidden(state) || state.readOnly || state.selection.ranges.length > 1) return false;
-    if (state.selection.main.empty) {
-      openLine(view);
-      return false;
-    }
     const kept = withoutLastBreak(state);
     if (kept) view.dispatch({ selection: kept });
     if (!view.state.selection.main.empty) visibleDeleteForward(view);
+    if (view.state.selection.main.empty) openLine(view);
     return false;
   },
 });

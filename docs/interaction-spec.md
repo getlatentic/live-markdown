@@ -144,7 +144,8 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
   reads them, by the rules of the structure core (`docs/structure-core.md`,
   Numbers): a list the edit puts right under paragraph text starts at 1,
   and a former item that would read as text takes 1 where that keeps it
-  an item. To GitHub an item whose first line is empty
+  an item. An empty item that would read as text gets an empty line above
+  it. To GitHub an item whose first line is empty
   is more of the paragraph text above it, so the first item with text
   after such a run starts the list, at 1, where the edit reaches that
   text. Where the edit would turn an item after it into code, the key does

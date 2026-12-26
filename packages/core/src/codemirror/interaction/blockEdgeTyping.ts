@@ -22,6 +22,7 @@ import { ruleEdgeAt } from "../core/drawnWholeLine";
 import { lineStructure, nestedMarkersEnd } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
 import { tableStartingOn } from "../table/tableJoinGuard";
+import { EMPTY_ITEM } from "../structure/markers";
 import { takesBlockBelow, takesTextBelow } from "../structure/underBlock";
 import { drawnBlockEdgeAt, pastPrefix } from "./visiblePosition";
 
@@ -39,16 +40,17 @@ export function besideBlock(state: EditorState, at: number, text: string): Trans
 /** Whether `text` behind a line across the page makes it a longer one. */
 const lengthens = (rule: string, text: string): boolean => /^([-*_])(?:[ \t]*\1){2,}[ \t]*$/.test(rule + text);
 
-/** An item with a number other than 1, which can not start under text. */
-const LATER_ITEM = /^[\s>]*(?!1[.)])\d+[.)]\s/;
+/** An item that can not start under text: one with a number other than 1, or
+ *  with no text. */
+const startsNoList = (text: string): boolean => /^(?!1[.)])\d+[.)]\s/.test(text) || EMPTY_ITEM.test(text);
 
 /** Text on an empty line right above a table would be its header, and above a
- *  numbered item would take the item in. It gets an empty line under it. Null anywhere else, and for a row. */
+ *  numbered or an empty item would take the item in. It gets an empty line under it. Null anywhere else, and for a row. */
 function besideBlockBelow(state: EditorState, at: number, text: string): TransactionSpec | null {
   const line = state.doc.lineAt(at);
   if (!markersHidden(state) || at !== line.to || line.number === state.doc.lines || /^\s*\|/.test(text) || nestedMarkersEnd(state, line) < line.to) return null;
   const below = state.doc.line(line.number + 1);
-  if (!tableStartingOn(state, below) && !(/^[\s>]*$/.test(line.text) && LATER_ITEM.test(below.text) && lineStructure(state, below).list)) return null;
+  if (!tableStartingOn(state, below) && !(/^[\s>]*$/.test(line.text) && startsNoList(below.text.replace(/^[\s>]*/, "")) && lineStructure(state, below).list)) return null;
   const insert = text.replace(/\n+$/, "");
   return { changes: { from: at, insert: insert + state.lineBreak + line.text.trimEnd() }, selection: EditorSelection.cursor(at + insert.length) };
 }

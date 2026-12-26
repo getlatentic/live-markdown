@@ -124,7 +124,8 @@ says what the edited lines are. Settling runs these steps:
 4. Restore the former items that now read as text (`formerItems.ts`).
    The number becomes 1, or the marker comes in to three columns, or
    both, the first that makes an item again in that order. An empty item
-   under paragraph text takes the change that only inserts.
+   under paragraph text gets an empty line above it: no marker starts an
+   item without text there.
 5. Read the region again and number its ordered lists.
 6. Print it. Each line changes only the characters that differ, so a
    marker maps through the change.
