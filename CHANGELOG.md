@@ -15,6 +15,11 @@
 - **The caret stays with its text when an empty line is added.** Two letters
   typed between two tables went on two lines.
 - **A `#` or `-` typed above a table is not copied under it.**
+- **Typing over a `-` or `1.` alone on its line replaces it.** The marker
+  stayed in front of the new text.
+- **Backspace in front of a formula, and Delete behind one, move the caret.**
+  They joined the text next to it onto the `$$`, and the formula was lost.
+- **Text pasted above a table or a formula keeps the empty lines at its end.**
 
 ## [0.8.5] - 2026-12-26
 
