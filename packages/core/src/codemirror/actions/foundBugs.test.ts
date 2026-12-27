@@ -238,6 +238,8 @@ it.each([
   ["a letter", "> ab«c\n> »# d", "> abX‸d"],
   ["paste bold", "- ab«c\n- »[ ] d", "- ab**X**‸d"],
   ["Enter", "a b«\n\n- »[ ] c", "a b\n‸\n- [ ] c"],
+  ["paste a page's list", "    a«\n\n- »- b", "    a- X\n    - X‸\n\n- - b"],
+  ["paste a page's list", "    a«\n\n- - »b", "    a- X\n    - X‸\n\n- - b"],
 ])("%s: %s", (name, before, after) => {
   view = mount(before, [mathExtension, { name: "copies", version: "1.0.0", extensions: [richCopy] }]);
   if (!view.state.selection.main.empty) view.dispatch({ selection: view.state.selection });

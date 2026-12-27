@@ -13,7 +13,7 @@ import { withContentsKept } from "../structure/contentsKept";
 import { withItemsKept } from "../structure/listNumbersAfter";
 import { inContainer } from "../structure/pasteLines";
 import { splitsFence } from "../code/fenceSplit";
-import { selectedTextFrom, withoutText } from "../interaction/selectedText";
+import { endsInMarkers, selectedTextFrom, withoutText } from "../interaction/selectedText";
 import { replaceAcross } from "../structure/replaceAcross";
 import { drawnBlockEdgeAt } from "../interaction/visiblePosition";
 import { copiedFrom, countedFromOne, inCode, LINE, LINE_OF_CODE, TEXT } from "./copiedFrom";
@@ -59,7 +59,8 @@ function pasteAt(state: EditorState, at: number, text: string, from: string | nu
 
 /** The text selected in `state` put into `left` at `at`. */
 function landSelection(state: EditorState, left: EditorState, at: number): Landed {
-  const { from, to } = state.selection.main;
+  const { from, to: end } = state.selection.main;
+  const to = endsInMarkers(state, from, end) ? state.doc.lineAt(end).from : end;
   const start = copiedFrom(state, from, to);
   const isOneLine = state.doc.lineAt(from).to >= to;
   const piece = start === null && isOneLine && markersHidden(state) ? styledExcerpt(state, from, to) : null;

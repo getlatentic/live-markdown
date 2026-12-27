@@ -255,16 +255,23 @@ function withKept(tr: Transaction): { changes: ChangeSet; then: ChangeSet; selec
 }
 
 /** Text put over a selection that ends between the markers of a line, as if it
- *  ended behind them. Null for any other edit. */
+ *  ended behind them. Lines pasted from in code on go in the code, and the line
+ *  keeps its markers. Null for any other edit. */
 function overMarkers(tr: Transaction): TransactionSpec | null {
   const { startState: state } = tr;
   const { main, ranges } = state.selection;
-  if (ranges.length > 1 || !replacesSelection(tr) || !endsInMarkers(state, main.from, main.to)) return null;
+  if (ranges.length > 1 || main.empty || !markersHidden(state) || !replacesSelection(tr)) return null;
+  const below = state.doc.lineAt(main.to);
+  const textFrom = nestedMarkersEnd(state, below);
+  const startsInCode = main.from < below.from && below.from < main.to && lineStructure(state, state.doc.lineAt(main.from)).inCode;
+  if (!endsInMarkers(state, main.from, main.to) && !(startsInCode && main.to === textFrom)) return null;
   const edits: { from: number; to: number; inserted: Text }[] = [];
   tr.changes.iterChanges((from, to, _fromB, _toB, inserted) => void edits.push({ from, to, inserted }));
   const [edit] = edits;
   if (edits.length !== 1 || edit.from !== main.from || edit.to !== main.to || edit.inserted.length === 0) return null;
-  const { state: before } = state.update({ selection: { anchor: main.from, head: nestedMarkersEnd(state, state.doc.lineAt(main.to)) }, filter: false });
+  const head = startsInCode && edit.inserted.lines > 1 ? below.from : textFrom;
+  if (head === main.to) return null;
+  const { state: before } = state.update({ selection: { anchor: main.from, head }, filter: false });
   const userEvent = tr.annotation(Transaction.userEvent);
   const { changes, newSelection } = before.update({ ...before.replaceSelection(edit.inserted), userEvent });
   return { changes, selection: newSelection, effects: tr.effects, userEvent, scrollIntoView: tr.scrollIntoView };
