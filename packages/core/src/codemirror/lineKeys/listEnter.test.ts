@@ -194,10 +194,9 @@ describe("Enter over a selection whose deletion changes the lines after it", () 
     expect(entered("- a«b\n\n```\nx»y\n```\npara")).toBe("- a\n- ‸\n```\ny\n```\npara");
   });
 
-  // Deleting a heading's mark lets the line after it continue the text. The
-  // split keeps the lines as the deletion leaves them.
-  it("splits the item", () => {
-    expect(entered(">\t1. - «#» h\n\t-a")).toBe(">\t1. - \n>      - ‸h\n\t-a");
+  // Without the heading's mark, the code after it would go on from the text.
+  it("splits the item and keeps the code after it apart", () => {
+    expect(entered(">\t1. - «#» h\n\t-a")).toBe(">\t1. - \n>      - ‸h\n\n\t-a");
   });
 });
 

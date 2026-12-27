@@ -41,8 +41,8 @@ describe("Backspace or Delete over a selection across ordered items", () => {
 
   // `3. c` after paragraph text reads as more of it: numbered 1 it stays
   // an item.
-  it("keeps an item it leaves under text an item", () => {
-    expect(pressing("text«\n\n1. a\n»2. b\n3. c", "Backspace")).toBe("text‸2. b\n1. c");
+  it("numbers the item it leaves under text", () => {
+    expect(pressing("text«\n\n1. a\n»2. b\n3. c", "Backspace")).toBe("text‸b\n1. c");
   });
 
   // The selection ends on the empty line between loose items: the list
@@ -51,11 +51,11 @@ describe("Backspace or Delete over a selection across ordered items", () => {
     expect(pressing("p«\n\n1. a\n2. b\n»\n3. c\n4. d\n", "Backspace")).toBe("p‸\n1. c\n2. d\n");
   });
 
-  // A marker the selection ends before is text now: the list goes on from
-  // its next item, which takes the list's start.
+  // The line the selection ends in front of joins the text without its
+  // marker: the list goes on from its next item, which takes the list's start.
   it("starts a list whose first items it took where the list started", () => {
-    expect(pressing("- x«\n- y\n»1. a\n2. b", "Backspace")).toBe("- x‸1. a\n1. b");
-    expect(pressing("# H«\n\n1. a\n»2. b\n3. c", "Backspace")).toBe("# H‸2. b\n1. c");
+    expect(pressing("- x«\n- y\n»1. a\n2. b", "Backspace")).toBe("- x‸a\n1. b");
+    expect(pressing("# H«\n\n1. a\n»2. b\n3. c", "Backspace")).toBe("# H‸b\n1. c");
   });
 
   // Joined to the text above, the list after the empty line stands right

@@ -21,8 +21,9 @@ import { treeAt } from "../core/treeAt";
 import { inOpenNumber } from "../list/numberEditing";
 import { stylesEndedAfter } from "../inline/break";
 import { replaceStyled } from "../inline/edit";
-import { isWithinCode, selectedTextFrom, withoutLastBreak, withoutText } from "./selectedText";
+import { deletedRange, isWithinCode, selectedTextFrom, withoutLastBreak, withoutText } from "./selectedText";
 import { lineBreakSite } from "./lineBreak";
+import { withContentsKept } from "../structure/contentsKept";
 import { withItemsKept } from "../structure/listNumbersAfter";
 import { MARKER_START, pastMarker } from "../structure/markers";
 import { pasteLines } from "../structure/pasteLines";
@@ -45,7 +46,7 @@ interface Edit {
  *  indent, text would take the line out. */
 function indentEnd(state: EditorState, pos: number): number | null {
   const line = state.doc.lineAt(pos);
-  if (!markersHidden(state) || !/^[\s>*+-]/.test(state.sliceDoc(pos, line.to))) return null;
+  if (!markersHidden(state) || !/^(?:[\s>*+-]|\d{1,9}[.)])/.test(state.sliceDoc(pos, line.to))) return null;
   const from = Math.max(textStart(state, line), blockPrefixEnd(state, line));
   if (!/^[ \t]+\S/.test(state.sliceDoc(Math.max(pos, from), line.to))) return null;
   const node = treeAt(state, line.to).resolveInner(line.to, -1);
@@ -56,12 +57,22 @@ function indentEnd(state: EditorState, pos: number): number | null {
   return pos < from + own.length ? from + own.length : null;
 }
 
+/** Whether `inserted` cannot be a part of the address in `<…>` at `pos`. */
+const endsAddress = (state: EditorState, pos: number, inserted: Text): boolean =>
+  markersHidden(state) && /[\s<>]/.test(inserted.toString()) && spansTouching(state, pos).some((span) => span.name === "Autolink" && span.textFrom < pos && pos < span.textTo);
+
+/** Lines of which the last goes on in what is behind them. */
+const isPartOfLines = (inserted: Text): boolean => inserted.lines > 1 && inserted.line(inserted.lines).length > 0;
+
+/** `pos`, or where the code starts on a line of code when `pos` is in front of it. */
+const codeFrom = (state: EditorState, pos: number): number => (lineStructure(state, state.doc.lineAt(pos)).inCode ? (indentEnd(state, pos) ?? pos) : pos);
+
 /** Whether a paste of lines or of styled text lands in a style. */
 function meetsStyle(state: EditorState, pos: number, inserted: Text): boolean {
   if (!markersHidden(state) || lineStructure(state, state.doc.lineAt(pos)).inCode) return false;
   const spans = spansTouching(state, pos);
   if (inserted.lines > 1) return spans.length > 0;
-  return spans.some((span) => span.from < pos && pos < span.to) && /[*_~`[\]]/.test(inserted.toString());
+  return endsAddress(state, pos, inserted) || (spans.some((span) => span.from < pos && pos < span.to) && /[*_~`[\]]/.test(inserted.toString()));
 }
 
 /** The edit that puts `inserted` over the selection `from`–`to`. A bare caret
@@ -74,7 +85,8 @@ function editOff(state: EditorState, from: number, to: number, inserted: Text, i
     const { caret, ...edit } = replaceStyled(state, from, to, inserted.toString());
     return { ...edit, caret: { inInsert: caret } };
   }
-  if (from !== to || (inserted.lines === 1 && inOwnName(state, from))) {
+  if (inserted.length === 0) ({ from, to } = deletedRange(state, from, to));
+  if (from !== to || (inserted.lines === 1 && (inOwnName(state, from) || endsAddress(state, from, inserted)))) {
     // The indent of the line below is not in front of its text any more.
     const isJoined = !isPaste && inserted.length > 0 && state.doc.lineAt(to).from === to && !lineStructure(state, state.doc.lineAt(to)).inCode;
     const end = isJoined ? to + /^[ \t]*/.exec(state.doc.lineAt(to).text)![0].length : to;
@@ -182,8 +194,10 @@ function landed(tr: Transaction, ready: ChangeSet, caret: number, text: Text, be
   const { state } = tr.startState.update({ changes: ready, selection: { anchor: caret }, filter: false });
   const { changes, newSelection } = state.update({ changes: { from: caret, insert: text.append(Text.of(behind.split("\n"))) }, selection: { anchor: caret + text.length }, userEvent });
   const doc = changes.apply(state.doc);
-  const below = state.doc.lines - state.doc.lineAt(caret).number + 1;
-  const selection = behind ? { anchor: doc.line(doc.lines - below).to } : newSelection;
+  let end = doc.line(doc.lines - (state.doc.lines - state.doc.lineAt(caret).number + 1));
+  // The paste can part itself from the line below with an empty one.
+  while (end.number > 1 && isBlank(end.text)) end = doc.line(end.number - 1);
+  const selection = behind ? { anchor: end.to } : newSelection;
   return { changes: ready.compose(changes), selection, effects: tr.effects, userEvent, scrollIntoView: tr.scrollIntoView };
 }
 
@@ -204,7 +218,9 @@ function pastedLines(tr: Transaction): TransactionSpec | null {
   const lines = wholeLines && endsLine ? text.slice(0, text.length - 1) : text;
   const removed = main.empty ? { changes: state.changes(), caret: main.from } : withoutText(state, main.from, to, true);
   const spaces = main.empty || text.lines === 1 ? 0 : spacesBehindMarker(state.update({ changes: removed.changes }).state, removed.caret);
-  const taken = spaces === 0 ? removed.changes : removed.changes.compose(ChangeSet.of({ from: removed.caret, to: removed.caret + spaces }, removed.changes.newLength));
+  const gone = spaces === 0 ? removed.changes : removed.changes.compose(ChangeSet.of({ from: removed.caret, to: removed.caret + spaces }, removed.changes.newLength));
+  // Lines are pasted above what is under the selection as it reads.
+  const taken = (!main.empty && text.lines > 1 && withContentsKept(state, gone)) || gone;
   const pos = removed.caret;
   const left = state.update({ changes: taken }).state;
   // A space in front of the paste would be the marker's.
@@ -213,12 +229,19 @@ function pastedLines(tr: Transaction): TransactionSpec | null {
   const at = inserted.lines > 1 ? lineBreakSite(left, pos) : pos;
   if (joinsBlockAbove(left, at, inserted.line(1).text)) return null;
   const pasted = pasteLines(left, at, inserted, tr.isUserEvent(AS_MARKDOWN));
-  if (!pasted) return null;
+  if (!pasted) return main.empty || !isBlank(state.sliceDoc(main.from, main.to)) ? null : pastedAtStart(tr, text);
   const spec = { effects: tr.effects, userEvent: tr.annotation(Transaction.userEvent), scrollIntoView: tr.scrollIntoView };
   if ("changes" in pasted) return { ...spec, changes: taken.compose(pasted.changes), selection: EditorSelection.cursor(pasted.caret - kept.length) };
   const from = main.empty ? (textStartFrom(state, at) ?? at) : selectedTextFrom(state, main.from, to, true);
   const joined = replaceStyled(state, from, main.empty ? from : to, pasted.text);
   return { ...spec, changes: { from: joined.from, to: joined.to, insert: joined.insert }, selection: EditorSelection.cursor(joined.from + joined.caret) };
+}
+
+/** The paste of lines over empty ones that keep what is under them apart: they
+ *  stay, and the lines go in front of them. */
+function pastedAtStart(tr: Transaction, text: Text): TransactionSpec | null {
+  const { state } = tr.startState.update({ selection: { anchor: tr.startState.selection.main.from } });
+  return pastedLines(state.update({ ...state.replaceSelection(text), userEvent: tr.annotation(Transaction.userEvent), filter: false }));
 }
 
 /** How many spaces `pos`, right behind the marker of its line, stands before. */
@@ -330,7 +353,8 @@ function guarded(tr: Transaction): TransactionSpec | readonly TransactionSpec[] 
   tr.changes.iterChanges((fromA, toA, _fromB, _toB, inserted) => {
     const replaced = selected.some((range) => range.from === fromA && range.to === toA);
     if (!replaced) return void changes.push({ from: fromA, to: toA, insert: inserted });
-    const edit = editOff(startState, fromA, toA, asCode(startState, fromA, toA, inserted), tr.isUserEvent("input.paste") && !tr.isUserEvent("input.paste.verbatim"));
+    const [from, to] = fromA === toA && isPartOfLines(inserted) ? [codeFrom(startState, fromA), codeFrom(startState, toA)] : [fromA, toA];
+    const edit = editOff(startState, from, to, asCode(startState, from, to, inserted), tr.isUserEvent("input.paste") && !tr.isUserEvent("input.paste.verbatim"));
     edits.push(edit);
     changes.push({ from: edit.from, to: edit.to, insert: edit.insert });
     moved ||= edit.from !== fromA || edit.to !== toA || edit.insert.toString() !== inserted.toString() || ("follows" in edit.caret && edit.caret.follows !== toA);

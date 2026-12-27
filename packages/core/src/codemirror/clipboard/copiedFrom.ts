@@ -98,6 +98,9 @@ const shapeOf = (prefix: string): string => prefix.replace(/\d/g, "0").replace(/
 const PREFIX = /^(?:[ \t>]|[-*+][ \t]|\d{1,9}[.)][ \t]|\[[ xX]\][ \t]|#{1,6}[ \t])*/;
 const ITEM = /^[ \t>]*(?:[-*+]|\d{1,9}[.)])[ \t]/;
 
+/** Whether `text` is empty lines of a quote and no more. */
+const isEmptyInQuote = (text: string): boolean => text.includes(">") && /^[\s>]*$/.test(text);
+
 interface Place {
   from: number;
   to: number;
@@ -132,6 +135,8 @@ function placeOf(state: EditorState, text: string, from: string): Place | null {
   if (!main.empty) return main.from === line.from && sameMarkers ? main : null;
   if (line.text === "") return main;
   if (main.from > end) return null;
+  // The marks of an empty line in a quote would show outside it.
+  if (isEmptyInQuote(text) && PREFIX.exec(text)![0].trim() !== state.sliceDoc(line.from, end).trim()) return null;
   // Whole lines go above the caret's line, which keeps its markers.
   if (text.endsWith("\n")) return line.to > end ? { from: line.from, to: line.from } : null;
   return sameMarkers || end === line.from ? { from: line.from, to: main.from } : null;
@@ -179,12 +184,14 @@ function keepsItem(state: EditorState, changes: ChangeSet, number: number): bool
 const FENCE = /^[ \t]*(?:`{3}|~{3})/;
 
 /** Whether the first of the pasted lines to hold its own markers reads as an
- *  item where it is written as one, and a fence they start with as a fence. */
+ *  item where it is written as one, and a fence or a quote they start with as
+ *  one. */
 function startsAsCopied(state: EditorState, changes: ChangeSet, text: string, first: number): boolean {
   const lines = text.split("\n");
   const read = (i: number) => readSpan(state.update({ changes }).state, first + i, first + i).lines[0];
   const start = lines.findIndex((line) => line.trim() !== "");
   if (start >= 0 && FENCE.test(lines[start]) && read(start).leaf !== "FencedCode") return false;
+  if (start >= 0 && /^[ \t]*>/.test(lines[start]) && !read(start).containers.some(({ kind }) => kind === "quote")) return false;
   const at = lines.findIndex((line, i) => line.trim() !== "" && (i > 0 || ITEM.test(line)));
   if (at < 0 || !ITEM.test(lines[at])) return true;
   return read(at).marks.size > 0;
@@ -211,9 +218,12 @@ export function countedFromOne(text: string): string {
 /** `text`, copied from `from`, as it is pasted behind other markers: with the
  *  prefix it was copied from behind where its lines need one to be read. */
 export function pastedElsewhere(state: EditorState, text: string, from: string): string {
+  if (isEmptyInQuote(text)) return text.replace(/[ \t>]/g, "");
   if (from === LINE) return withoutMargins(text);
   const prefix = from.replace(LEFT_OUT, "");
-  const [first, ...rest] = text.split("\n");
+  const [first, ...lines] = text.split("\n");
+  const rest = isEmptyInQuote(lines.join("\n")) ? lines.map(() => "") : lines;
+  text = [first, ...rest].join("\n");
   if (prefix === "" || first.trim() === "" || from.startsWith(CODE)) return text;
   const at = state.selection.main.from;
   const hasItem = rest.some((line) => ITEM.test(line));

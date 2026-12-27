@@ -92,8 +92,12 @@ const emptiesItemUnderText = (note: string, from: number, to: number): boolean =
   return marker !== undefined && from <= start + marker.length && /^[ >]*[a-z]/.test(above) && (to === note.length || note[to] === "\n" || note[to - 1] === "\n");
 };
 
+/** A cut from within a line up to one with a marker or an indent joins the two,
+ *  and what the second starts with is not in the text cut. */
+const joinsMarkedLine = (note: string, from: number, to: number): boolean => note[to - 1] === "\n" && note[from - 1] !== "\n" && from > 0 && /^(?:[ >]|[-*+] |#|\d+[.)] )/.test(note.slice(to));
+
 /** Selections that only the editor they were cut in can put back. */
-const needsTheCut = (name: string, note: string, from: number, to: number): boolean => name === REPEATS || besideCode(note, from, to) || readsAsCopied(note, from, to) || emptiesItemUnderText(note, from, to);
+const needsTheCut = (name: string, note: string, from: number, to: number): boolean => name === REPEATS || besideCode(note, from, to) || readsAsCopied(note, from, to) || emptiesItemUnderText(note, from, to) || joinsMarkedLine(note, from, to);
 
 const shapes = (lines: string[]): string => lines.map((line) => (line === "" ? "empty" : /^[ >]*/.exec(line)![0].length)).join();
 

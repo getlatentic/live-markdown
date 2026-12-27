@@ -158,15 +158,19 @@ function overBlocks(view: EditorView, breaks: Command): boolean {
   const { main, ranges } = state.selection;
   const cut = ranges.length > 1 ? null : replaceAcross(state, selectedTextFrom(state, main.from, main.to, true), main.to);
   if (!cut || cut === "refused") return cut !== null;
-  const left = state.update({ changes: cut.changes, selection: EditorSelection.cursor(cut.caret) }).state;
+  const taken = state.update({ changes: cut.changes, selection: EditorSelection.cursor(cut.caret), filter: false });
+  // An item left without text right under other text would be text to them.
+  const items = withItemsKept(taken);
+  const left = items ? state.update({ changes: items.changes, selection: items.selection, filter: false }).state : taken.state;
   let broken: Transaction | null = null;
-  // These commands ask a view for its state and dispatch alone.
+  // These commands ask a view for its state and dispatch alone. The rules for
+  // edits are for the whole edit, not for a note without the selection.
   const target = { state: left, dispatch: (tr: Transaction) => void (broken = tr) };
-  const asView = { ...target, dispatch: (...specs: TransactionSpec[]) => target.dispatch(left.update(...specs)) } as unknown as EditorView;
+  const asView = { ...target, dispatch: (...specs: TransactionSpec[]) => target.dispatch(left.update(...specs, { filter: false })) } as unknown as EditorView;
   if (!breaks(asView)) insertNewlineAndIndent(target);
   if (!broken) return true;
   const { changes, newSelection } = broken as Transaction;
-  const edit = { changes: cut.changes.compose(changes), selection: newSelection };
+  const edit = { changes: (items?.changes ?? taken.changes).compose(changes), selection: newSelection };
   view.dispatch({ ...(withItemsKept(state.update({ ...edit, filter: false })) ?? edit), userEvent: "input", scrollIntoView: true });
   return true;
 }

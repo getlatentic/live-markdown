@@ -43,6 +43,26 @@
   stayed in front of the new text.
 - **Backspace in front of a formula, and Delete behind one, move the caret.**
   They joined the text next to it onto the `$$`, and the formula was lost.
+- **Text cut up to a list item leaves the item's marker out of the text.** With
+  the line break selected too, `- a` cut in front of `- b` left `- - b`. Typing,
+  pasting, dragging and Enter over such a selection are right as well.
+- **A selection that cuts into a formula takes all of it.** One `$$` was left.
+- **Text typed over lines of indented code is code.** It lost its indent, and in
+  a quote the `>` of the line below showed.
+- **Text put right above indented code gets an empty line under it.** The code
+  became part of the text.
+- **Lines pasted in indented code, or beside the fence of a code block, are
+  code.**
+- **A line broken in an address in `<…>` keeps no loose bracket.** The `<` and
+  `>` go when what is left is no address.
+- **The heading button leaves a text's own `#` signs in it.** `a ##` as a
+  heading lost them. Turned off, a heading takes its closing signs with it.
+- **The code button takes the backslashes out of escaped text.** In code they
+  showed.
+- **A selection in a table's header is copied and cut once.** In a list, the
+  text of its last cell came twice.
+- **The caret goes behind the last text of a pasted list.**
+- **Empty lines of a quote show no `>` where they are dropped.**
 - **Text pasted above a table or a formula keeps the empty lines at its end.**
 
 ## [0.8.5] - 2026-12-26

@@ -5,7 +5,7 @@
  */
 
 import { insertNewlineAndIndent } from "@codemirror/commands";
-import { EditorSelection, type Transaction } from "@codemirror/state";
+import { EditorSelection, type EditorState, type Text, type Transaction } from "@codemirror/state";
 import type { Command } from "@codemirror/view";
 
 import { headingTextEnd, lineStructure } from "../core/lineStructure";
@@ -33,11 +33,9 @@ export const softBreak: Command = (view) => {
     ...(heading ? [{ from: textEndsAt, to: lastLine.to }] : []),
   ]);
   const marked = state.update({ changes, selection: EditorSelection.cursor(changes.mapPos(cut.from, -1) + cut.before.length) });
-  let broken: Transaction | null = null;
-  insertNewlineAndIndent({ state: marked.state, dispatch: (tr) => (broken = tr) });
+  const broken = breakAtCaret(marked.state);
   if (!broken) return false;
-  const { changes: breaking, newSelection } = broken as Transaction;
-  const edit = { changes: changes.compose(breaking), selection: EditorSelection.cursor(newSelection.main.head + cut.caret) };
+  const edit = { changes: changes.compose(marked.state.changes(broken)), selection: EditorSelection.cursor(broken.from + broken.insert.length + cut.caret) };
   view.dispatch({
     ...(withItemsKept(state.update({ ...edit, filter: false })) ?? edit),
     userEvent: "input",
@@ -45,3 +43,20 @@ export const softBreak: Command = (view) => {
   });
   return true;
 };
+
+interface Break {
+  from: number;
+  to: number;
+  insert: Text;
+}
+
+/** The break and the indent CodeMirror puts at the caret. What the rules for
+ *  edits add to it elsewhere is for a note without the selection, which no one
+ *  sees: they are asked again of the whole edit. */
+function breakAtCaret(state: EditorState): Break | null {
+  const { head } = state.selection.main;
+  let own: Break | null = null;
+  const dispatch = ({ changes }: Transaction) => changes.iterChanges((from, to, _fromB, _toB, insert) => void (from <= head && head <= to && (own = { from, to, insert })));
+  insertNewlineAndIndent({ state, dispatch });
+  return own;
+}

@@ -16,7 +16,7 @@ import { settledKeyEdit, withListNumbers } from "../structure/listNumbersAfter";
 import { blockPrefixEnd, headingTextEnd, lineStructure, type LineStructure, paragraphContainerAbove, splitPoint } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { breakStyled, stylesEndedAfter } from "../inline/break";
-import { selectedTextFrom } from "../interaction/selectedText";
+import { deletedRange, selectedTextFrom } from "../interaction/selectedText";
 import { applyDeletion, deleteAcross, deleteAfter, deleteBefore, joinAfterBareMarker, parkAtRule, tableBefore, tableDeleteStep } from "../interaction/visibleDelete";
 import { type ItemNode, itemBefore, itemMarkedAt } from "../list/itemNumbers";
 import { indentListItem, outdentListItem } from "../list/listIndent";
@@ -350,8 +350,12 @@ const moveHeadingDown: Run = (view, { pos, line, structure }) => {
 
 /** Delete the selected text, unless the selection or the range left after
  *  keeping its line's marker would change a table's extent. */
-function deleteSelection(view: EditorView, { pos, to }: Press): boolean {
-  const from = selectedTextFrom(view.state, pos, to);
+function deleteSelection(view: EditorView, { pos, to: end }: Press): boolean {
+  const taken = deletedRange(view.state, pos, end);
+  const { to } = taken;
+  // A line break that keeps a table or a formula apart stays.
+  if (taken.from === to || selectionBreaksTable(view.state, pos, end)) return true;
+  const from = selectedTextFrom(view.state, taken.from, to);
   return (
     deleteAcross(view, from, to) ||
     selectionBreaksTable(view.state, pos, to) ||

@@ -30,11 +30,13 @@ export const closedGap = StateField.define<Gap | null>({
 const isEmptyItem = (text: string): boolean => /^[\s>]*(?:(?:[-*+]|\d{1,9}[.)])(?:[\s>]+|$))+$/.test(text);
 const isBlank = (text: string): boolean => /^[\s>]*$/.test(text);
 
-/** The empty lines `tr` takes together with all the text of an item. */
+/** The empty lines `tr` takes together with all the text of an item, or with
+ *  what it puts a marker in place of. */
 function gapTaken({ startState: { doc }, newDoc, changes }: Transaction): Gap | null {
   let gap: Gap | null = null;
-  changes.iterChanges((from, to, at, _toB, inserted) => {
-    if (inserted.length > 0) return;
+  changes.iterChanges((from, to, _fromB, at, inserted) => {
+    // Moving the numbers of a long list makes a change for each item.
+    if (inserted.lines > 1 || doc.slice(from, to).lines === 1) return;
     const line = newDoc.lineAt(at);
     if (at !== line.to || !isEmptyItem(line.text)) return;
     let above = doc.lineAt(to);

@@ -81,7 +81,7 @@ const isTextBeside = (state: EditorState, number: number, beside: Line): boolean
  *  under text, and text under it would be the item's. A quote under the line
  *  starts by itself. */
 function breaksAround(state: EditorState, line: Line, marked: string): { above: string; below: string } {
-  const marks = quoteMarks(line.text);
+  const marks = /^[\s>]*/.exec(line.text)![0].trimEnd();
   const isParted = (number: number) => markersHidden(state) && /^[\s>]*$/.test(line.text) && isTextBeside(state, number, line);
   return { above: isParted(line.number - 1) ? marks + state.lineBreak : "", below: quoteDepth(marked) >= quoteDepth(line.text) && isParted(line.number + 1) ? state.lineBreak + marks : "" };
 }

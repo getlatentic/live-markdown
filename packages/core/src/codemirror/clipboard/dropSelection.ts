@@ -10,6 +10,7 @@ import { ruleEdgeAt } from "../core/drawnWholeLine";
 import { markersHidden } from "../core/markersHidden";
 import { dropStyled, excerpt, styledExcerpt } from "../inline/excerpt";
 import { withContentsKept } from "../structure/contentsKept";
+import { withItemsKept } from "../structure/listNumbersAfter";
 import { inContainer } from "../structure/pasteLines";
 import { splitsFence } from "../code/fenceSplit";
 import { selectedTextFrom, withoutText } from "../interaction/selectedText";
@@ -39,7 +40,7 @@ function underLine(state: EditorState, at: number, text: string): Landing | null
   const line = state.doc.lineAt(at);
   if (!text.endsWith("\n") || at !== line.to || line.text.trim() === "" || inCode(state, at)) return null;
   // Only an item numbered 1 can start a list under text.
-  const lines = inContainer(state, line) ? text : text.replace(/^\d+(?=[.)]\s)/, "1");
+  const lines = inContainer(state, line, ["ListItem"]) ? text : text.replace(/^([\s>]*)\d+(?=[.)]\s)/, (_, marks: string) => `${marks}1`);
   if (line.number < state.doc.lines) return { to: caretAt(state, line.to + 1), text: lines };
   return { to: caretAt(state, at, state.lineBreak), text: lines.slice(0, -1) };
 }
@@ -75,7 +76,8 @@ function takeSelection(state: EditorState): ChangeSet | null {
   if (markersHidden(state) && splitsFence(state, [{ from, to }])) return null;
   const across = replaceAcross(state, selectedTextFrom(state, from, to, false), to, "");
   if (across === "refused") return null;
-  const { changes } = across ?? withoutText(state, from, to, false);
+  const { changes: gone } = across ?? withoutText(state, from, to, false);
+  const changes = withItemsKept(state.update({ changes: gone, filter: false }))?.changes ?? gone;
   return withContentsKept(state, changes) ?? changes;
 }
 

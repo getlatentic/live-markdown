@@ -59,7 +59,7 @@ describe("any deletion that would change a table's extent", () => {
   // Whatever the key, a deletion that leaves a table with other rows, or
   // none, does nothing.
   it("does nothing: a selection closing the gap under a table", () => {
-    for (const doc of [`${TABLE}«\n»\ny`, `${TABLE}«\n»\n[r]: /u`, `${QUOTED}«\n>»\n> y`, `${QUOTED}\n«>\n»> y`, `- x\n\n  | a | b |\n  |---|---|\n  | 1 | 2 |«\n»\n  y`, `> > | a | b |\n> > |---|---|\n> > | 1 | 2 |\n>«\n»> t`, `${TABLE}«\n| 3 | 4 |\n»\npara`, `${TABLE}\n«\n\t»y`]) {
+    for (const doc of [`${TABLE}«\n»\ny`, `${TABLE}«\n»\n[r]: /u`, `${QUOTED}«\n>»\n> y`, `${QUOTED}\n«>\n»> y`, `- x\n\n  | a | b |\n  |---|---|\n  | 1 | 2 |«\n»\n  y`, `${TABLE}«\n| 3 | 4 |\n»\npara`, `${TABLE}\n«\n\t»y`]) {
       expect(pressing(doc, "Backspace"), doc).toBe(doc);
     }
   });
@@ -80,6 +80,8 @@ describe("any deletion that would change a table's extent", () => {
   it("goes ahead where every table keeps its rows", () => {
     expect(pressing(`${TABLE}«\n| 3 | 4 |»\n\ny`, "Backspace")).toBe(`${TABLE}‸\n\ny`);
     expect(pressing(`x«\n\n${TABLE}\n»\ny`, "Backspace")).toBe("x‸\ny");
+    const nested = "> > | a | b |\n> > |---|---|\n> > | 1 | 2 |";
+    expect(pressing(`${nested}\n>«\n»> t`, "Backspace")).toBe(`${nested}\n‸> t`);
   });
 });
 
