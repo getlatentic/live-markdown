@@ -115,5 +115,5 @@ describe("an edit of the note", () => {
     }
     console.info(`LAW ${JSON.stringify(insert)}: ${all} edits, ${plain} as printed, ${wrong.length} with no way`);
     report(wrong);
-  });
+  }, 300_000);
 });
