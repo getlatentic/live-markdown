@@ -229,16 +229,39 @@ function overWholeLines(tr: Transaction): TransactionSpec | null {
   return { changes, selection: newSelection, effects: tr.effects, userEvent: tr.annotation(Transaction.userEvent), scrollIntoView: tr.scrollIntoView };
 }
 
+/** Where the text `tr` puts in ends in the note `made` leaves, for an edit
+ *  that puts a line break behind its caret; null for any other, and where
+ *  `made` has the caret behind text. */
+function behindPutText(tr: Transaction, made: Transaction): number | null {
+  const { head } = tr.newSelection.main;
+  let isBreakBehind = false;
+  tr.changes.iterChanges((_fromA, _toA, fromB, toB) => void (isBreakBehind ||= fromB < head && head < toB && isBlank(tr.newDoc.sliceString(head, toB))));
+  if (!isBreakBehind || made === tr) return null;
+  const { newDoc: doc, newSelection } = made;
+  const caret = newSelection.main.head;
+  let line = doc.lineAt(caret);
+  if (!isBlank(doc.sliceString(line.from, caret))) return null;
+  while (line.number > 1 && (line.to >= caret || isBlank(line.text))) line = doc.line(line.number - 1);
+  return line.to;
+}
+
+const isBlank = (text: string): boolean => /^[\s>]*$/.test(text);
+
 /** The edit as the rules leave it, with a numbered item it brings under a line
  *  of text an item still. */
 export const linePrefixGuard = EditorState.transactionFilter.of((tr: Transaction) => {
   const edit = guarded(tr);
   const { startState: state } = tr;
-  if (!replacesSelection(tr) || state.selection.ranges.length > 1 || !markersHidden(state) || Array.isArray(edit)) return edit;
-  const { changes, newSelection } = edit === tr ? tr : state.update({ ...(edit as TransactionSpec), filter: false });
-  const kept = withItemsKept(state, changes);
-  if (kept === changes) return edit;
-  return { changes: kept, selection: newSelection, effects: tr.effects, userEvent: tr.annotation(Transaction.userEvent), scrollIntoView: tr.scrollIntoView };
+  const takesText = replacesSelection(tr) || (tr.docChanged && ["delete", "move.drop"].some((event) => tr.isUserEvent(event)));
+  if (!takesText || state.selection.ranges.length > 1 || !markersHidden(state) || Array.isArray(edit)) return edit;
+  const made = edit === tr ? tr : state.update({ ...(edit as TransactionSpec), filter: false });
+  const caret = behindPutText(tr, made);
+  const placed = caret === null ? made : state.update({ changes: made.changes, selection: { anchor: caret }, filter: false });
+  const kept = withItemsKept(placed);
+  if (!kept && placed === made) return edit;
+  // Put behind the edit, not in its place, the lines leave it its annotations.
+  if (kept && placed === tr) return [tr, { changes: kept.then, selection: kept.selection, sequential: true }];
+  return { changes: kept?.changes ?? placed.changes, selection: kept?.selection ?? placed.newSelection, effects: tr.effects, userEvent: tr.annotation(Transaction.userEvent), scrollIntoView: tr.scrollIntoView };
 });
 
 function guarded(tr: Transaction): TransactionSpec | readonly TransactionSpec[] {
@@ -270,7 +293,7 @@ function guarded(tr: Transaction): TransactionSpec | readonly TransactionSpec[] 
   if (!moved) return tr;
 
   const changeSet = startState.changes(changes);
-  const carets = edits.map(({ from, caret }) => EditorSelection.cursor("follows" in caret ? changeSet.mapPos(caret.follows, 1) : changeSet.mapPos(from, -1) + caret.inInsert));
+  const carets = edits.map(({ from, caret }) => EditorSelection.cursor(("follows" in caret ? changeSet.mapPos(caret.follows, 1) : changeSet.mapPos(from, -1) + caret.inInsert)));
   return {
     changes: changeSet,
     selection: EditorSelection.create(carets),

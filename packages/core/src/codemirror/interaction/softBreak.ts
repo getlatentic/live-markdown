@@ -37,9 +37,9 @@ export const softBreak: Command = (view) => {
   insertNewlineAndIndent({ state: marked.state, dispatch: (tr) => (broken = tr) });
   if (!broken) return false;
   const { changes: breaking, newSelection } = broken as Transaction;
+  const edit = { changes: changes.compose(breaking), selection: EditorSelection.cursor(newSelection.main.head + cut.caret) };
   view.dispatch({
-    changes: withItemsKept(state, changes.compose(breaking)),
-    selection: EditorSelection.cursor(newSelection.main.head + cut.caret),
+    ...(withItemsKept(state.update({ ...edit, filter: false })) ?? edit),
     userEvent: "input",
     scrollIntoView: true,
   });

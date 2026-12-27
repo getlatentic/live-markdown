@@ -31,6 +31,7 @@ export const SLOW: Readonly<Record<string, number>> = {
   "src/codemirror/inline/breakLaws.test.ts": 40,
   "src/codemirror/structure/pasteOverBlocks.test.ts": 40,
   "src/codemirror/clipboard/cutAndPaste.test.ts": 40,
+  "src/codemirror/actions/longList.test.ts": 40,
   "src/codemirror/structure/leafModel.test.ts": 35,
   "src/codemirror/format/caretAfterCommand.test.ts": 35,
   "src/codemirror/inline/noteEditLaws.test.ts": 30,

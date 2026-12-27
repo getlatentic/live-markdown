@@ -1,6 +1,1 @@
 edit	before	after
-toggleBulletList	"> above\n> ‸\n> below"	"> above\n> - ‸\n> below"
-toggleBlockquote	"> above\n- ‸\n> below"	"> above\n> - ‸\n> below"
-Shift-Enter	"> above\n> - ‸item\n> below"	"> above\n> - \n‸item\n> below"
-Shift-Enter	"> above\n> - ‸**bold**\n> below"	"> above\n> - \n‸**bold**\n> below"
-Shift-Enter	"> above\n> - **‸bold**\n> below"	"> above\n> - \n‸**bold**\n> below"

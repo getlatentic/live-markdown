@@ -6,14 +6,14 @@ import { forceParsing, syntaxTree } from "@codemirror/language";
 import { describe, expect, it } from "vitest";
 
 import { measureReads, readsAsMuch } from "../core/workCounters";
-import { mount, press, unmount } from "../lineKeys/drive";
+import { mount, press, type, unmount } from "../lineKeys/drive";
 
 function readsOfKey(doc: string, key: string): ReturnType<typeof measureReads> {
   const view = mount(doc);
   try {
     forceParsing(view, view.state.doc.length, 1e9);
     if (syntaxTree(view.state).length < view.state.doc.length) throw new Error("the tree does not cover the document");
-    return measureReads(() => press(view, key));
+    return measureReads(() => void (key.length === 1 ? type(view, key) : press(view, key)));
   } finally {
     unmount(view);
   }
@@ -40,6 +40,27 @@ describe.each([
   });
 });
 
+describe.each([
+  ["a bullet list", "-"],
+  ["an ordered list written with one number", "1."],
+  ["a list of tasks", "- [ ]"],
+])("the empty first item of %s", (_name, mark) => {
+  const under = " ".repeat(mark.startsWith("-") ? 2 : 3);
+  it.each([
+    ["a letter typed in it", `${mark} ‸`, "a"],
+    ["Backspace that takes the marker of the item under it", `${mark} \n${mark} ‸word`, "Backspace"],
+    ["Backspace that takes the indent of the line under it", `${mark} \n${under}‸word`, "Backspace"],
+    ["Backspace that joins the line under it", `${mark} \n${under}a\n‸word`, "Backspace"],
+    ["Enter in the line under it", `${mark} \n${under}wo‸rd`, "Enter"],
+    ["a letter typed in the line under it", `${mark} \n${under}wo‸rd`, "a"],
+  ])("reads as much for %s whatever the list's length", (_what, head, key) => {
+    const doc = (count: number) => `${head}\n${rest(count, () => mark)}`;
+    const small = readsOfKey(doc(500), key);
+    const large = readsOfKey(doc(5_000), key);
+    expect(readsAsMuch(large, small), `${JSON.stringify(large)} vs ${JSON.stringify(small)}`).toBe(true);
+  });
+});
+
 describe("Backspace on the empty marker of a list's first item", () => {
   const bullets = (count: number) => `- ‸\n${rest(count, () => "-")}`;
   const counting = (count: number) => `2. ‸\n${rest(count, (i) => `${i + 3}.`)}`;
@@ -56,7 +77,7 @@ describe("Backspace on the empty marker of a list's first item", () => {
   it("reads a fixed number of lines and tree steps for each item whose number it moves", () => {
     const items = 5_000;
     const reads = readsOfKey(counting(items), "Backspace");
-    expect(reads.linesRead, JSON.stringify(reads)).toBeLessThanOrEqual(14 * items);
-    expect(reads.treeSteps, JSON.stringify(reads)).toBeLessThanOrEqual(120 * items);
+    expect(reads.linesRead, JSON.stringify(reads)).toBeLessThanOrEqual(13.1 * items);
+    expect(reads.treeSteps, JSON.stringify(reads)).toBeLessThanOrEqual(118 * items);
   });
 });

@@ -18,19 +18,21 @@
 import { EditorSelection, type EditorState, type Extension, type TransactionSpec } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 
+import { IN_PLACE } from "../clipboard/copiedFrom";
 import { ruleEdgeAt } from "../core/drawnWholeLine";
-import { lineStructure, nestedMarkersEnd } from "../core/lineStructure";
+import { nestedMarkersEnd } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
 import { tableStartingOn } from "../table/tableJoinGuard";
+import { isLeftAsText } from "../structure/listNumbersAfter";
 import { takesBlockBelow, takesTextBelow } from "../structure/underBlock";
 import { drawnBlockEdgeAt, pastPrefix } from "./visiblePosition";
 
 /** The edit that puts `text` beside the drawn block `at` is at the edge of;
  *  null when it is at none. */
-export function besideBlock(state: EditorState, at: number, text: string): TransactionSpec | null {
+export function besideBlock(state: EditorState, at: number, text: string, isPaste = false): TransactionSpec | null {
   const rule = ruleEdgeAt(state, at);
   const block = drawnBlockEdgeAt(state, at) ?? rule;
-  if (!block) return besideBlockBelow(state, at, text);
+  if (!block) return besideBlockBelow(state, at, text, isPaste);
   if (rule && at === rule.to && lengthens(state.sliceDoc(rule.from, rule.to), text)) return null;
   const { from, insert, caret } = at === block.to ? linesBelow(state, block.to, text) : linesAbove(state, block.from, text, rule !== null);
   return { changes: { from, insert }, selection: EditorSelection.cursor(from + caret) };
@@ -39,18 +41,17 @@ export function besideBlock(state: EditorState, at: number, text: string): Trans
 /** Whether `text` behind a line across the page makes it a longer one. */
 const lengthens = (rule: string, text: string): boolean => /^([-*_])(?:[ \t]*\1){2,}[ \t]*$/.test(rule + text);
 
-/** An item with a number other than 1, which can not start under text. */
-const LATER_ITEM = /^[\s>]*(?!1[.)])\d+[.)]\s/;
-
-/** Text on an empty line right above a table would be its header, and above a
- *  numbered item would take the item in. It gets an empty line under it. Null anywhere else, and for a row. */
-function besideBlockBelow(state: EditorState, at: number, text: string): TransactionSpec | null {
+/** Text on an empty line right above a table would be its header, and above
+ *  some items would take the item in. It gets an empty line under it. Null
+ *  anywhere else, for text that ends in a line break, and for a row. `isPaste` leaves several lines above an item
+ *  to `structure/pasteLines.ts`, and one line goes in just so. */
+function besideBlockBelow(state: EditorState, at: number, text: string, isPaste: boolean): TransactionSpec | null {
   const line = state.doc.lineAt(at);
-  if (!markersHidden(state) || at !== line.to || line.number === state.doc.lines || /^\s*\|/.test(text) || nestedMarkersEnd(state, line) < line.to) return null;
-  const below = state.doc.line(line.number + 1);
-  if (!tableStartingOn(state, below) && !(/^[\s>]*$/.test(line.text) && LATER_ITEM.test(below.text) && lineStructure(state, below).list)) return null;
-  const insert = text.replace(/\n+$/, "");
-  return { changes: { from: at, insert: insert + state.lineBreak + line.text.trimEnd() }, selection: EditorSelection.cursor(at + insert.length) };
+  if (!markersHidden(state) || at !== line.to || line.number === state.doc.lines || /^\s*\||\n$/.test(text) || nestedMarkersEnd(state, line) < line.to) return null;
+  const isOneLine = !text.includes("\n");
+  const takesItemIn = () => /^[\s>]*$/.test(line.text) && (isOneLine || !isPaste) && isLeftAsText(state.update({ changes: { from: at, insert: text }, filter: false }), line.number + 1);
+  if (!tableStartingOn(state, state.doc.line(line.number + 1)) && !takesItemIn()) return null;
+  return { changes: { from: at, insert: text + state.lineBreak + /^[\s>]*/.exec(line.text)![0].trimEnd() }, selection: EditorSelection.cursor(at + text.length), userEvent: isPaste && isOneLine ? IN_PLACE : undefined };
 }
 
 /** Text to insert, and where in it the caret goes. */

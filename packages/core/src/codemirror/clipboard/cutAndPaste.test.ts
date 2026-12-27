@@ -83,8 +83,17 @@ const besideCode = (note: string, from: number, to: number): boolean => {
 const readsAsCopied = (note: string, from: number, to: number): boolean =>
   note[to - 1] === "\n" && /^[^\s>-]/.test(note.slice(to)) && /[-#] /.test(note.slice(note.lastIndexOf("\n", from - 1) + 1, from));
 
+/** A cut of all the text of an item right under a line of text puts an empty
+ *  line above it, or the item would be text. */
+const emptiesItemUnderText = (note: string, from: number, to: number): boolean => {
+  const start = note.lastIndexOf("\n", from - 1) + 1;
+  const above = note.slice(0, Math.max(start - 1, 0)).split("\n").pop()!;
+  const marker = /^[ >]*[-*+] (?:\[.\] )?/.exec(note.slice(start))?.[0];
+  return marker !== undefined && from <= start + marker.length && /^[ >]*[a-z]/.test(above) && (to === note.length || note[to] === "\n" || note[to - 1] === "\n");
+};
+
 /** Selections that only the editor they were cut in can put back. */
-const needsTheCut = (name: string, note: string, from: number, to: number): boolean => name === REPEATS || besideCode(note, from, to) || readsAsCopied(note, from, to);
+const needsTheCut = (name: string, note: string, from: number, to: number): boolean => name === REPEATS || besideCode(note, from, to) || readsAsCopied(note, from, to) || emptiesItemUnderText(note, from, to);
 
 describe.each(Object.entries(NOTES))("%s", (name, note) => {
   const places = placesIn(note);

@@ -7,9 +7,10 @@
  * press takes the block whole. An empty block goes whole at once.
  */
 
-import { EditorSelection, type EditorState } from "@codemirror/state";
+import { EditorSelection, type EditorState, type Line } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 
+import { blockPrefixEnd } from "../core/lineStructure";
 import { mathPlugin } from "./mathPlugin";
 
 interface Block {
@@ -42,25 +43,38 @@ function deleteWhole(view: EditorView, block: Block, pos: number, userEvent: str
   return true;
 }
 
-function stopAt(view: EditorView, block: Block, pos: number, edge: number, userEvent: string): true {
-  if (isEmpty(view.state, block)) return deleteWhole(view, block, pos, userEvent);
-  view.dispatch({ selection: EditorSelection.cursor(edge), scrollIntoView: true, userEvent: "select" });
+function park(view: EditorView, pos: number): true {
+  view.dispatch({ selection: EditorSelection.cursor(pos), scrollIntoView: true, userEvent: "select" });
   return true;
 }
 
-/** Backspace that would join the caret's line onto a block above it. True
- *  when the press was handled. */
+const hasText = (line: Line): boolean => !/^[\s>]*$/.test(line.text);
+
+function stopAt(view: EditorView, block: Block, pos: number, edge: number, userEvent: string): true {
+  if (isEmpty(view.state, block)) return deleteWhole(view, block, pos, userEvent);
+  return park(view, edge);
+}
+
+/** Backspace that would join the caret's line onto a block above it, or the
+ *  block the caret is in front of onto text. True when the press was handled. */
 export function mathBackspaceGuard(view: EditorView, pos: number): boolean {
   const line = view.state.doc.lineAt(pos);
   if (line.from === 0) return false;
+  const above = view.state.doc.lineAt(line.from - 1);
+  if (blockAt(view.state, pos, "from") && hasText(above)) {
+    return park(view, above.to);
+  }
   const block = blockAt(view.state, line.from - 1, "to");
   return block ? stopAt(view, block, pos, block.to, "delete.backward") : false;
 }
 
-/** Delete that would join a block below onto the caret's line. */
+/** Delete that would join a block below onto the caret's line, or text onto
+ *  the block the caret is behind. */
 export function mathDeleteGuard(view: EditorView, pos: number): boolean {
   const line = view.state.doc.lineAt(pos);
   if (line.to >= view.state.doc.length) return false;
-  const block = blockAt(view.state, line.to + 1, "from");
+  const below = view.state.doc.lineAt(line.to + 1);
+  if (blockAt(view.state, pos, "to") && hasText(below)) return park(view, blockPrefixEnd(view.state, below));
+  const block = blockAt(view.state, below.from, "from");
   return block ? stopAt(view, block, pos, block.from, "delete.forward") : false;
 }

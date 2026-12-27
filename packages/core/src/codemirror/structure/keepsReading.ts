@@ -124,9 +124,7 @@ function sameReading(was: ModelLine, ownWas: ReadonlySet<Item>, is: ModelLine, o
   if (!pastMarker(is.text).endsWith(pastMarker(was.text))) return false;
   const wasItem = itemStarted(was, ownWas);
   const isItem = itemStarted(is, ownIs);
-  // An empty item right under paragraph text is more of that text.
-  const emptyItemToText = wasItem && !isItem && was.text.trim() === "" && is.leaf === "Paragraph";
-  if (!emptyItemToText && (wasItem ? !isItem || !sameKind(wasItem, isItem) : isItem && was.leaf !== "blank")) return false;
+  if (wasItem ? !isItem || !sameKind(wasItem, isItem) : isItem && was.leaf !== "blank") return false;
   if (was.leaf === "blank") return true;
   if (kindOf(was.leaf) !== kindOf(is.leaf) || quotes(was) !== quotes(is)) return false;
   // A line in an item the key acts on moves in or out with it.

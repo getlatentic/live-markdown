@@ -13,17 +13,19 @@ import { inGrowingWindow } from "../structure/window";
  *  marker of the line it starts on, when it starts in front of the marker and
  *  reaches past it. A selection of the marker alone is left as it is, and so
  *  is one that deletes whole lines, line break included: nothing remains for
- *  the marker to style. `typed` says text takes the selection's place. */
+ *  the marker to style. `typed` says text takes the selection's place, which
+ *  goes behind the marker of an empty item or heading too. */
 export function selectedTextFrom(state: EditorState, from: number, to: number, typed = false): number {
   if (!markersHidden(state)) return from;
   if (!typed && state.doc.lineAt(to).from === to) return from;
   const line = state.doc.lineAt(from);
   const prefixEnd = blockPrefixEnd(state, line);
-  // Hashes with no space after them are a marker only while nothing follows:
-  // text put behind them would make them text (`#z`).
-  const bareHashes = /#+$/.exec(state.sliceDoc(line.from, prefixEnd))?.[0].length ?? 0;
-  const textFrom = prefixEnd - bareHashes;
-  return from < textFrom && to > prefixEnd ? textFrom : from;
+  // A marker with no space after it is one only while nothing follows: text
+  // put behind it would make it text (`#z`, `-z`).
+  const bareMarker = typed ? /(?:#+|[-*+]|\d+[.)])$/ : /#+$/;
+  const textFrom = prefixEnd - (bareMarker.exec(state.sliceDoc(line.from, prefixEnd))?.[0].length ?? 0);
+  const reachesText = to > prefixEnd || (typed && to === line.to);
+  return from < textFrom && reachesText ? textFrom : from;
 }
 
 /** The selection of whole lines without the break it ends in, and without the
