@@ -171,13 +171,19 @@ function keepsItem(state: EditorState, changes: ChangeSet, number: number): bool
   return lineStructure(after, after.doc.lineAt(changes.mapPos(state.doc.line(number).to, 1))).list !== null;
 }
 
+/** The start of a line that is a fence, however far it is indented. */
+const FENCE = /^[ \t]*(?:`{3}|~{3})/;
+
 /** Whether the first of the pasted lines to hold its own markers reads as an
- *  item where it is written as one. */
+ *  item where it is written as one, and a fence they start with as a fence. */
 function startsAsCopied(state: EditorState, changes: ChangeSet, text: string, first: number): boolean {
   const lines = text.split("\n");
+  const read = (i: number) => readSpan(state.update({ changes }).state, first + i, first + i).lines[0];
+  const start = lines.findIndex((line) => line.trim() !== "");
+  if (start >= 0 && FENCE.test(lines[start]) && read(start).leaf !== "FencedCode") return false;
   const at = lines.findIndex((line, i) => line.trim() !== "" && (i > 0 || ITEM.test(line)));
   if (at < 0 || !ITEM.test(lines[at])) return true;
-  return readSpan(state.update({ changes }).state, first + at, first + at).lines[0].marks.size > 0;
+  return read(at).marks.size > 0;
 }
 
 /** The one whole line of a copy, where it goes inside the text of another:

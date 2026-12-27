@@ -15,6 +15,7 @@ import { softBreak } from "../interaction/softBreak";
 import { tableBefore } from "../interaction/visibleDelete";
 import { visibleCharBefore } from "../interaction/visiblePosition";
 import { openNumberRange } from "../list/numberEditing";
+import { withItemsKept } from "../structure/listNumbersAfter";
 import { replaceAcross } from "../structure/replaceAcross";
 import { startsTable } from "../table/tableJoinGuard";
 import { ACTIONS, type Press } from "./actions";
@@ -147,6 +148,8 @@ function ownStructure(state: EditorState, line: Line, typedTo: number): LineStru
 }
 
 const enterAt: Command = (view) => lineKey(view, "Enter");
+/** In code a line break is the one Enter makes. */
+const shiftEnterAt: Command = (view) => softBreak(view) || lineKey(view, "Enter");
 
 /** `breaks` where a selection with an end in a code block was, in one edit
  *  with the deletion. False for any other selection. */
@@ -163,7 +166,8 @@ function overBlocks(view: EditorView, breaks: Command): boolean {
   if (!breaks(asView)) insertNewlineAndIndent(target);
   if (!broken) return true;
   const { changes, newSelection } = broken as Transaction;
-  view.dispatch({ changes: cut.changes.compose(changes), selection: newSelection, userEvent: "input", scrollIntoView: true });
+  const edit = { changes: cut.changes.compose(changes), selection: newSelection };
+  view.dispatch({ ...(withItemsKept(state.update({ ...edit, filter: false })) ?? edit), userEvent: "input", scrollIntoView: true });
   return true;
 }
 
@@ -171,7 +175,7 @@ function overBlocks(view: EditorView, breaks: Command): boolean {
  *  Backspace and Delete are bound in `deleteNormalizerKeymap`. */
 export const lineKeysKeymap = Prec.highest(
   keymap.of([
-    { key: "Enter", run: (view) => overBlocks(view, enterAt) || lineKey(view, "Enter"), shift: (view) => overBlocks(view, softBreak) || softBreak(view) },
+    { key: "Enter", run: (view) => overBlocks(view, enterAt) || lineKey(view, "Enter"), shift: (view) => overBlocks(view, shiftEnterAt) || shiftEnterAt(view) },
     { key: "Tab", run: (view) => lineKey(view, "Tab"), shift: (view) => lineKey(view, "Shift-Tab") },
   ]),
 );

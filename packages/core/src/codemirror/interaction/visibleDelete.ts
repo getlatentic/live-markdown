@@ -46,6 +46,7 @@ import { blockPrefixEnd, codeContainerColumn, lineStructure } from "../core/line
 import { treeAt } from "../core/treeAt";
 import { takeBlankLineAboveCode } from "../code/codeBlankLine";
 import { replaceAcross } from "../structure/replaceAcross";
+import { withContentsKept } from "../structure/contentsKept";
 import { settledKeyEdit, withListNumbers, withListNumbersKeepingCode } from "../structure/listNumbersAfter";
 
 export { blockPrefixEnd };
@@ -85,8 +86,9 @@ export function deleteVisible(view: EditorView, ranges: readonly TextRange[], di
   // Nor would one that leaves a lone fence line to swallow what follows.
   if (splitsFence(view.state, deletions)) return true;
   const plain = view.state.changes(change);
-  const changes = keepsCode ? withListNumbersKeepingCode(view.state, plain) : withListNumbers(view.state, plain);
-  // A selection that would change the code of a line it leaves does nothing.
+  // Where numbering would change the code of a line it leaves, that line moves
+  // out of the item the selection takes, and where it can not, nothing goes.
+  const changes = keepsCode ? (withListNumbersKeepingCode(view.state, plain) ?? withContentsKept(view.state, plain)) : withListNumbers(view.state, plain);
   if (!changes) return true;
   view.dispatch({
     changes,

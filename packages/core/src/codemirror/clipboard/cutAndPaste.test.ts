@@ -95,6 +95,16 @@ const emptiesItemUnderText = (note: string, from: number, to: number): boolean =
 /** Selections that only the editor they were cut in can put back. */
 const needsTheCut = (name: string, note: string, from: number, to: number): boolean => name === REPEATS || besideCode(note, from, to) || readsAsCopied(note, from, to) || emptiesItemUnderText(note, from, to);
 
+const shapes = (lines: string[]): string => lines.map((line) => (line === "" ? "empty" : /^[ >]*/.exec(line)![0].length)).join();
+
+/** What is in an item whose marker is cut moves out of it, and an empty line
+ *  under one left without text goes: only the editor it was cut in can take
+ *  that back. */
+function movesContents(note: string, to: number, cut: string): boolean {
+  const rest = note.slice(note[to - 1] === "\n" ? to : note.indexOf("\n", to) + 1 || note.length).split("\n");
+  return shapes(cut.split("\n").slice(-rest.length)) !== shapes(rest);
+}
+
 describe.each(Object.entries(NOTES))("%s", (name, note) => {
   const places = placesIn(note);
   const whole = mount(`${note}‸`);
@@ -124,6 +134,10 @@ describe.each(Object.entries(NOTES))("%s", (name, note) => {
           view = mount(left);
         }
         const cut = view.state.doc.toString();
+        if (way === "elsewhere" && movesContents(note, to, cut)) {
+          unmount(view);
+          continue;
+        }
         paste(view, pasted);
         const after = view.state.doc.toString();
         if (after !== note && (way !== "elsewhere" || reading(view.state) !== was)) wrong.push(JSON.stringify({ selected: note.slice(from, to), ...pasted, ...(cuts && { cut }), after }));

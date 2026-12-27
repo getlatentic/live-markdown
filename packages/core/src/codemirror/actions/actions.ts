@@ -41,6 +41,9 @@ export interface Action {
   readonly marksItems?: boolean;
   /** It puts an item, with all that is in it, in a quote or takes it out. */
   readonly quotes?: boolean;
+  /** The items it puts in take in the text under them that is indented for
+   *  them, so that one cut and pasted back has its own lines again. */
+  readonly takesIn?: boolean;
   /** It works in code of a language that is loaded, which no small note has. */
   readonly isInCode?: boolean;
 }
@@ -95,7 +98,7 @@ const typed: readonly Action[] = [
   action("a letter", INPUT, (view) => type(view, PUT), { takes: "selection", puts: 1, ...LINES }),
   ...["-", "+", "#"].map((sign) =>
     // A marker, till the letter makes it text.
-    action(`${sign}, then a letter`, INPUT, (view) => [sign, PUT].forEach((key) => type(view, key)), { takes: "selection", puts: 1, shows: true, ...LINES }),
+    action(`${sign}, then a letter`, INPUT, (view) => [sign, PUT].forEach((key) => type(view, key)), { takes: "selection", puts: 1, shows: true, takesIn: true, ...LINES }),
   ),
   action("a letter from an input method", ["input.type.compose", ...DELETE], (view) => compose(view, PUT), { takes: "selection", puts: 1, ...LINES }),
   action("a word put right", ["input.type"], (view) => autocorrect(view, PUT), { takes: "word", puts: 1, ...LINES }),
@@ -109,7 +112,7 @@ const clipboard: readonly Action[] = [
   action("paste bold", ["input.paste"], (view) => paste(view, { text: `**${PUT}**` }), { takes: "selection", puts: 1, ...LINES }),
   action("paste two lines", ["input.paste"], (view) => paste(view, { text: `${PUT}\n${PUT}` }), { takes: "selection", puts: 2, ...LINES }),
   action("paste an item", ["input.paste"], (view) => paste(view, { text: `- ${PUT}` }), { takes: "selection", puts: 1, shows: true, ...LINES }),
-  action("paste a page's list", ["input.paste"], (view) => paste(view, { text: `${PUT}\n${PUT}`, html: `<ul><li>${PUT}</li><li>${PUT}</li></ul>` }), { takes: "selection", puts: 2, ...LINES }),
+  action("paste a page's list", ["input.paste"], (view) => paste(view, { text: `${PUT}\n${PUT}`, html: `<ul><li>${PUT}</li><li>${PUT}</li></ul>` }), { takes: "selection", puts: 2, takesIn: true, ...LINES }),
   action("drop at the start", ["move.drop"], (view) => drop(view, "start"), { moves: "selection", ...LINES }),
   action("drop at the end", ["move.drop"], (view) => drop(view, "end"), { moves: "selection", ...LINES }),
 ];

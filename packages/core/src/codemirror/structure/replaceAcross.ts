@@ -5,7 +5,7 @@
  * fence goes only with its whole block, so no edit leaves one alone.
  */
 
-import type { ChangeSpec, EditorState, Line } from "@codemirror/state";
+import type { ChangeSpec, EditorState, Line, Text } from "@codemirror/state";
 
 import { fenceContentFrom } from "../code/fenceContent";
 import { markersHidden } from "../core/markersHidden";
@@ -128,6 +128,13 @@ function codeLines(state: EditorState, fence: Fence, text: string): string {
   const prefix = state.sliceDoc(opener.from, fence.from).replace(/[^>\s]/g, " ");
   const hasNone = fence.codeFrom === opener.to && text !== "";
   return (hasNone ? `\n${text}` : text).replace(/\n/g, state.lineBreak + prefix);
+}
+
+/** `text` put over `from`–`to` as it goes in the code block both are in; as it
+ *  is anywhere else. */
+export function asCode(state: EditorState, from: number, to: number, text: Text): Text {
+  const fence = text.lines > 1 && markersHidden(state) ? fenceOn(state, state.doc.lineAt(from)) : null;
+  return fence && from > fence.opener.to && to <= fence.codeTo ? state.toText(codeLines(state, fence, text.toString())) : text;
 }
 
 /** Null where the selection has no end in a code block, or both in one, or

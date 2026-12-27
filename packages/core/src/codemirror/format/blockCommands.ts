@@ -55,6 +55,13 @@ function swapLineMarker(state: EditorState, entry: SelectedLine, marker: string)
     : markerPut(state, entry, marker);
 }
 
+/** `mark` taken off with all the spaces behind it: in front of a line's text
+ *  they can make code of it. */
+function markerOff(state: EditorState, { markFrom, markTo }: { markFrom: number; markTo: number }): Replacement {
+  const text = state.sliceDoc(markTo, state.doc.lineAt(markTo).to);
+  return { from: markFrom, to: markTo + /^[ \t]*/.exec(text)![0].length, insert: "" };
+}
+
 /** Where a marker that needs text right behind it goes on an item whose text
  *  is a quote or a heading: past the quote marks, in place of the heading.
  *  Null on any other line. */
@@ -97,7 +104,7 @@ const toggleBulletList = lineCommand("input.format.list", (state, entries) => {
   for (const entry of entries) {
     const { info } = entry;
     if (allBullets) {
-      changes.push({ from: info.list!.markFrom, to: info.list!.markTo, insert: "" });
+      changes.push(markerOff(state, info.list!));
     } else if (info.list?.kind !== "bullet") {
       changes.push(swapLineMarker(state, entry, "- "));
     }
@@ -125,7 +132,7 @@ const toggleOrderedList = lineCommand("input.format.list", (state, entries) => {
   for (const entry of entries) {
     const { info } = entry;
     if (allOrdered) {
-      changes.push({ from: info.list!.markFrom, to: info.list!.markTo, insert: "" });
+      changes.push(markerOff(state, info.list!));
     } else {
       changes.push(swapLineMarker(state, entry, `${nextNumber(counts, countColumn(entry.line.text, TAB, info.contentFrom - entry.line.from))}. `));
     }
@@ -144,7 +151,7 @@ const toggleTaskList = lineCommand("input.format.task", (state, entries) => {
   for (const entry of entries) {
     const { info } = entry;
     if (allTasks) {
-      changes.push({ from: info.list!.markFrom, to: info.list!.markTo, insert: "" });
+      changes.push(markerOff(state, info.list!));
     } else if (!info.list?.task) {
       const inItem = textInItem(info);
       // `- [ ] # a` and `- [ ] > a` have no box: a task's text is a paragraph.
@@ -280,8 +287,9 @@ function isEmptyItem(state: EditorState, line: Line): boolean {
  *  the closing fence of the code block it is in. Null in a block with no
  *  closing fence, where nothing can go below. */
 function tableAnchor(state: EditorState, pos: number): Line | null {
-  const block = fencedCodeAt(state, pos);
-  if (!block) return state.doc.lineAt(tableAround(state, state.doc.lineAt(pos).to)?.to ?? pos);
+  const { to } = state.doc.lineAt(pos);
+  const block = fencedCodeAt(state, to);
+  if (!block) return state.doc.lineAt(tableAround(state, to)?.to ?? pos);
   return block.marks.length > 1 ? state.doc.lineAt(block.to) : null;
 }
 

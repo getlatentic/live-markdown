@@ -15,16 +15,18 @@ import { withoutLastBreak } from "./selectedText";
 
 const EVENT = "input.type.compose";
 
-/** Opens the line that text typed at the caret would go on. */
+/** Makes of the note what a letter typed at the caret would, but for the
+ *  letter: a line of its own beside a drawn block, and the lines under it as
+ *  they read with text above them. */
 function openLine(view: EditorView): void {
   const { state } = view;
-  const { head } = state.selection.main;
-  const beside = besideBlock(state, head, "x");
-  if (!beside) return;
-  const { changes, newSelection } = state.update(beside);
+  const typed = state.update({ ...(besideBlock(state, state.selection.main.head, "x") ?? state.replaceSelection("x")), userEvent: "input.type" });
+  const { changes, newSelection } = typed;
   const caret = newSelection.main.head - 1;
-  const { state: typed } = state.update({ changes });
-  view.dispatch({ changes: changes.compose(typed.changes({ from: caret, to: caret + 1 })), selection: { anchor: caret }, userEvent: EVENT });
+  if (typed.newDoc.sliceString(caret, caret + 1) !== "x") return;
+  const opened = changes.compose(typed.state.changes({ from: caret, to: caret + 1 }));
+  if (opened.apply(state.doc).eq(state.doc)) return;
+  view.dispatch({ changes: opened, selection: { anchor: caret }, userEvent: EVENT });
 }
 
 export const compositionPlace = EditorView.domEventHandlers({

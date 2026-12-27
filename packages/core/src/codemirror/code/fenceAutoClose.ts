@@ -36,6 +36,7 @@ import { lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { kindOfLine } from "../lineKeys/lineKind";
 import { FENCE, lookup } from "../lineKeys/table";
+import { fenceContentFrom } from "./fenceContent";
 
 /** The FencedCode syntax node, as a structural stand-in (see `paint.ts`).
  *  Exported because `fenceAt` returns it. */
@@ -119,7 +120,7 @@ function resiteFenceLineTyping(
     // No content line exists in a bare ```/``` pair post-§12.4, but a pasted
     // block may lack one — fall back to a fresh line after the opener.
     if (openerLine.to + 1 <= closerLine.from - 1) {
-      const contentStart = openerLine.to + 1;
+      const contentStart = fenceContentFrom(state.doc.line(openerLine.number + 1), node.from - openerLine.from);
       return {
         changes: { from: contentStart, insert: text },
         selection: EditorSelection.cursor(contentStart + text.length),

@@ -136,6 +136,8 @@ function words(action: Action, before: Reading, after: Reading, selected: string
 
 const outOfQuotes = (blocks: string): string => blocks.split(" in ").filter((name) => name !== "Blockquote").join(" in ");
 
+const outOfItems = (blocks: string): string => blocks.replace(/ in ListItem/g, "");
+
 /** Reading: a letter that was not selected keeps its style, and on a line the
  *  edit was not on, its blocks. */
 function reading(action: Action, before: Reading, after: Reading, selected: string, lines: ReadonlySet<number>): string | null {
@@ -149,8 +151,11 @@ function reading(action: Action, before: Reading, after: Reading, selected: stri
     const isBesideOn = isOn || beside.has(was.block);
     const isInside = action.restyles === "lines" && was.blocks.startsWith(is.blocks.split(" in ")[0]) && was.blocks.split(" in ").length > is.blocks.split(" in ").length;
     if (is.styles !== was.styles && !(isOn && (action.restyles === "words" || action.shows))) return `${was.char} was ${was.styles || "plain"}, is ${is.styles || "plain"}`;
+    // Under a new item, indented code can be code only in that item, and a
+    // pasted one takes in what is indented for it.
+    const isTakenIn = (action.takesIn || was.blocks.startsWith("CodeBlock")) && is.items.length > was.items.length && outOfItems(is.blocks) === outOfItems(was.blocks);
     const isQuoted = action.quotes && (isOn || was.items.length > 0) && outOfQuotes(is.blocks) === outOfQuotes(was.blocks);
-    if (is.blocks !== was.blocks && !isQuoted && !isInside && !(isBesideOn && action.restyles === "lines")) return `${was.char} was in ${was.blocks}, is in ${is.blocks}`;
+    if (is.blocks !== was.blocks && !isQuoted && !isTakenIn && !isInside && !(isBesideOn && action.restyles === "lines")) return `${was.char} was in ${was.blocks}, is in ${is.blocks}`;
   }
   return null;
 }
@@ -163,7 +168,9 @@ function itemsLeft(before: Reading, after: Reading, note: string, place: Place):
   const [first, last] = [place.from, place.to].map((at) => note.slice(0, at).split("\n").length);
   const isOn = ({ line }: Letter) => line >= first && line <= last;
   const [on, off] = [before.letters.filter(isOn), before.letters.filter((letter) => !isOn(letter))];
-  const left = on.length > 0 && !on.some(moved) ? off.find(moved) : undefined;
+  // Under an item, indented code can be code only in it.
+  const isCodeIn = (letter: Letter) => letter.blocks.startsWith("CodeBlock") && moved(letter) > 0;
+  const left = on.length > 0 && !on.some(moved) ? off.find((letter) => moved(letter) !== 0 && !isCodeIn(letter)) : undefined;
   if (left) return `${left.char} was in ${left.items.length}, is in ${now.get(left.char)}`;
   for (const item of new Set(before.letters.flatMap(({ items }) => items))) {
     const [head, ...rest] = before.letters.filter(({ items }) => items.includes(item));
@@ -180,7 +187,9 @@ function itemsLeft(before: Reading, after: Reading, note: string, place: Place):
 function movedApart(before: Reading, after: Reading): string | null {
   const now = new Map(after.letters.map(({ char, block }) => [char, block]));
   for (const a of before.letters) {
-    const b = before.letters.find((other) => other.char !== a.char && (other.block === a.block) !== (now.get(other.char) === now.get(a.char)));
+    // Nothing keeps two blocks of indented code apart but the block between them.
+    const isCode = (letter: Letter) => letter.blocks.startsWith("CodeBlock");
+    const b = before.letters.find((other) => other.char !== a.char && !(isCode(a) && isCode(other)) && (other.block === a.block) !== (now.get(other.char) === now.get(a.char)));
     if (b) return `${a.char} and ${b.char} are ${a.block === b.block ? "parted" : "in one block"}`;
   }
   return null;

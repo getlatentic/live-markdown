@@ -40,13 +40,13 @@ function linesSelected(state: EditorState): Line[] {
 }
 
 /** The lines a button may change. Code stays as it is, and so do the empty
- *  lines around selected text. */
+ *  lines around selected text or code. Of empty lines alone, the first. */
 function structuredLines(state: EditorState): SelectedLine[] {
-  const lines = linesSelected(state)
+  const lines = linesSelected(state);
+  const withText = lines.filter((line) => !/^[\s>]*$/.test(line.text));
+  return (withText.length > 0 ? withText : lines.slice(0, 1))
     .map((line) => ({ line, info: lineStructure(state, line) }))
     .filter(({ line, info }) => !info.inCode && !isDrawnLine(state, line));
-  const withText = lines.filter(({ line }) => line.text.trim() !== "");
-  return withText.length > 0 ? withText : lines;
 }
 
 /** A marker is read as text further than this from where its line starts in

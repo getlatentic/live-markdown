@@ -97,9 +97,12 @@ describe("Backspace or Delete over a selection across ordered items", () => {
       }
     });
 
-    it("does nothing where indented code would read with other text", () => {
-      expect(pressing("«- a»\n\n      code\n- b", "Backspace")).toBe("«- a»\n\n      code\n- b");
-      expect(pressing("«- a»\n      code\n  - b", "Backspace")).toBe("«- a»\n      code\n  - b");
+    it("keeps indented code in the item, right under its marker", () => {
+      expect(pressing("«- a»\n\n      code\n- b", "Backspace")).toBe("- ‸\n      code\n- b");
+    });
+
+    it("keeps text in the item as text", () => {
+      expect(pressing("«- a»\n      text\n  - b", "Backspace")).toBe("- ‸\n  text\n  - b");
     });
 
     it("keeps the item the code is in", () => {

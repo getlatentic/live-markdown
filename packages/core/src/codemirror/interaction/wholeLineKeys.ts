@@ -81,9 +81,9 @@ const breakBehindCaret: Command = (view) => {
   asKey("Enter")(view);
   const { doc, selection } = view.state;
   const { number } = doc.lineAt(selection.main.head);
-  if (doc.lines <= lines || number === 1) return true;
   // The new item of one left empty goes past the lines under that one.
   const isLeftEmpty = startedOn < number && EMPTY_ITEM.test(doc.line(startedOn).text);
+  if ((doc.lines <= lines && !isLeftEmpty) || number === 1) return true;
   const { to, text } = doc.line(isLeftEmpty ? startedOn : number - 1);
   // Text right behind a marker would make it text.
   const space = /(?:^|[\s>])(?:#{1,6}|[-*+]|\d+[.)])$/.test(text) ? " " : "";
@@ -97,7 +97,10 @@ const swapLetters: Command = (view) => {
   const { state } = view;
   const { main } = state.selection;
   if (!main.empty) return true;
-  const edit = swapped(state, main.head, pastPrefix(state, state.doc.lineAt(main.head)));
+  const line = state.doc.lineAt(main.head);
+  const prefixEnd = pastPrefix(state, line);
+  const indent = /^[ \t]*/.exec(state.sliceDoc(prefixEnd, line.to))![0].length;
+  const edit = swapped(state, main.head, prefixEnd + indent);
   if (!edit || drawnBlockEdgeAt(state, main.head)) return true;
   const { from, to, insert, caret } = edit;
   view.dispatch({ changes: { from, to, insert }, selection: EditorSelection.cursor(from + caret), userEvent: "move.character", scrollIntoView: true });
