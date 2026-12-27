@@ -231,7 +231,6 @@ it.each([
   ["toggleInlineCode", "`a\\‸`\nb", "a\\\\‸\nb"],
   ["toggleInlineCode", "`![x](y)‸`", "\\!\\[x\\](y)‸"],
   ["toggleInlineCode", "a `b  ‸`\nc", "a b‸\nc"],
-  ["Delete", "# d‸ #\ne", "# d‸\ne"],
   ["paste two lines", "# ab‸cd #", "# abX\nX‸cd"],
   ["Backspace", "> ab«c\n> »# d #", "> ab‸d"],
   ["Backspace", "- ab«c\n- »# d #", "- ab‸d"],
@@ -242,6 +241,19 @@ it.each([
   ["paste a page's list", "    a«\n\n- - »b", "    a- X\n    - X‸\n\n- - b"],
   ["paste a page's list", "    a«\n\nb\n\n- »[ ] c", "    a- X\n    - X‸\n\n- [ ] c"],
   ["paste a page's list", "    a«\n\n```\nb\n```\n\n- »[ ] c", "    a- X\n    - X‸\n\n- [ ] c"],
+  ["Delete", "# ab‸ #\nnext", "# ab‸next"],
+  ["Delete", "- # ab #‸\n- c", "- # ab‸c"],
+  ["Delete", "# ab‸ #\n\nnext", "# ab‸ #\nnext"],
+  ["Delete", "# ab‸ #", "# ab‸ #"],
+  ["a letter", "# ab #«\nne»xt", "# abX‸xt"],
+  ["Backspace", "# a‸ #\nb", "# ‸\nb"],
+  ["Ctrl-t", "# ab‸ #\nc", "# ba‸ #\nc"],
+  ["toggleBulletList", "# a‸ #\nb", "- a‸\nb"],
+  ["toggleTaskList", "- # a‸ #\n- b", "- [ ] a‸\n- b"],
+  ["toggleHeading1", "# a‸ #\nb", "a‸\nb"],
+  ["toggleBold", "# «ab #\n»c", "# **«ab»** #\nc"],
+  ["Mod-Shift-k", "# a #\nb‸", "# a‸ #"],
+  ["drop at the end", "- # «a #\n»- b", "- b«a\n»"],
 ])("%s: %s", (name, before, after) => {
   view = mount(before, [mathExtension, { name: "copies", version: "1.0.0", extensions: [richCopy] }]);
   if (!view.state.selection.main.empty) view.dispatch({ selection: view.state.selection });

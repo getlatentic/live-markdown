@@ -8,6 +8,7 @@ import { insertNewlineAndIndent } from "@codemirror/commands";
 import { EditorSelection, type EditorState, type Line, Prec, type Transaction, type TransactionSpec } from "@codemirror/state";
 import { type Command, EditorView, keymap } from "@codemirror/view";
 
+import { closingAt } from "../core/closingHashes";
 import { lineStructure, type LineStructure, splitPoint } from "../core/lineStructure";
 import { lineBreakSite } from "../interaction/lineBreak";
 import { selectedTextFrom, wholeLinesEnd } from "../interaction/selectedText";
@@ -73,13 +74,26 @@ function run(view: EditorView, key: LineKeyName, press: Press, line: LineKind, a
   return actionsFor(key, line, beside, at).some((action) => ACTIONS[action](view, press));
 }
 
-/** Run `key` by the table. False when the table leaves the key to the
+/** Delete by the table. At the end of a heading's text it is for the line
+ *  below: it is pressed behind the hashes the heading can end in, and the
+ *  caret comes back in front of any it leaves. */
+export function deleteKey(view: EditorView): boolean {
+  const { main } = view.state.selection;
+  const closing = main.empty ? closingAt(view.state, main.head) : null;
+  if (!closing) return lineKey(view, "Delete");
+  const isTaken = lineKey(view, "Delete", closing.to);
+  const left = closingAt(view.state, view.state.selection.main.head);
+  if (left) view.dispatch({ selection: { anchor: left.from } });
+  return isTaken;
+}
+
+/** Run `key` by the table, pressed at `caret`. False when the table leaves the key to the
  *  bindings below it. */
-export function lineKey(view: EditorView, key: "Backspace" | "Delete" | "Enter" | "Tab" | "Shift-Tab"): boolean {
+export function lineKey(view: EditorView, key: "Backspace" | "Delete" | "Enter" | "Tab" | "Shift-Tab", caret = view.state.selection.main.from): boolean {
   const { state } = view;
   const { main } = state.selection;
   // Enter at the edge of styled text splits the line outside its markers.
-  const from = key === "Enter" ? lineBreakSite(state, main.from) : main.from;
+  const from = key === "Enter" ? lineBreakSite(state, caret) : caret;
   const to = key === "Enter" ? Math.max(from, lineBreakSite(state, wholeLinesEnd(state))) : main.to;
   const line = state.doc.lineAt(from);
   const structure = lineStructure(state, line);

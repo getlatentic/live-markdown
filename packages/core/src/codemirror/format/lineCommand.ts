@@ -17,6 +17,7 @@ import { textStartFrom } from "../core/textStart";
 import { treeAt } from "../core/treeAt";
 import { stylesEndedAfter } from "../inline/break";
 import { indentsAfter } from "../structure/itemLines";
+import { hashesOff } from "../structure/joinedHeading";
 import { settledKeyEdit } from "../structure/listNumbersAfter";
 import type { Replacement } from "../structure/print";
 import { tableStartingOn } from "../table/tableJoinGuard";
@@ -144,7 +145,9 @@ export function lineCommand(userEvent: string, markers: (state: EditorState, lin
     // where they go into another item or a quote. A button always does its
     // part: with no reading to keep, the edit goes in as it is.
     const selected = { first: lines[0].line.number, last: lines[lines.length - 1].line.number };
-    const changes = settledKeyEdit(state, whole, selected) ?? settledKeyEdit(state, whole) ?? whole;
+    const settled = settledKeyEdit(state, whole, selected) ?? settledKeyEdit(state, whole) ?? whole;
+    const hashes = hashesOff(state, settled, () => state.update({ changes: settled, filter: false }).state);
+    const changes = hashes ? settled.compose(hashes) : settled;
     // The caret goes on with its text, past a marker put in front of it, and
     // stays in front of an empty line put under it.
     const lastEnd = lines[lines.length - 1].line.to;

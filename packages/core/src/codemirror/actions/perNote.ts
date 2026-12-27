@@ -12,7 +12,7 @@ import { pauses } from "../lineKeys/pause";
 import { caretCanRest } from "../seen/seen";
 import type { Action } from "./actions";
 import { broken, brokenByTyping, read } from "./laws";
-import { placesIn } from "./notes";
+import { type Place, placesIn } from "./notes";
 
 export interface Finding {
   action: string;
@@ -29,6 +29,10 @@ export interface Survey {
   events: Map<string, Set<string>>;
 }
 
+/** A caret comes to its place as the reader sends it there, and rests where
+ *  the editor lets it. */
+const select = (view: EditorView, { from, to }: Place): void => view.dispatch({ selection: { anchor: from, head: to }, userEvent: from === to ? "select" : undefined });
+
 /** `isTried` says which cases to perform, by their number. */
 export async function survey(actions: readonly Action[], notes: readonly string[], isTried: (nth: number) => boolean = () => true): Promise<Survey> {
   const result: Survey = { findings: [], performed: 0, changed: 0, events: new Map() };
@@ -44,7 +48,7 @@ export async function survey(actions: readonly Action[], notes: readonly string[
     const open = () => mount(`${note}‸`, watched);
     let view = open();
     for (const place of placesIn(note)) {
-      view.dispatch({ selection: { anchor: place.from, head: place.to } });
+      select(view, place);
       if (place.from === place.to && !caretCanRest(view)) continue;
       const before = read(view);
       const start = marked(view);
@@ -55,7 +59,7 @@ export async function survey(actions: readonly Action[], notes: readonly string[
         let after = "";
         const report = (problem: string) => result.findings.push({ action: action.name, before: start, after, problem });
         try {
-          view.dispatch({ selection: { anchor: place.from, head: place.to } });
+          select(view, place);
           action.run(view);
           parseWhole(view);
           after = marked(view);

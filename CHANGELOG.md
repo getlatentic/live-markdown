@@ -76,8 +76,11 @@
   pipes showed.
 - **Bold, italic and code leave a formula in the selection alone.**
 - **The buttons work on a line with a formula in its text.**
-- **Delete at the end of a heading's text takes its closing hashes.** It took
-  the space in front of them, and they showed.
+- **The hidden hashes a heading can end in, as in `# Title #`, stay hidden.** A
+  click at the end of the heading put the caret behind them, and a letter typed
+  there, a paste or Delete made them text. The arrow keys pass them in one
+  press, and Delete joins the line below. A list button on the heading, and
+  deleting the last of its text, take them off.
 - **A selection that ends between two markers of a line is edited as one that
   ends in front of its text.** Over `- [ ] a` the `[ ]` could stay as text.
 - **Whole lines copied from indented code stay code.** Those that start with a

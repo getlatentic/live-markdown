@@ -1,7 +1,7 @@
 /** Small notes of every kind of line. `_` stands for a letter of its own. */
 
 export const BLOCKS: readonly string[] = [
-  "_ _", "_\n_", "_ **_ _** _", "_*_*", "`_` _", "[_](U) _", "# _ **_**", "_\n==",
+  "_ _", "_\n_", "_ **_ _** _", "_*_*", "`_` _", "[_](U) _", "# _ **_**", "_\n==", "# _ #\n_", "- # _ #\n- _",
   "- _\n- _ _", "- _\n  - _\n- _", "- _\n  _", "- _\n\n- _", "1. _\n2. _\n3. _", "1. _\n   1. _\n2. _", "- [ ] _\n- [x] _",
   "> _\n> _", "> - _\n> - _", "> 1. _\n>    - _", "- > _", "- # _\n- _",
   "```\n_\n_\n```", "- _\n  ```\n  _\n  ```", "| _ | _ |\n| - | - |\n| _ | _ |", "$$\n_\n$$", "---\n\n_", "_\n\n---\n_", "- _\n\n  ---", "---\n# _",
@@ -57,7 +57,7 @@ function drawnLines(lines: readonly string[]): boolean[] {
 }
 
 /** The carets and selections to act on: at each letter, on each empty line and empty item,
- *  at both ends of a table and of a rule; each run of letters, each of whole lines with
+ *  at both ends of a table and of a rule, behind a heading's closing hashes; each run of letters, each of whole lines with
  *  the break they end in, from a letter to the start of each of the next two lines, and from
  *  a letter to between the next two markers that start one line. */
 export function placesIn(note: string): Place[] {
@@ -77,6 +77,7 @@ export function placesIn(note: string): Place[] {
       const two = /^([ >]*(?:[-*+] |\d+\. |> ))(?:[-*+] |\d+\. |> |# |\[.\] )/.exec(line);
       if (two) inMarkers.push(from + two[1].length);
       if (/^[ >]*$/.test(line)) carets.add(from + line.length);
+      if (/# .* #+$/.test(line)) carets.add(from + line.length);
       if (EMPTY_ITEM.test(line)) carets.add(from + line.length);
       if (/^ *---$/.test(line)) carets.add(from + line.indexOf("-")).add(from + line.length);
       for (const { index } of line.replace(/\]\(U\)|^```JS/g, (part) => " ".repeat(part.length)).matchAll(/[a-w]/g)) {

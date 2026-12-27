@@ -8,7 +8,7 @@ import { Prec } from "@codemirror/state";
 import { keymap, type Command } from "@codemirror/view";
 
 import { markersHidden } from "../core/markersHidden";
-import { lineKey } from "../lineKeys/lineKey";
+import { deleteKey, lineKey } from "../lineKeys/lineKey";
 import { backspaceOnRule, deleteAtRule } from "./ruleKeys";
 
 export * from "./visibleDelete";
@@ -20,7 +20,7 @@ export const visibleBackspace: Command = (view) => {
 
 export const visibleDeleteForward: Command = (view) => {
   const sel = view.state.selection.main;
-  return (sel.empty && sel.head >= view.state.doc.length) || deleteAtRule(view) || lineKey(view, "Delete");
+  return (sel.empty && sel.head >= view.state.doc.length) || deleteAtRule(view) || deleteKey(view);
 };
 
 /** While the markers show, these keys take one character, whatever it is. */

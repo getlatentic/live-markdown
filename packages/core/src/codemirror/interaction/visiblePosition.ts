@@ -25,6 +25,7 @@
 import { findClusterBreak, type EditorState, type Line } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 
+import { closingAt } from "../core/closingHashes";
 import { isContentWidget } from "../core/contentWidget";
 import { drawnBlocks } from "../core/drawnBlocks";
 import { blockPrefixEnd, lineStructure, nestedMarkersEnd } from "../core/lineStructure";
@@ -187,7 +188,22 @@ export function visibleCharAfter(
   return { from: s, to: line.from + findClusterBreak(line.text, s - line.from, true) };
 }
 
+/** The hidden end of a heading is one place, in front of it: a step that
+ *  comes to it from below stops there, and one from there passes it. */
 export function previousVisiblePosition(view: EditorView, pos: number): number {
+  const stood = closingAt(view.state, pos)?.from ?? pos;
+  const p = stepBack(view, stood);
+  return closingAt(view.state, p)?.from ?? p;
+}
+
+export function nextVisiblePosition(view: EditorView, pos: number): number {
+  const closing = closingAt(view.state, pos);
+  if (closing?.to === view.state.doc.length) return pos;
+  const p = stepForward(view, closing?.to ?? pos);
+  return closingAt(view.state, p)?.from ?? p;
+}
+
+function stepBack(view: EditorView, pos: number): number {
   if (pos <= 0) return 0;
   // `stood` is where the walk stands once past the hidden ranges it has met.
   // A caret where one arriving at the line lands is past its markers and the
@@ -229,7 +245,7 @@ function beforeIndent(view: EditorView, pos: number): number {
   return line.text.slice(0, pos - line.from).trim() === "" ? line.from : pos;
 }
 
-export function nextVisiblePosition(view: EditorView, pos: number): number {
+function stepForward(view: EditorView, pos: number): number {
   const docLen = view.state.doc.length;
   if (pos >= docLen) return docLen;
   let stood = pos;

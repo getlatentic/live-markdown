@@ -17,6 +17,7 @@
 
 import { EditorSelection, Prec, type ChangeSet, type EditorState, type Extension } from "@codemirror/state";
 import { type Command, EditorView, keymap } from "@codemirror/view";
+import { closingFrom } from "../core/closingHashes";
 import { blockPrefixEnd, lineStructure } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
 import { textStartFrom } from "../core/textStart";
@@ -46,7 +47,7 @@ function selectedParts(state: EditorState, from: number, to: number): TextRange[
     const structure = lineStructure(state, line);
     const textStart = Math.max(blockPrefixEnd(state, line), structure.contentFrom);
     if (structure.inCode || treeAt(state, line.to).resolveInner(line.to, -1).name === "HorizontalRule") continue;
-    const texts = cellsOf(state, line.from, line.to) ?? (isDrawnLine(state, line) ? [] : [{ from: textStart, to: line.to }]);
+    const texts = cellsOf(state, line.from, line.to) ?? (isDrawnLine(state, line) ? [] : [{ from: textStart, to: closingFrom(state, line) ?? line.to }]);
     for (const text of texts) {
       const part = { from: Math.max(from, text.from), to: Math.min(to, text.to) };
       if (part.from < part.to && state.sliceDoc(part.from, part.to).trim() !== "") parts.push(part);
