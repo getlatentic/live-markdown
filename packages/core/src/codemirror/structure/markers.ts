@@ -15,6 +15,13 @@ const MARKER_AND_BOX = /^[ \t]*(?:(?:[-*+]|\d{1,9}[.)])(?:[ \t]+\[[ xX]\])?[ \t]
 /** An ordered marker: its number and its delimiter. */
 export const ORDERED_MARKER = /^(\d{1,9})([.)])/;
 
+/** An item with no text: a paragraph right above takes it in. */
+export const EMPTY_ITEM = /^(?:[-*+]|\d{1,9}[.)])[ \t]*$/;
+
+/** Whether a line that starts as `text` does can start a list right under a
+ *  paragraph: only an item with text can, and of numbers only 1. */
+export const startsUnderText = (text: string): boolean => !EMPTY_ITEM.test(text) && Number(digitsOf(text) ?? 1) === 1;
+
 /** Spaces after a marker before its text: past four, the text is code. */
 export const MAX_PADDING = 4;
 

@@ -2,6 +2,25 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **Backspace at the start of a long numbered list does less work.** Joining a
+  line onto an empty item there read every item after it, though their numbers
+  stayed the same. It now stops at the first number that does not change.
+- **An item right under a line of text stays an item when its text goes.**
+  Deleting, cutting or dragging away all of it showed the hidden `-` or `1.`,
+  as an item with no text can not start there. It gets an empty line above it.
+- **An empty item moves and copies alone.** Moved or copied next to text, it
+  turned the text into part of the item, or showed its marker.
+- **The caret stays with its text when an empty line is added.** Two letters
+  typed between two tables went on two lines.
+- **A `#` or `-` typed above a table is not copied under it.**
+- **Typing over a `-` or `1.` alone on its line replaces it.** The marker
+  stayed in front of the new text.
+- **Backspace in front of a formula, and Delete behind one, move the caret.**
+  They joined the text next to it onto the `$$`, and the formula was lost.
+- **Text pasted above a table or a formula keeps the empty lines at its end.**
+
 ## [0.8.5] - 2026-12-26
 
 ### Fixed

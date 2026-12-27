@@ -1,14 +1,15 @@
 /**
  * Items an edit left reading as text, made items again where a small
  * change to their marker line does it (spec §8.2e): an ordered item under
- * paragraph text takes 1, the only number that starts a list there, and a
- * marker four columns past where an item can start comes back to three.
+ * paragraph text takes 1, the only number that starts a list there, a marker
+ * four columns past where an item can start comes back to three, and an empty
+ * item, which no marker starts under text, gets an empty line above it.
  */
 
 import type { ChangeSet, ChangeSpec, EditorState } from "@codemirror/state";
 
 import { treeAt } from "../core/treeAt";
-import { MAX_PADDING, ORDERED_MARKER } from "./markers";
+import { EMPTY_ITEM, MAX_PADDING, ORDERED_MARKER } from "./markers";
 
 /** Restore the items whose markers stood at `markers` in `state`, in
  *  document order, by their number alone unless `movesMarkers`. The
@@ -20,7 +21,7 @@ export function restoreFormerItems(state: EditorState, markers: readonly number[
     const at = changes.mapPos(original, 1);
     if (isItemAt(current, at)) continue;
     const fixes = fixesAt(current, at, movesMarkers);
-    const fix = fixes.find((candidate) => isItemAt(current.update({ changes: candidate }).state, current.changes(candidate).mapPos(at, 1))) ?? emptyNumbered(current, at, fixes);
+    const fix = fixes.find((candidate) => isItemAt(current.update({ changes: candidate }).state, current.changes(candidate).mapPos(at, 1))) ?? underGap(current, at);
     if (!fix) continue;
     const step = current.changes(fix);
     changes = changes.compose(step);
@@ -66,12 +67,12 @@ function nextTextIndent(state: EditorState, number: number): number | null {
   return null;
 }
 
-/** An empty item stays text under paragraph text whatever its number,
- *  but takes 1, so that the text typed into it makes it an item there. */
-function emptyNumbered(state: EditorState, at: number, fixes: ChangeSpec[][]): ChangeSpec[] | undefined {
+/** An empty line above the empty item at `at`, in the quotes the item is in. */
+function underGap(state: EditorState, at: number): ChangeSpec | null {
   const line = state.doc.lineAt(at);
-  const empty = state.sliceDoc(at, line.to).replace(ORDERED_MARKER, "").trim() === "";
-  return empty ? fixes.find((fix) => fix.every((change) => "insert" in change)) : undefined;
+  if (line.number === 1 || !EMPTY_ITEM.test(state.sliceDoc(at, line.to))) return null;
+  const gap = { from: line.from, insert: state.sliceDoc(line.from, at).trimEnd() + state.lineBreak };
+  return isItemAt(state.update({ changes: gap }).state, at + gap.insert.length) ? gap : null;
 }
 
 /** A list marker starts at `at`. */

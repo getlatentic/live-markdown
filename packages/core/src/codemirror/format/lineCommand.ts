@@ -45,20 +45,26 @@ function structuredLines(state: EditorState): SelectedLine[] {
   return withText.length > 0 ? withText : lines;
 }
 
-const isText = (state: EditorState, number: number): boolean => {
+/** The quote marks a line starts with. */
+const quoteMarks = (text: string): string => /^[\s>]*/.exec(text)![0].trim();
+const quoteDepth = (text: string): number => quoteMarks(text).replace(/\s/g, "").length;
+
+/** Whether the line `number` is text in as many quotes as `beside`. */
+const isTextBeside = (state: EditorState, number: number, beside: Line): boolean => {
   if (number < 1 || number > state.doc.lines) return false;
   const line = state.doc.line(number);
-  const { list, heading, quote, inCode } = lineStructure(state, line);
-  return line.text.trim() !== "" && !list && !heading && !quote && !inCode;
+  const { list, heading, inCode } = lineStructure(state, line);
+  return !/^[\s>]*$/.test(line.text) && quoteDepth(line.text) === quoteDepth(beside.text) && !list && !heading && !inCode;
 };
 
-/** The line breaks that part a marker put on the empty line `line` from the
- *  text beside it. A list with no text can not start under text, and text
- *  under it would be the item's. */
-function breaksAround(state: EditorState, line: Line): { above: string; below: string } {
-  const isEmpty = markersHidden(state) && line.text === "";
-  const breakAt = (number: number) => (isEmpty && isText(state, number) ? state.lineBreak : "");
-  return { above: breakAt(line.number - 1), below: breakAt(line.number + 1) };
+/** The line breaks that part a marker put on the empty line `line`, which is
+ *  then `marked`, from the text beside it. A list with no text can not start
+ *  under text, and text under it would be the item's. A quote under the line
+ *  starts by itself. */
+function breaksAround(state: EditorState, line: Line, marked: string): { above: string; below: string } {
+  const marks = quoteMarks(line.text);
+  const isParted = (number: number) => markersHidden(state) && /^[\s>]*$/.test(line.text) && isTextBeside(state, number, line);
+  return { above: isParted(line.number - 1) ? marks + state.lineBreak : "", below: quoteDepth(marked) >= quoteDepth(line.text) && isParted(line.number + 1) ? state.lineBreak + marks : "" };
 }
 
 /** Move a caret that a command left in front of its line's marker to the text.
@@ -80,7 +86,8 @@ export function lineCommand(userEvent: string, markers: (state: EditorState, lin
     const { state: ready } = state.update({ changes: ended, filter: false });
     const own = structuredLines(ready);
     const [{ line }] = own;
-    const { above, below } = isContainer && own.length === 1 ? breaksAround(ready, line) : { above: "", below: "" };
+    const changed = ready.changes(markers(ready, own));
+    const { above, below } = isContainer && own.length === 1 ? breaksAround(ready, line, changed.apply(ready.doc).lineAt(changed.mapPos(line.from, -1)).text) : { above: "", below: "" };
     const edit = ready.changes([{ from: line.from, insert: above }, ...markers(ready, own), { from: line.to, insert: below }]);
     const whole = ended.compose(edit);
     const changes = settledKeyEdit(state, whole) ?? whole;
