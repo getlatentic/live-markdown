@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.8.6] - 2026-12-27
+
 ### Fixed
 
 - **A list or heading button keeps what is in an item in it.** Making `1.` of a
