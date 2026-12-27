@@ -14,8 +14,8 @@ export type PasteEvent = "input.paste" | "input.paste.verbatim" | typeof AS_MARK
 export function pasteBesideBlock(state: EditorState, text: string): TransactionSpec | null {
   const { main, ranges } = state.selection;
   const plain = text.replace(/\r\n?/g, "\n");
-  const beside = ranges.length === 1 && main.empty && plain.trim() !== "" ? besideBlock(state, main.from, plain) : null;
-  return beside && { ...beside, userEvent: "input.paste" };
+  const beside = ranges.length === 1 && main.empty && plain.trim() !== "" ? besideBlock(state, main.from, plain, true) : null;
+  return beside && { ...beside, userEvent: beside.userEvent ?? "input.paste" };
 }
 
 /** `text` pasted over the selection. */

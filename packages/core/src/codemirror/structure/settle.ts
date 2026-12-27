@@ -114,13 +114,13 @@ function textMarkers(state: EditorState, region: Region, edit: ChangeSet, own: L
 
 /** The items from before whose markers `edit` keeps, by where they stand
  *  after it and then `fixes`. The fixes are settle's own: they renumber a
- *  marker or move it, never delete one, so a marker's start maps through
- *  them as it is. */
+ *  marker, move it or put an empty line above it, never delete one, so a
+ *  marker's start maps through them behind what they put in. */
 function mapped(was: ReadonlyMap<number, Was>, edit: ChangeSet, fixes: ChangeSet): Map<number, Was> {
   const found = new Map<number, Was>();
   for (const [at, entry] of was) {
     const now = edit.mapPos(at, 1, MapMode.TrackAfter);
-    if (now !== null) found.set(fixes.mapPos(now, -1), entry);
+    if (now !== null) found.set(fixes.mapPos(now, 1), entry);
   }
   return found;
 }

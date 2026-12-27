@@ -494,7 +494,7 @@ describe("Backspace at a list's first item before text that cannot start a list"
   // Only `1.` starts a list under paragraph text; the rest read as text.
   it("starts the item after it at 1", () => {
     expect(pressing("1. ‸a\n   3. x\n2. b", "Backspace")).toBe("‸a\n   3. x\n1. b");
-    expect(pressing("1. ‸a\n   1.\n   2. y\n2. b", "Backspace")).toBe("‸a\n   1.\n   1. y\n2. b");
+    expect(pressing("1. ‸a\n   1.\n   2. y\n2. b", "Backspace")).toBe("‸a\n\n   1.\n   2. y\n3. b");
     expect(pressing("3. ‸b0\n   9. a0\n   10. a1\n   11. a2\n\n4. d1\n\n5. e", "Backspace")).toBe("‸b0\n   9. a0\n   10. a1\n   11. a2\n\n3. d1\n\n4. e");
   });
 });
@@ -618,11 +618,9 @@ describe("A long run of empty items above the list a key numbers", () => {
   });
 });
 
-describe("Backspace that leaves an item past an empty bullet as text", () => {
-  // GitHub reads `*` under text as more of it, so `6. d` joins the text
-  // once `a` does: it takes 1, which starts a list there.
-  it("restores the item", () => {
-    expect(pressing("1. ‸a\nt\n*\n6. d", "Backspace")).toBe("‸a\nt\n*\n1. d");
+describe("Backspace that puts an empty bullet under text", () => {
+  it("keeps it an item, with an empty line above it", () => {
+    expect(pressing("1. ‸a\nt\n*\n6. d", "Backspace")).toBe("‸a\nt\n\n*\n6. d");
   });
 });
 

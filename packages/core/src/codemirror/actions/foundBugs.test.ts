@@ -4,6 +4,7 @@ import { afterEach, expect, it } from "vitest";
 import type { EditorView } from "@codemirror/view";
 
 import { richCopy } from "../clipboard/copyRich";
+import { mathExtension } from "../extensions";
 import { marked, mount, unmount } from "../lineKeys/drive";
 import { ACTIONS } from "./actions";
 
@@ -52,6 +53,56 @@ it.each([
   ["Shift-Enter", "**a‸\nb** c", "**a**\n‸\n**b** c"],
   ["Mod-Enter", "**‸a\nb** c", "**a**\n‸\n**b** c"],
   ["Ctrl-o", "- # «a»\n- b", "- # ‸\n- \n- b"],
+  // An empty item right under text is text itself, or makes the line a heading.
+  ["Backspace", "- ‸a\n- \n- b", "‸a\n\n- \n- b"],
+  ["Backspace", "> 1. ‸a\n> 2. \n> 3. b", "> ‸a\n>\n> 1. \n> 2. b"],
+  ["Cmd-Backspace", "- ‸a\n- ", "‸a\n\n- "],
+  ["toggleBulletList", "- a‸\n- \n- b", "a‸\n\n- \n- b"],
+  ["Shift-Enter", "- ‸a\n- ", "- \n‸a\n\n- "],
+  ["a letter", "- a\n\nb\n‸\n- ", "- a\n\nb\nX‸\n\n- "],
+  ["a letter", "«1. \n»2. a", "1. X‸\n2. a"],
+  ["a letter", "a\n«\n»- ", "a\nX‸\n\n- "],
+  ["cut", "a\n«\n»- ", "a\n‸\n- "],
+  ["paste a word", "a\n«\n»- ", "a\nX‸\n\n- "],
+  ["a letter", "- a\n‸\n- ", "- a\nX‸\n- "],
+  ["a letter", "1. a\n‸\n2. b", "1. a\nX‸\n2. b"],
+  ["paste an item", "- a\n‸\n- ", "- a\n- X‸\n- "],
+  ["paste an item", "a\n‸\n- ", "a\n- X‸\n- "],
+  ["paste an item", "a\n‸\n| b |\n| - |", "a\n- X‸\n\n| b |\n| - |"],
+  ["paste a page's list", "a\n‸\n| b |\n| - |", "a\n- X\n- X‸\n\n| b |\n| - |"],
+  ["paste bold", "‸$$\na\n$$", "**X**‸\n$$\na\n$$"],
+  ["paste a word", "- a\n\n  ‸---", "- a\n\n  X‸\n\n    ---"],
+  ["paste bold", "a\n‸\n- ", "a\n**X**‸\n\n- "],
+  ["paste bold", "a\n‸\n2. b", "a\n**X**‸\n\n2. b"],
+  ["paste two lines", "a\n‸\n- ", "a\nX\nX‸\n\n- "],
+  ["toggleBlockquote", "> a\n> ‸\n> b", "> a\n>\n‸\n> b"],
+  ["Backspace", "a\n- b‸\n- c", "a\n\n- ‸\n- c"],
+  ["Backspace", "a\n1. b‸\n2. c", "a\n\n1. ‸\n2. c"],
+  ["Backspace", "a\n- bc‸", "a\n- b‸"],
+  ["a letter", "| a |\n| - |\n‸\n| b |\n| - |", "| a |\n| - |\n\nX‸\n\n| b |\n| - |"],
+  ["drop at the end", "a\n- «b»\n- c", "a\n\n- \n- c«b»"],
+  ["#, then a letter", "a\n\n‸| b |\n| - |", "a\n\n#X‸\n\n| b |\n| - |"],
+  ["Shift-Enter", "a\n- «b\n- c»", "a\n\n- \n‸"],
+  ["Shift-Enter", "above\n- ‸item", "above\n\n- \n‸item"],
+  ["Shift-Enter", "> above\n> - ‸item\n> below", "> above\n>\n> - \n‸item\n> below"],
+  ["Backspace", "text\n1. «b»\n2. c", "text\n\n1. ‸\n2. c"],
+  ["Backspace", "text\n1. «b\n2. c»\n3. d", "text\n\n1. ‸\n2. d"],
+  ["Backspace", "- text\n  - «b»\n  - c", "- text\n  - ‸\n  - c"],
+  ["Shift-Tab", "- a\n  - ‸", "- a\n- ‸"],
+  ["Delete", "> text\n> 1. «b»\n> 2. c", "> text\n>\n> 1. ‸\n> 2. c"],
+  ["Backspace", "- a‸\nb\n- \n- c", "- ‸\nb\n\n- \n- c"],
+  // A marker alone on its line goes with the text typed over it.
+  ["a letter", "«-»", "X‸"],
+  ["a letter", "- a\n«-»", "- a\nX‸"],
+  ["a letter", "> «1.»", "> X‸"],
+  ["paste a word", "«*»", "X‸"],
+  ["a letter", "«- »", "- X‸"],
+  // The lines of an empty item are its own, not its list's.
+  ["Alt-Shift-ArrowDown", "- a\n- ‸\n- b", "- a\n- \n- ‸\n- b"],
+  ["Alt-Shift-ArrowUp", "1. ‸\n2. a", "1. ‸\n2. \n3. a"],
+  ["Alt-ArrowDown", "- ‸\n- a\n- b", "- a\n- ‸\n- b"],
+  ["Alt-ArrowUp", "- a\n- ‸\n- b", "- ‸\n- a\n- b"],
+  ["Alt-ArrowDown", "> - ‸\n> - a", "> - a\n> - ‸"],
   // At a line across the page.
   ["Backspace", "---\n‸a", "---‸\na"],
   ["Backspace", "---\n# ‸a", "---‸\n# a"],
@@ -60,6 +111,11 @@ it.each([
   ["Delete", "a\n\n‸---\nb", "a\n\n‸\nb"],
   ["Delete", "---‸\na", "---\n‸a"],
   ["Delete", "a‸\n---", "a\n‸---"],
+  // At a formula, whose fences stay on lines of their own.
+  ["Backspace", "a\n‸$$\nb\n$$", "a‸\n$$\nb\n$$"],
+  ["Backspace", "a\n\n‸$$\nb\n$$", "a\n‸$$\nb\n$$"],
+  ["Delete", "$$\nb\n$$‸\nc", "$$\nb\n$$\n‸c"],
+  ["Delete", "$$\nb\n$$‸\n\nc", "$$\nb\n$$‸\nc"],
   ["Cmd-Backspace", "---\n‸a", "---‸\na"],
   ["Alt-ArrowDown", "‸a\n\n---\nb", "‸a\n\n---\nb"],
   ["Alt-ArrowDown", "«a\n\n---\n»b", "b\n\n«a\n\n---»"],
@@ -68,7 +124,7 @@ it.each([
   ["a letter", "‸---", "X‸\n\n---"],
   ["Ctrl-o", "- «a»\n\n  ---", "- ‸\n\n  ---\n- "],
 ])("%s: %s", (name, before, after) => {
-  view = mount(before, [{ name: "copies", version: "1.0.0", extensions: [richCopy] }]);
+  view = mount(before, [mathExtension, { name: "copies", version: "1.0.0", extensions: [richCopy] }]);
   ACTIONS.find((action) => action.name === name)!.run(view);
   expect(marked(view)).toBe(after);
 });

@@ -31,8 +31,11 @@ export interface Reading {
   /** Lines across the page, and runs of dashes, which are to be one. */
   rules: number;
   dashes: number;
-  /** The blocks the caret is in, and whether markers are text there. */
-  caret: { blocks: string; isLiteral: boolean };
+  /** The markers that start an item or a heading. */
+  starts: number;
+  /** The blocks the caret is in, whether markers are text there, its line, and
+   *  the letter behind it, or behind the selection, on that line. */
+  caret: { blocks: string; isLiteral: boolean; line: number; next: string | null };
   /** The letters selected. */
   selected: string;
 }
@@ -81,11 +84,19 @@ export function read(view: EditorView): Reading {
     return names;
   };
   const isLiteral = [...namesAt(main.from, 1), ...(main.empty ? namesAt(main.from, -1) : [])].some((name) => LITERAL.has(name));
-  const caret = { blocks: namesAt(main.head, -1).filter((name) => BLOCK.test(name) && !/Paragraph|Task|Heading/.test(name)).join(" in "), isLiteral };
+  // A selection to the start of a line leaves that line as it is.
+  const isWholeLines = !main.empty && doc.lineAt(main.to).from === main.to;
+  const behind = isWholeLines ? null : /[a-w]/.exec(text.slice(main.to, doc.lineAt(main.to).to));
+  const caret = { line: doc.lineAt(main.head).number, next: behind && behind[0], blocks: namesAt(main.head, -1).filter((name) => BLOCK.test(name) && !/Paragraph|Task|Heading/.test(name)).join(" in "), isLiteral };
   const selected = view.state.sliceDoc(main.from, main.to).replace(NOT_LETTERS, "");
-  let rules = 0;
-  tree.iterate({ enter: ({ name }) => void (rules += name === "HorizontalRule" ? 1 : 0) });
-  return { caret, selected, letters, rules, dashes: (text.match(/-{3,}/g) ?? []).length, signs: seen(view).replace(/\w/g, "").length + numbersShown(view) };
+  let [rules, starts] = [0, 0];
+  tree.iterate({
+    enter: ({ name }) => {
+      if (name === "HorizontalRule") rules += 1;
+      if (name === "ListItem" || name.startsWith("ATXHeading")) starts += 1;
+    },
+  });
+  return { caret, starts, selected, letters, rules, dashes: (text.match(/-{3,}/g) ?? []).length, signs: seen(view).replace(/\w/g, "").length + numbersShown(view) };
 }
 
 const NOT_LETTERS = /[^a-w]/g;
@@ -158,6 +169,18 @@ function caret(action: Action, before: Reading, after: Reading): string | null {
   return after.caret.blocks === before.caret.blocks ? null : `was in ${before.caret.blocks || "text"}, is in ${after.caret.blocks || "text"}`;
 }
 
+/** The caret stays on the line of the text behind it: a break takes both down.
+ *  Text put in leaves it on its last line.
+ *  Not in front of a table, where text gets a line of its own. */
+function caretLeft(action: Action, before: Reading, after: Reading): string | null {
+  const put = after.letters.filter(({ char }) => char === PUT).pop();
+  if (action.puts > 0 && after.selected === "" && put && put.line !== after.caret.line) return `is on line ${after.caret.line}, what came on ${put.line}`;
+  const { next, isLiteral } = before.caret;
+  if (next === null || isLiteral || action.opensLine ||  action.moves || action.copies || after.selected !== "") return null;
+  const now = after.letters.find(({ char }) => char === next);
+  return !now || now.blocks.includes("Table") || now.line === after.caret.line ? null : `is on line ${after.caret.line}, ${next} behind it on ${now.line}`;
+}
+
 /** What a letter typed after `action` broke: the caret has to be where text
  *  can go. */
 export function brokenByTyping(after: Reading, typed: Reading): string | null {
@@ -206,10 +229,13 @@ export function broken(action: Action, before: Reading, after: Reading, note: st
   if (lost) return `words: ${lost}`;
   if (after.signs > before.signs && !action.shows && !action.copies && !before.caret.isLiteral && !(place.from < place.to && after.caret.isLiteral)) return `markers: ${after.signs - before.signs} shown`;
   if (after.rules < before.rules && after.dashes >= before.dashes && !action.shows) return "rules: a line across the page is text";
+  if (after.starts > before.starts && place.from === place.to && action.puts > 0 && action.events.includes("input.type")) return `markers: ${after.starts - before.starts} made by typing text`;
   const read = reading(action, before, after, selected, lines);
   if (read) return `reading: ${read}`;
   const parted = breaks(action, before, after, lines);
   if (parted) return `breaks: ${parted}`;
+  const left = caretLeft(action, before, after);
+  if (left) return `caret: ${left}`;
   // Of empty lines alone there is no block to be in.
   const misplaced = place.from < place.to && selected === "" ? null : caret(action, before, after);
   return misplaced && `caret: ${misplaced}`;

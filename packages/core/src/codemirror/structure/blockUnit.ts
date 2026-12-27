@@ -42,7 +42,9 @@ function blockOn(state: EditorState, number: number): BlockNode | null {
   const line = state.doc.line(number);
   const text = line.from + line.text.search(/[^\s>]/);
   if (text < line.from && !lineStructure(state, line).inCode) return null;
-  let node: BlockNode | null = treeAt(state, line.to).resolveInner(line.to, -1);
+  // The spaces after an empty item's marker are in no item.
+  const end = text < line.from ? line.to : line.from + line.text.trimEnd().length;
+  let node: BlockNode | null = treeAt(state, line.to).resolveInner(end, -1);
   while (node?.parent && !HOLDS_BLOCKS.has(node.parent.name)) node = node.parent;
   if (node && MARKS.has(node.name)) node = node.parent;
   return node?.parent ? node : null;

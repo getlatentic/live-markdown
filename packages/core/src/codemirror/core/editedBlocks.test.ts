@@ -157,7 +157,7 @@ describe("random edits to the first items of a list", () => {
   const field = StateField.define<RangeSet<Depth>>({ create: (state) => readAll(state, paragraphs), update: (value, tr) => readAfter(value, tr, paragraphs), provide: () => treeEdits });
   const bulletLists = nodesNamed<Depth>("BulletList", (_state, node): Range<Depth>[] => [new Depth(depthOf(node)).range(node.from, node.to)]);
   const listField = StateField.define<RangeSet<Depth>>({ create: (state) => readAll(state, bulletLists), update: (value, tr) => readAfter(value, tr, bulletLists), provide: () => treeEdits });
-  const DOCS = ["- a\n- b\n- c\n- d\n", "2. a\n3. b\n4. c\n5. d\n", "-\n- b\n  - c\n- d\n", "- a\n\n- b\n\n  more\n- c\n", "> - a\n> - b\n> - c\n", "- a\n  - b\n  - c\n- d\n", "1. a\n1. b\n1. c\n"];
+  const DOCS = ["- a\n- b\n- c\n- d\n", "2. a\n3. b\n4. c\n5. d\n", "-\n- b\n  - c\n- d\n", "- a\n\n- b\n\n  more\n- c\n", "> - a\n> - b\n> - c\n", "- a\n  - b\n  - c\n- d\n", "1. a\n1. b\n1. c\n", "- \n  a\n- b\n- c\n", "1. \n2. b\n   - c\n3. d\n", "> - \n>   a\n> - b\n", ">\n> - a\n> - b\n", "- - \n  - a\n- b\n"];
   const PIECES = ["", "- ", "\n", "\n\n", " ", "  ", "    ", "1. ", "* ", "x", "> ", "-", "text\n", "---\n", "    code\n"];
 
   it("leave the paragraphs and lists a fresh read gives", () => {
