@@ -76,7 +76,7 @@ describe("blockCommands — nested list items (#61)", () => {
     const view = makeEditor("- a\n  - b", 0);
     selectAll(view);
     blockCommands.toggleBulletList(view);
-    expect(text(view)).toBe("a\n  b");
+    expect(text(view)).toBe("a\nb");
   });
 
   it("ordered toggle strips a nested ordered item in place", () => {

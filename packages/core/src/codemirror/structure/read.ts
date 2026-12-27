@@ -10,7 +10,7 @@ import type { syntaxTree } from "@codemirror/language";
 import type { EditorState, Line } from "@codemirror/state";
 
 import { treeAt } from "../core/treeAt";
-import { type Container, type Item, type List, type ModelLine, type Quote, type Region, prefixSignature, signature } from "./model";
+import { type Container, type Item, type List, type ModelLine, type Quote, type Region, itemWidth, prefixSignature, signature } from "./model";
 
 type SyntaxNode = ReturnType<ReturnType<typeof syntaxTree>["resolveInner"]>;
 
@@ -207,22 +207,27 @@ function readLine(line: Line, shape: Shape, index: number): ModelLine {
   const marks = new Set<Item>();
   let at = 0;
   let written = 0;
+  let width = 0;
   for (const container of containers) {
     const mark = columns.marks.get(container);
     const next = container.kind === "quote" ? quotePrefixEnd(columns.text, mark) : itemPrefixEnd(columns.text, at, container, mark, marks);
     if (next === null) break;
+    width = container.kind === "item" && !mark ? width + itemWidth(container) : next;
     at = next;
     written += 1;
   }
+  const isFenced = shape.leaves[index] === "FencedCode";
+  const text = textFrom(line.text, at, isFenced);
   const read: ModelLine = {
     containers,
     marks,
-    text: textFrom(line.text, at),
+    text,
     written,
     continuesParagraph: shape.continuesParagraph[index],
     startsLeaf: shape.startsLeaf[index],
     endsLeaf: shape.endsLeaf[index],
     leaf: line.text.trim() === "" ? "blank" : shape.leaves[index],
+    spacesInCode: text === "" && /Code/.test(shape.leaves[index]) ? textFrom(line.text, width, isFenced) : "",
     origin: index,
     source: line.text,
     read: null,
@@ -239,9 +244,10 @@ const TAB_STOP = 4;
  * The text of `source` from column `at`, where the containers' prefix
  * ends. Its first four columns are read by column, as a code's indent, so
  * their tabs are written as the spaces they span; past them the text is
- * the leaf's own, a code's tabs among it, and stays as written.
+ * the leaf's own, a code's tabs among it, and stays as written. In a fence
+ * it is so from the first column.
  */
-function textFrom(source: string, at: number): string {
+function textFrom(source: string, at: number, isFenced: boolean): string {
   let column = 0;
   let i = 0;
   let text = "";
@@ -252,7 +258,7 @@ function textFrom(source: string, at: number): string {
       column = next;
       continue;
     }
-    if (column >= at + TAB_STOP || (char !== " " && char !== "\t")) break;
+    if (column >= at + (isFenced && column === at ? 0 : TAB_STOP) || (char !== " " && char !== "\t")) break;
     text += " ".repeat(next - Math.max(column, at));
     column = next;
   }

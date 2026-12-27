@@ -23,6 +23,8 @@ interface Letter {
   blocks: string;
   /** Where the innermost of them starts. */
   block: number;
+  /** Where the items it is in start, from the inside out. */
+  items: readonly number[];
 }
 
 export interface Reading {
@@ -64,7 +66,7 @@ export function read(view: EditorView): Reading {
   const letters: Letter[] = [];
   for (let at = 0; at < text.length; at++) {
     if (!/[a-w]/.test(text[at]) && text[at] !== PUT) continue;
-    const [styles, blocks]: [Set<string>, string[]] = [new Set(), []];
+    const [styles, blocks, items]: [Set<string>, string[], number[]] = [new Set(), [], []];
     let isAddress = false;
     let block = -1;
     for (let node = tree.resolveInner(at, 1); node.parent; node = node.parent) {
@@ -74,8 +76,9 @@ export function read(view: EditorView): Reading {
       // The rows of a table are one block.
       if (block < 0 || node.name === "Table") block = node.from;
       blocks.push(node.name.replace("Task", "Paragraph"));
+      if (node.name === "ListItem") items.push(node.from);
     }
-    if (!isAddress) letters.push({ char: text[at], line: doc.lineAt(at).number, styles: [...styles].sort().join("+"), blocks: blocks.join(" in "), block });
+    if (!isAddress) letters.push({ char: text[at], line: doc.lineAt(at).number, styles: [...styles].sort().join("+"), blocks: blocks.join(" in "), block, items });
   }
   const { main } = view.state.selection;
   const namesAt = (pos: number, side: 1 | -1): string[] => {
@@ -131,6 +134,8 @@ function words(action: Action, before: Reading, after: Reading, selected: string
   return is === left ? null : `letters out of order: ${left} is ${is}`;
 }
 
+const outOfQuotes = (blocks: string): string => blocks.split(" in ").filter((name) => name !== "Blockquote").join(" in ");
+
 /** Reading: a letter that was not selected keeps its style, and on a line the
  *  edit was not on, its blocks. */
 function reading(action: Action, before: Reading, after: Reading, selected: string, lines: ReadonlySet<number>): string | null {
@@ -144,7 +149,28 @@ function reading(action: Action, before: Reading, after: Reading, selected: stri
     const isBesideOn = isOn || beside.has(was.block);
     const isInside = action.restyles === "lines" && was.blocks.startsWith(is.blocks.split(" in ")[0]) && was.blocks.split(" in ").length > is.blocks.split(" in ").length;
     if (is.styles !== was.styles && !(isOn && (action.restyles === "words" || action.shows))) return `${was.char} was ${was.styles || "plain"}, is ${is.styles || "plain"}`;
-    if (is.blocks !== was.blocks && !isInside && !(isBesideOn && action.restyles === "lines")) return `${was.char} was in ${was.blocks}, is in ${is.blocks}`;
+    const isQuoted = action.quotes && (isOn || was.items.length > 0) && outOfQuotes(is.blocks) === outOfQuotes(was.blocks);
+    if (is.blocks !== was.blocks && !isQuoted && !isInside && !(isBesideOn && action.restyles === "lines")) return `${was.char} was in ${was.blocks}, is in ${is.blocks}`;
+  }
+  return null;
+}
+
+/** Items: another marker on a line leaves the lines under it in the items
+ *  they were in, and every item the edit is not on in one piece. */
+function itemsLeft(before: Reading, after: Reading, note: string, place: Place): string | null {
+  const now = new Map(after.letters.map((letter) => [letter.char, letter.items.length]));
+  const moved = (letter: Letter) => (now.get(letter.char) ?? 0) - letter.items.length;
+  const [first, last] = [place.from, place.to].map((at) => note.slice(0, at).split("\n").length);
+  const isOn = ({ line }: Letter) => line >= first && line <= last;
+  const [on, off] = [before.letters.filter(isOn), before.letters.filter((letter) => !isOn(letter))];
+  const left = on.length > 0 && !on.some(moved) ? off.find(moved) : undefined;
+  if (left) return `${left.char} was in ${left.items.length}, is in ${now.get(left.char)}`;
+  for (const item of new Set(before.letters.flatMap(({ items }) => items))) {
+    const [head, ...rest] = before.letters.filter(({ items }) => items.includes(item));
+    const start = note.slice(0, item).split("\n").length;
+    const isApart = last < start || first > Math.max(head.line, ...rest.map(({ line }) => line));
+    const parted = isApart && rest.find((letter) => moved(letter) !== moved(head));
+    if (parted) return `${parted.char} is parted from ${head.char}`;
   }
   return null;
 }
@@ -232,10 +258,12 @@ export function broken(action: Action, before: Reading, after: Reading, note: st
   if (after.starts > before.starts && place.from === place.to && action.puts > 0 && action.events.includes("input.type")) return `markers: ${after.starts - before.starts} made by typing text`;
   const read = reading(action, before, after, selected, lines);
   if (read) return `reading: ${read}`;
+  const left = action.marksItems ? itemsLeft(before, after, note, place) : null;
+  if (left) return `items: ${left}`;
   const parted = breaks(action, before, after, lines);
   if (parted) return `breaks: ${parted}`;
-  const left = caretLeft(action, before, after);
-  if (left) return `caret: ${left}`;
+  const leftBehind = caretLeft(action, before, after);
+  if (leftBehind) return `caret: ${leftBehind}`;
   // Of empty lines alone there is no block to be in.
   const misplaced = place.from < place.to && selected === "" ? null : caret(action, before, after);
   return misplaced && `caret: ${misplaced}`;

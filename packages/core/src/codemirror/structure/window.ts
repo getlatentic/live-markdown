@@ -70,7 +70,7 @@ function snapped(state: EditorState, window: Lines): Lines {
 }
 
 /** The last line of the items whose markers stand on the lines `own`. */
-function itemsEnd(state: EditorState, own: Lines): number {
+export function itemsEnd(state: EditorState, own: Lines): number {
   let end = own.last;
   for (let n = own.first; n <= own.last; n++) {
     const line = state.doc.line(n);

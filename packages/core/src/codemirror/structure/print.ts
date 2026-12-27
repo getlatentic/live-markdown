@@ -8,9 +8,17 @@ import type { ChangeSpec, EditorState, Line } from "@codemirror/state";
 
 import { type ModelLine, type Region, itemWidth, prefixSignature, signature } from "./model";
 
+/** Text written over `from` to `to`. */
+export interface Replacement {
+  from: number;
+  to: number;
+  insert: string;
+}
+
 export function printLine(line: ModelLine): string {
   if (line.source !== null && signature(line) === line.read) return line.source;
   const prefix = line.spelled?.shape === prefixSignature(line) ? line.spelled.prefix : writtenPrefix(line);
+  if (line.text === "" && line.spacesInCode) return prefix + line.spacesInCode;
   if (line.text === "") return line.forTyping ? prefix : prefix.trimEnd() + spacesAfterMarker(line);
   return prefix + line.text;
 }
@@ -82,7 +90,7 @@ function removed(state: EditorState, line: Line): ChangeSpec {
 }
 
 /** The change from `old` to `written`, both starting at `from`, as narrow as it can be. */
-function difference(old: string, written: string, from: number): ChangeSpec[] {
+export function difference(old: string, written: string, from: number): Replacement[] {
   let head = 0;
   while (head < old.length && head < written.length && old[head] === written[head]) head++;
   let tail = 0;

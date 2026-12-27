@@ -232,7 +232,10 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
 - **9.13** A block button acts on the lines of the selection that have text. It
   skips code, rules, tables and formulas, and an empty line unless the caret is
   on it. A style that goes over the edge of those lines ends there and starts
-  again after them (`format/lineCommand.ts`).
+  again after them (`format/lineCommand.ts`). The lines in an item go with its
+  marker: they keep their place under its text when another marker is wider or
+  narrower, move out when it goes (`structure/itemLines.ts`), and get or lose a
+  quote with it (`format/quoteCommand.ts`).
 
 ## §10 Conformance
 

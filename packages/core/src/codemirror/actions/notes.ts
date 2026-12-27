@@ -28,6 +28,13 @@ function lettered(note: string): string {
   return note.replace(/_/g, () => String.fromCharCode(97 + next++));
 }
 
+/** Items with every kind of block in them, under markers of every width. */
+export const ITEMS: readonly string[] = [
+  "- _\n  2. _", "10. _\n    - _\n      - _", "- _\n\n      _", "1. _\n   _\n\n   _", "- _\n  > _\n  > _\n- _", "9. _\n10. _\n    - _", "- _\n- _\n  - _\n\n        _",
+  "> 1. _\n>\n>    ```\n>    _\n>    ```", "- _\n  - _\n- _\n\n  _", "- [ ] _\n  1. _\n     - [ ] _", "- - _\n    - _", "- _\n\t- _",
+  " - _\n\t_", "- _\n  - _\n_", "- _\n      _", "- _\n\n- _\n\n  _", "_\n\n- _\n  - _\n\n_",
+].map(lettered);
+
 /** Each block, and each of the plainer ones above each. */
 export const NOTES: readonly string[] = [...BLOCKS, ...PAIRED.flatMap((above) => PAIRED.map((below) => `${above}\n\n${below}`))].map(lettered);
 

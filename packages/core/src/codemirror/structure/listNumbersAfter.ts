@@ -53,12 +53,11 @@ function keepsCodeInWindow(state: EditorState, edit: ChangeSet, own: Lines): boo
 /** A key's own `edit` of the lines it takes, settled with items it leaves
  *  as text restored where they stand. Null where it changes how
  *  another line reads, as an item after it turned to code: the key does
- *  nothing. */
-export const settledKeyEdit = (state: EditorState, edit: ChangeSet): ChangeSet | null => settledEdit(state, edit)?.changes ?? null;
+ *  nothing. The lines it takes are `own`, or all it changes. */
+export const settledKeyEdit = (state: EditorState, edit: ChangeSet, own?: Lines): ChangeSet | null => settledEdit(state, edit, own)?.changes ?? null;
 
 /** {@link settledKeyEdit}, with what settling added in `then`. */
-function settledEdit(state: EditorState, edit: ChangeSet): Settled | null {
-  const own = linesOf(state, edit);
+function settledEdit(state: EditorState, edit: ChangeSet, own = linesOf(state, edit)): Settled | null {
   if (own === null) return { changes: edit, then: ChangeSet.empty(edit.newLength) };
   return inGrowingWindow(state, own, (window) => settle(state, edit, own, window, { restores: "numbers" }));
 }
