@@ -1,7 +1,7 @@
 /**
  * What no edit may do to a note, whatever it is: lose or make words, change
- * how a line it was not on reads, show a marker, or make or lose a line
- * break. Read from the parser's tree and the page drawn, without the code
+ * how a line it was not on reads, show a marker, leave a gap in the numbers
+ * of a list, or make or lose a line break. Read from the parser's tree and the page drawn, without the code
  * that made the edit.
  */
 
@@ -35,11 +35,14 @@ export interface Reading {
   dashes: number;
   /** The markers that start an item or a heading. */
   starts: number;
+  /** Items whose number is not the one after the number above. */
+  gaps: number;
   /** The blocks the caret is in, whether markers are text there, its line, and
    *  the letter behind it, or behind the selection, on that line. */
   caret: { blocks: string; isLiteral: boolean; line: number; next: string | null };
   /** The letters selected. */
   selected: string;
+  isRange: boolean;
 }
 
 const LITERAL: ReadonlySet<string> = new Set(["FencedCode", "InlineCode", "CodeBlock", "HTMLBlock", "Comment", "CommentBlock"]);
@@ -58,10 +61,20 @@ function numbersShown(view: EditorView): number {
   return shown;
 }
 
+/** The items of a list, from where they start in `text`, that do not count on.
+ *  Right under text GitHub starts a list only at a 1 with text, so the empty
+ *  items in front of that one can be 1 too. */
+function gapsIn(text: string, items: readonly number[]): number {
+  const markers = items.map((from) => /^[ \t]*(\d+)[.)][ \t]*(.?)/.exec(text.slice(from))!);
+  const [above = ""] = text.slice(0, items[0]).split("\n").slice(-2, -1);
+  const opening = /[a-w]/.test(above) ? markers.findIndex(([, , first]) => first !== "") : 0;
+  return markers.filter(([, digits], i) => i > 0 && Number(digits) !== Number(markers[i - 1][1]) + 1 && !(i <= opening && Number(digits) === 1)).length;
+}
+
 export function read(view: EditorView): Reading {
   const { doc } = view.state;
-  // The words of a new table are no letters of the note.
-  const text = doc.toString().replace(/Header|Cell/g, (word) => "_".repeat(word.length));
+  // The words of a new table and the tags of HTML are no letters of the note.
+  const text = doc.toString().replace(/Header|Cell|<\/?p>/g, (word) => "_".repeat(word.length));
   const tree = treeAt(view.state, doc.length);
   const letters: Letter[] = [];
   for (let at = 0; at < text.length; at++) {
@@ -87,22 +100,23 @@ export function read(view: EditorView): Reading {
     return names;
   };
   const isLiteral = [...namesAt(main.from, 1), ...(main.empty ? namesAt(main.from, -1) : [])].some((name) => LITERAL.has(name));
-  // A selection to the start of a line leaves that line as it is.
-  const isWholeLines = !main.empty && doc.lineAt(main.to).from === main.to;
+  // A selection to the start of a line, or to between its markers, leaves that line as it is.
+  const isWholeLines = !main.empty && /^(?:[ >]|[-*+] |\d+\. )*$/.test(doc.sliceString(doc.lineAt(main.to).from, main.to));
   const behind = isWholeLines ? null : /[a-w]/.exec(text.slice(main.to, doc.lineAt(main.to).to));
   const caret = { line: doc.lineAt(main.head).number, next: behind && behind[0], blocks: namesAt(main.head, -1).filter((name) => BLOCK.test(name) && !/Paragraph|Task|Heading/.test(name)).join(" in "), isLiteral };
-  const selected = view.state.sliceDoc(main.from, main.to).replace(NOT_LETTERS, "");
-  let [rules, starts] = [0, 0];
+  const selected = lettersOf(view.state.sliceDoc(main.from, main.to));
+  let [rules, starts, gaps] = [0, 0, 0];
   tree.iterate({
-    enter: ({ name }) => {
+    enter: ({ name, node }) => {
+      if (name === "OrderedList") gaps += gapsIn(text, node.getChildren("ListItem").map(({ from }) => from));
       if (name === "HorizontalRule") rules += 1;
       if (name === "ListItem" || name.startsWith("ATXHeading")) starts += 1;
     },
   });
-  return { caret, starts, selected, letters, rules, dashes: (text.match(/-{3,}/g) ?? []).length, signs: seen(view).replace(/\w/g, "").length + numbersShown(view) };
+  return { caret, starts, gaps, selected, isRange: !main.empty, letters, rules, dashes: (text.match(/-{3,}/g) ?? []).length, signs: seen(view).replace(/\w/g, "").length + numbersShown(view) };
 }
 
-const NOT_LETTERS = /[^a-w]/g;
+const lettersOf = (text: string): string => text.replace(/<\/?p>|[^a-w]/g, "");
 
 const chars = (letters: readonly Letter[]): string => letters.map((letter) => letter.char).join("");
 const sorted = (text: string): string => [...text].sort().join("");
@@ -126,7 +140,9 @@ function words(action: Action, before: Reading, after: Reading, selected: string
   const is = chars(after.letters).split(PUT).join("");
   if (action.copies) return [...was].every((char) => is.includes(char)) ? null : `letters lost: ${was} is ${is}`;
   const gone = [...was].filter((char) => !is.includes(char)).join("");
-  const isTaken = action.takes !== "nothing" && selected !== "" ? gone === selected || (action.takes === "line" && [...selected].every((char) => gone.includes(char))) : isBeside(action, before, gone);
+  // A selection of a line break and markers touches the lines on both sides.
+  const isOfLines = action.takes === "line" && selected === "" && before.isRange && new Set(before.letters.filter(({ char }) => gone.includes(char)).map(({ line }) => line)).size <= 2;
+  const isTaken = isOfLines || (action.takes !== "nothing" && selected !== "") ? gone === selected || (action.takes === "line" && [...selected].every((char) => gone.includes(char))) : isBeside(action, before, gone);
   if (!isTaken) return `letters gone: ${gone || "none"}, selected ${selected || "none"}`;
   const left = [...was].filter((char) => !gone.includes(char)).join("");
   if (is.length !== left.length) return `letters doubled: ${is}`;
@@ -137,6 +153,16 @@ function words(action: Action, before: Reading, after: Reading, selected: string
 const outOfQuotes = (blocks: string): string => blocks.split(" in ").filter((name) => name !== "Blockquote").join(" in ");
 
 const outOfItems = (blocks: string): string => blocks.replace(/ in ListItem/g, "");
+
+/** Whether the letter is in an item the edit is on, and goes as many items
+ *  deeper as the first letter of that item. */
+function goesWithItem(was: Letter, is: Letter, before: Reading, now: ReadonlyMap<string, Letter>, lines: ReadonlySet<number>): boolean {
+  return was.items.some((item) => {
+    const head = before.letters.find(({ items }) => items.includes(item))!;
+    const headNow = now.get(head.char);
+    return lines.has(head.line) && headNow !== undefined && headNow.items.length - head.items.length === is.items.length - was.items.length;
+  });
+}
 
 /** Reading: a letter that was not selected keeps its style, and on a line the
  *  edit was not on, its blocks. */
@@ -154,8 +180,12 @@ function reading(action: Action, before: Reading, after: Reading, selected: stri
     // Under a new item, indented code can be code only in that item, and a
     // pasted one takes in what is indented for it.
     const isTakenIn = (action.takesIn || was.blocks.startsWith("CodeBlock")) && is.items.length > was.items.length && outOfItems(is.blocks) === outOfItems(was.blocks);
+    const isNested = action.nests && outOfItems(is.blocks) === outOfItems(was.blocks) && goesWithItem(was, is, before, now, lines);
+    // A cut can not push the line it ends at into another item. One of line
+    // breaks alone joins the lines, as the Delete key does.
+    const isPushedIn = !isOn && selected !== "" && action.takes === "selection" && action.puts === 0 && is.items.length > was.items.length;
     const isQuoted = action.quotes && (isOn || was.items.length > 0) && outOfQuotes(is.blocks) === outOfQuotes(was.blocks);
-    if (is.blocks !== was.blocks && !isQuoted && !isTakenIn && !isInside && !(isBesideOn && action.restyles === "lines")) return `${was.char} was in ${was.blocks}, is in ${is.blocks}`;
+    if (is.blocks !== was.blocks && !isQuoted && !isTakenIn && !isNested && !isInside && !(isBesideOn && action.restyles === "lines" && !isPushedIn)) return `${was.char} was in ${was.blocks}, is in ${is.blocks}`;
   }
   return null;
 }
@@ -269,7 +299,7 @@ function linesOn(action: Action, before: Reading, place: Place, lineOf: (at: num
 
 /** What `action` broke, performed at `place`; null when it kept every law. */
 export function broken(action: Action, before: Reading, after: Reading, note: string, place: Place): string | null {
-  const selected = note.slice(place.from, place.to).replace(NOT_LETTERS, "");
+  const selected = lettersOf(note.slice(place.from, place.to));
   const lines = linesOn(action, before, place, (at) => note.slice(0, at).split("\n").length);
   if (action.moves === "selection") for (const { line } of [before.letters[0], before.letters[before.letters.length - 1]]) lines.add(line);
   const lost = words(action, before, after, selected);
@@ -277,6 +307,8 @@ export function broken(action: Action, before: Reading, after: Reading, note: st
   if (after.signs > before.signs && !action.shows && !action.copies && !before.caret.isLiteral && !(place.from < place.to && after.caret.isLiteral)) return `markers: ${after.signs - before.signs} shown`;
   if (after.rules < before.rules && after.dashes >= before.dashes && !action.shows) return "rules: a line across the page is text";
   if (after.starts > before.starts && place.from === place.to && action.puts > 0 && action.events.includes("input.type")) return `markers: ${after.starts - before.starts} made by typing text`;
+  // Numbers a writer gave their own way are left so.
+  if (before.gaps === 0 && after.gaps > 0) return `numbers: ${after.gaps} do not count on`;
   const read = reading(action, before, after, selected, lines);
   if (read) return `reading: ${read}`;
   const left = action.marksItems ? itemsLeft(before, after, note, place) : null;

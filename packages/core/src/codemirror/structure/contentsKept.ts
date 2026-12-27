@@ -2,7 +2,7 @@
  * What is under an edit reads as it did. The parser finds the item a line is
  * in, and whether it is code, by its indent and the lines above it, so an edit
  * can change both on lines it is not on. When the first line with text below
- * an edit reads otherwise after it, one of four things happened, and each has
+ * an edit reads otherwise after it, one of five things happened, and each has
  * a repair:
  *
  * - the edit put a line in an item without the item's indent: it gets it;
@@ -11,13 +11,14 @@
  *   (`interaction/closedGap.ts`);
  * - it took an item's marker: what was in the item moves out of it, and up to
  *   the item around it where that has no text left;
- * - it made an item above indented code: the code moves into it.
+ * - it made an item above indented code: the code moves into it;
+ * - it put text right above indented code: an empty line parts them.
  */
 
 import { type ChangeSet, type EditorState, MapMode } from "@codemirror/state";
 
 import { treeAt } from "../core/treeAt";
-import { contentsMoved, gapBack, gapClosed, gapClosedOnMoved, linesIntoItem, type Repair } from "./contentsRepairs";
+import { codeKeptApart, contentsMoved, gapBack, gapClosed, gapClosedOnMoved, linesIntoItem, movedWithoutIndent, type Repair } from "./contentsRepairs";
 import { containersAfter, depthOf, hasItem, isItem, type Site } from "./editSite";
 import { withListNumbers } from "./listNumbersAfter";
 import type { Container, ModelLine, Region } from "./model";
@@ -134,7 +135,7 @@ function repairedAt(site: Site, start: number): ChangeSet | null {
   const containers = containersAfter(site, line, is.lines);
   // Past the end of its quote, an item holds nothing: what was in it leaves it.
   const inReach = containers.filter((container) => !isItem(container) || hasItem(now.containers, container));
-  const attempts: [Repair, readonly Container[]][] = [[gapBack, containers], [linesIntoItem, containers], [gapClosed, containers], [gapClosedOnMoved, containers], [contentsMoved, containers], [contentsMoved, inReach]];
+  const attempts: [Repair, readonly Container[]][] = [[gapBack, containers], [linesIntoItem, containers], [gapClosed, containers], [gapClosedOnMoved, containers], [contentsMoved, containers], [contentsMoved, inReach], [movedWithoutIndent, containers], [codeKeptApart, containers]];
   for (const [repair, wanted] of attempts) {
     const changes = repair(site, was, is, wanted);
     const then = changes && withListNumbers(after, after.changes(changes));
@@ -173,21 +174,26 @@ interface Wanted {
   written: number;
   /** Whether it can go on in an item the edit wrote. */
   canGoIn: boolean;
+  /** Whether it is a paragraph past an empty line. */
+  isApart: boolean;
 }
 
 /** The items around a line, without those it starts, that `edit` wrote. */
 const writtenAround = (edit: ChangeSet, containers: readonly Container[], { marks }: ModelLine): number =>
   containers.filter((item) => isItem(item) && !marks.has(item) && item.markAt !== null && isWritten(edit, item.markAt)).length;
 
-const wantedAs = ({ edit, keepsIndent }: Site, line: ModelLine, containers: readonly Container[]): Wanted => ({ line, containers, written: writtenAround(edit, containers, line), canGoIn: keepsIndent });
+const wantedAs = ({ state, edit, below, keepsIndent }: Site, line: ModelLine, containers: readonly Container[]): Wanted => {
+  const isApart = line.leaf === "Paragraph" && line.marks.size === 0 && below.was > 1 && isBlank(state.doc.line(below.was - 1).text);
+  return { line, containers, written: writtenAround(edit, containers, line), canGoIn: keepsIndent, isApart };
+};
 
-/** In the items it was in. It can go on in one above the edit too, but in one
- *  the edit wrote only as code: under a new item, indented code can be code
- *  nowhere else. */
-function isAsDeep(is: ModelLine, { containers, written, canGoIn }: Wanted, edit: ChangeSet): boolean {
+/** In the items it was in. It can go on in one above the edit too, unless it is
+ *  a paragraph that stood apart in fewer, but in one the edit wrote only as
+ *  code: under a new item, indented code can be code nowhere else. */
+function isAsDeep(is: ModelLine, { line, containers, written, canGoIn, isApart }: Wanted, edit: ChangeSet): boolean {
   const deeper = depthOf(is.containers) - depthOf(containers);
-  if (deeper <= 0 || canGoIn || is.leaf === "CodeBlock") return deeper >= 0;
-  return writtenAround(edit, is.containers, is) <= written;
+  if (deeper <= 0 || is.leaf === "CodeBlock") return deeper >= 0;
+  return writtenAround(edit, is.containers, is) > written ? canGoIn : !isApart || depthOf(is.containers) <= depthOf(line.containers);
 }
 
 /** Whether `is`, a line of the note `edit` leaves, reads as wanted. */

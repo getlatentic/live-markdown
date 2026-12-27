@@ -2,6 +2,7 @@
 
 import { type EditorState, findClusterBreak } from "@codemirror/state";
 
+import { closingFrom } from "../core/closingHashes";
 import { lineStructure } from "../core/lineStructure";
 import { blocksOf, readsAt } from "./block";
 import { checked } from "./checked";
@@ -35,7 +36,7 @@ export function swapped(state: EditorState, head: number, textFrom: number): Rep
   const { first, left: { inline, offsetOf } } = blocksOf(state, head, head);
   if (!first.isText) return null;
   const start = offsetOf(textFrom);
-  const letters = around(inline.text.slice(start, offsetOf(line.to)), offsetOf(head) - start);
+  const letters = around(inline.text.slice(start, offsetOf(closingFrom(state, line) ?? line.to)), offsetOf(head) - start);
   if (!letters) return null;
   const at = ({ from, to }: Part): Part => ({ from: from + start, to: to + start });
   const placed = { before: at(letters.before), after: at(letters.after) };

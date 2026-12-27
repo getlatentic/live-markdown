@@ -16,13 +16,16 @@ import { readSpan } from "./read";
 import { type Baseline, type Edited, settle } from "./settle";
 import { type Cut, splitItem } from "./splitItem";
 import { splitQuote } from "./splitQuote";
+import { hashesUnder } from "./joinedHeading";
 import { type Grow, inGrowingWindow, isGrow, type Lines } from "./window";
 
 /** Null where no item is marked on the line at `from`, or where the split
  *  would change how another line reads. */
 export function enterInItem(state: EditorState, from: number, to: number, task: boolean): Edited | null {
   const own = { first: state.doc.lineAt(from).number, last: state.doc.lineAt(to).number };
-  const ended = endedBeside(state, from, to);
+  const hashes = hashesUnder(state, from, to);
+  const { state: open } = state.update({ changes: hashes, filter: false });
+  const ended = hashes.compose(endedBeside(open, from, to));
   if (ended.empty) return inGrowingWindow(state, own, (window) => enterIn(state, from, to, task, own, window));
   const { state: ready } = state.update({ changes: ended, filter: false });
   const [start, end] = [from, to].map((at) => lineBreakSite(ready, ended.mapPos(at, 1)));

@@ -41,6 +41,8 @@ export interface Action {
   readonly marksItems?: boolean;
   /** It puts an item, with all that is in it, in a quote or takes it out. */
   readonly quotes?: boolean;
+  /** It puts an item, with all that is in it, in the item above. */
+  readonly nests?: boolean;
   /** The items it puts in take in the text under them that is indented for
    *  them, so that one cut and pasted back has its own lines again. */
   readonly takesIn?: boolean;
@@ -72,7 +74,7 @@ const keys: readonly Action[] = [
   action("Cmd-Delete", DELETE, (view) => void deleteLineForward(view), { takes: "line", ...LINES }),
   key("Enter", "Enter", BREAK, { takes: "selection", ...LINES }),
   key("Shift-Enter", { key: "Enter", shift: true }, INPUT, { takes: "selection", ...LINES }),
-  key("Tab", "Tab", INPUT, LINES),
+  key("Tab", "Tab", INPUT, { nests: true, ...LINES }),
   key("Shift-Tab", { key: "Tab", shift: true }, DELETE, LINES),
   bound("Alt-ArrowUp", ["move.line"], { moves: "lines" }),
   bound("Alt-ArrowDown", ["move.line"], { moves: "lines" }),
@@ -111,7 +113,7 @@ const clipboard: readonly Action[] = [
   action("paste a word", ["input.paste"], (view) => paste(view, { text: PUT }), { takes: "selection", puts: 1, ...LINES }),
   action("paste bold", ["input.paste"], (view) => paste(view, { text: `**${PUT}**` }), { takes: "selection", puts: 1, ...LINES }),
   action("paste two lines", ["input.paste"], (view) => paste(view, { text: `${PUT}\n${PUT}` }), { takes: "selection", puts: 2, ...LINES }),
-  action("paste an item", ["input.paste"], (view) => paste(view, { text: `- ${PUT}` }), { takes: "selection", puts: 1, shows: true, ...LINES }),
+  action("paste an item", ["input.paste"], (view) => paste(view, { text: `- ${PUT}` }), { takes: "selection", puts: 1, shows: true, takesIn: true, ...LINES }),
   action("paste a page's list", ["input.paste"], (view) => paste(view, { text: `${PUT}\n${PUT}`, html: `<ul><li>${PUT}</li><li>${PUT}</li></ul>` }), { takes: "selection", puts: 2, takesIn: true, ...LINES }),
   action("drop at the start", ["move.drop"], (view) => drop(view, "start"), { moves: "selection", ...LINES }),
   action("drop at the end", ["move.drop"], (view) => drop(view, "end"), { moves: "selection", ...LINES }),

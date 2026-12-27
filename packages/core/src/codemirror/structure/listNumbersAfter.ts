@@ -19,15 +19,18 @@ import { inGrowingWindow } from "./window";
 /** `edit` with the lists it touches numbered, or as it is where it stays
  *  inside one line, touches no list, or numbering would change another
  *  line's reading. */
-export function withListNumbers(state: EditorState, edit: ChangeSet): ChangeSet {
+export const withListNumbers = (state: EditorState, edit: ChangeSet): ChangeSet => numbered(state, edit)?.changes ?? edit;
+
+/** {@link withListNumbers}, with what numbering adds in `then`; null where it
+ *  leaves the edit as it is. `marks` when the edit puts markers on its lines. */
+export function numbered(state: EditorState, edit: ChangeSet, marks = false): Settled | null {
   const own = linesOf(state, edit);
-  if (own === null) return edit;
+  if (own === null) return null;
   const after = state.update({ changes: edit }).state;
   const joined = state.doc.lines - after.doc.lines;
-  if (staysInLine(after, edit, own, joined) || !inList(state, own)) return edit;
+  if ((!marks && staysInLine(after, edit, own, joined)) || !inList(state, own)) return null;
   const baseline = { state: after, undo: edit.invert(state.doc), joined };
-  const settled = inGrowingWindow(state, own, (window) => settle(state, edit, own, window, { baseline, escapes: false }));
-  return settled?.changes ?? edit;
+  return inGrowingWindow(state, own, (window) => settle(state, edit, own, window, { baseline, escapes: false }));
 }
 
 /** `withListNumbers`, or null where `edit` would change the code of a line
@@ -92,10 +95,20 @@ export function withItemsKept(tr: Transaction): (Settled & { selection: EditorSe
   if (gapped) return { ...gapped, selection: tr.newSelection.map(gapped.then, 1) };
   // The item is one the edit empties, or the one under its text, which goes
   // on by itself; what is left of the edit's last line, or the line below.
-  const items = [...(isEmptied(state, edit, own.first) ? [own.first, belowText(state, own.last)] : []), ...(staysOnLine(state, edit, own) ? [] : [own.last, own.last + 1])];
+  const items = [...(isEmptied(state, edit, own.first) ? [own.first, belowText(state, own.last)] : []), ...(staysOnLine(state, edit, own) ? [] : [own.last, own.last + 1, ...itemsAfter(state, own.last)])];
   if (!items.some((number) => isLeftAsText(tr, number))) return null;
   const settled = settledEdit(state, edit);
   return settled && { ...settled, selection: tr.newSelection.map(settled.then, -1) };
+}
+
+/** {@link withItemsKept}, and else the items after a selection of more than one
+ *  line that `tr` replaces, numbered without what was selected. */
+export function withListKept(tr: Transaction): ReturnType<typeof withItemsKept> {
+  const { from, to } = tr.startState.selection.main;
+  const kept = withItemsKept(tr);
+  if (kept || tr.startState.doc.lineAt(from).to >= to) return kept;
+  const settled = numbered(tr.startState, tr.changes);
+  return settled && !settled.then.empty ? { ...settled, selection: tr.newSelection.map(settled.then, -1) } : null;
 }
 
 /** `edit`, which empties the first item on its lines, right under text, with
@@ -133,6 +146,17 @@ function belowText(state: EditorState, number: number): number {
   let below = number + 1;
   while (below <= state.doc.lines && !/^[\s>]*(?:$|[-*+]|\d+[.)])/.test(state.doc.line(below).text)) below++;
   return below;
+}
+
+/** The lines of the items right after those that hold line `number`. */
+function itemsAfter(state: EditorState, number: number): number[] {
+  const { from } = state.doc.line(number);
+  const after: number[] = [];
+  for (let node = treeAt(state, from).resolveInner(from, 1); node.parent; node = node.parent) {
+    const next = node.name === "ListItem" ? node.nextSibling : null;
+    if (next) after.push(state.doc.lineAt(next.from).number);
+  }
+  return after;
 }
 
 /** Whether `edit` leaves of line `number` the marker of an item alone. */

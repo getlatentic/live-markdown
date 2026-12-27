@@ -13,7 +13,7 @@ import { treeAt } from "../core/treeAt";
 import type { Atom, Cover, Inline, Part, Style } from "./model";
 import { countWhile, sums } from "./sums";
 
-const ATOMS: ReadonlySet<string> = new Set(["Escape", "Entity", "Image", "Autolink", "URL", "HTMLTag", "HardBreak", "QuoteMark", "ListMark", "TaskMarker", "HeaderMark", "Comment", "ProcessingInstruction"]);
+const ATOMS: ReadonlySet<string> = new Set(["Escape", "Entity", "Image", "URL", "HTMLTag", "HardBreak", "QuoteMark", "ListMark", "TaskMarker", "HeaderMark", "Comment", "ProcessingInstruction"]);
 
 export interface Read {
   inline: Inline;
@@ -48,6 +48,7 @@ export function read(state: EditorState, from: number, to: number): Read {
 
 function styleOf(state: EditorState, span: InlineSpan): Style {
   const written = { name: span.name, open: openMarker(state, span), close: closeMarker(state, span) };
+  if (span.name === "Autolink") return { ...written, half: written, alone: true };
   if (!span.part || (span.part.open === written.open && span.part.close === written.close)) return written;
   const half = { name: span.name, ...span.part };
   return span.name === "Link" ? { ...written, half, edited: half } : { ...written, half, alone: true };

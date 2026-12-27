@@ -1,9 +1,12 @@
 /**
  * The laws (`laws.ts`) on notes nobody picked: every way to put up to three
- * blocks in and under each other, and a share of the notes of four
- * (`nested.ts`). The notes of four are too many to perform every action
- * everywhere, so each has a share of its cases, and which ones goes round.
- * In four parts, for test files that run beside each other.
+ * blocks in and under each other, and a share of the notes of four and of
+ * five (`nested.ts`). Those are too many to perform every action everywhere,
+ * so each has a share of its cases, and which ones goes round. In four parts,
+ * for test files that run beside each other.
+ *
+ * With `EVERY_CASE=1` it is every action everywhere on every note of four
+ * blocks, over a million cases: some six minutes for the four parts at once.
  */
 
 import { describe, expect, it } from "vitest";
@@ -26,11 +29,14 @@ interface Share {
   cases: number;
 }
 
+const EVERY_CASE: readonly Share[] = [{ size: 4, notes: 1, cases: 1 }];
+
 const SHARES: readonly Share[] = [
   { size: 1, notes: 1, cases: 1 },
   { size: 2, notes: 1, cases: 1 },
   { size: 3, notes: 1, cases: 1 },
-  { size: 4, notes: 16, cases: 5 },
+  { size: 4, notes: 4, cases: 7 },
+  { size: 5, notes: 211, cases: 7 },
 ];
 
 export function holdsForPart(part: number): void {
@@ -38,7 +44,7 @@ export function holdsForPart(part: number): void {
     const findings: Finding[] = [];
     let performed = 0;
     const pause = pauses(10_000);
-    for (const { size, notes, cases } of SHARES) {
+    for (const { size, notes, cases } of import.meta.env.EVERY_CASE ? EVERY_CASE : SHARES) {
       const own = nestedNotes(size).filter((note) => !isRuleWhenEmptied(note)).filter((_, nth) => nth % notes === 0).filter((_, nth) => nth % PARTS === part - 1);
       for (const [nth, note] of own.entries()) {
         await pause();

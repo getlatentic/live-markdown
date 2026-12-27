@@ -43,7 +43,60 @@
   stayed in front of the new text.
 - **Backspace in front of a formula, and Delete behind one, move the caret.**
   They joined the text next to it onto the `$$`, and the formula was lost.
+- **Text cut up to a list item leaves the item's marker out of the text.** With
+  the line break selected too, `- a` cut in front of `- b` left `- - b`. Typing,
+  pasting, dragging and Enter over such a selection are right as well.
+- **A selection that cuts into a formula takes all of it.** One `$$` was left.
+- **Text typed over lines of indented code is code.** It lost its indent, and in
+  a quote the `>` of the line below showed.
+- **Text put right above indented code gets an empty line under it.** The code
+  became part of the text.
+- **Lines pasted in indented code, or beside the fence of a code block, are
+  code.**
+- **A line broken in an address in `<…>` keeps no loose bracket.** The `<` and
+  `>` go when what is left is no address.
+- **The heading button leaves a text's own `#` signs in it.** `a ##` as a
+  heading lost them. Turned off, a heading takes its closing signs with it.
+- **The code button takes the backslashes out of escaped text.** In code they
+  showed.
+- **A selection in a table's header is copied and cut once.** In a list, the
+  text of its last cell came twice.
+- **The caret goes behind the last text of a pasted list.**
+- **Empty lines of a quote show no `>` where they are dropped.**
 - **Text pasted above a table or a formula keeps the empty lines at its end.**
+- **Text that was code keeps its signs.** With the code button off, `# a`
+  became a heading and `$x$` a formula.
+- **A space typed at the end of a `<…>` address goes behind it.** The hidden
+  brackets showed.
+- **A heading joined to the line above leaves no hashes.** The closing ones of
+  `# a #` stayed in the text.
+- **A list or quote button right above a table keeps the table.** Its header
+  went on in the item. An empty line now stands between them.
+- **Enter does not cut a table apart.** With a selection that ended in one, its
+  pipes showed.
+- **Bold, italic and code leave a formula in the selection alone.**
+- **The buttons work on a line with a formula in its text.**
+- **The hidden hashes a heading can end in, as in `# Title #`, stay hidden.** A
+  click at the end of the heading put the caret behind them, and a letter typed
+  there, a paste or Delete made them text. The arrow keys pass them in one
+  press, and Delete joins the line below. A list button on the heading, and
+  deleting the last of its text, take them off.
+- **A selection that ends between two markers of a line is edited as one that
+  ends in front of its text.** Over `- [ ] a` the `[ ]` could stay as text.
+- **Whole lines copied from indented code stay code.** Those that start with a
+  `>` or a `-` became a quote or a list.
+- **A numbered list counts on after an edit over several of its items.** Cut,
+  typed over, replaced by a paste or a line break, or dragged away, they left a
+  gap in the numbers under them. The numbered-list button counts on above
+  indented text too, where it started at 1.
+- **Text put on the line that opens a code block goes in the code.** Pasted,
+  typed or dropped in front of a fence, it broke the block or landed above it.
+  Several lines pasted right behind the fence made the first one its language.
+- **The style, heading and task buttons leave an item's code block alone.** On
+  its opening line they showed the fence.
+- **A drawn line of HTML stays drawn.** Backspace or Delete joined it to the
+  text beside it, and the tags showed. The key now moves the caret onto it, as
+  at a line across the page. An empty line keeps it from the text under it.
 
 ## [0.8.5] - 2026-12-26
 

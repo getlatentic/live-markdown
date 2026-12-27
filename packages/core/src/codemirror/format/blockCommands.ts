@@ -81,14 +81,19 @@ function makeToggleHeading(level: 1 | 2 | 3 | 4 | 5 | 6): Command {
       const heading = entry.info.heading ?? entry.info.headingInItem;
       if (heading) {
         // Already this level → back to a paragraph.
-        changes.push({ from: heading.markFrom, to: heading.markTo, insert: heading.level === level ? "" : marker });
+        const isOff = heading.level === level;
+        changes.push({ from: heading.markFrom, to: heading.markTo, insert: isOff ? "" : marker });
       } else {
         const inItem = textInItem(entry.info);
         changes.push(inItem ? { ...inItem, insert: marker } : swapLineMarker(state, entry, marker));
+        // Hashes the text ends in would be the heading's, and hidden.
+        const hashes = /[ \t](?=#+[ \t]*$)/.exec(entry.line.text);
+        const at = hashes && entry.line.from + hashes.index + 1;
+        if (at && at > (inItem?.to ?? entry.info.list?.markTo ?? entry.info.contentFrom)) changes.push({ from: at, to: at, insert: "\\" });
       }
     }
     return changes;
-  }, { isContainer: false });
+  }, { isContainer: false, needsText: true });
 }
 
 /* -------- Bullet list -------- */
@@ -160,7 +165,7 @@ const toggleTaskList = lineCommand("input.format.task", (state, entries) => {
     }
   }
   return changes;
-});
+}, { needsText: true });
 
 /* -------- Code block (toggle fenced block around selection) -------- */
 

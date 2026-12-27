@@ -23,6 +23,8 @@ export interface Block {
   readonly to: number;
   /** A paragraph, a heading or a cell: markers are read in it. */
   readonly isText: boolean;
+  readonly isCell?: boolean;
+  readonly isHeading?: boolean;
 }
 
 export interface Blocks {
@@ -46,7 +48,7 @@ function textNode(state: EditorState, pos: number): NodeLike | null {
 }
 
 /** Where the text of the line `pos` is on starts, past the line's marks. */
-function textStart(state: EditorState, pos: number): number {
+export function textStart(state: EditorState, pos: number): number {
   const { headingInItem, heading, list, contentFrom } = lineStructure(state, state.doc.lineAt(pos));
   return (headingInItem ?? heading ?? list)?.markTo ?? contentFrom;
 }
@@ -76,7 +78,7 @@ function between(state: EditorState, pos: number, limit: number, step: -1 | 1): 
 
 /** The part of `node` that `from` to `to` can change. */
 function around(state: EditorState, node: NodeLike, from: number, to: number): Block {
-  if (node.name === "TableCell") return { from: node.from, to: node.to, isText: true };
+  if (node.name === "TableCell") return { from: node.from, to: node.to, isText: true, isCell: true };
   let start = textStart(state, Math.max(node.from, from - REACH));
   let end = state.doc.lineAt(Math.min(node.to, to + REACH)).to;
   // A style that reaches past an end is read whole.
@@ -84,7 +86,7 @@ function around(state: EditorState, node: NodeLike, from: number, to: number): B
   for (let span = crossed(state, end); span; span = crossed(state, end)) end = state.doc.lineAt(span.to).to;
   if (from - start > 2 * REACH) start = between(state, from - REACH, start, -1);
   if (end - to > 2 * REACH) end = between(state, to + REACH, end, 1);
-  return { from: Math.min(start, from), to: Math.max(end, to), isText: true };
+  return { from: Math.min(start, from), to: Math.max(end, to), isText: true, isHeading: node.name.startsWith("ATXHeading") };
 }
 
 const crossed = (state: EditorState, pos: number) => spansTouching(state, pos).find((span) => span.from < pos && pos < span.to);
@@ -100,7 +102,9 @@ export function blockAround(state: EditorState, from: number, to = from): Block 
 /** The blocks of text `from` and `to` are in, read. */
 export function blocksOf(state: EditorState, from: number, to: number): Blocks {
   const first = blockAround(state, from, to);
-  const last = to <= first.to ? first : blockAround(state, to);
+  const own = to <= first.to ? first : blockAround(state, to);
+  // Between the cells of a row the block is the line, which holds the cell too.
+  const last = own !== first && !own.isText && own.from < first.to ? { ...own, from: first.to } : own;
   const left = read(state, first.from, first.to);
   return { first, last, left, right: last === first ? left : read(state, last.from, last.to) };
 }

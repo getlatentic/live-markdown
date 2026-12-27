@@ -53,7 +53,10 @@ class CompositionPlace {
     this.made = null;
     if (!markersHidden(state) || state.readOnly || state.selection.ranges.length > 1) return;
     this.made = makePlace(view);
-    if (this.made === null && !view.state.selection.main.empty) visibleDeleteForward(view);
+    if (this.made !== null || view.state.selection.main.empty) return;
+    // No letter can take the place of this selection: it goes first.
+    visibleDeleteForward(view);
+    if (view.state.selection.main.empty) this.made = makePlace(view);
   }
 
   end(event: CompositionEvent, view: EditorView): void {

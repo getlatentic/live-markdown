@@ -42,6 +42,9 @@ function cutsTable(state: EditorState, from: number, to: number, bringsText: boo
   return start !== null && (bringsText || !endsBodyRow(state, start, from));
 }
 
+/** Whether a line break in place of `from`–`to` would leave a part of a table. */
+export const breakCutsTable = (state: EditorState, from: number, to: number): boolean => from < to && cutsTable(state, from, to, false);
+
 /** Text brought up to a header, or a container prefix that takes it in:
  *  the prefix the header ends up with is not the one it had. Without one,
  *  the line above the selection must let a table stand under it. */

@@ -8,6 +8,7 @@ import { insertNewlineAndIndent } from "@codemirror/commands";
 import { EditorSelection, type EditorState, type Line, Prec, type Transaction, type TransactionSpec } from "@codemirror/state";
 import { type Command, EditorView, keymap } from "@codemirror/view";
 
+import { closingAt } from "../core/closingHashes";
 import { lineStructure, type LineStructure, splitPoint } from "../core/lineStructure";
 import { lineBreakSite } from "../interaction/lineBreak";
 import { selectedTextFrom, wholeLinesEnd } from "../interaction/selectedText";
@@ -17,6 +18,7 @@ import { visibleCharBefore } from "../interaction/visiblePosition";
 import { openNumberRange } from "../list/numberEditing";
 import { withItemsKept } from "../structure/listNumbersAfter";
 import { replaceAcross } from "../structure/replaceAcross";
+import { breakCutsTable } from "../table/selectionTableGuard";
 import { startsTable } from "../table/tableJoinGuard";
 import { ACTIONS, type Press } from "./actions";
 import { hostCaretAt, hostLine, lineKeyRulesFacet, namedKindOfLine, runHostRules } from "./hostRules";
@@ -72,13 +74,21 @@ function run(view: EditorView, key: LineKeyName, press: Press, line: LineKind, a
   return actionsFor(key, line, beside, at).some((action) => ACTIONS[action](view, press));
 }
 
-/** Run `key` by the table. False when the table leaves the key to the
+/** Delete by the table. At the end of a heading's text it is for the line
+ *  below: it is pressed behind the hashes the heading can end in. */
+export function deleteKey(view: EditorView): boolean {
+  const { main } = view.state.selection;
+  const closing = main.empty ? closingAt(view.state, main.head) : null;
+  return closing ? lineKey(view, "Delete", closing.to) : lineKey(view, "Delete");
+}
+
+/** Run `key` by the table, pressed at `caret`. False when the table leaves the key to the
  *  bindings below it. */
-export function lineKey(view: EditorView, key: "Backspace" | "Delete" | "Enter" | "Tab" | "Shift-Tab"): boolean {
+export function lineKey(view: EditorView, key: "Backspace" | "Delete" | "Enter" | "Tab" | "Shift-Tab", caret = view.state.selection.main.from): boolean {
   const { state } = view;
   const { main } = state.selection;
   // Enter at the edge of styled text splits the line outside its markers.
-  const from = key === "Enter" ? lineBreakSite(state, main.from) : main.from;
+  const from = key === "Enter" ? lineBreakSite(state, caret) : caret;
   const to = key === "Enter" ? Math.max(from, lineBreakSite(state, wholeLinesEnd(state))) : main.to;
   const line = state.doc.lineAt(from);
   const structure = lineStructure(state, line);
@@ -151,6 +161,10 @@ const enterAt: Command = (view) => lineKey(view, "Enter");
 /** In code a line break is the one Enter makes. */
 const shiftEnterAt: Command = (view) => softBreak(view) || lineKey(view, "Enter");
 
+/** Whether the selection takes a part of a table: the key is taken, and the
+ *  table stays. */
+const leavesTable = ({ state }: EditorView): boolean => state.selection.ranges.some(({ from, to }) => breakCutsTable(state, from, to));
+
 /** `breaks` where a selection with an end in a code block was, in one edit
  *  with the deletion. False for any other selection. */
 function overBlocks(view: EditorView, breaks: Command): boolean {
@@ -158,15 +172,19 @@ function overBlocks(view: EditorView, breaks: Command): boolean {
   const { main, ranges } = state.selection;
   const cut = ranges.length > 1 ? null : replaceAcross(state, selectedTextFrom(state, main.from, main.to, true), main.to);
   if (!cut || cut === "refused") return cut !== null;
-  const left = state.update({ changes: cut.changes, selection: EditorSelection.cursor(cut.caret) }).state;
+  const taken = state.update({ changes: cut.changes, selection: EditorSelection.cursor(cut.caret), filter: false });
+  // An item left without text right under other text would be text to them.
+  const items = withItemsKept(taken);
+  const left = items ? state.update({ changes: items.changes, selection: items.selection, filter: false }).state : taken.state;
   let broken: Transaction | null = null;
-  // These commands ask a view for its state and dispatch alone.
+  // These commands ask a view for its state and dispatch alone. The rules for
+  // edits are for the whole edit, not for a note without the selection.
   const target = { state: left, dispatch: (tr: Transaction) => void (broken = tr) };
-  const asView = { ...target, dispatch: (...specs: TransactionSpec[]) => target.dispatch(left.update(...specs)) } as unknown as EditorView;
+  const asView = { ...target, dispatch: (...specs: TransactionSpec[]) => target.dispatch(left.update(...specs, { filter: false })) } as unknown as EditorView;
   if (!breaks(asView)) insertNewlineAndIndent(target);
   if (!broken) return true;
   const { changes, newSelection } = broken as Transaction;
-  const edit = { changes: cut.changes.compose(changes), selection: newSelection };
+  const edit = { changes: (items?.changes ?? taken.changes).compose(changes), selection: newSelection };
   view.dispatch({ ...(withItemsKept(state.update({ ...edit, filter: false })) ?? edit), userEvent: "input", scrollIntoView: true });
   return true;
 }
@@ -175,7 +193,7 @@ function overBlocks(view: EditorView, breaks: Command): boolean {
  *  Backspace and Delete are bound in `deleteNormalizerKeymap`. */
 export const lineKeysKeymap = Prec.highest(
   keymap.of([
-    { key: "Enter", run: (view) => overBlocks(view, enterAt) || lineKey(view, "Enter"), shift: (view) => overBlocks(view, shiftEnterAt) || shiftEnterAt(view) },
+    { key: "Enter", run: (view) => leavesTable(view) || overBlocks(view, enterAt) || lineKey(view, "Enter"), shift: (view) => leavesTable(view) || overBlocks(view, shiftEnterAt) || shiftEnterAt(view) },
     { key: "Tab", run: (view) => lineKey(view, "Tab"), shift: (view) => lineKey(view, "Shift-Tab") },
   ]),
 );

@@ -4,7 +4,7 @@
  * each style in to where its markers work, and `print` writes it down.
  */
 
-import { isPadded } from "../core/inlineSpan";
+import { isAddress, isPadded } from "../core/inlineSpan";
 import { FLANKED, type Inline, type Part, type Style } from "./model";
 import { countWhile, sums } from "./sums";
 
@@ -57,9 +57,10 @@ class Ends {
  *  gives up the spaces and signs at its ends that stop them; one with no
  *  place left goes. */
 export function settled(inline: Inline): Inline {
-  // A link or a highlight of nothing but space is none.
+  // A link or a highlight of nothing but space is none, and neither is an
+  // address cut to what is not one.
   let covers = inline.covers
-    .filter(({ style, from, to }) => style.name === "InlineCode" || FLANKED.has(style.name) || inline.text.slice(from, to).trim() !== "")
+    .filter(({ style, from, to }) => style.name === "InlineCode" || FLANKED.has(style.name) || (style.name === "Autolink" ? isAddress(inline.text.slice(from, to)) : inline.text.slice(from, to).trim() !== ""))
     .map((cover, order): Placed => ({ ...cover, order }));
   const ends = new Ends(covers);
   const atoms = { from: new Map(inline.atoms.map((atom) => [atom.from, atom])), to: new Map(inline.atoms.map((atom) => [atom.to, atom])) };

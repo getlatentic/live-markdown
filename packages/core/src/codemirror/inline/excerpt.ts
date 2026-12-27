@@ -3,6 +3,7 @@
 
 import type { EditorState } from "@codemirror/state";
 
+import { closingFrom } from "../core/closingHashes";
 import { inText } from "../core/inlineSpan";
 import { lineStructure, nestedMarkersEnd } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
@@ -25,10 +26,17 @@ function textStart(state: EditorState, pos: number): number {
 }
 
 /** `from` to `to` as markdown of its own. Markers at either end that stand in
- *  front of a line's text are taken as they are written. */
+ *  front of a line's text are taken as they are written. The hashes a heading
+ *  ends in stay behind where the marker it starts with does. */
 export function excerpt(state: EditorState, from: number, to: number): string {
   if (!markersHidden(state)) return state.sliceDoc(from, to);
   const start = textStart(state, from);
+  const line = state.doc.lineAt(from);
+  const closing = from < start ? null : closingFrom(state, line);
+  if (closing !== null && from <= closing && closing < to) {
+    const below = to <= line.to ? "" : state.sliceDoc(line.to, line.to + 1) + excerpt(state, line.to + 1, to);
+    return textExcerpt(state, from, closing) + below;
+  }
   const end = to <= textStart(state, to) ? state.doc.lineAt(to).from - 1 : to;
   if (end <= start && (from < start || end < to)) return state.sliceDoc(from, to);
   if (from < start || end < to) return state.sliceDoc(from, Math.max(from, start)) + textExcerpt(state, Math.max(from, start), end) + state.sliceDoc(end, to);
@@ -46,6 +54,7 @@ function textExcerpt(state: EditorState, from: number, to: number): string {
 /** The styled text from `from` to `to`, or null where it is not in one block. */
 export function styledExcerpt(state: EditorState, from: number, to: number): Inline | null {
   const { first, last, left } = blocksOf(state, from, to);
+  to = Math.max(from, Math.min(to, closingFrom(state, state.doc.lineAt(from)) ?? to));
   return first === last && first.isText ? part(left.inline, left.offsetOf(from), left.offsetOf(to)) : null;
 }
 

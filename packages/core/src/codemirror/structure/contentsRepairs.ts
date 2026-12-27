@@ -5,8 +5,9 @@
 import type { ChangeSpec, EditorState, Text } from "@codemirror/state";
 
 import { treeAt } from "../core/treeAt";
-import { containersAfter, hasItem, isItem, type Site } from "./editSite";
-import type { Container, Region } from "./model";
+import { containersAfter, depthOf, hasItem, isItem, type Site } from "./editSite";
+import type { Container, ModelLine, Region } from "./model";
+import { startsUnderText } from "./markers";
 import { type Replacement, difference, printLine } from "./print";
 import { readSpan } from "./read";
 
@@ -16,15 +17,23 @@ export type Repair = (site: Site, was: Region, is: Region, containers: readonly 
 export const gapBack: Repair = ({ after, below }, was, is) => {
   const above = was.lines[was.lines.length - 2];
   if (!above || above.leaf !== "blank" || above.marks.size === 0 || !is.lines[is.lines.length - 1].continuesParagraph) return null;
-  const line = after.doc.line(below.is);
-  return [{ from: line.from, insert: /^[\s>]*/.exec(line.text)![0].trimEnd() + after.lineBreak }];
+  return [emptyLineAbove(after, below.is)];
 };
 
-/** The empty line above indented code: text right above would take it in. */
-function codeApart(after: EditorState, was: Region, is: Region, number: number): ChangeSpec[] {
-  const [line, now] = [was.lines[was.lines.length - 1], is.lines[is.lines.length - 1]];
-  return line.leaf === "CodeBlock" && line.startsLeaf && now.continuesParagraph ? [{ from: after.doc.line(number).from, insert: after.lineBreak }] : [];
+/** An empty line above line `number`, in the quotes that line is in. */
+function emptyLineAbove(after: EditorState, number: number): Replacement {
+  const { from, text } = after.doc.line(number);
+  return { from, to: from, insert: /^[\s>]*/.exec(text)![0].trimEnd() + after.lineBreak };
 }
+
+/** The empty line above indented code: text right above would take it in. */
+function codeApart(after: EditorState, was: Region, is: Region, number: number): Replacement[] {
+  const [line, now] = [was.lines[was.lines.length - 1], is.lines[is.lines.length - 1]];
+  return line.leaf === "CodeBlock" && line.startsLeaf && now.continuesParagraph ? [emptyLineAbove(after, number)] : [];
+}
+
+/** That line alone, for code the edit is not in one item with. */
+export const codeKeptApart: Repair = ({ after, below }, was, is) => codeApart(after, was, is, below.is);
 
 /** The lines the edit wrote, put in the innermost item around them. */
 export const linesIntoItem: Repair = ({ after, first, last, below }, was, is, containers) => {
@@ -69,7 +78,7 @@ export const contentsMoved: Repair = (site, was, is, containers) => {
   const now = is.lines[is.lines.length - 1];
   const isCode = was.lines[was.lines.length - 1].leaf === "CodeBlock";
   const at = isCode ? now.containers.findIndex((container) => isItem(container) && !containers.includes(container)) : -1;
-  const takenIn = at < 0 ? [] : itemsAbove(is, at);
+  const takenIn = at < 0 ? [] : itemsAbove(after, is, at);
   const own = new Set(lines.slice(below.was - under).flatMap(({ marks }) => [...marks]));
   const lost = new Set(containersAfter(site, was.lines[was.lines.length - 1], is.lines).filter(isItem).filter((item) => !hasItem(containers, item)).map(({ markAt }) => markAt));
   const inner = (container: Container) => isItem(container) && own.has(container);
@@ -86,8 +95,27 @@ export const contentsMoved: Repair = (site, was, is, containers) => {
     const written = line.written === line.containers.length ? all.length : Math.min(line.written, all.length);
     return difference(source, printLine({ ...line, text, containers: all, written }), from);
   });
-  return [...codeApart(after, was, is, below.is), ...moved];
+  return [...codeApart(after, was, is, below.is), ...moved, ...itemApart(site, under + lines.length, lines[lines.length - 1], containers)];
 };
+
+/** That, for text whose further indent would put it in another item. */
+export const movedWithoutIndent: Repair = (site, was, is, containers) => {
+  const [line, now] = [was.lines[was.lines.length - 1], is.lines[is.lines.length - 1]];
+  if (!site.keepsIndent || depthOf(now.containers) <= depthOf(line.containers)) return null;
+  return contentsMoved({ ...site, keepsIndent: false }, was, is, containers);
+};
+
+/** The empty line above the item on line `number`, which text moved right above
+ *  it, out of its list, would take in. One with no text gets it as every edit
+ *  leaves it one (`listNumbersAfter.ts`). */
+function itemApart({ state, after, edit }: Site, number: number, above: ModelLine, containers: readonly Container[]): Replacement[] {
+  if (number > state.doc.lines || above.leaf !== "Paragraph") return [];
+  const [line] = readSpan(state, number, number).lines;
+  const depth = line.containers.length - line.marks.size;
+  const isInList = containers[depth] !== undefined && isItem(containers[depth]);
+  if (line.marks.size === 0 || isInList || line.text.trim() === "" || startsUnderText(line.source!.replace(/^[\s>]*/, ""))) return [];
+  return [emptyLineAbove(after, after.doc.lineAt(edit.mapPos(state.doc.line(number).to, -1)).number)];
+}
 
 /** Both: the block below an item left without text is indented for an item in
  *  it that is gone. */
@@ -100,13 +128,20 @@ export const gapClosedOnMoved: Repair = (site, was, is, containers) => {
 
 /** The items from depth `at` on that the last line with text above the last
  *  line of `region` is in, up to a quote. */
-function itemsAbove({ lines }: Region, at: number): Container[] {
-  const above = lines.slice(0, -1).reverse().find(({ leaf, marks }) => leaf !== "blank" || marks.size > 0) ?? lines[lines.length - 1];
+function itemsAbove(after: EditorState, { firstLine, lines }: Region, at: number): Container[] {
+  const above = lines.slice(0, -1).reverse().find(({ leaf, marks }) => leaf !== "blank" || marks.size > 0) ?? textAbove(after, firstLine) ?? lines[lines.length - 1];
   // An empty item has nothing under it past an empty line.
   const { containers } = above.leaf === "blank" && above !== lines[lines.length - 2] ? lines[lines.length - 1] : above;
   const under = containers.slice(at);
   const quote = under.findIndex((container) => !isItem(container));
   return quote < 0 ? under : under.slice(0, quote);
+}
+
+/** The last line with text above line `number`; null at the top. */
+function textAbove(after: EditorState, number: number): ModelLine | null {
+  let above = number - 1;
+  while (above > 0 && /^[\s>]*$/.test(after.doc.line(above).text)) above -= 1;
+  return above > 0 ? readSpan(after, above, above).lines[0] : null;
 }
 
 /** The last line that goes with the line below: of its block, of an item it

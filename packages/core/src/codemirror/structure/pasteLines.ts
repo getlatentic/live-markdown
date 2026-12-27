@@ -16,6 +16,7 @@ import { textStartFrom } from "../core/textStart";
 import { treeAt } from "../core/treeAt";
 import { lineBreakSite } from "../interaction/lineBreak";
 import { withoutMargins } from "./copiedMargin";
+import { pastedInHeading } from "./joinedHeading";
 import { cutAt, offsetIn } from "./enterInItem";
 import { MARKER_START, pastMarker } from "./markers";
 import type { Container, Item, ModelLine, Region } from "./model";
@@ -73,7 +74,7 @@ const bareMarker = (text: string): string => /^(?:#+|[-*+])(?:[ \t]+\[[ xX]\])?(
  *  `isMarkdown` says its markers are known to be markers. */
 export function pasteLines(state: EditorState, pos: number, inserted: Text, isMarkdown = false): PastedLines | null {
   if (!markersHidden(state)) return null;
-  return pasteInEmptied(state, pos, inserted, isMarkdown) ?? pasteAt(state, pos, inserted, isMarkdown);
+  return pastedInHeading(state, pos, inserted, (left) => pasteAt(left, pos, inserted, isMarkdown)) ?? pasteInEmptied(state, pos, inserted, isMarkdown) ?? pasteAt(state, pos, inserted, isMarkdown);
 }
 
 /** The paste of text in an item that has none, over lines of its own further
@@ -162,10 +163,11 @@ function keptText(line: ModelLine): ModelLine {
   return isText ? { ...line, text: line.text.replace(/^(\s*\d*)(?=[-*+.)])/, "$1\\") } : line;
 }
 
-/** Whether `line` is in a quote or an item, with its marker or without. */
-export function inContainer(state: EditorState, line: Line): boolean {
+/** Whether `line` is in a quote or an item, with its marker or without; in one
+ *  of `names` where they are given. */
+export function inContainer(state: EditorState, line: Line, names = ["Blockquote", "ListItem"]): boolean {
   for (let node: TreeNode | null = treeAt(state, line.to).resolveInner(line.to, -1); node; node = node.parent) {
-    if (node.name === "Blockquote" || node.name === "ListItem") return true;
+    if (names.includes(node.name)) return true;
   }
   return false;
 }
@@ -206,7 +208,7 @@ function pasteIn(state: EditorState, at: number, pasted: Region, landing: Landin
   const offset = Math.max(0, offsetIn(state, region, at));
   // A heading is one line: only text joins it.
   const goesAbove = landing.atStart && (whole || (isHeading(line) && (!holdsText(rows[0]) || isQuoted(rows[0])))) && line.text.slice(offset).trim() !== "";
-  const made = goesAbove ? above(line, rows, offset) : into(state, line, rows, at, offset, landing, whole);
+  const made = goesAbove ? above(line, rows, offset) : apartFromText(into(state, line, rows, at, offset, landing, whole));
   const ownItem = line.containers[line.containers.length - 1];
   if (made.lastItem && ownItem?.kind === "item" && made.lastItem !== ownItem) moveRestOfItem(region, index, ownItem, made.lastItem);
   const apart = gapBelow(made, line, region.lines[index + 1]);
@@ -296,6 +298,15 @@ function itemReadsAsText(above: ModelLine, below: ModelLine): boolean {
   return isFirst && above.leaf === "Paragraph" && (below.text.trim() === "" || startsNoList(below));
 }
 
+/** The pasted lines with an empty line where the first of them starts an item
+ *  that would be text right under the line at the caret. */
+function apartFromText(made: Made): Made {
+  const [line, first] = made.lines;
+  if (!first || first.marks.size === 0 || !itemReadsAsText(line, first)) return made;
+  const gap = blankIn(first, first.containers.slice(0, first.containers.length - first.marks.size));
+  return { ...made, lines: [line].concat(gap, made.lines.slice(1)), caret: { ...made.caret, line: made.caret.line + (made.caret.line > 0 ? 1 : 0) } };
+}
+
 /** The empty line under a paste that ends in an item or a quote of its own,
  *  which would take in the line of text `below`: one that stood apart from
  *  the caret's line, or went on from it where no text goes down with the
@@ -318,7 +329,8 @@ function codeInItem(below: ModelLine[], last: ModelLine): ModelLine[] | "past th
   const quote = under.findIndex(({ kind }) => kind === "quote");
   const items = quote < 0 ? under : under.slice(0, quote);
   if (items.length === 0 || code.containers.some((container, i) => last.containers[i] !== container)) return below;
-  const end = below.findIndex((line, i) => i > from && line.leaf !== "CodeBlock" && line.leaf !== "blank");
+  const isOfCode = (line: ModelLine) => line.leaf === "CodeBlock" && kinds(line) === kinds(code);
+  const end = below.findIndex((line, i) => i > from && !isOfCode(line) && line.leaf !== "blank");
   if (end < 0 && !below[below.length - 1].endsLeaf) return "past the window";
   return below.map((line, i) => (line.leaf === "CodeBlock" && (end < 0 || i < end) ? { ...line, containers: [...code.containers, ...items], written: code.containers.length + items.length } : line));
 }

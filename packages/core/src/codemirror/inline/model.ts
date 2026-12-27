@@ -49,8 +49,8 @@ export interface Inline {
 /** The styles whose markers count only beside certain characters. */
 export const FLANKED: ReadonlySet<string> = new Set(["StrongEmphasis", "Emphasis", "Strikethrough"]);
 
-/** Whether its text is plain: markers in code are code, and in a wikilink
- *  with no other name they are a part of the note's. */
+/** Whether its text is plain: markers in code are code, and in an address
+ *  or a wikilink with no other name they are a part of it. */
 export const isPlain = (style: Style): boolean => style.name === "InlineCode" || Boolean(style.alone && style.half);
 
 const sameStyle = (a: Style, b: Style): boolean =>

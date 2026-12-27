@@ -5,11 +5,11 @@
  * fence goes only with its whole block, so no edit leaves one alone.
  */
 
-import type { ChangeSpec, EditorState, Line, Text } from "@codemirror/state";
+import { type ChangeSpec, type EditorState, type Line, Text } from "@codemirror/state";
 
 import { fenceContentFrom } from "../code/fenceContent";
 import { markersHidden } from "../core/markersHidden";
-import { blockPrefixEnd } from "../core/lineStructure";
+import { blockPrefixEnd, lineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { replaceStyled } from "../inline/edit";
 import { dropLines } from "./dropLines";
@@ -38,8 +38,10 @@ function leafAt(state: EditorState, pos: number): TreeNode | null {
   return leaf && /List$/.test(leaf.name) ? null : leaf;
 }
 
-interface Fence {
+export interface Fence {
   from: number;
+  /** Where the marks that open it end. */
+  markTo: number;
   to: number;
   opener: Line;
   closer: Line | null;
@@ -51,7 +53,8 @@ interface Fence {
 /** Where the code on `line` of `fence` starts, past its container's marks. */
 const codeStart = (fence: Fence, line: Line): number => fenceContentFrom(line, fence.from - fence.opener.from);
 
-function fenceOn(state: EditorState, line: Line): Fence | null {
+/** The code block with fences that `line` is in. */
+export function fenceOn(state: EditorState, line: Line): Fence | null {
   let node = treeAt(state, line.to).resolveInner(line.to, -1) as unknown as TreeNode | null;
   while (node && node.name !== "FencedCode") node = node.parent;
   if (!node) return null;
@@ -61,7 +64,7 @@ function fenceOn(state: EditorState, line: Line): Fence | null {
   const last = closer ? closer.number - 1 : state.doc.lineAt(node.to).number;
   const hasCode = last > opener.number;
   const codeFrom = hasCode ? fenceContentFrom(state.doc.line(opener.number + 1), node.from - opener.from) : opener.to;
-  return { from: node.from, to: node.to, opener, closer, codeFrom, codeTo: hasCode ? state.doc.line(last).to : opener.to };
+  return { from: node.from, markTo: marks[0].to, to: node.to, opener, closer, codeFrom, codeTo: hasCode ? state.doc.line(last).to : opener.to };
 }
 
 /** What the edit makes of the block at the selection's end. */
@@ -123,17 +126,31 @@ const cutsTable = (state: EditorState, pos: number): boolean => {
 
 /** `text` as lines of code: each stands behind what the code's lines have in
  *  front of them. A block with no line of code gets its first. */
-function codeLines(state: EditorState, fence: Fence, text: string): string {
+export function codeLines(state: EditorState, fence: Fence, text: string): string {
   const { opener } = fence;
   const prefix = state.sliceDoc(opener.from, fence.from).replace(/[^>\s]/g, " ");
   const hasNone = fence.codeFrom === opener.to && text !== "";
   return (hasNone ? `\n${text}` : text).replace(/\n/g, state.lineBreak + prefix);
 }
 
-/** `text` put over `from`–`to` as it goes in the code block both are in; as it
- *  is anywhere else. */
+/** What a line of indented code has in front of its code: the marks and indent
+ *  of what it is in, and four columns. */
+function indentOfCode(state: EditorState, line: Line): string {
+  const prefix = state.sliceDoc(line.from, blockPrefixEnd(state, line)).replace(/[^>\s]/g, " ");
+  return prefix + (/^(?: {4}| {0,3}\t)/.exec(line.text.slice(prefix.length))?.[0] ?? "");
+}
+
+/** `text` put over `from`–`to` as it goes in the code block `from` is in, where
+ *  no other text comes behind it; as it is anywhere else. */
 export function asCode(state: EditorState, from: number, to: number, text: Text): Text {
-  const fence = text.lines > 1 && markersHidden(state) ? fenceOn(state, state.doc.lineAt(from)) : null;
+  if (text.lines === 1 || !markersHidden(state)) return text;
+  const line = state.doc.lineAt(from);
+  const fence = fenceOn(state, line);
+  const lower = state.doc.lineAt(to);
+  if (!fence && lineStructure(state, line).inCode && (lineStructure(state, lower).inCode || (from < to && to === lower.to))) {
+    const indent = indentOfCode(state, line);
+    return from < line.from + indent.length ? text : state.toText(text.toString().replace(/\n/g, state.lineBreak + indent));
+  }
   return fence && from > fence.opener.to && to <= fence.codeTo ? state.toText(codeLines(state, fence, text.toString())) : text;
 }
 
@@ -144,15 +161,17 @@ export function replaceAcross(state: EditorState, from: number, to: number, text
   if (from === to || !markersHidden(state)) return null;
   const upper = fenceOn(state, state.doc.lineAt(from));
   const lower = fenceOn(state, state.doc.lineAt(to));
-  if (!upper && !lower) return null;
+  if (!upper && !lower) return withinIndentedCode(state, from, to, text);
   if (upper && lower && upper.from === lower.from) return withinFence(state, from, to, text, upper);
   if (cutsTable(state, from) || cutsTable(state, to)) return null;
+  // Lines put in from indented code on, up to a block with fences, are more of it.
+  if (!upper) text = asCode(state, from, to, Text.of(text.split("\n"))).toString();
   const start = state.doc.lineAt(from);
   const end = state.doc.lineAt(to);
   const inCode = (fence: Fence | null, line: Line) => fence !== null && line.number > fence.opener.number;
   // Whole lines go, with no line left for what was in them.
   if (text === "" && from === start.from && to === end.from && !inCode(upper, start) && !inCode(lower, end)) {
-    return dropLines(state, state.changes([]), to, start.number - 1, end.number) ?? "refused";
+    return dropLines(state, state.changes([]), to, start.number - 1, end.number) ?? droppedUnderText(state, start, end) ?? "refused";
   }
   const first = firstEnd(state, from, to, upper);
   const last = lastEnd(state, to, lower);
@@ -186,4 +205,27 @@ function withinFence(state: EditorState, from: number, to: number, text: string,
   const [start, end] = [Math.min(codeFrom(from), fence.codeTo), Math.min(codeFrom(to), fence.codeTo)];
   const insert = codeLines(state, fence, text);
   return { changes: state.changes({ from: start, to: Math.max(start, end), insert }), caret: start + insert.length };
+}
+
+/** The lines from `start` to `end` dropped with an empty line in their place,
+ *  for an item that can not start right under the text above them. */
+function droppedUnderText(state: EditorState, start: Line, end: Line): Edited | null {
+  if (start.number === 1) return null;
+  const above = state.doc.line(start.number - 1);
+  const marks = state.sliceDoc(above.from, blockPrefixEnd(state, above)).replace(/[^>\s]/g, " ").trimEnd();
+  const gap = state.changes({ from: above.to, insert: state.lineBreak + marks });
+  return dropLines(state, gap, end.from, above.number, end.number);
+}
+
+/** Both ends on two lines of one block of indented code: what is left of them
+ *  is code still. Null anywhere else, and where all of the block goes. */
+function withinIndentedCode(state: EditorState, from: number, to: number, text: string): Edited | null {
+  const [first, last] = [state.doc.lineAt(from), state.doc.lineAt(to)];
+  let block = treeAt(state, last.to).resolveInner(first.to, -1) as unknown as TreeNode | null;
+  while (block && block.name !== "CodeBlock") block = block.parent;
+  if (!block || first.number === last.number || block.to < last.from || (from <= block.from && to >= block.to)) return null;
+  const codeFrom = (line: Line) => Math.min(line.to, line.from + indentOfCode(state, line).length);
+  const start = Math.max(from, codeFrom(first));
+  const insert = text.replace(/\n/g, state.lineBreak + indentOfCode(state, first));
+  return { changes: state.changes({ from: start, to: Math.max(start, to, codeFrom(last)), insert }), caret: start + insert.length };
 }
