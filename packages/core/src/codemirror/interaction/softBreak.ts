@@ -11,7 +11,7 @@ import type { Command } from "@codemirror/view";
 import { headingTextEnd, lineStructure } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
 import { breakStyled } from "../inline/break";
-import { withItemsKept } from "../structure/listNumbersAfter";
+import { withListKept } from "../structure/listNumbersAfter";
 import { wholeLinesEnd } from "./selectedText";
 import { lineBreakSite } from "./lineBreak";
 
@@ -37,7 +37,7 @@ export const softBreak: Command = (view) => {
   if (!broken) return false;
   const edit = { changes: changes.compose(marked.state.changes(broken)), selection: EditorSelection.cursor(broken.from + broken.insert.length + cut.caret) };
   view.dispatch({
-    ...(withItemsKept(state.update({ ...edit, filter: false })) ?? edit),
+    ...(withListKept(state.update({ ...edit, filter: false })) ?? edit),
     userEvent: "input",
     scrollIntoView: true,
   });

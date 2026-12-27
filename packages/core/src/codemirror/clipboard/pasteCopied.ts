@@ -5,6 +5,8 @@ import { type EditorState, Text, type TransactionSpec } from "@codemirror/state"
 
 import { besideBlock } from "../interaction/blockEdgeTyping";
 import { lineBreakSite } from "../interaction/lineBreak";
+import { markersHidden } from "../core/markersHidden";
+import { pastedOnOpener } from "../structure/openerText";
 import { asCode } from "../structure/replaceAcross";
 import { takesBlockBelow } from "../structure/underBlock";
 import { AS_MARKDOWN, CODE, countedFromOne, IN_PLACE, inCode, LINE, LINE_OF_CODE, lineInText, MARKED, pasteInPlace, pastedElsewhere, TEXT } from "./copiedFrom";
@@ -17,7 +19,7 @@ export function pasteBesideBlock(state: EditorState, text: string): TransactionS
   const { main, ranges } = state.selection;
   const plain = text.replace(/\r\n?/g, "\n");
   if (ranges.length > 1 || !main.empty || plain.trim() === "") return null;
-  const beside = besideBlock(state, main.from, plain, true) ?? behindFence(state, plain);
+  const beside = besideBlock(state, main.from, plain, true) ?? onFence(state, plain);
   return beside && { ...beside, userEvent: beside.userEvent ?? "input.paste" };
 }
 
@@ -25,10 +27,12 @@ export function pasteBesideBlock(state: EditorState, text: string): TransactionS
 export const pasteText = (state: EditorState, text: string, userEvent: PasteEvent = "input.paste"): TransactionSpec =>
   pasteBesideBlock(state, text) ?? { ...state.replaceSelection(text), userEvent };
 
-/** `text` pasted in the code where a selection put on its fence goes. A caret
- *  is on a fence where a note opens with one. Whole lines go above it. */
-function behindFence(state: EditorState, text: string): TransactionSpec | null {
+/** `text` pasted in the code of a block whose fence the caret is on: the one
+ *  that opens it, or the one a selection put there leaves. */
+function onFence(state: EditorState, text: string): TransactionSpec | null {
   const { head } = state.selection.main;
+  const put = markersHidden(state) ? pastedOnOpener(state, head, text) : null;
+  if (put) return { changes: { from: put.from, insert: put.insert }, selection: { anchor: put.from + put.caret } };
   if (text.endsWith("\n") || !/```|~~~/.test(state.doc.lineAt(head).text)) return null;
   const at = state.update({ selection: { anchor: head } }).state.selection.main.head;
   if (at === head || !inCode(state, at)) return null;

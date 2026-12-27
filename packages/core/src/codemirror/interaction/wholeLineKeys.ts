@@ -10,7 +10,6 @@ import { markdownLanguage } from "@codemirror/lang-markdown";
 import { EditorSelection, type EditorState, Prec } from "@codemirror/state";
 import { type Command, type EditorView, keymap, runScopeHandlers } from "@codemirror/view";
 
-import { closingAt } from "../core/closingHashes";
 import { markersHidden } from "../core/markersHidden";
 import { textStartFrom } from "../core/textStart";
 import { swapped } from "../inline/swap";
@@ -60,7 +59,7 @@ const deleteLines: Command = (view) => {
   if (view.state.selection.main.empty) return true;
   visibleDeleteForward(view);
   const { head } = view.state.selection.main;
-  view.dispatch({ selection: view.state.doc.eq(state.doc) ? main : { anchor: textStartFrom(view.state, head) ?? closingAt(view.state, head)?.from ?? head } });
+  view.dispatch({ selection: view.state.doc.eq(state.doc) ? main : { anchor: textStartFrom(view.state, head) ?? head } });
   return true;
 };
 

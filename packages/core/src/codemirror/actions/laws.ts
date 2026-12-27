@@ -1,7 +1,7 @@
 /**
  * What no edit may do to a note, whatever it is: lose or make words, change
- * how a line it was not on reads, show a marker, or make or lose a line
- * break. Read from the parser's tree and the page drawn, without the code
+ * how a line it was not on reads, show a marker, leave a gap in the numbers
+ * of a list, or make or lose a line break. Read from the parser's tree and the page drawn, without the code
  * that made the edit.
  */
 
@@ -35,6 +35,8 @@ export interface Reading {
   dashes: number;
   /** The markers that start an item or a heading. */
   starts: number;
+  /** Items whose number is not the one after the number above. */
+  gaps: number;
   /** The blocks the caret is in, whether markers are text there, its line, and
    *  the letter behind it, or behind the selection, on that line. */
   caret: { blocks: string; isLiteral: boolean; line: number; next: string | null };
@@ -59,10 +61,20 @@ function numbersShown(view: EditorView): number {
   return shown;
 }
 
+/** The items of a list, from where they start in `text`, that do not count on.
+ *  Right under text GitHub starts a list only at a 1 with text, so the empty
+ *  items in front of that one can be 1 too. */
+function gapsIn(text: string, items: readonly number[]): number {
+  const markers = items.map((from) => /^[ \t]*(\d+)[.)][ \t]*(.?)/.exec(text.slice(from))!);
+  const [above = ""] = text.slice(0, items[0]).split("\n").slice(-2, -1);
+  const opening = /[a-w]/.test(above) ? markers.findIndex(([, , first]) => first !== "") : 0;
+  return markers.filter(([, digits], i) => i > 0 && Number(digits) !== Number(markers[i - 1][1]) + 1 && !(i <= opening && Number(digits) === 1)).length;
+}
+
 export function read(view: EditorView): Reading {
   const { doc } = view.state;
-  // The words of a new table are no letters of the note.
-  const text = doc.toString().replace(/Header|Cell/g, (word) => "_".repeat(word.length));
+  // The words of a new table and the tags of HTML are no letters of the note.
+  const text = doc.toString().replace(/Header|Cell|<\/?p>/g, (word) => "_".repeat(word.length));
   const tree = treeAt(view.state, doc.length);
   const letters: Letter[] = [];
   for (let at = 0; at < text.length; at++) {
@@ -92,18 +104,19 @@ export function read(view: EditorView): Reading {
   const isWholeLines = !main.empty && /^(?:[ >]|[-*+] |\d+\. )*$/.test(doc.sliceString(doc.lineAt(main.to).from, main.to));
   const behind = isWholeLines ? null : /[a-w]/.exec(text.slice(main.to, doc.lineAt(main.to).to));
   const caret = { line: doc.lineAt(main.head).number, next: behind && behind[0], blocks: namesAt(main.head, -1).filter((name) => BLOCK.test(name) && !/Paragraph|Task|Heading/.test(name)).join(" in "), isLiteral };
-  const selected = view.state.sliceDoc(main.from, main.to).replace(NOT_LETTERS, "");
-  let [rules, starts] = [0, 0];
+  const selected = lettersOf(view.state.sliceDoc(main.from, main.to));
+  let [rules, starts, gaps] = [0, 0, 0];
   tree.iterate({
-    enter: ({ name }) => {
+    enter: ({ name, node }) => {
+      if (name === "OrderedList") gaps += gapsIn(text, node.getChildren("ListItem").map(({ from }) => from));
       if (name === "HorizontalRule") rules += 1;
       if (name === "ListItem" || name.startsWith("ATXHeading")) starts += 1;
     },
   });
-  return { caret, starts, selected, isRange: !main.empty, letters, rules, dashes: (text.match(/-{3,}/g) ?? []).length, signs: seen(view).replace(/\w/g, "").length + numbersShown(view) };
+  return { caret, starts, gaps, selected, isRange: !main.empty, letters, rules, dashes: (text.match(/-{3,}/g) ?? []).length, signs: seen(view).replace(/\w/g, "").length + numbersShown(view) };
 }
 
-const NOT_LETTERS = /[^a-w]/g;
+const lettersOf = (text: string): string => text.replace(/<\/?p>|[^a-w]/g, "");
 
 const chars = (letters: readonly Letter[]): string => letters.map((letter) => letter.char).join("");
 const sorted = (text: string): string => [...text].sort().join("");
@@ -286,7 +299,7 @@ function linesOn(action: Action, before: Reading, place: Place, lineOf: (at: num
 
 /** What `action` broke, performed at `place`; null when it kept every law. */
 export function broken(action: Action, before: Reading, after: Reading, note: string, place: Place): string | null {
-  const selected = note.slice(place.from, place.to).replace(NOT_LETTERS, "");
+  const selected = lettersOf(note.slice(place.from, place.to));
   const lines = linesOn(action, before, place, (at) => note.slice(0, at).split("\n").length);
   if (action.moves === "selection") for (const { line } of [before.letters[0], before.letters[before.letters.length - 1]]) lines.add(line);
   const lost = words(action, before, after, selected);
@@ -294,6 +307,8 @@ export function broken(action: Action, before: Reading, after: Reading, note: st
   if (after.signs > before.signs && !action.shows && !action.copies && !before.caret.isLiteral && !(place.from < place.to && after.caret.isLiteral)) return `markers: ${after.signs - before.signs} shown`;
   if (after.rules < before.rules && after.dashes >= before.dashes && !action.shows) return "rules: a line across the page is text";
   if (after.starts > before.starts && place.from === place.to && action.puts > 0 && action.events.includes("input.type")) return `markers: ${after.starts - before.starts} made by typing text`;
+  // Numbers a writer gave their own way are left so.
+  if (before.gaps === 0 && after.gaps > 0) return `numbers: ${after.gaps} do not count on`;
   const read = reading(action, before, after, selected, lines);
   if (read) return `reading: ${read}`;
   const left = action.marksItems ? itemsLeft(before, after, note, place) : null;

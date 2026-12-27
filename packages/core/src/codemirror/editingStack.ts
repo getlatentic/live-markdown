@@ -14,10 +14,11 @@ import type { MarkdownConfig } from "@lezer/markdown";
 
 import { fenceAutoCloseKeymap, fenceCaretGuard, fenceHolds, fenceTabKeymap, fenceTypeAutoClose } from "./code";
 import { blockCommandsKeymap, formatCommandsKeymap, typingFormat } from "./format";
-import { blockEdgeTyping, compositionPlace, contentsGuard, cursorModelKeymap, deleteNormalizerKeymap, flankingGuard, groupDeleteKeymap, linePrefixGuard, lineStartCaret, lineStartKeymap, selectionSync, wholeLineKeymap } from "./interaction";
+import { blockEdgeTyping, closingHashCaret, compositionPlace, contentsGuard, cursorModelKeymap, deleteNormalizerKeymap, flankingGuard, groupDeleteKeymap, linePrefixGuard, lineStartCaret, lineStartKeymap, selectionSync, wholeLineKeymap } from "./interaction";
 import { lineKeysKeymap, typedMarkers } from "./lineKeys/lineKey";
 import { continuationIndent, numberEditing } from "./list";
 import { editorDialect } from "./editorDialect";
+import { htmlKept } from "./structure/htmlKept";
 
 /** Typing rules, and the keys that belong to lists and code blocks. */
 export const lineEditing: Extension[] = [
@@ -25,6 +26,12 @@ export const lineEditing: Extension[] = [
   // (fenceHolds.ts). First, so it runs last: it reads the edit as the rules
   // below leave it.
   fenceHolds,
+  // A caret left behind the hidden hashes a heading ends in rests in front of
+  // them (closingHashCaret.ts). It reads the edit as the rules leave it too.
+  closingHashCaret,
+  // A line of HTML stays apart from the text an edit leaves under it
+  // (htmlKept.ts).
+  htmlKept,
   // Bold turned on with nothing selected goes on with what is typed next
   // (typingFormat.ts).
   typingFormat,

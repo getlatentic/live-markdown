@@ -38,8 +38,10 @@ function leafAt(state: EditorState, pos: number): TreeNode | null {
   return leaf && /List$/.test(leaf.name) ? null : leaf;
 }
 
-interface Fence {
+export interface Fence {
   from: number;
+  /** Where the marks that open it end. */
+  markTo: number;
   to: number;
   opener: Line;
   closer: Line | null;
@@ -51,7 +53,8 @@ interface Fence {
 /** Where the code on `line` of `fence` starts, past its container's marks. */
 const codeStart = (fence: Fence, line: Line): number => fenceContentFrom(line, fence.from - fence.opener.from);
 
-function fenceOn(state: EditorState, line: Line): Fence | null {
+/** The code block with fences that `line` is in. */
+export function fenceOn(state: EditorState, line: Line): Fence | null {
   let node = treeAt(state, line.to).resolveInner(line.to, -1) as unknown as TreeNode | null;
   while (node && node.name !== "FencedCode") node = node.parent;
   if (!node) return null;
@@ -61,7 +64,7 @@ function fenceOn(state: EditorState, line: Line): Fence | null {
   const last = closer ? closer.number - 1 : state.doc.lineAt(node.to).number;
   const hasCode = last > opener.number;
   const codeFrom = hasCode ? fenceContentFrom(state.doc.line(opener.number + 1), node.from - opener.from) : opener.to;
-  return { from: node.from, to: node.to, opener, closer, codeFrom, codeTo: hasCode ? state.doc.line(last).to : opener.to };
+  return { from: node.from, markTo: marks[0].to, to: node.to, opener, closer, codeFrom, codeTo: hasCode ? state.doc.line(last).to : opener.to };
 }
 
 /** What the edit makes of the block at the selection's end. */
@@ -123,7 +126,7 @@ const cutsTable = (state: EditorState, pos: number): boolean => {
 
 /** `text` as lines of code: each stands behind what the code's lines have in
  *  front of them. A block with no line of code gets its first. */
-function codeLines(state: EditorState, fence: Fence, text: string): string {
+export function codeLines(state: EditorState, fence: Fence, text: string): string {
   const { opener } = fence;
   const prefix = state.sliceDoc(opener.from, fence.from).replace(/[^>\s]/g, " ");
   const hasNone = fence.codeFrom === opener.to && text !== "";

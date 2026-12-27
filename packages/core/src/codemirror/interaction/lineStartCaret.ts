@@ -4,15 +4,11 @@
  * letter typed there turns the marker into text. Keys, clicks and moves
  * between lines all come through here; a selection that reaches the text keeps
  * its ends, which `linePrefixGuard` answers for.
- *
- * A caret sent behind the hidden hashes a heading ends in rests in front of
- * them, for the same reason.
  */
 
 import { EditorSelection, EditorState, Prec, type SelectionRange, type Transaction, type TransactionSpec } from "@codemirror/state";
 import { type Command, keymap } from "@codemirror/view";
 
-import { closingAt } from "../core/closingHashes";
 import { textStartFrom } from "../core/textStart";
 import { inOpenNumber, openNumberRange, opensNumber } from "../list/numberEditing";
 
@@ -40,7 +36,7 @@ function withoutMarkerAlone(tr: Transaction, { from, to }: SelectionRange): Tran
 function restingPlace(tr: Transaction, caret: SelectionRange): number {
   const { startState } = tr;
   const start = textStartFrom(startState, caret.head);
-  if (start === null) return closingAt(startState, caret.head)?.from ?? caret.head;
+  if (start === null) return caret.head;
   const { empty, head } = startState.selection.main;
   const line = startState.doc.lineAt(caret.head);
   // A step back from the text would end where it began: it leaves the line.

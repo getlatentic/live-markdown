@@ -93,7 +93,7 @@ function makeToggleHeading(level: 1 | 2 | 3 | 4 | 5 | 6): Command {
       }
     }
     return changes;
-  }, { isContainer: false });
+  }, { isContainer: false, needsText: true });
 }
 
 /* -------- Bullet list -------- */
@@ -165,7 +165,7 @@ const toggleTaskList = lineCommand("input.format.task", (state, entries) => {
     }
   }
   return changes;
-});
+}, { needsText: true });
 
 /* -------- Code block (toggle fenced block around selection) -------- */
 

@@ -33,9 +33,11 @@ import { EditorSelection, EditorState, Prec, type Transaction } from "@codemirro
 import { keymap, type Command } from "@codemirror/view";
 
 import { lineStructure } from "../core/lineStructure";
+import { markersHidden } from "../core/markersHidden";
 import { treeAt } from "../core/treeAt";
 import { kindOfLine } from "../lineKeys/lineKind";
 import { FENCE, lookup } from "../lineKeys/table";
+import { firstInCode, fenceOpenedOn } from "../structure/openerText";
 import { fenceContentFrom } from "./fenceContent";
 
 /** The FencedCode syntax node, as a structural stand-in (see `paint.ts`).
@@ -80,19 +82,12 @@ function resiteFenceLineTyping(
   // lookup there parses to the end of the note, and a key in a long
   // paragraph would reparse the whole paragraph a second time.
   if (!FENCE_RUN.test(state.doc.lineAt(from).text)) return null;
-  let node = fenceAt(state, from);
-  if (!node) {
-    // Column 0 of the opener row sits ON the fence node's from-boundary,
-    // where side -1 resolves to the sibling before the block. Probe from the
-    // line's end instead; only accept a fence whose opener IS this line.
-    const line = state.doc.lineAt(from);
-    if (from !== line.from || line.to === line.from) return null;
-    const probed = fenceAt(state, line.to);
-    if (!probed || state.doc.lineAt(probed.from).from !== line.from) return null;
-    node = probed;
-  }
+  // Read at the line's end: in front of the marks the tree is still at what
+  // stands before the block.
+  const node = fenceAt(state, state.doc.lineAt(from).to);
+  if (!node) return null;
   const marks = node.getChildren("CodeMark");
-  if (marks.length < 2) return null;
+  if (marks.length < 2) return onOpenFence(state, from, text);
   const openerLine = state.doc.lineAt(node.from);
   const closer = marks[marks.length - 1];
   const closerLine = state.doc.lineAt(closer.from);
@@ -144,6 +139,16 @@ function resiteFenceLineTyping(
     selection: EditorSelection.cursor(at + insert.length),
     userEvent: "input.type",
   };
+}
+
+/** Text typed in front of the marks of a block with no closing fence, or
+ *  between them, goes in the code, as in one that has it. Behind them it is
+ *  the language. */
+function onOpenFence(state: EditorState, from: number, text: string): ReturnType<typeof resiteFenceLineTyping> {
+  const fence = markersHidden(state) && !/[`~]/.test(text) ? fenceOpenedOn(state, from) : null;
+  if (!fence || from >= fence.markTo) return null;
+  const put = firstInCode(state, fence, text);
+  return { changes: { from: put.from, insert: put.insert }, selection: EditorSelection.cursor(put.from + put.caret), userEvent: "input.type" };
 }
 
 /** The keystroke that completes a ```/~~~ opener at a line's content start

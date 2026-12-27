@@ -29,6 +29,7 @@ import { visitRange } from "../core/visitRange";
 import { outOfEscape } from "../inline/edit";
 import type { Style } from "../inline/model";
 import { everyPart, holdsText, restyle, type Restyled, type TextRange } from "../inline/restyle";
+import { fenceOpenedOn } from "../structure/openerText";
 import { hasStyle, withoutStyle, withStyle } from "../inline/style";
 import { BOLD, CODE, ITALIC, toggleTyping, toggleWrittenPair } from "./typingFormat";
 
@@ -46,7 +47,7 @@ function selectedParts(state: EditorState, from: number, to: number): TextRange[
     const line = state.doc.line(n);
     const structure = lineStructure(state, line);
     const textStart = Math.max(blockPrefixEnd(state, line), structure.contentFrom);
-    if (structure.inCode || treeAt(state, line.to).resolveInner(line.to, -1).name === "HorizontalRule") continue;
+    if (structure.inCode || fenceOpenedOn(state, line.from) || treeAt(state, line.to).resolveInner(line.to, -1).name === "HorizontalRule") continue;
     const texts = cellsOf(state, line.from, line.to) ?? (isDrawnLine(state, line) ? [] : [{ from: textStart, to: closingFrom(state, line) ?? line.to }]);
     for (const text of texts) {
       const part = { from: Math.max(from, text.from), to: Math.min(to, text.to) };

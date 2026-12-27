@@ -2,7 +2,7 @@
  *  where an edit makes its text a part of the line above, or plain text, and
  *  where it takes that text. */
 
-import type { ChangeSet, EditorState, Text } from "@codemirror/state";
+import type { ChangeSet, EditorState, Text, Transaction } from "@codemirror/state";
 
 import { closingFrom } from "../core/closingHashes";
 import { lineStructure } from "../core/lineStructure";
@@ -29,7 +29,8 @@ export function hashesOff(state: EditorState, changes: ChangeSet, made: () => Ed
     }
     const from = closingFrom(state, line);
     // Text put in behind the hashes goes on from them, as in `# a #tag`.
-    if (from !== null && (toA <= from || inserted.length === 0)) closings.set(line.from, { from, to: line.to });
+    const isInFront = from !== null && state.sliceDoc(from, toA).trim() === "";
+    if (from !== null && (isInFront || inserted.length === 0)) closings.set(line.from, { from, to: line.to });
   });
   if (closings.size === 0) return null;
   const after = made();
@@ -45,6 +46,28 @@ export function hashesOff(state: EditorState, changes: ChangeSet, made: () => Ed
     return treeAt(after, mark).resolveInner(mark, -1).name !== "HeaderMark" && !inCode;
   });
   return shown.length === 0 ? null : state.changes(shown).map(changes);
+}
+
+/** Takes off the hashes of the heading that a selection from a line above it
+ *  ends in the text of: the edit leaves it no heading. */
+export function hashesUnder(state: EditorState, from: number, to: number): ChangeSet {
+  const line = state.doc.lineAt(to);
+  const { heading, headingInItem } = lineStructure(state, line);
+  const own = heading ?? headingInItem;
+  // One that ends in front of the heading's marker leaves it a heading.
+  const closing = own && markersHidden(state) && from < line.from && own.markFrom < to ? closingFrom(state, line) : null;
+  return state.changes(closing !== null && to <= closing ? { from: closing, to: line.to } : []);
+}
+
+/** What takes off the hashes that end the last of the headings `inserted`, which
+ *  `tr` pasted in front of other text; null for any other paste. */
+export function pastedHashesOff(tr: Transaction, inserted: Text): ChangeSet | null {
+  const { head } = tr.newSelection.main;
+  const line = tr.newDoc.lineAt(head);
+  const hashes = /[ \t]+#+[ \t]*$/.exec(tr.newDoc.sliceString(line.from, head));
+  if (!hashes || !/^[\s>*+-]*#{1,6}[ \t]/.test(inserted.line(inserted.lines).text) || tr.newDoc.sliceString(head, line.to).trim() === "") return null;
+  const { heading, headingInItem } = lineStructure(tr.state, line);
+  return heading ?? headingInItem ? tr.state.changes({ from: line.from + hashes.index, to: head }) : null;
 }
 
 /** Lines pasted with `paste` in a heading, which leaves its closing hashes

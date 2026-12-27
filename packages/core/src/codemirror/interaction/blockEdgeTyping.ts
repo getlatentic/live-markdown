@@ -19,7 +19,7 @@ import { EditorSelection, type EditorState, type Extension, type TransactionSpec
 import { EditorView } from "@codemirror/view";
 
 import { IN_PLACE } from "../clipboard/copiedFrom";
-import { ruleEdgeAt } from "../core/drawnWholeLine";
+import { drawnHtmlOn, oneLineBlockEdgeAt } from "../core/drawnWholeLine";
 import { nestedMarkersEnd } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
 import { tableStartingOn } from "../table/tableJoinGuard";
@@ -30,13 +30,17 @@ import { drawnBlockEdgeAt, pastPrefix } from "./visiblePosition";
 /** The edit that puts `text` beside the drawn block `at` is at the edge of;
  *  null when it is at none. */
 export function besideBlock(state: EditorState, at: number, text: string, isPaste = false): TransactionSpec | null {
-  const rule = ruleEdgeAt(state, at);
+  const rule = oneLineBlockEdgeAt(state, at);
   const block = drawnBlockEdgeAt(state, at) ?? rule;
   if (!block) return besideBlockBelow(state, at, text, isPaste);
-  if (rule && at === rule.to && lengthens(state.sliceDoc(rule.from, rule.to), text)) return null;
+  if (rule && at === rule.to && (lengthens(state.sliceDoc(rule.from, rule.to), text) || (!isPaste && goesOnAsHtml(state, at)))) return null;
   const { from, insert, caret } = at === block.to ? linesBelow(state, block.to, text) : linesAbove(state, block.from, text, rule !== null);
   return { changes: { from, insert }, selection: EditorSelection.cursor(from + caret) };
 }
+
+/** Whether text typed at `at` is more of the HTML in front of it, as a caption
+ *  behind an `<img>` is. */
+const goesOnAsHtml = (state: EditorState, at: number): boolean => drawnHtmlOn(state, state.doc.lineAt(at)) !== null;
 
 /** Whether `text` behind a line across the page makes it a longer one. */
 const lengthens = (rule: string, text: string): boolean => /^([-*_])(?:[ \t]*\1){2,}[ \t]*$/.test(rule + text);

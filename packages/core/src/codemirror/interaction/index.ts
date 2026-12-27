@@ -6,6 +6,7 @@
  */
 export * from "./blockEdgeTyping";
 export * from "./clickModel";
+export * from "./closingHashCaret";
 export * from "./cursorModel";
 export * from "./deleteNormalizer";
 export * from "./flankingGuard";

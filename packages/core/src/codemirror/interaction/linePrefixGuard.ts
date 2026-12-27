@@ -22,8 +22,8 @@ import { inOpenNumber } from "../list/numberEditing";
 import { replaceStyled } from "../inline/edit";
 import { deletedRange, endsInMarkers, isWithinCode, selectedTextFrom, withoutLastBreak } from "./selectedText";
 import { lineBreakSite } from "./lineBreak";
-import { withItemsKept } from "../structure/listNumbersAfter";
-import { hashesOff } from "../structure/joinedHeading";
+import { withItemsKept, withListKept } from "../structure/listNumbersAfter";
+import { hashesOff, pastedHashesOff } from "../structure/joinedHeading";
 import { MARKER_START, pastMarker } from "../structure/markers";
 import { landed, pastedLines, pastedOverBlocks } from "./pastedText";
 import { asCode, replaceAcross } from "../structure/replaceAcross";
@@ -239,25 +239,59 @@ export const linePrefixGuard = EditorState.transactionFilter.of((tr: Transaction
   const edit = guarded(tr);
   const { startState: state } = tr;
   const takesText = replacesSelection(tr) || (tr.docChanged && ["delete", "move.drop"].some((event) => tr.isUserEvent(event)));
-  if (!takesText || state.selection.ranges.length > 1 || !markersHidden(state) || Array.isArray(edit)) return edit;
+  if (state.selection.ranges.length > 1 || !markersHidden(state) || Array.isArray(edit)) return edit;
+  if (!takesText) return edit === tr && isBreakOver(tr) ? withBreakOver(tr) : edit;
   const made = edit === tr ? tr : state.update({ ...(edit as TransactionSpec), filter: false });
   const caret = behindPutText(tr, made);
   const placed = caret === null ? made : state.update({ changes: made.changes, selection: { anchor: caret }, filter: false });
-  const kept = withKept(placed);
+  const kept = withKept(tr, placed);
   if (!kept && placed === made) return edit;
   // Put behind the edit, not in its place, the lines leave it its annotations.
   if (kept && placed === tr) return [tr, { changes: kept.then, selection: kept.selection, sequential: true }];
   return { changes: kept?.changes ?? placed.changes, selection: kept?.selection ?? placed.newSelection, effects: tr.effects, userEvent: tr.annotation(Transaction.userEvent), scrollIntoView: tr.scrollIntoView };
 });
 
-/** What is put right behind an edit: the items under it, and the hashes of a
- *  heading it joins to other text. */
-function withKept(tr: Transaction): { changes: ChangeSet; then: ChangeSet; selection: EditorSelection } | null {
-  const kept = withItemsKept(tr);
-  const { startState, newSelection } = tr;
-  const hashes = hashesOff(startState, kept?.changes ?? tr.changes, () => (kept ? startState.update({ changes: kept.changes, filter: false }).state : tr.state));
+/** A line break in place of a selection. */
+const isBreakOver = (tr: Transaction): boolean => tr.docChanged && tr.annotation(Transaction.userEvent) === "input" && !tr.startState.selection.main.empty;
+
+/** The break, without the hashes of a heading it leaves the end of. */
+function withBreakOver(tr: Transaction): Transaction | readonly [Transaction, TransactionSpec] {
+  const kept = withoutHashes(tr, null);
+  return kept ? [tr, { changes: kept.then, selection: kept.selection, sequential: true }] : tr;
+}
+
+interface Kept {
+  changes: ChangeSet;
+  /** What goes in behind the edit, and `changes` with it. */
+  then: ChangeSet;
+  selection: EditorSelection;
+}
+
+/** What is put right behind an edit: the items under it, the numbers after a
+ *  selection it takes, and the hashes of a heading it joins to other text. */
+function withKept(tr: Transaction, made: Transaction): Kept | null {
+  const takesSelection = replacesSelection(tr) || tr.isUserEvent("move.drop");
+  const kept = takesSelection ? withListKept(made) : withItemsKept(made);
+  const pasted = tr.isUserEvent("input.paste") ? pastedHashes(tr, made, kept) : null;
+  return withoutHashes(made, pasted ?? kept);
+}
+
+/** `kept` without the hashes a pasted heading ends in, in front of the text
+ *  it is pasted at. */
+function pastedHashes(tr: Transaction, made: Transaction, kept: Kept | null): Kept | null {
+  const edits: Text[] = [];
+  tr.changes.iterChanges((_fromA, _toA, _fromB, _toB, inserted) => void edits.push(inserted));
+  const { startState } = made;
+  const after = kept ? startState.update({ changes: kept.changes, selection: kept.selection, filter: false }) : made;
+  const off = edits.length === 1 ? pastedHashesOff(after, edits[0]) : null;
+  return off && { changes: after.changes.compose(off), then: kept ? kept.then.compose(off) : off, selection: after.newSelection.map(off) };
+}
+
+function withoutHashes(made: Transaction, kept: Kept | null): Kept | null {
+  const { startState } = made;
+  const hashes = hashesOff(startState, kept?.changes ?? made.changes, () => (kept ? startState.update({ changes: kept.changes, filter: false }).state : made.state));
   if (!hashes) return kept;
-  const [changes, selection] = kept ? [kept.changes, kept.selection] : [tr.changes, newSelection];
+  const [changes, selection] = kept ? [kept.changes, kept.selection] : [made.changes, made.newSelection];
   return { changes: changes.compose(hashes), then: kept ? kept.then.compose(hashes) : hashes, selection: selection.map(hashes) };
 }
 

@@ -85,6 +85,18 @@
   ends in front of its text.** Over `- [ ] a` the `[ ]` could stay as text.
 - **Whole lines copied from indented code stay code.** Those that start with a
   `>` or a `-` became a quote or a list.
+- **A numbered list counts on after an edit over several of its items.** Cut,
+  typed over, replaced by a paste or a line break, or dragged away, they left a
+  gap in the numbers under them. The numbered-list button counts on above
+  indented text too, where it started at 1.
+- **Text put on the line that opens a code block goes in the code.** Pasted,
+  typed or dropped in front of a fence, it broke the block or landed above it.
+  Several lines pasted right behind the fence made the first one its language.
+- **The style, heading and task buttons leave an item's code block alone.** On
+  its opening line they showed the fence.
+- **A drawn line of HTML stays drawn.** Backspace or Delete joined it to the
+  text beside it, and the tags showed. The key now moves the caret onto it, as
+  at a line across the page. An empty line keeps it from the text under it.
 
 ## [0.8.5] - 2026-12-26
 

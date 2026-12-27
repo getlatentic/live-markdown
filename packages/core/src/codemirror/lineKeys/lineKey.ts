@@ -75,16 +75,11 @@ function run(view: EditorView, key: LineKeyName, press: Press, line: LineKind, a
 }
 
 /** Delete by the table. At the end of a heading's text it is for the line
- *  below: it is pressed behind the hashes the heading can end in, and the
- *  caret comes back in front of any it leaves. */
+ *  below: it is pressed behind the hashes the heading can end in. */
 export function deleteKey(view: EditorView): boolean {
   const { main } = view.state.selection;
   const closing = main.empty ? closingAt(view.state, main.head) : null;
-  if (!closing) return lineKey(view, "Delete");
-  const isTaken = lineKey(view, "Delete", closing.to);
-  const left = closingAt(view.state, view.state.selection.main.head);
-  if (left) view.dispatch({ selection: { anchor: left.from } });
-  return isTaken;
+  return closing ? lineKey(view, "Delete", closing.to) : lineKey(view, "Delete");
 }
 
 /** Run `key` by the table, pressed at `caret`. False when the table leaves the key to the

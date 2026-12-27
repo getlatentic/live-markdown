@@ -10,6 +10,7 @@ import { textStartFrom } from "../core/textStart";
 import { stylesEndedAfter } from "../inline/break";
 import { replaceStyled } from "../inline/edit";
 import { withContentsKept } from "../structure/contentsKept";
+import { hashesUnder } from "../structure/joinedHeading";
 import { pasteLines } from "../structure/pasteLines";
 import { pasteOverBlocks } from "../structure/pasteOverBlocks";
 import { joinsBlockAbove } from "../structure/underBlock";
@@ -75,7 +76,8 @@ export function pastedLines(tr: Transaction): TransactionSpec | null {
   const lines = wholeLines && endsLine ? text.slice(0, text.length - 1) : text;
   const removed = main.empty ? { changes: state.changes(), caret: main.from } : withoutText(state, main.from, to, true);
   const spaces = main.empty || text.lines === 1 ? 0 : spacesBehindMarker(state.update({ changes: removed.changes }).state, removed.caret);
-  const gone = spaces === 0 ? removed.changes : removed.changes.compose(ChangeSet.of({ from: removed.caret, to: removed.caret + spaces }, removed.changes.newLength));
+  const cut = spaces === 0 ? removed.changes : removed.changes.compose(ChangeSet.of({ from: removed.caret, to: removed.caret + spaces }, removed.changes.newLength));
+  const gone = main.empty || text.lines === 1 ? cut : cut.compose(hashesUnder(state, main.from, to).map(cut));
   // Lines are pasted above what is under the selection as it reads.
   const settled = main.empty || text.lines === 1 ? null : withContentsKept(state, gone);
   const taken = settled?.mapPos(main.from, -1) === gone.mapPos(main.from, -1) ? settled : gone;
