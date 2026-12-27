@@ -100,7 +100,9 @@ export function blockAround(state: EditorState, from: number, to = from): Block 
 /** The blocks of text `from` and `to` are in, read. */
 export function blocksOf(state: EditorState, from: number, to: number): Blocks {
   const first = blockAround(state, from, to);
-  const last = to <= first.to ? first : blockAround(state, to);
+  const own = to <= first.to ? first : blockAround(state, to);
+  // Between the cells of a row the block is the line, which holds the cell too.
+  const last = own !== first && !own.isText && own.from < first.to ? { ...own, from: first.to } : own;
   const left = read(state, first.from, first.to);
   return { first, last, left, right: last === first ? left : read(state, last.from, last.to) };
 }

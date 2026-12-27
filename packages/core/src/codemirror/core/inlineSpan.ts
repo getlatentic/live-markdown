@@ -1,5 +1,5 @@
 /**
- * Bold, italic, struck text, inline code and links, and the highlights and
+ * Bold, italic, struck text, inline code, links and addresses in `<…>`, and the highlights and
  * wikilinks a scan finds: where the text of each
  * starts and ends, between the markers that are hidden around it. The
  * painter hides what lies outside the text, and an edit that cuts the text
@@ -34,6 +34,9 @@ export interface InlineSpan {
 export const openMarker = (state: EditorState, span: InlineSpan): string => state.sliceDoc(span.from, span.textFrom);
 export const closeMarker = (state: EditorState, span: InlineSpan): string => state.sliceDoc(span.textTo, span.to);
 
+/** Whether `text` between `<` and `>` is read as an address. */
+export const isAddress = (text: string): boolean => /^(?:[a-z][a-z0-9+.-]{1,31}:[^\s<>]*|[\w.!#$%&'*+/=?^`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*)$/i.test(text);
+
 /** Whether the text of a link is also the name of its address, in `[text][]`
  *  and `[text]`. */
 export const isOwnName = (state: EditorState, span: InlineSpan): boolean => span.name === "Link" && /^\](?:\[\s*\])?$/.test(closeMarker(state, span));
@@ -41,7 +44,7 @@ export const isOwnName = (state: EditorState, span: InlineSpan): boolean => span
 /** The spans whose markers are text beside a space inside them. */
 export const FLANKING: ReadonlySet<string> = new Set(["StrongEmphasis", "Emphasis", "Strikethrough"]);
 
-const STYLED: ReadonlySet<string> = new Set([...FLANKING, "InlineCode"]);
+const STYLED: ReadonlySet<string> = new Set([...FLANKING, "InlineCode", "Autolink"]);
 
 /** `node` as a span, or null where it is none: a node of another kind, or
  *  brackets that link nowhere. */
