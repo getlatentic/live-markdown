@@ -2,6 +2,7 @@ import { mathPlugin } from "../math";
 import { inlineScanRulesFacet } from "../core/inlineScan";
 import { parseToEnd } from "../core/parseToEnd";
 import { mathScanRule } from "../math/mathScanRule";
+import { wholeFormulas } from "../math/wholeFormula";
 
 import { type MarkdownExtension } from "./types";
 
@@ -11,5 +12,5 @@ export const mathExtension: MarkdownExtension = {
   description: "Renders `$x$` inline and `$$x$$` block math via KaTeX.",
   // Math is read as the parse reaches each line, so the module carries the
   // parse to the end itself; the editor surface adds the same extension.
-  extensions: [parseToEnd, mathPlugin, inlineScanRulesFacet.of(mathScanRule)],
+  extensions: [parseToEnd, mathPlugin, wholeFormulas, inlineScanRulesFacet.of(mathScanRule)],
 };
