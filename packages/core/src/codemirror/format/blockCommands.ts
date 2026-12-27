@@ -20,7 +20,7 @@ import { type Command, EditorView, keymap } from "@codemirror/view";
 import { TAB } from "../core/containerColumns";
 import { notOnCells } from "../core/selectedCells";
 import { fenceContentFrom } from "../code/fenceContent";
-import { blockPrefixEnd, lineStructure, type LineStructure } from "../core/lineStructure";
+import { blockPrefixEnd, headingTextEnd, lineStructure, type LineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { breakStyled } from "../inline/break";
 import type { Replacement } from "../structure/print";
@@ -81,10 +81,17 @@ function makeToggleHeading(level: 1 | 2 | 3 | 4 | 5 | 6): Command {
       const heading = entry.info.heading ?? entry.info.headingInItem;
       if (heading) {
         // Already this level → back to a paragraph.
-        changes.push({ from: heading.markFrom, to: heading.markTo, insert: heading.level === level ? "" : marker });
+        const isOff = heading.level === level;
+        changes.push({ from: heading.markFrom, to: heading.markTo, insert: isOff ? "" : marker });
+        const textEnd = headingTextEnd(state, entry.line, heading.markTo);
+        if (isOff && textEnd < entry.line.to) changes.push({ from: textEnd, to: entry.line.to, insert: "" });
       } else {
         const inItem = textInItem(entry.info);
         changes.push(inItem ? { ...inItem, insert: marker } : swapLineMarker(state, entry, marker));
+        // Hashes the text ends in would be the heading's, and hidden.
+        const hashes = /[ \t](?=#+[ \t]*$)/.exec(entry.line.text);
+        const at = hashes && entry.line.from + hashes.index + 1;
+        if (at && at > (inItem?.to ?? entry.info.list?.markTo ?? entry.info.contentFrom)) changes.push({ from: at, to: at, insert: "\\" });
       }
     }
     return changes;

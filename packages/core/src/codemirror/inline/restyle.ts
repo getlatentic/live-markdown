@@ -11,6 +11,7 @@ import { placesIn } from "./edit";
 import type { Inline } from "./model";
 import { print } from "./print";
 import { read } from "./read";
+import { countWhile } from "./sums";
 
 export interface TextRange {
   readonly from: number;
@@ -42,8 +43,9 @@ export function holdsText(state: EditorState, { from, to }: TextRange): boolean 
 
 /** `edit` made to each of `ranges`, which are in order and each in one block.
  *  A block stays as it is where no markdown says the result. Null where that
- *  is so of all of them. */
-export function restyle(state: EditorState, ranges: readonly TextRange[], edit: (inline: Inline, from: number, to: number) => Inline): Restyled | null {
+ *  is so of all of them. `asCode` says the ranges become code, where a
+ *  backslash in front of a sign would show. */
+export function restyle(state: EditorState, ranges: readonly TextRange[], edit: (inline: Inline, from: number, to: number) => Inline, asCode = false): Restyled | null {
   const changes: ChangeSpec[] = [];
   let added = 0;
   let start: number | null = null;
@@ -56,30 +58,48 @@ export function restyle(state: EditorState, ranges: readonly TextRange[], edit: 
     const parts: TextRange[] = [];
     do parts.push({ from: offsetOf(ranges[i].from), to: offsetOf(Math.min(ranges[i].to, block.to)) });
     while (++i < ranges.length && ranges[i].to <= block.to);
-    const wanted = parts.reduce((styled, part) => edit(styled, part.from, part.to), inline);
-    const styled = checked(wanted, readsAt(state, block), { exact: true });
+    const bare = asCode ? withoutEscapes(inline, parts) : { inline, letters: identity(inline) };
+    const own = parts.map(({ from, to }) => ({ from: countUntil(bare.letters, from), to: countUntil(bare.letters, to) }));
+    const styled = checked(own.reduce((text, part) => edit(text, part.from, part.to), bare.inline), readsAt(state, block), { exact: true });
     const written = styled ?? asItStands(inline);
+    const [letters, stood] = styled ? [bare.letters, own] : [identity(inline), parts];
     isWritten ||= styled !== null;
-    const places = placesIn(inline, written.inline);
-    start ??= block.from + added + written.before(places[parts[0].from]);
-    end = block.from + added + written.after(places[parts[parts.length - 1].to - 1] + 1);
-    changes.push(...markerChanges(block.from, inline, wanted, written, places));
+    const places = placesIn(styled ? bare.inline : inline, written.inline);
+    start ??= block.from + added + written.before(places[stood[0].from]);
+    end = block.from + added + written.after(places[stood[stood.length - 1].to - 1] + 1);
+    changes.push(...markerChanges(block.from, inline, letters, written, places));
     added += written.source.length - (block.to - block.from);
   }
   return start === null || !isWritten ? null : { changes, from: start, to: end };
 }
 
+const identity = ({ text }: Inline): number[] => Array.from({ length: text.length }, (_, at) => at);
+
+/** How many of `letters` stand in front of `at`. */
+const countUntil = (letters: readonly number[], at: number): number => countWhile(letters.length, (i) => letters[i] < at);
+
+/** `inline` without the backslashes of the escapes in `parts`, and where each
+ *  letter left was. */
+function withoutEscapes(inline: Inline, parts: readonly TextRange[]): { inline: Inline; letters: number[] } {
+  const { text, covers, atoms } = inline;
+  const isEscape = ({ from, to }: TextRange) => to - from === 2 && text[from] === "\\" && parts.some((part) => part.from <= from && to <= part.to);
+  const dropped = new Set(atoms.filter(isEscape).map(({ from }) => from));
+  const letters = identity(inline).filter((at) => !dropped.has(at));
+  const moved = <T extends TextRange>(range: T): T => ({ ...range, from: countUntil(letters, range.from), to: countUntil(letters, range.to) });
+  return { inline: { text: letters.map((at) => text[at]).join(""), covers: covers.map(moved), atoms: atoms.filter((atom) => !isEscape(atom)).map(moved) }, letters };
+}
+
 const asItStands = (inline: Inline): Checked => ({ ...print(inline), inline });
 
-/** What changes between the letters, which stay. */
-function markerChanges(blockFrom: number, old: Inline, wanted: Inline, written: Checked, places: readonly number[]): ChangeSpec[] {
+/** What changes between the letters that stay, which are at `letters` of `old`. */
+function markerChanges(blockFrom: number, old: Inline, letters: readonly number[], written: Checked, places: readonly number[]): ChangeSpec[] {
   const was = print(old);
   const oldSource = was.source;
   const changes: ChangeSpec[] = [];
   let [oldEnd, newEnd] = [0, 0];
-  for (let at = 0; at <= wanted.text.length; at++) {
-    const isLast = at === wanted.text.length;
-    const oldStart = isLast ? oldSource.length : was.before(at);
+  for (let at = 0; at <= letters.length; at++) {
+    const isLast = at === letters.length;
+    const oldStart = isLast ? oldSource.length : was.before(letters[at]);
     const newStart = isLast ? written.source.length : written.before(places[at]);
     const insert = written.source.slice(newEnd, newStart);
     if (oldSource.slice(oldEnd, oldStart) !== insert) changes.push({ from: blockFrom + oldEnd, to: blockFrom + oldStart, insert });

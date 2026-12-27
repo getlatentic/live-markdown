@@ -108,7 +108,7 @@ function clearAround(view: EditorView, { from, to }: TextRange, style: Style): v
 function toggled(state: EditorState, style: Style, texts: readonly TextRange[]): (Restyled & { userEvent: string }) | null {
   const parts = texts.map((part) => withoutEdges(state, part, style));
   const off = everyPart(state, parts, (inline, from, to) => hasStyle(inline, from, to, style.name));
-  const styled = restyle(state, parts, (inline, from, to) => (off ? withoutStyle(inline, from, to, style.name) : withStyle(inline, from, to, style)));
+  const styled = restyle(state, parts, (inline, from, to) => (off ? withoutStyle(inline, from, to, style.name) : withStyle(inline, from, to, style)), !off && style.name === CODE.name);
   return styled && { ...styled, userEvent: off ? "input.format.unwrap" : "input.format.wrap" };
 }
 
