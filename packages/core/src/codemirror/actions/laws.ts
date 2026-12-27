@@ -86,7 +86,7 @@ export function read(view: EditorView): Reading {
     for (let node = tree.resolveInner(pos, side); node.parent; node = node.parent) names.push(node.name);
     return names;
   };
-  const isLiteral = [...namesAt(main.from, 1), ...(main.empty ? namesAt(main.from, -1) : [])].some((name) => LITERAL.has(name));
+  const isLiteral = [...namesAt(main.from, 1), ...(main.empty || main.from === doc.lineAt(main.from).to ? namesAt(main.from, -1) : [])].some((name) => LITERAL.has(name));
   // A selection to the start of a line leaves that line as it is.
   const isWholeLines = !main.empty && doc.lineAt(main.to).from === main.to;
   const behind = isWholeLines ? null : /[a-w]/.exec(text.slice(main.to, doc.lineAt(main.to).to));
@@ -138,6 +138,16 @@ const outOfQuotes = (blocks: string): string => blocks.split(" in ").filter((nam
 
 const outOfItems = (blocks: string): string => blocks.replace(/ in ListItem/g, "");
 
+/** Whether the letter is in an item the edit is on, and goes as many items
+ *  deeper as the first letter of that item. */
+function goesWithItem(was: Letter, is: Letter, before: Reading, now: ReadonlyMap<string, Letter>, lines: ReadonlySet<number>): boolean {
+  return was.items.some((item) => {
+    const head = before.letters.find(({ items }) => items.includes(item))!;
+    const headNow = now.get(head.char);
+    return lines.has(head.line) && headNow !== undefined && headNow.items.length - head.items.length === is.items.length - was.items.length;
+  });
+}
+
 /** Reading: a letter that was not selected keeps its style, and on a line the
  *  edit was not on, its blocks. */
 function reading(action: Action, before: Reading, after: Reading, selected: string, lines: ReadonlySet<number>): string | null {
@@ -154,8 +164,12 @@ function reading(action: Action, before: Reading, after: Reading, selected: stri
     // Under a new item, indented code can be code only in that item, and a
     // pasted one takes in what is indented for it.
     const isTakenIn = (action.takesIn || was.blocks.startsWith("CodeBlock")) && is.items.length > was.items.length && outOfItems(is.blocks) === outOfItems(was.blocks);
+    const isNested = action.nests && outOfItems(is.blocks) === outOfItems(was.blocks) && goesWithItem(was, is, before, now, lines);
+    // A cut can not push the line it ends at into another item. One of line
+    // breaks alone joins the lines, as the Delete key does.
+    const isPushedIn = !isOn && selected !== "" && action.takes === "selection" && action.puts === 0 && is.items.length > was.items.length;
     const isQuoted = action.quotes && (isOn || was.items.length > 0) && outOfQuotes(is.blocks) === outOfQuotes(was.blocks);
-    if (is.blocks !== was.blocks && !isQuoted && !isTakenIn && !isInside && !(isBesideOn && action.restyles === "lines")) return `${was.char} was in ${was.blocks}, is in ${is.blocks}`;
+    if (is.blocks !== was.blocks && !isQuoted && !isTakenIn && !isNested && !isInside && !(isBesideOn && action.restyles === "lines" && !isPushedIn)) return `${was.char} was in ${was.blocks}, is in ${is.blocks}`;
   }
   return null;
 }

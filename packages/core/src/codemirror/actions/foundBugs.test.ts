@@ -146,8 +146,67 @@ it.each([
   ["a letter from an input method", "- «a»\n\n  b", "- X‸\n\n  b"],
   ["a letter from an input method", "> - a\n«>\n»>   - b\n>\n>     c", "> - a\n>X‸\n>   - b\n>\n>     c"],
   ["a letter from an input method", "- a\n  - b\n\n«c»\n\n  d", "- a\n  - b\n\nX‸\n\n  d"],
+  // A cut up to the start of a line leaves no marker in the text.
+  ["cut", "- a«a\n»- b", "- a‸b"],
+  ["cut", "text«s\n»1. c", "text‸c"],
+  ["cut", "- a«b\n»\nc", "- a‸\n\nc"],
+  ["Enter", "- a«b\n\n»| c |\n| - |", "- a\n- ‸\n\n| c |\n| - |"],
+  ["Ctrl-o", "> - [ ] «a\n»\n    b", "> - [ ] ‸\n> - [ ] \n\n    b"],
+  ["paste a page's list", "    a«\n»\nb", "    a- X\n    - X‸\n\nb"],
+  // A formula goes whole.
+  ["cut", "«a\n\n$$\nb»\n$$\n\nc", "‸\n\nc"],
+  ["cut", "a\n\n$$\nb«\n$$\n\nc» d", "a\n\n‸ d"],
+  ["Shift-Enter", "- «a\n\n  $$\n  b»\n  $$\n\n  c", "- ‸\n  c"],
+  ["paste two lines", "- ‸```\n  b\n  ```", "- ```\n  X\n  X‸b\n  ```"],
+  // Neither do the brackets of an address, a heading's hashes or a backslash show.
+  ["Enter", "- x <http://a‸b.c> y", "- x <http://a>\n- ‸b.c y"],
+  ["Shift-Enter", "x <http://a‸b.c> y", "x http://a\n‸b.c y"],
+  ["cut", "x <http://a«b.c> y»", "x <http://a‸>"],
+  ["Backspace", "x <a@b‸> y", "x a@‸ y"],
+  ["toggleHeading1", "a ##‸", "# a \\##‸"],
+  ["toggleHeading1", "# a‸ ##", "a‸"],
+  ["toggleInlineCode", "a «b\\*c» d", "a `«b*c»` d"],
+  // A cell is taken once.
+  ["cut", "- | a«b | c» |\n  | - | - |", "- | a‸ |\n  | - | - |"],
+  // An empty line keeps code apart from text put right above it.
+  ["a letter", "> - [ ] a\n‸\n    c", "> - [ ] a\nX‸\n\n    c"],
+  ["a letter", "> - a\n>\n>‸\n>       b", "> - a\n>\n>   X‸\n>\n>       b"],
+  ["Shift-Enter", "- [ ] a\n«\n»b\n\n    c", "- [ ] a\n\n‸b\n\n    c"],
+  // Code taken into an item is indented for the innermost one.
+  ["cut", "10. 10. a\n«\n```\nb\n»```\n\n    c", "10. 10. a\n‸\n\n            c"],
+  // Indented code typed over is code still.
+  ["a letter", ">     a\n«>     b\n»>     c", ">     a\n>     X‸c"],
+  ["cut", "«    b\n»    c", "    ‸c"],
+  ["a letter", "‸10.     d", "10.     X‸d"],
+  // The new line of a selection that ends at a marked line takes no marker in.
+  ["Enter", "- > a«\n»  > b", "- > a\n  > ‸\n  > b"],
+  ["Enter", "> - a«b\n»>\n>   c", "> - a\n> - ‸\n>   c"],
+  ["Ctrl-o", "> a\n«> b\n\n»c", "> a\n>‸\n> \n\nc"],
+  ["cut", "a\n«b\n\n10. c\n»    ```\n    d\n    ```", "a\n‸\n10. ```\n    d\n    ```"],
+  ["a letter from an input method", "a\n«```\nb\n```\n\n10. c\n    ```\n»    d\n    ```", "a\nX‸\n\n10. ```\n    d\n    ```"],
+  // Nor does what is dropped.
+  ["drop at the end", "- > «a\n  >\n»  > b", "  > b«a\n>\n> »"],
+  ["drop at the start", "10. > a«\n    >\n»    > b", "\n\n10. > ‸ab"],
+  ["drop at the start", "a\n- «b\n\n»  ```\n  c\n  ```", "«- b\n\n»a\n\n- \n  ```\n  c\n  ```"],
+  // Only the code right under it is moved for it.
+  ["Shift-Enter", "- «a\n»  ```\n  b\n  ```\n\n      c", "- ‸\n  ```\n  b\n  ```\n\n      c"],
+  ["paste a page's list", "> a‸\n>\n>     b\n\n    c", "> aX\n> - X‸\n>\n>       b\n\n    c"],
+  // A paragraph that stands apart stays in its item when what is above it goes.
+  ["cut", "- - [ ] a\n\n  «b»\n\n    c", "- - [ ] a\n\n  ‸\n\n  c"],
+  ["paste bold", "- - [ ] a\n‸\n  b\n\n    c", "- - [ ] a\n**X**‸\n  b\n\n  c"],
+  // An item left under text is an item still, whatever its number.
+  ["cut", "«10. a\n»\n    b\n10. c", "‸\nb\n\n10. c"],
+  ["Enter", "> a\n> - «b\n>\n»> ```\n> c\n> ```", "> a\n>\n> ‸\n> ```\n> c\n> ```"],
+  ["Enter", "- [ ] «a\n\n»- > b", "- [ ] \n- [ ] ‸\n- > b"],
+  // A quote in an item keeps its marks where they are read.
+  ["drop at the start", "10. > a\n«    > b\n»\nc", "10. > «b\n    > »a\n\nc"],
+  ["toggleBulletList", "10. > a\n    >\n    > b\n    >‸\n    >     c", "10. > a\n    >\n    > b\n    >\n    >- ‸\n    >       c"],
+  ["paste a page's list", "> a«\n>\n»>     b\n>\n>     c", "> aX\n> - X‸\n>\n>       b\n>\n>       c"],
+  // Bold keeps its markers where the line it starts on goes.
+  ["cut", "«- **a\n»  b**\n- c", "‸  **b**\n- c"],
 ])("%s: %s", (name, before, after) => {
   view = mount(before, [mathExtension, { name: "copies", version: "1.0.0", extensions: [richCopy] }]);
+  if (!view.state.selection.main.empty) view.dispatch({ selection: view.state.selection });
   ACTIONS.find((action) => action.name === name)!.run(view);
   expect(marked(view)).toBe(after);
 });

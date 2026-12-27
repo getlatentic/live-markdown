@@ -57,8 +57,8 @@ function drawnLines(lines: readonly string[]): boolean[] {
 }
 
 /** The carets and selections to act on: at each letter, on each empty line and empty item,
- *  at both ends of a table and of a rule; each run of letters, and each of whole lines with
- *  the break they end in. */
+ *  at both ends of a table and of a rule; each run of letters, each of whole lines with
+ *  the break they end in, and from a letter to the start of each of the next two lines. */
 export function placesIn(note: string): Place[] {
   const carets = new Set<number>();
   const letters: number[] = [];
@@ -84,5 +84,6 @@ export function placesIn(note: string): Place[] {
   });
   const runs = letters.flatMap((first, i) => letters.slice(i).map((last) => ({ from: first, to: last + 1 })));
   const wholeLines = starts.flatMap((first, i) => starts.slice(i + 1).map((last) => ({ from: first, to: last })));
-  return [...[...carets].map((at) => ({ from: at, to: at })), ...runs, ...wholeLines];
+  const intoNextLine = letters.flatMap((first) => [first, first + 1].flatMap((at) => starts.filter((start) => start > at).slice(0, 2).map((start) => ({ from: at, to: start }))));
+  return [...[...carets].map((at) => ({ from: at, to: at })), ...runs, ...wholeLines, ...intoNextLine];
 }
