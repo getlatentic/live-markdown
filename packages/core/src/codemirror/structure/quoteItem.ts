@@ -5,7 +5,7 @@
 
 import type { EditorState } from "@codemirror/state";
 
-import type { Item, ModelLine } from "./model";
+import type { Container, Item, ModelLine } from "./model";
 import { type Replacement, difference, printLine } from "./print";
 import { readSpan } from "./read";
 import { itemsEnd } from "./window";
@@ -25,15 +25,38 @@ export function linesQuoted(state: EditorState, number: number): Replacement[] {
   });
 }
 
+/** `line` without the quote at `depth`; null where it has no mark of it. */
+const withoutQuote = (line: ModelLine, depth: number): ModelLine | null =>
+  depth < 0 || line.written <= depth ? null : { ...line, containers: line.containers.filter((_, i) => i !== depth), written: line.written - 1 };
+
 /** The changes to line `number` and the lines under it in the first item it
  *  starts, whose outermost quote mark goes with the spaces in front of it. */
-export function linesUnquoted(state: EditorState, number: number): Replacement[] {
-  return linesIn(state, number, (line) => {
-    const depth = line.containers.findIndex(({ kind }) => kind === "quote");
-    if (depth < 0 || line.written <= depth) return null;
-    return { ...line, containers: line.containers.filter((_, i) => i !== depth), written: line.written - 1 };
-  });
+export const linesUnquoted = (state: EditorState, number: number): Replacement[] =>
+  linesIn(state, number, (line) => withoutQuote(line, line.containers.findIndex(({ kind }) => kind === "quote")));
+
+/** The line that starts the item the text on line `number` is in, inside the
+ *  innermost quote around it; null for text in no item there. */
+export function itemInQuote(state: EditorState, number: number): number | null {
+  const { containers } = readSpan(state, number, number).lines[0];
+  const item = containers[innerQuote(containers) + 1];
+  return item?.kind === "item" && item.markAt !== null ? state.doc.lineAt(item.markAt).number : null;
 }
+
+/** The changes that take line `number` alone out of the innermost quote around
+ *  it. `isFirst` when the line above stays in it: the text would go on from
+ *  that line's, so it gets an empty line above it. */
+export function textUnquoted(state: EditorState, number: number, isFirst: boolean): Replacement[] {
+  const [line] = readSpan(state, number, number).lines;
+  const now = withoutQuote(line, innerQuote(line.containers));
+  if (!now) return [];
+  const source = state.doc.line(number);
+  const changes = difference(source.text, printLine(now), source.from);
+  if (!isFirst || !line.continuesParagraph) return changes;
+  const blank = printLine({ ...now, text: "", leaf: "blank", source: null, spelled: null }).trimEnd();
+  return [{ from: source.from, to: source.from, insert: blank + state.lineBreak }, ...changes];
+}
+
+const innerQuote = (containers: readonly Container[]): number => containers.map(({ kind }) => kind).lastIndexOf("quote");
 
 function linesIn(state: EditorState, number: number, changed: (line: ModelLine, item: Item) => ModelLine | null): Replacement[] {
   const { lines } = readSpan(state, number, itemsEnd(state, { first: number, last: number }));
