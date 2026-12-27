@@ -1,5 +1,5 @@
 ---- MODULE LineKeysRules ----
-\* Generated from the editor by lineKeys.test.ts. Do not edit.
+\* Generated from the editor by record.test.ts. Do not edit.
 States == {
   <<"none", "empty", "blank">>,
   <<"empty", "empty", "blank">>,

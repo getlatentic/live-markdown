@@ -6,7 +6,7 @@
 
 import type { EditorView } from "@codemirror/view";
 import { userEvent } from "@vitest/browser/context";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createMarkdownEditor, type MarkdownEditorMode } from "../../createMarkdownEditor";
 import { CARET, marked } from "../lineKeys/drive";
@@ -16,6 +16,7 @@ let close: (() => void) | null = null;
 afterEach(() => {
   close?.();
   close = null;
+  vi.restoreAllMocks();
 });
 
 const settled = () => new Promise((resolve) => setTimeout(resolve, 60));
@@ -85,6 +86,8 @@ it.each([
   ["**bo‸ld**", [ITALIC, "x y"], "**bo*x y‸*ld**"],
   ["‸", [BOLD, "a, b.", UNDO], "‸"],
 ])("%j, %j", async (before, keys, after) => {
+  // An undo stops at a pause of half a second, which a busy machine can make.
+  vi.spyOn(Date, "now").mockReturnValue(Date.now());
   const view = await pressing(before, keys as string[]);
   if (after === null) expect(view.state.doc.toString()).toBe((before as string).replace(CARET, ""));
   else expect(marked(view)).toBe(after);

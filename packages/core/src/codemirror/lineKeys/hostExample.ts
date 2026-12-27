@@ -1,19 +1,16 @@
-// @vitest-environment jsdom
 /**
- * A host's rules under the same checks as the editor's. The module here is
- * a definition list: a line that starts `: `. It is explored with the
+ * A host's rules, for the checks the editor's own are held to. The module
+ * here is a definition list: a line that starts `: `. It is explored with the
  * editor, its rows are kept in `model/host-example/`, and CI runs TLC on
  * the rules it makes.
  */
-import { beforeAll, describe, expect, it } from "vitest";
-
 import type { MarkdownExtension } from "../extensions/types";
-import { checkLineKeys, type LineKeyReport } from "./check";
+import type { Host } from "./explore";
 import { kindOfLine } from "./lineKind";
 
 const MARKER = ": ";
 
-export const definitions: MarkdownExtension = {
+const definitions: MarkdownExtension = {
   name: "definitions",
   version: "1.0.0",
   // Only where the editor reads plain text: in a list or a quote the line
@@ -48,37 +45,11 @@ export const definitions: MarkdownExtension = {
   ],
 };
 
-let report: LineKeyReport;
-
-beforeAll(async () => {
-  report = await checkLineKeys({
-    modules: [definitions],
-    lines: [
-      [MARKER, "word text"],
-      [MARKER, ""],
-    ],
-    keys: ["Backspace", "Enter", "Tab", "Shift-Tab", "Delete"],
-  });
-}, 900_000);
-
-describe("a host's line-key rules, explored with the editor", () => {
-  it("reach the host's kind of line in the table", () => {
-    expect(report.table).toContain("definition");
-  });
-
-  it("do what the table says", async () => {
-    await expect(report.table).toMatchFileSnapshot("../../../model/host-example/line-keys.tsv");
-  });
-
-  it("are the machine the TLA+ model checks", async () => {
-    await expect(report.tla).toMatchFileSnapshot("../../../model/host-example/LineKeysRules.tla");
-  });
-
-  it("leave the caret only where the table has rules", () => {
-    expect(report.uncovered).toEqual([]);
-  });
-
-  it("hold every check on the table as a whole", () => {
-    expect(report.failures).toEqual({});
-  });
-});
+export const HOST: Host = {
+  modules: [definitions],
+  lines: [
+    [MARKER, "word text"],
+    [MARKER, ""],
+  ],
+  keys: ["Backspace", "Enter", "Tab", "Shift-Tab", "Delete"],
+};

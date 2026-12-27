@@ -69,10 +69,10 @@ The parser decides each kind (`packages/core/src/codemirror/lineKeys/lineKind.ts
 
 `packages/core/src/codemirror/lineKeys/explore.ts` builds every combination of line, line above, and surrounding document. It presses each key through the editor's own bindings (`editingStack.ts`, the list the component loads) and records the result.
 
-`lineKeys.test.ts` then checks:
+`lineKeys.1.test.ts` to `lineKeys.5.test.ts` do this in parts that run side by side, each with its own keys, and check (`parts.ts`):
 
 - **One outcome per state.** Two documents in the same state give the same outcome. A failure means a rule depends on something further away than the two lines.
-- **The table.** The rules equal `line-keys.tsv`. A change of behaviour shows as changed rows.
+- **The table.** The rules of the part's keys equal their rows in `line-keys.tsv`, and their records in `LineKeysRules.tla`. A change of behaviour shows as changed rows.
 - **Closure.** A key leaves the caret only in a state the table covers. `line-keys.uncovered.tsv` lists the exceptions, and is empty.
 - **Progress.** Every Backspace rule lowers (structure, length, caret position), in that order. Backspace held down therefore ends at the start of the document.
 - **Arrow keys.** They edit nothing. A step undone by the other arrow and taken again ends in the same place.
@@ -88,7 +88,7 @@ The parser decides each kind (`packages/core/src/codemirror/lineKeys/lineKind.ts
 After a change that is meant:
 
 ```bash
-pnpm --filter @latentic/live-markdown-core exec vitest run src/codemirror/lineKeys -u
+pnpm --filter @latentic/live-markdown-core record:keys
 ```
 
 Read the diff of `line-keys.tsv` before you commit it.
@@ -126,4 +126,4 @@ The model describes CodeMirror and the browser; it is not read off them. Two tes
 
 A module outside this package can add rules for the line keys and name kinds of line (`lineKeys`, `lineKinds`). They are asked before the table, so they are not in `line-keys.tsv`. `checkLineKeys` (`check.ts`, exported as `@latentic/live-markdown/testing`) explores the editor with a host's modules mounted, with a line of each of the host's kinds among the editor's, and runs the same checks.
 
-`host-example/` holds the table and the TLA+ rules of one such module, a definition list (`hostExample.test.ts`). CI runs TLC on them with the same `LineKeys.tla`.
+`host-example/` holds the table and the TLA+ rules of one such module, a definition list (`hostExample.ts`). CI runs TLC on them with the same `LineKeys.tla`.
