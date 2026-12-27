@@ -5,6 +5,7 @@ import type { EditorState } from "@codemirror/state";
 import { isDrawnLine } from "../core/drawnWholeLine";
 import { blockPrefixEnd, lineStructure, nestedMarkersEnd } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
+import { treeAt } from "../core/treeAt";
 import { replaceStyled } from "../inline/edit";
 import { type Edited, settle } from "../structure/settle";
 import { inGrowingWindow } from "../structure/window";
@@ -30,16 +31,27 @@ export function selectedTextFrom(state: EditorState, from: number, to: number, t
 
 /** The selection of whole lines without the break it ends in, and without the
  *  empty lines there, unless the line below is plain text: that goes on behind
- *  text put in, and nothing else can. Null for any other selection, and in code. */
+ *  text put in, and nothing else can. Null for any other selection, and within
+ *  one block of code. */
 export function withoutLastBreak(state: EditorState, joinsText = true): { anchor: number; head: number } | null {
   const { from, to } = state.selection.main;
-  if (from === to || lineStructure(state, state.doc.lineAt(from)).inCode || state.doc.lineAt(to).from !== to) return null;
+  if (from === to || state.doc.lineAt(to).from !== to || isWithinCode(state, from, to)) return null;
   const below = state.doc.lineAt(to);
   const isText = below.text.trim() !== "" && nestedMarkersEnd(state, below) === below.from && !lineStructure(state, below).inCode && !isDrawnLine(state, below);
   if (joinsText && isText) return null;
   let end = to;
   while (end > from && state.doc.lineAt(end).from === end) end -= 1;
   return end === to ? null : { anchor: from, head: end };
+}
+
+/** Whether the lines of `from` and of `to` are in one block of code. */
+export function isWithinCode(state: EditorState, from: number, to: number): boolean {
+  const [first, last] = [state.doc.lineAt(from), state.doc.lineAt(to)];
+  if (!lineStructure(state, first).inCode) return false;
+  for (let node: { name: string; to: number; parent: unknown } | null = treeAt(state, last.to).resolveInner(first.to, -1); node; node = node.parent as typeof node) {
+    if (node.name === "FencedCode" || node.name === "CodeBlock") return node.to >= last.from && node.to > first.to;
+  }
+  return false;
 }
 
 /** Where a selection of whole lines ends for Enter: in front of the break of

@@ -534,7 +534,7 @@ describe("Backspace at an item's start where the item under it would become code
   it("keeps the item under it an item", () => {
     expect(pressing("1. ‸a\n\n    1. c", "Backspace")).toBe("‸a\n\n   1. c");
     expect(pressing("- ‸a\n\n    - c", "Backspace")).toBe("‸a\n\n   - c");
-    expect(pressing("- 1. 1. ‸\n\n      2. b", "Backspace")).toBe("- 1. ‸\n\n   2. b");
+    expect(pressing("- 1. 1. ‸\n\n      2. b", "Backspace")).toBe("- 1. ‸\n      2. b");
   });
 
   it("takes a marker whose items stay items where they stand", () => {

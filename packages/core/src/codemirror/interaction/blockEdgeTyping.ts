@@ -42,14 +42,16 @@ export function besideBlock(state: EditorState, at: number, text: string, isPast
 const lengthens = (rule: string, text: string): boolean => /^([-*_])(?:[ \t]*\1){2,}[ \t]*$/.test(rule + text);
 
 /** Text on an empty line right above a table would be its header, and above
- *  some items would take the item in. It gets an empty line under it. Null
- *  anywhere else, for text that ends in a line break, and for a row. `isPaste` leaves several lines above an item
- *  to `structure/pasteLines.ts`, and one line goes in just so. */
+ *  some items would take the item in. It gets an empty line under it. So does
+ *  text behind a sign, such as `-`, that needs a space to be a marker. Null
+ *  anywhere else, for text that ends in a line break, and for a row. `isPaste`
+ *  leaves several lines above an item to `structure/pasteLines.ts`, and one
+ *  line goes in just so. */
 function besideBlockBelow(state: EditorState, at: number, text: string, isPaste: boolean): TransactionSpec | null {
   const line = state.doc.lineAt(at);
   if (!markersHidden(state) || at !== line.to || line.number === state.doc.lines || /^\s*\||\n$/.test(text) || nestedMarkersEnd(state, line) < line.to) return null;
   const isOneLine = !text.includes("\n");
-  const takesItemIn = () => /^[\s>]*$/.test(line.text) && (isOneLine || !isPaste) && isLeftAsText(state.update({ changes: { from: at, insert: text }, filter: false }), line.number + 1);
+  const takesItemIn = () => /^[\s>]*(?:[-*+]|#+|\d+[.)]?)?$/.test(line.text) && (isOneLine || !isPaste) && isLeftAsText(state.update({ changes: { from: at, insert: text }, filter: false }), line.number + 1);
   if (!tableStartingOn(state, state.doc.line(line.number + 1)) && !takesItemIn()) return null;
   return { changes: { from: at, insert: text + state.lineBreak + /^[\s>]*/.exec(line.text)![0].trimEnd() }, selection: EditorSelection.cursor(at + text.length), userEvent: isPaste && isOneLine ? IN_PLACE : undefined };
 }

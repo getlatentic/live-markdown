@@ -14,7 +14,7 @@ import type { MarkdownConfig } from "@lezer/markdown";
 
 import { fenceAutoCloseKeymap, fenceCaretGuard, fenceHolds, fenceTabKeymap, fenceTypeAutoClose } from "./code";
 import { blockCommandsKeymap, formatCommandsKeymap, typingFormat } from "./format";
-import { blockEdgeTyping, compositionPlace, cursorModelKeymap, deleteNormalizerKeymap, flankingGuard, groupDeleteKeymap, linePrefixGuard, lineStartCaret, lineStartKeymap, selectionSync, wholeLineKeymap } from "./interaction";
+import { blockEdgeTyping, compositionPlace, contentsGuard, cursorModelKeymap, deleteNormalizerKeymap, flankingGuard, groupDeleteKeymap, linePrefixGuard, lineStartCaret, lineStartKeymap, selectionSync, wholeLineKeymap } from "./interaction";
 import { lineKeysKeymap, typedMarkers } from "./lineKeys/lineKey";
 import { continuationIndent, numberEditing } from "./list";
 import { editorDialect } from "./editorDialect";
@@ -40,6 +40,8 @@ export const lineEditing: Extension[] = [
   typedMarkers,
   // Text typed, pasted or cut over a selection that starts in front of a
   // line's hidden marker leaves the marker (linePrefixGuard.ts).
+  // Filters run last to first: this one sees the edit the next leaves.
+  contentsGuard,
   linePrefixGuard,
   // Text typed beside a drawn formula or diagram goes on its own line, off
   // the `$$` or fence line it would break (blockEdgeTyping.ts).

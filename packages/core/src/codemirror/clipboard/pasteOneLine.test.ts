@@ -90,3 +90,11 @@ it("changes nothing in an editor that cannot be written in", () => {
   expect(pasted("Hel‸lo", WEB_HEADING, mount("Hel‸lo", [MODULE]))).toBe("Hel‸lo");
   expect(pasted("Hel‸lo", HEADING, mount("Hel‸lo", [MODULE]))).toBe("Hel‸lo");
 });
+
+it.each([
+  ["- x a«b\n\n  ```\n  c»d\n  ```", "2024. It was good", "- x a2024. It was good‸\n  ```\n  d\n  ```"],
+  ["- x a«b\n\n  ```\n  c»d\n  ```", "- 5", "- x a- 5‸\n  ```\n  d\n  ```"],
+  ["- «b\n\n  ```\n  c»d\n  ```", "- 5", "- 5‸\n  ```\n  d\n  ```"],
+])("a line that starts like an item, over text and code: %j", (target, text, after) => {
+  expect(pasted(target, { text })).toBe(after);
+});

@@ -7,21 +7,24 @@
 
 import type { EditorState, Line } from "@codemirror/state";
 
+import { containerEnds } from "./containerColumns";
 import { linkTailEnd } from "./inlineSpan";
 import { lineStructure, nestedMarkersEnd } from "./lineStructure";
 import { markersHidden } from "./markersHidden";
+import { treeAt } from "./treeAt";
 
 /** The longest run at the start of a line that can be markers. */
 const CAN_BE_MARKERS = /^[ \t]*(?:[>#*+-]|\d{1,9}[.)])[ \t>#*+\-\d.)[\]xX]*/;
 
-/** Past every marker of `line`; the line's own start where it has none, and
- *  in code, where what looks like a marker is code. Text put behind hashes
+/** Past every marker of `line`; the line's own start where it has none. In
+ *  code only the quotes and items around it count: what looks like a marker
+ *  there is code. Text put behind hashes
  *  with no space after them would turn them into text, so those are not
  *  passed. */
 export function textStart(state: EditorState, line: Line): number {
   if (!CAN_BE_MARKERS.test(line.text)) return line.from;
   const structure = lineStructure(state, line);
-  if (structure.inCode) return line.from;
+  if (structure.inCode) return line.from + containerEnds(state, { parent: treeAt(state, line.to).resolveInner(line.to, -1) })(line).index;
   const end = nestedMarkersEnd(state, line, structure);
   return end - (/#+$/.exec(state.sliceDoc(line.from, end))?.[0].length ?? 0);
 }

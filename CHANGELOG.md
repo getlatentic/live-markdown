@@ -12,6 +12,22 @@
   new marker showed as text there. It now goes where the item's text starts.
 - **The quote button takes a whole item.** It put `>` in front of the item's own
   line alone, and the items under it could show their hidden `-`.
+- **What is under an edit stays what it was.** Typing, pasting, cutting,
+  dropping or pressing Enter in or above an item could turn the paragraphs and
+  code under it into other text, put them in another item, or show their hidden
+  `>` or fences. They now keep their place and their kind.
+- **Text typed in front of an indent goes behind it.** In front, it took the
+  line out of its item, or made plain text of indented code.
+- **An input method leaves a note as typing does.** Text it put over a selection
+  in a quote or an item could move the lines under it.
+- **Table, code block and Shift+Enter work inside quotes and items.** What they
+  put in went to the start of the line, out of the quote or item around it.
+- **The quote button takes off the quote around the text.** In a quote in a
+  quoted item it took off the outer one, and the inner `>` showed. On the second
+  line of a quote it left the text in the quote.
+- **A list pasted in the second paragraph of an item is a list.** With another
+  paragraph under it, its `-` showed.
+- **A pasted code block that was indented in an item is still a code block.**
 - **Backspace at the start of a long numbered list does less work.** Joining a
   line onto an empty item there read every item after it, though their numbers
   stayed the same. It now stops at the first number that does not change.

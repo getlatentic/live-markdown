@@ -109,7 +109,8 @@ function emptiedUnderText(state: EditorState, edit: ChangeSet, { first }: Lines)
   const { text } = edit.apply(state.doc).lineAt(from);
   const gap = ChangeSet.of({ from, insert: /^[\s>]*/.exec(text)![0].trimEnd() + state.lineBreak }, edit.newLength, state.lineBreak);
   const settled = settledEdit(state, edit.compose(gap));
-  return settled && { changes: settled.changes, then: gap.compose(settled.then) };
+  // What is in the item is put right after it (`contentsKept.ts`).
+  return settled ? { changes: settled.changes, then: gap.compose(settled.then) } : { changes: edit.compose(gap), then: gap };
 }
 
 /** Where the marker stands of an item that line `number` starts right under
@@ -125,7 +126,7 @@ function markerUnderText(state: EditorState, number: number): number | null {
 }
 
 /** The edit adds no line under text and puts none on an empty line. */
-const staysOnLine = (state: EditorState, edit: ChangeSet, { first, last }: Lines): boolean => first === last && !addsLines(edit) && state.doc.line(first).text.trim() !== "";
+const staysOnLine = (state: EditorState, edit: ChangeSet, { first, last }: Lines): boolean => first === last && !addsLines(edit) && !/^[\s>]*$/.test(state.doc.line(first).text);
 
 /** The line under the text that goes on from line `number`. */
 function belowText(state: EditorState, number: number): number {

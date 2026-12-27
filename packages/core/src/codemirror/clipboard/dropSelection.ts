@@ -9,6 +9,7 @@ import { type ChangeSet, EditorSelection, type EditorState, Transaction, type Tr
 import { ruleEdgeAt } from "../core/drawnWholeLine";
 import { markersHidden } from "../core/markersHidden";
 import { dropStyled, excerpt, styledExcerpt } from "../inline/excerpt";
+import { withContentsKept } from "../structure/contentsKept";
 import { inContainer } from "../structure/pasteLines";
 import { splitsFence } from "../code/fenceSplit";
 import { selectedTextFrom, withoutText } from "../interaction/selectedText";
@@ -74,7 +75,8 @@ function takeSelection(state: EditorState): ChangeSet | null {
   if (markersHidden(state) && splitsFence(state, [{ from, to }])) return null;
   const across = replaceAcross(state, selectedTextFrom(state, from, to, false), to, "");
   if (across === "refused") return null;
-  return (across ?? withoutText(state, from, to, false)).changes;
+  const { changes } = across ?? withoutText(state, from, to, false);
+  return withContentsKept(state, changes) ?? changes;
 }
 
 /** What a drop puts in and where, null for any other edit. */

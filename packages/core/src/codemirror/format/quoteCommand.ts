@@ -1,10 +1,11 @@
 /**
- * The quote button. Each line gains a quote or sheds its outermost one by
- * itself, but the lines in an item go with the line of its marker.
+ * The quote button. Each line gains a quote or sheds the one around it by
+ * itself, but the lines in an item go with the line of its marker. An empty
+ * line of a quote is a line of it like the others.
  */
 
 import type { Replacement } from "../structure/print";
-import { linesQuoted, linesUnquoted } from "../structure/quoteItem";
+import { itemInQuote, linesQuoted, linesUnquoted, textUnquoted } from "../structure/quoteItem";
 import { itemsEnd } from "../structure/window";
 import { lineCommand, markerPut } from "./lineCommand";
 
@@ -14,9 +15,11 @@ export const toggleBlockquote = lineCommand("input.format.blockquote", (state, l
   for (const entry of lines) {
     const { line: { number }, info } = entry;
     if (number <= done) continue;
-    if (info.list) done = itemsEnd(state, { first: number, last: number });
-    if (info.quote) changes.push(...(info.list ? linesUnquoted(state, number) : [{ from: info.quote.markFrom, to: info.quote.markTo, insert: "" }]));
-    else changes.push(markerPut(state, entry, "> "), ...(info.list ? linesQuoted(state, number) : []));
+    const isFirst = done !== number - 1;
+    const start = info.list ? number : info.quote && itemInQuote(state, number);
+    done = start === null ? number : itemsEnd(state, { first: start, last: start });
+    if (!info.quote) changes.push(markerPut(state, entry, "> "), ...(info.list ? linesQuoted(state, number) : []));
+    else changes.push(...(start === null ? textUnquoted(state, number, isFirst) : linesUnquoted(state, start)));
   }
   return changes;
-});
+}, { empty: /^\s*$/ });

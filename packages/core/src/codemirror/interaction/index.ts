@@ -11,6 +11,7 @@ export * from "./deleteNormalizer";
 export * from "./flankingGuard";
 export * from "./visiblePosition";
 export * from "./groupDelete";
+export * from "./contentsGuard";
 export * from "./linePrefixGuard";
 export * from "./lineStartCaret";
 export * from "./selectionSync";

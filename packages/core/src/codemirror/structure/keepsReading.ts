@@ -128,7 +128,11 @@ function sameReading(was: ModelLine, ownWas: ReadonlySet<Item>, is: ModelLine, o
   if (was.leaf === "blank") return true;
   if (kindOf(was.leaf) !== kindOf(is.leaf) || quotes(was) !== quotes(is)) return false;
   // A line in an item the key acts on moves in or out with it.
-  return was.containers.some((container) => ownWas.has(container as Item)) || depth(was, ownWas) === depth(is, ownIs);
+  if (was.containers.some((container) => ownWas.has(container as Item)) || depth(was, ownWas) === depth(is, ownIs)) return true;
+  // So does one that goes on in an item the key makes, as deep as it was.
+  if (is.containers.some((container) => ownIs.has(container as Item)) && is.containers.length === was.containers.length) return true;
+  // Indented code under a new item is code in that item: nothing else is code there.
+  return was.leaf === "CodeBlock" && is.containers.length > was.containers.length;
 }
 
 /** The code each code line of a region holds: its spaces are code too,

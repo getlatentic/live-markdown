@@ -235,7 +235,13 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
   again after them (`format/lineCommand.ts`). The lines in an item go with its
   marker: they keep their place under its text when another marker is wider or
   narrower, move out when it goes (`structure/itemLines.ts`), and get or lose a
-  quote with it (`format/quoteCommand.ts`).
+  quote with it (`format/quoteCommand.ts`). The quote button takes text out of
+  the quote right around it, with the item it is in there.
+- **9.14** What is under an edit reads as it did: in the items it was in, code
+  as code and text as text. Where the edit took the marker, the item's indent or
+  the empty line that said so, the lines under it are written for the place they
+  have now (`structure/contentsKept.ts`). A pasted item takes in text already
+  indented for it, so that an item cut and pasted back has its lines again.
 
 ## §10 Conformance
 
@@ -243,7 +249,9 @@ sub-task 2); table geometry keeps a hand-maintained coordinate map
 take, put in, move and restyle. `everyAction.*.test.ts` performs each one at
 every caret and selection of every small note (`actions/notes.ts`) and holds it
 to `actions/laws.ts`: no words lost or added, no marker shown, no other line
-changed, and undo gives the note back. `actions.test.ts` fails for an edit name
+changed, and undo gives the note back. `generatedNotes.*.test.ts` does the same
+on notes nobody picked: every way to put up to three blocks in and under each
+other, and a share of those of four (`actions/nested.ts`). `actions.test.ts` fails for an edit name
 or a bound key that the list leaves out, and for a kind of line no note has.
 
 `interactionMatrix.test.ts` enumerates construct × position × operation

@@ -19,10 +19,12 @@ export function startsParagraph(region: Region, index: number, item: Item): void
   if (!line?.continuesParagraph || !line.containers.includes(item)) return;
   line.continuesParagraph = false;
   line.written = line.containers.length;
-  line.text = escaped(line.text.trimStart());
+  line.text = asFirstLine(line.text);
 }
 
-function escaped(text: string): string {
+/** `line`, from inside a paragraph, spelled to be the first of one. */
+export function asFirstLine(line: string): string {
+  const text = line.trimStart();
   if (BLOCK_START.test(text)) return `\\${text}`;
   return MARKER_START.test(text) ? text.replace(ORDERED_MARKER, "$1\\$2") : text;
 }

@@ -14,7 +14,7 @@ import { EditorView, keymap } from "@codemirror/view";
 import type { EditorState, Extension, TransactionSpec } from "@codemirror/state";
 
 import { excerpt } from "../inline/excerpt";
-import { AS_MARKDOWN, COPIED_FROM, IN_PLACE } from "./copiedFrom";
+import { AS_MARKDOWN, COPIED_FROM, PUT_BACK } from "./copiedFrom";
 import { grabbedText } from "./grabbedText";
 import { lastCut, undoneCut } from "./lastCut";
 import { htmlToMarkdown, isComposeClipboardHtml } from "./htmlToMarkdown";
@@ -28,7 +28,7 @@ function dispatchPaste(view: EditorView, spec: TransactionSpec | null): boolean 
 /** Puts back what was cut last; null for any other text. */
 function pasteBack(state: EditorState, text: string): TransactionSpec | null {
   const back = undoneCut(state, text);
-  return back && { ...back, userEvent: IN_PLACE };
+  return back && { ...back, userEvent: PUT_BACK };
 }
 
 /** What is selected already stays as it is; null for any other text. */

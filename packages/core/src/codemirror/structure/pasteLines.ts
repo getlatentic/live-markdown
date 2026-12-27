@@ -8,7 +8,7 @@
  */
 
 import { language } from "@codemirror/language";
-import { type ChangeSet, EditorState, type Line, type Text } from "@codemirror/state";
+import { ChangeSet, EditorState, type Line, type Text } from "@codemirror/state";
 
 import { inOpenFence, lineStructure, type LineStructure } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
@@ -33,6 +33,8 @@ const HEADING_MARK = /^#{1,6}(?:[ \t]+|$)/;
 const CLOSING_HASHES = /[ \t]+#+[ \t]*$/;
 /** The start of a line that stands in an item or a quote, or can. */
 const IN_CONTAINER = /^(?:[ \t]+|[>*+-]|\d+[.)])\s*\S/;
+/** An item without text, which is text itself right under a line of text. */
+const EMPTY_ITEM = /^[ \t]*(?:[-*+]|\d+[.)])[ \t]*$/;
 /** Blocks a line of text above or below takes in, or is taken in by. */
 const NEEDS_GAP: ReadonlySet<string> = new Set(["Table", "CodeBlock", "HTMLBlock", "HorizontalRule"]);
 
@@ -71,6 +73,26 @@ const bareMarker = (text: string): string => /^(?:#+|[-*+])(?:[ \t]+\[[ xX]\])?(
  *  `isMarkdown` says its markers are known to be markers. */
 export function pasteLines(state: EditorState, pos: number, inserted: Text, isMarkdown = false): PastedLines | null {
   if (!markersHidden(state)) return null;
+  return pasteInEmptied(state, pos, inserted, isMarkdown) ?? pasteAt(state, pos, inserted, isMarkdown);
+}
+
+/** The paste of text in an item that has none, over lines of its own further
+ *  down: those are its own only while it has text, so it is given a letter to
+ *  paste in front of. */
+function pasteInEmptied(state: EditorState, pos: number, inserted: Text, isMarkdown: boolean): Edited | null {
+  const line = state.doc.lineAt(pos);
+  if (pos !== line.to || !EMPTY_ITEM.test(line.text) || inserted.line(inserted.lines).length === 0 || line.number === state.doc.lines || state.doc.line(line.number + 1).text.trim() !== "") return null;
+  const held = state.update({ changes: { from: pos, insert: "x" }, filter: false });
+  const pasted = pasteAt(held.state, pos, inserted, isMarkdown);
+  if (!pasted || !("changes" in pasted)) return null;
+  const { changes, caret } = pasted;
+  const { doc } = held.state.update({ changes, filter: false }).state;
+  if (doc.sliceString(caret, caret + 1) !== "x") return null;
+  const taken = ChangeSet.of({ from: caret, to: caret + 1 }, changes.newLength);
+  return { changes: held.changes.compose(changes).compose(taken), caret };
+}
+
+function pasteAt(state: EditorState, pos: number, inserted: Text, isMarkdown: boolean): PastedLines | null {
   const line = state.doc.lineAt(pos);
   const structure = lineStructure(state, line);
   if (structure.inCode || inOpenFence(state, line)) return null;
@@ -190,7 +212,12 @@ function pasteIn(state: EditorState, at: number, pasted: Region, landing: Landin
   const apart = gapBelow(made, line, region.lines[index + 1]);
   if (apart.length > 0) writeMarks(region.lines, index + 1);
   // By `concat`: a paste can have more lines than a call takes arguments.
-  region.lines = region.lines.slice(0, index).concat(made.lines, apart, region.lines.slice(index + 1));
+  // Under an item with no text its own lines read as code until it has some.
+  const isEmptyItem = line.marks.size > 0 ? line.text.trim() === "" : EMPTY_ITEM.test(line.text);
+  const rest = region.lines.slice(index + 1);
+  const below = isEmptyItem ? rest : codeInItem(rest, made.lines[made.lines.length - 1]);
+  if (below === "past the window") return window.last < state.doc.lines ? { grow: "below" } : null;
+  region.lines = region.lines.slice(0, index).concat(made.lines, apart, below);
   const printed = printRegion(state, region);
   const changes = state.changes(printed.changes);
   const settled = settle(state, changes, own, window, { addsCode: true });
@@ -279,6 +306,21 @@ function gapBelow({ lines, caret, lastItem }: Made, line: ModelLine, below: Mode
   const stoodApart = line.leaf === "blank" && below.written === below.containers.length;
   const wentOn = below.continuesParagraph && lastItem === null && caret.after === 0;
   return stoodApart || wentOn ? gap(lines[lines.length - 1], below.containers) : [];
+}
+
+/** The lines `below` a paste, with indented code that comes first there put in
+ *  the items the paste ends in: under an item the same indent is no code. */
+function codeInItem(below: ModelLine[], last: ModelLine): ModelLine[] | "past the window" {
+  const from = below.findIndex((line) => line.leaf !== "blank");
+  const code = below[from];
+  if (code?.leaf !== "CodeBlock" || code.marks.size > 0) return below;
+  const under = last.containers.slice(code.containers.length);
+  const quote = under.findIndex(({ kind }) => kind === "quote");
+  const items = quote < 0 ? under : under.slice(0, quote);
+  if (items.length === 0 || code.containers.some((container, i) => last.containers[i] !== container)) return below;
+  const end = below.findIndex((line, i) => i > from && line.leaf !== "CodeBlock" && line.leaf !== "blank");
+  if (end < 0 && !below[below.length - 1].endsLeaf) return "past the window";
+  return below.map((line, i) => (line.leaf === "CodeBlock" && (end < 0 || i < end) ? { ...line, containers: [...code.containers, ...items], written: code.containers.length + items.length } : line));
 }
 
 /** The rest of a paragraph parted from its start, from the line `first` on,

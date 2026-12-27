@@ -98,6 +98,8 @@ function readShape(state: EditorState, range: Range, docLines: readonly Line[]):
         if (line >= 0 && line < count) markLine(shape, node, line, node.name === "ListMark" ? open[open.length - 1] : quoteOn(shape, line, quotesSeen));
       } else if (!made && BLOCK_PARENTS.has(node.node.parent?.name ?? "")) {
         markLeaf(shape, node.name, inRange(node.from, node.to), { first: lineOf(node.from), last: lineOf(node.to) });
+        for (const mark of quoteMarksIn(node.node, range)) markLine(shape, mark, lineOf(mark.from), quoteOn(shape, lineOf(mark.from), quotesSeen));
+        return false;
       }
       stack.push(made);
       if (made && "kind" in made) {
@@ -113,6 +115,16 @@ function readShape(state: EditorState, range: Range, docLines: readonly Line[]):
     },
   });
   return shape;
+}
+
+/** The quote marks in `range` of a leaf block, which its further lines start
+ *  with. Looked for from the start of the range: a long paragraph has as many
+ *  parts as it likes in front of it. */
+function* quoteMarksIn(node: SyntaxNode, range: Range): Generator<Range> {
+  for (let child = node.childAfter(range.from); child && child.from < range.to; child = child.nextSibling) {
+    if (child.name === "QuoteMark") yield { from: child.from, to: child.to };
+    else yield* quoteMarksIn(child, range);
+  }
 }
 
 /** The quote, list or item `node` is, joined to the list it stands in. */

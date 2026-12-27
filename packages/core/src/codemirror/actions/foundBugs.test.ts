@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** Edits that `everyAction` found broken, each with what it is to give. */
+/** Edits that `everyAction` and `generatedNotes` found broken, each with what it is to give. */
 import { afterEach, expect, it } from "vitest";
 import type { EditorView } from "@codemirror/view";
 
@@ -38,7 +38,7 @@ it.each([
   ["drop at the start", "**a** «b\n\nc» d", "b\n\nc‸**a**  d"],
   ["drop at the start", "- a\n- «b\n\nc d»", "- «b\n\nc d»a\n\n- "],
   ["drop at the end", "1. «a\n2. b»\n\nc d", "1. \n\nc d«a\n1. b»"],
-  ["a letter from an input method", "**a «b** c» d", "**a** X‸ d"],
+  ["a letter from an input method", "**a «b** c» d", "**a X‸** d"],
   ["a letter from an input method", "«# a\n»# b", "# X‸\n# b"],
   ["a letter from an input method", "a\n\n‸\n| c | d |\n| - | - |\n| e | f |", "a\n\nX‸\n\n| c | d |\n| - | - |\n| e | f |"],
   ["a letter", "«> a\n»> b", "> X‸\n> b"],
@@ -84,7 +84,7 @@ it.each([
   ["#, then a letter", "a\n\n‸| b |\n| - |", "a\n\n#X‸\n\n| b |\n| - |"],
   ["Shift-Enter", "a\n- «b\n- c»", "a\n\n- \n‸"],
   ["Shift-Enter", "above\n- ‸item", "above\n\n- \n‸item"],
-  ["Shift-Enter", "> above\n> - ‸item\n> below", "> above\n>\n> - \n‸item\n> below"],
+  ["Shift-Enter", "> above\n> - ‸item\n> below", "> above\n>\n> - \n>   ‸item\n> below"],
   ["Backspace", "text\n1. «b»\n2. c", "text\n\n1. ‸\n2. c"],
   ["Backspace", "text\n1. «b\n2. c»\n3. d", "text\n\n1. ‸\n2. d"],
   ["Backspace", "- text\n  - «b»\n  - c", "- text\n  - ‸\n  - c"],
@@ -122,7 +122,30 @@ it.each([
   ["drop at the start", "---\n\n«a»", "«a»\n\n---\n\n"],
   ["-, then a letter", "a\n\n‸---", "a\n\n-X‸\n\n---"],
   ["a letter", "‸---", "X‸\n\n---"],
-  ["Ctrl-o", "- «a»\n\n  ---", "- ‸\n\n  ---\n- "],
+  ["Ctrl-o", "- «a»\n\n  ---", "- ‸\n  ---\n- "],
+  // What is under an edit reads as it did.
+  ["Enter", "- «a»\n\n  b", "- \n  b\n- ‸"],
+  ["cut", "10. «a»\n\n    b", "10. ‸\n    b"],
+  ["Backspace", "10. a‸\n\n    ```\n    b\n    ```", "10. ‸\n    ```\n    b\n    ```"],
+  ["Mod-Shift-k", "10. ‸a\n\n    ```\n    b\n    ```", "‸\n```\nb\n```"],
+  ["toggleCodeBlock", "10. ‸a\n\n    b", "```\n‸10. a\n```\n\nb"],
+  ["insertTable", "10. ‸a\n\n    b", "10. a\n\n    | «Header» | Header |\n    | --- | --- |\n    | Cell | Cell |\n\n    b"],
+  ["paste a page's list", "a\n«\nb\n»```\nc\n```", "a\n- X\n- X‸\n```\nc\n```"],
+  ["toggleTaskList", "‸a\n\n    b", "- [ ] ‸a\n\n      b"],
+  ["toggleBulletList", "- [x]     a‸\n\n      code", "a‸\n\n    code"],
+  ["Ctrl-t", "> a\n>\n>     ‸b", "> a\n>\n>     ‸b"],
+  ["Enter", "- «a\n\n  - b\n\n    - c»\n\n      d", "- \n  d\n- ‸"],
+  ["Backspace", "- «a\n\n  10. b»\n\n      c", "- ‸\n  c"],
+  // Text goes behind the indent that places its line, and into the item around it.
+  ["a letter", "- a\n\n‸    b", "- a\n\n    X‸b"],
+  ["a letter", "‸    b", "    X‸b"],
+  ["a letter", "- a\n  - b\n    - c\n\n‸      d", "- a\n  - b\n    - c\n\n      X‸d"],
+  ["a letter", "- a\n\n‸\n  b", "- a\n\n  X‸\n  b"],
+  // An input method finds the note as typing would leave it.
+  ["a letter from an input method", "- a\n\n  <div>\n  «b»\n  </div>\n\n  c", "- a\n\n  <div>\n  X‸\n  </div>\n\n  c"],
+  ["a letter from an input method", "- «a»\n\n  b", "- X‸\n\n  b"],
+  ["a letter from an input method", "> - a\n«>\n»>   - b\n>\n>     c", "> - a\n>X‸\n>   - b\n>\n>     c"],
+  ["a letter from an input method", "- a\n  - b\n\n«c»\n\n  d", "- a\n  - b\n\nX‸\n\n  d"],
 ])("%s: %s", (name, before, after) => {
   view = mount(before, [mathExtension, { name: "copies", version: "1.0.0", extensions: [richCopy] }]);
   ACTIONS.find((action) => action.name === name)!.run(view);

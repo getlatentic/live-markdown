@@ -1,40 +1,76 @@
 /**
  * Text from an input method, as Japanese or an accent typed as two keys. It
  * is in the page before the editor sees it, and no rule may move it while it
- * is composed. So the place for it is made ready when it starts: what is
- * selected leaves as the Delete key takes it, and beside a drawn block a line
- * of its own opens.
+ * is composed. So the place for it is made ready when it starts, as typing
+ * makes it.
  */
 
-import { EditorView } from "@codemirror/view";
+import type { ChangeSet, EditorSelection, Text } from "@codemirror/state";
+import { type EditorView, ViewPlugin } from "@codemirror/view";
 
 import { markersHidden } from "../core/markersHidden";
 import { besideBlock } from "./blockEdgeTyping";
 import { visibleDeleteForward } from "./deleteNormalizer";
-import { withoutLastBreak } from "./selectedText";
 
 const EVENT = "input.type.compose";
+/** Stands for the text to come. */
+const LETTER = "x";
+/** Milliseconds in which the editor has read the page after a composition. */
+const TAKE_BACK_AFTER = 60;
 
-/** Opens the line that text typed at the caret would go on. */
-function openLine(view: EditorView): void {
-  const { state } = view;
-  const { head } = state.selection.main;
-  const beside = besideBlock(state, head, "x");
-  if (!beside) return;
-  const { changes, newSelection } = state.update(beside);
-  const caret = newSelection.main.head - 1;
-  const { state: typed } = state.update({ changes });
-  view.dispatch({ changes: changes.compose(typed.changes({ from: caret, to: caret + 1 })), selection: { anchor: caret }, userEvent: EVENT });
+/** What was made of the note for the text to come. */
+interface Made {
+  doc: Text;
+  undo: ChangeSet;
+  selection: EditorSelection;
 }
 
-export const compositionPlace = EditorView.domEventHandlers({
-  compositionstart(_event, view) {
+/** Makes of the note what a letter typed over the selection would, but for
+ *  the letter: the text selected goes, a line of its own opens beside a drawn
+ *  block, and the lines under it read as they do with text above them. */
+function makePlace(view: EditorView): Made | null {
+  const { state } = view;
+  const { main } = state.selection;
+  const typed = state.update({ ...((main.empty && besideBlock(state, main.head, LETTER)) || state.replaceSelection(LETTER)), userEvent: "input.type" });
+  const caret = typed.newSelection.main.head - LETTER.length;
+  if (caret < 0 || typed.newDoc.sliceString(caret, caret + LETTER.length) !== LETTER) return null;
+  const made = typed.changes.compose(typed.state.changes({ from: caret, to: caret + LETTER.length }));
+  const isSame = made.apply(state.doc).eq(state.doc);
+  view.dispatch(isSame ? { selection: { anchor: caret } } : { changes: made, selection: { anchor: caret }, userEvent: EVENT });
+  return isSame ? null : { doc: view.state.doc, undo: made.invert(state.doc), selection: state.selection };
+}
+
+/** Text that never came, as after a dead key taken back, changes nothing. */
+function takeBack(view: EditorView, { doc, undo, selection }: Made): void {
+  if (view.state.doc.eq(doc)) view.dispatch({ changes: undo, selection, userEvent: EVENT });
+}
+
+class CompositionPlace {
+  private made: Made | null = null;
+
+  start(view: EditorView): void {
     const { state } = view;
-    if (!markersHidden(state) || state.readOnly || state.selection.ranges.length > 1) return false;
-    const kept = withoutLastBreak(state);
-    if (kept) view.dispatch({ selection: kept });
-    if (!view.state.selection.main.empty) visibleDeleteForward(view);
-    if (view.state.selection.main.empty) openLine(view);
-    return false;
+    this.made = null;
+    if (!markersHidden(state) || state.readOnly || state.selection.ranges.length > 1) return;
+    this.made = makePlace(view);
+    if (this.made === null && !view.state.selection.main.empty) visibleDeleteForward(view);
+  }
+
+  end(event: CompositionEvent, view: EditorView): void {
+    const { made } = this;
+    this.made = null;
+    // The editor reads what the page has after this event.
+    if (made && event.data === "") setTimeout(() => view.dom.isConnected && takeBack(view, made), TAKE_BACK_AFTER);
+  }
+}
+
+export const compositionPlace = ViewPlugin.fromClass(CompositionPlace, {
+  eventHandlers: {
+    compositionstart(_event, view) {
+      this.start(view);
+    },
+    compositionend(event, view) {
+      this.end(event, view);
+    },
   },
 });
