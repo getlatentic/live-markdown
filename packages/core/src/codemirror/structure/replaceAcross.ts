@@ -5,7 +5,7 @@
  * fence goes only with its whole block, so no edit leaves one alone.
  */
 
-import type { ChangeSpec, EditorState, Line, Text } from "@codemirror/state";
+import { type ChangeSpec, type EditorState, type Line, Text } from "@codemirror/state";
 
 import { fenceContentFrom } from "../code/fenceContent";
 import { markersHidden } from "../core/markersHidden";
@@ -137,13 +137,14 @@ function indentOfCode(state: EditorState, line: Line): string {
   return prefix + (/^(?: {4}| {0,3}\t)/.exec(line.text.slice(prefix.length))?.[0] ?? "");
 }
 
-/** `text` put over `from`–`to` as it goes in the code block both are in; as it
- *  is anywhere else. */
+/** `text` put over `from`–`to` as it goes in the code block `from` is in, where
+ *  no other text comes behind it; as it is anywhere else. */
 export function asCode(state: EditorState, from: number, to: number, text: Text): Text {
   if (text.lines === 1 || !markersHidden(state)) return text;
   const line = state.doc.lineAt(from);
   const fence = fenceOn(state, line);
-  if (!fence && lineStructure(state, line).inCode && lineStructure(state, state.doc.lineAt(to)).inCode) {
+  const lower = state.doc.lineAt(to);
+  if (!fence && lineStructure(state, line).inCode && (lineStructure(state, lower).inCode || (from < to && to === lower.to))) {
     const indent = indentOfCode(state, line);
     return from < line.from + indent.length ? text : state.toText(text.toString().replace(/\n/g, state.lineBreak + indent));
   }
@@ -160,6 +161,8 @@ export function replaceAcross(state: EditorState, from: number, to: number, text
   if (!upper && !lower) return withinIndentedCode(state, from, to, text);
   if (upper && lower && upper.from === lower.from) return withinFence(state, from, to, text, upper);
   if (cutsTable(state, from) || cutsTable(state, to)) return null;
+  // Lines put in from indented code on, up to a block with fences, are more of it.
+  if (!upper) text = asCode(state, from, to, Text.of(text.split("\n"))).toString();
   const start = state.doc.lineAt(from);
   const end = state.doc.lineAt(to);
   const inCode = (fence: Fence | null, line: Line) => fence !== null && line.number > fence.opener.number;

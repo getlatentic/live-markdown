@@ -46,12 +46,16 @@ export function landed(tr: Transaction, ready: ChangeSet, caret: number, text: T
   const userEvent = tr.annotation(Transaction.userEvent);
   const { state } = tr.startState.update({ changes: ready, selection: { anchor: caret }, filter: false });
   const { changes, newSelection } = state.update({ changes: { from: caret, insert: text.append(Text.of(behind.split("\n"))) }, selection: { anchor: caret + text.length }, userEvent });
-  const doc = changes.apply(state.doc);
-  let end = doc.line(doc.lines - (state.doc.lines - state.doc.lineAt(caret).number + 1));
-  // The paste can part itself from the line below with an empty one.
-  while (end.number > 1 && isBlank(end.text)) end = doc.line(end.number - 1);
-  const selection = behind ? { anchor: end.to } : newSelection;
+  const selection = behind ? { anchor: endAbove(changes.apply(state.doc), state.doc.lines - state.doc.lineAt(caret).number + 1) } : newSelection;
   return { changes: ready.compose(changes), selection, effects: tr.effects, userEvent, scrollIntoView: tr.scrollIntoView };
+}
+
+/** Where the last text above the last `below` lines of `doc` ends: a paste can
+ *  part itself from the line under it with an empty one. */
+function endAbove(doc: Text, below: number): number {
+  let end = doc.line(doc.lines - below);
+  while (end.number > 1 && isBlank(end.text)) end = doc.line(end.number - 1);
+  return end.to;
 }
 
 /** The text pasted over the selection, as lines of the block it lands in
