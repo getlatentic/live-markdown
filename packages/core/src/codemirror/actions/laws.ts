@@ -86,7 +86,7 @@ export function read(view: EditorView): Reading {
     for (let node = tree.resolveInner(pos, side); node.parent; node = node.parent) names.push(node.name);
     return names;
   };
-  const isLiteral = [...namesAt(main.from, 1), ...(main.empty || main.from === doc.lineAt(main.from).to ? namesAt(main.from, -1) : [])].some((name) => LITERAL.has(name));
+  const isLiteral = [...namesAt(main.from, 1), ...(main.empty ? namesAt(main.from, -1) : [])].some((name) => LITERAL.has(name));
   // A selection to the start of a line leaves that line as it is.
   const isWholeLines = !main.empty && doc.lineAt(main.to).from === main.to;
   const behind = isWholeLines ? null : /[a-w]/.exec(text.slice(main.to, doc.lineAt(main.to).to));

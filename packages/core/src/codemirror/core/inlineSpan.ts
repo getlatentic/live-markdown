@@ -35,7 +35,10 @@ export const openMarker = (state: EditorState, span: InlineSpan): string => stat
 export const closeMarker = (state: EditorState, span: InlineSpan): string => state.sliceDoc(span.textTo, span.to);
 
 /** Whether `text` between `<` and `>` is read as an address. */
-export const isAddress = (text: string): boolean => /^(?:[a-z][a-z0-9+.-]{1,31}:[^\s<>]*|[\w.!#$%&'*+/=?^`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*)$/i.test(text);
+export const isAddress = (text: string): boolean => ADDRESS.test(text);
+
+/** What the parser takes for one. */
+const ADDRESS = /^(?:[a-z][-\w+.]+:[^\s>]+|[a-z\d.!#$%&'*+/=?^_`{|}~-]+@[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?(?:\.[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?)*)$/i;
 
 /** Whether the text of a link is also the name of its address, in `[text][]`
  *  and `[text]`. */

@@ -25,6 +25,7 @@ import { deletedRange, isWithinCode, selectedTextFrom, withoutLastBreak, without
 import { lineBreakSite } from "./lineBreak";
 import { withContentsKept } from "../structure/contentsKept";
 import { withItemsKept } from "../structure/listNumbersAfter";
+import { hashesOff } from "../structure/joinedHeading";
 import { MARKER_START, pastMarker } from "../structure/markers";
 import { pasteLines } from "../structure/pasteLines";
 import { pasteOverBlocks } from "../structure/pasteOverBlocks";
@@ -61,6 +62,14 @@ function indentEnd(state: EditorState, pos: number): number | null {
 const endsAddress = (state: EditorState, pos: number, inserted: Text): boolean =>
   markersHidden(state) && /[\s<>]/.test(inserted.toString()) && spansTouching(state, pos).some((span) => span.name === "Autolink" && span.textFrom < pos && pos < span.textTo);
 
+/** Where text that cannot be a part of an address goes when it is put in at
+ *  the start or the end of one: outside its brackets. */
+function besideAddress(state: EditorState, pos: number, inserted: Text): number {
+  if (!markersHidden(state) || !/[\s<>]/.test(inserted.toString())) return pos;
+  const span = spansTouching(state, pos).find(({ name, textFrom, textTo }) => name === "Autolink" && (pos === textFrom || pos === textTo));
+  return !span ? pos : pos === span.textTo ? span.to : span.from;
+}
+
 /** Lines of which the last goes on in what is behind them. */
 const isPartOfLines = (inserted: Text): boolean => inserted.lines > 1 && inserted.line(inserted.lines).length > 0;
 
@@ -80,6 +89,7 @@ function meetsStyle(state: EditorState, pos: number, inserted: Text): boolean {
  *  into the text. Whole lines pasted there go above a line with text: put
  *  behind its marker, the first would take it and the text would lose it. */
 function editOff(state: EditorState, from: number, to: number, inserted: Text, isPaste: boolean): Edit {
+  if (from === to) from = to = besideAddress(state, from, inserted);
   if (isPaste && from === to && inserted.lines > 1) from = to = lineBreakSite(state, from);
   if (isPaste && from === to && meetsStyle(state, from, inserted)) {
     const { caret, ...edit } = replaceStyled(state, from, to, inserted.toString());
@@ -220,7 +230,8 @@ function pastedLines(tr: Transaction): TransactionSpec | null {
   const spaces = main.empty || text.lines === 1 ? 0 : spacesBehindMarker(state.update({ changes: removed.changes }).state, removed.caret);
   const gone = spaces === 0 ? removed.changes : removed.changes.compose(ChangeSet.of({ from: removed.caret, to: removed.caret + spaces }, removed.changes.newLength));
   // Lines are pasted above what is under the selection as it reads.
-  const taken = (!main.empty && text.lines > 1 && withContentsKept(state, gone)) || gone;
+  const settled = main.empty || text.lines === 1 ? null : withContentsKept(state, gone);
+  const taken = settled?.mapPos(main.from, -1) === gone.mapPos(main.from, -1) ? settled : gone;
   const pos = removed.caret;
   const left = state.update({ changes: taken }).state;
   // A space in front of the paste would be the marker's.
@@ -240,7 +251,9 @@ function pastedLines(tr: Transaction): TransactionSpec | null {
 /** The paste of lines over empty ones that keep what is under them apart: they
  *  stay, and the lines go in front of them. */
 function pastedAtStart(tr: Transaction, text: Text): TransactionSpec | null {
-  const { state } = tr.startState.update({ selection: { anchor: tr.startState.selection.main.from } });
+  const { from } = tr.startState.selection.main;
+  const { state } = tr.startState.update({ selection: { anchor: from } });
+  if (lineStructure(state, state.doc.lineAt(from)).inCode) return landed(tr, tr.startState.changes(), from, text);
   return pastedLines(state.update({ ...state.replaceSelection(text), userEvent: tr.annotation(Transaction.userEvent), filter: false }));
 }
 
@@ -325,12 +338,23 @@ export const linePrefixGuard = EditorState.transactionFilter.of((tr: Transaction
   const made = edit === tr ? tr : state.update({ ...(edit as TransactionSpec), filter: false });
   const caret = behindPutText(tr, made);
   const placed = caret === null ? made : state.update({ changes: made.changes, selection: { anchor: caret }, filter: false });
-  const kept = withItemsKept(placed);
+  const kept = withKept(placed);
   if (!kept && placed === made) return edit;
   // Put behind the edit, not in its place, the lines leave it its annotations.
   if (kept && placed === tr) return [tr, { changes: kept.then, selection: kept.selection, sequential: true }];
   return { changes: kept?.changes ?? placed.changes, selection: kept?.selection ?? placed.newSelection, effects: tr.effects, userEvent: tr.annotation(Transaction.userEvent), scrollIntoView: tr.scrollIntoView };
 });
+
+/** What is put right behind an edit: the items under it, and the hashes of a
+ *  heading it joins to other text. */
+function withKept(tr: Transaction): { changes: ChangeSet; then: ChangeSet; selection: EditorSelection } | null {
+  const kept = withItemsKept(tr);
+  const { startState, newSelection } = tr;
+  const hashes = hashesOff(kept ? startState.update({ changes: kept.changes, filter: false }) : tr);
+  if (!hashes) return kept;
+  const [changes, selection] = kept ? [kept.changes, kept.selection] : [tr.changes, newSelection];
+  return { changes: changes.compose(hashes), then: kept ? kept.then.compose(hashes) : hashes, selection: selection.map(hashes) };
+}
 
 function guarded(tr: Transaction): TransactionSpec | readonly TransactionSpec[] {
   const { startState } = tr;

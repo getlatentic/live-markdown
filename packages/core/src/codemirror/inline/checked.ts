@@ -5,9 +5,10 @@
  * with the editor's own parser, and the first that says the same is taken.
  */
 
+import { withBackslashes } from "./escapes";
 import { type Cover, FLANKED, type Inline, isPlain, joined, type Part } from "./model";
 import { print, type Printed, settled } from "./print";
-import { countWhile, sums } from "./sums";
+import { sums } from "./sums";
 
 /** A character that could be a marker or a part of one. */
 const MARKER = /[*_~`=[\]<\\]/;
@@ -134,21 +135,7 @@ function escaped(inline: Inline, atEnds: boolean): Inline {
   };
   const places = Array.from({ length: text.length }, (_, at) => at).filter((at) => MARKER.test(text[at]) && !fixed[at] && (!atEnds || touchesEnd(at)));
   if (places.length === 0) return inline;
-  // A place stands in front of its own backslash, so a style that starts
-  // there takes it in.
-  const moved = (offset: number) => offset + countWhile(places.length, (i) => places[i] < offset);
-  let written = "";
-  let done = 0;
-  for (const place of places) {
-    written += `${text.slice(done, place)}\\`;
-    done = place;
-  }
-  written += text.slice(done);
-  return {
-    text: written,
-    covers: covers.map((cover): Cover => ({ ...cover, from: moved(cover.from), to: moved(cover.to) })),
-    atoms: [...atoms.map((atom) => ({ ...atom, from: moved(atom.from), to: moved(atom.to) })), ...places.map((place) => ({ from: moved(place), to: moved(place) + 2 }))].sort((a, b) => a.from - b.from),
-  };
+  return withBackslashes(inline, places);
 }
 
 /** Whether `got` has every letter and style of `wanted`. A `*` that was text

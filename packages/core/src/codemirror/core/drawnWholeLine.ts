@@ -11,7 +11,7 @@ export function isDrawnLine(state: EditorState, line: Line): boolean {
   if (!markersHidden(state)) return false;
   let isBlock = false;
   for (const blocks of state.facet(drawnBlocks)) {
-    blocks(state).between(line.from, line.to, (from, to) => void (isBlock ||= from <= line.to && line.from <= to));
+    blocks(state).between(line.from, line.to, (from, to, { spec }) => void (isBlock ||= spec.block === true && from <= line.to && line.from <= to));
   }
   return isBlock || ruleOn(state, line) !== null;
 }

@@ -26,7 +26,7 @@ export interface Replacement {
 const BREAK: Inline = { text: "\n", covers: [], atoms: [] };
 
 /** A caret between a hidden backslash and its sign stands in front of both. */
-function outOfEscape(state: EditorState, pos: number): number {
+export function outOfEscape(state: EditorState, pos: number): number {
   const node = treeAt(state, pos).resolveInner(pos, 1);
   return node.name === "Escape" && node.from < pos ? node.from : pos;
 }

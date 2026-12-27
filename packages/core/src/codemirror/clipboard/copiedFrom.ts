@@ -32,6 +32,8 @@ export const AS_MARKDOWN = "input.paste.markdown";
 
 /** A copy from the start of a line, which holds the line's markers. */
 export const LINE = "line";
+/** A `LINE` copy of indented code, whose signs are no markers. */
+export const LINE_OF_CODE = "line of code";
 /** A copy of one line, or a part of it, with its marker or indent. */
 export const MARKED = "marked";
 /** In front of the markers and indent a copy leaves out: one from the start of
@@ -85,7 +87,7 @@ export function copiedFrom(state: EditorState, pos: number, to: number): string 
     const { quote, list, heading } = lineStructure(state, line);
     return pos === from && to > end && quote === null && (list !== null || heading !== null || end > from) ? MARKED : null;
   }
-  if (pos === from) return LINE;
+  if (pos === from) return isIndentedCode ? LINE_OF_CODE : LINE;
   if (pos < end) return null;
   const kind = isIndentedCode ? CODE : pos === end ? TEXT : INSIDE;
   return kind + state.sliceDoc(from, end);
@@ -219,7 +221,7 @@ export function countedFromOne(text: string): string {
  *  prefix it was copied from behind where its lines need one to be read. */
 export function pastedElsewhere(state: EditorState, text: string, from: string): string {
   if (isEmptyInQuote(text)) return text.replace(/[ \t>]/g, "");
-  if (from === LINE) return withoutMargins(text);
+  if (from === LINE) return withoutMargins(text, true);
   const prefix = from.replace(LEFT_OUT, "");
   const [first, ...lines] = text.split("\n");
   const rest = isEmptyInQuote(lines.join("\n")) ? lines.map(() => "") : lines;

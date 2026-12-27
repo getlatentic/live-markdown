@@ -17,6 +17,7 @@ import { visibleCharBefore } from "../interaction/visiblePosition";
 import { openNumberRange } from "../list/numberEditing";
 import { withItemsKept } from "../structure/listNumbersAfter";
 import { replaceAcross } from "../structure/replaceAcross";
+import { breakCutsTable } from "../table/selectionTableGuard";
 import { startsTable } from "../table/tableJoinGuard";
 import { ACTIONS, type Press } from "./actions";
 import { hostCaretAt, hostLine, lineKeyRulesFacet, namedKindOfLine, runHostRules } from "./hostRules";
@@ -151,6 +152,10 @@ const enterAt: Command = (view) => lineKey(view, "Enter");
 /** In code a line break is the one Enter makes. */
 const shiftEnterAt: Command = (view) => softBreak(view) || lineKey(view, "Enter");
 
+/** Whether the selection takes a part of a table: the key is taken, and the
+ *  table stays. */
+const leavesTable = ({ state }: EditorView): boolean => state.selection.ranges.some(({ from, to }) => breakCutsTable(state, from, to));
+
 /** `breaks` where a selection with an end in a code block was, in one edit
  *  with the deletion. False for any other selection. */
 function overBlocks(view: EditorView, breaks: Command): boolean {
@@ -179,7 +184,7 @@ function overBlocks(view: EditorView, breaks: Command): boolean {
  *  Backspace and Delete are bound in `deleteNormalizerKeymap`. */
 export const lineKeysKeymap = Prec.highest(
   keymap.of([
-    { key: "Enter", run: (view) => overBlocks(view, enterAt) || lineKey(view, "Enter"), shift: (view) => overBlocks(view, shiftEnterAt) || shiftEnterAt(view) },
+    { key: "Enter", run: (view) => leavesTable(view) || overBlocks(view, enterAt) || lineKey(view, "Enter"), shift: (view) => leavesTable(view) || overBlocks(view, shiftEnterAt) || shiftEnterAt(view) },
     { key: "Tab", run: (view) => lineKey(view, "Tab"), shift: (view) => lineKey(view, "Shift-Tab") },
   ]),
 );

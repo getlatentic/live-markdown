@@ -6,7 +6,7 @@
  * the text beside it, and the lists are numbered after it.
  */
 
-import { countColumn, EditorSelection, type EditorState, type Line } from "@codemirror/state";
+import { type ChangeSet, countColumn, EditorSelection, type EditorState, type Line } from "@codemirror/state";
 import type { Command, EditorView } from "@codemirror/view";
 
 import { containerEnds, TAB } from "../core/containerColumns";
@@ -19,6 +19,7 @@ import { stylesEndedAfter } from "../inline/break";
 import { indentsAfter } from "../structure/itemLines";
 import { settledKeyEdit } from "../structure/listNumbersAfter";
 import type { Replacement } from "../structure/print";
+import { tableStartingOn } from "../table/tableJoinGuard";
 
 export interface SelectedLine {
   readonly line: Line;
@@ -86,6 +87,18 @@ function breaksAround(state: EditorState, line: Line, marked: string): { above: 
   return { above: isParted(line.number - 1) ? marks + state.lineBreak : "", below: quoteDepth(marked) >= quoteDepth(line.text) && isParted(line.number + 1) ? state.lineBreak + marks : "" };
 }
 
+/** The break that keeps a table right under `line` one: `edit` can make the
+ *  line an item or a quote, and the header would go on in its text. */
+function breakAboveTable(state: EditorState, line: Line, edit: ChangeSet): string {
+  if (!markersHidden(state) || line.number === state.doc.lines) return "";
+  const below = state.doc.line(line.number + 1);
+  if (!tableStartingOn(state, below)) return "";
+  const after = state.update({ changes: edit, filter: false }).state;
+  const end = edit.mapPos(below.to, 1);
+  for (let node = treeAt(after, end).resolveInner(end, -1); node.parent; node = node.parent) if (node.name === "Table") return "";
+  return state.lineBreak + /^[\s>]*/.exec(line.text)![0].trimEnd();
+}
+
 /** Move a caret that a command left in front of its line's marker to the text,
  *  and one behind the backslash it put in to the front of that. Asked of the
  *  tree after the edit, which says what is a marker now. */
@@ -121,8 +134,11 @@ export function lineCommand(userEvent: string, markers: (state: EditorState, lin
     const [{ line }] = own;
     const put = withIndents(ready, own, markers(ready, own));
     const changed = ready.changes(put);
-    const { above, below } = isContainer && own.length === 1 ? breaksAround(ready, line, changed.apply(ready.doc).lineAt(changed.mapPos(line.from, -1)).text) : { above: "", below: "" };
-    const edit = ready.changes([{ from: line.from, insert: above }, ...put, { from: line.to, insert: below }]);
+    const around = isContainer && own.length === 1 ? breaksAround(ready, line, changed.apply(ready.doc).lineAt(changed.mapPos(line.from, -1)).text) : { above: "", below: "" };
+    const { line: last } = own[own.length - 1];
+    const { above } = around;
+    const below = around.below || (isContainer ? breakAboveTable(ready, last, changed) : "");
+    const edit = ready.changes([{ from: line.from, insert: above }, ...put, { from: last.to, insert: below }]);
     const whole = ended.compose(edit);
     // The lines in an item that move with its marker keep their reading, but
     // where they go into another item or a quote. A button always does its
@@ -131,7 +147,9 @@ export function lineCommand(userEvent: string, markers: (state: EditorState, lin
     const changes = settledKeyEdit(state, whole, selected) ?? settledKeyEdit(state, whole) ?? whole;
     // The caret goes on with its text, past a marker put in front of it, and
     // stays in front of an empty line put under it.
-    const selection = below === "" ? state.selection.map(changes, 1) : EditorSelection.cursor(changes.mapPos(state.selection.main.head, 1) - below.length);
+    const lastEnd = lines[lines.length - 1].line.to;
+    const moved = (pos: number) => changes.mapPos(pos, 1) - (pos === lastEnd ? below.length : 0);
+    const selection = below === "" ? state.selection.map(changes, 1) : EditorSelection.create(state.selection.ranges.map(({ anchor, head }) => EditorSelection.range(moved(anchor), moved(head))), state.selection.mainIndex);
     view.dispatch({ changes, selection, userEvent });
     caretToText(view);
     return true;

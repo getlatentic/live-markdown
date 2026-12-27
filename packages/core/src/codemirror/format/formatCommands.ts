@@ -22,6 +22,7 @@ import { markersHidden } from "../core/markersHidden";
 import { textStartFrom } from "../core/textStart";
 import { editSelectedCells } from "../core/selectedCells";
 import { spansTouching } from "../core/inlineSpan";
+import { isDrawnLine } from "../core/drawnWholeLine";
 import { treeAt } from "../core/treeAt";
 import { visitRange } from "../core/visitRange";
 import type { Style } from "../inline/model";
@@ -44,7 +45,7 @@ function selectedParts(state: EditorState, from: number, to: number): TextRange[
     const structure = lineStructure(state, line);
     const textStart = Math.max(blockPrefixEnd(state, line), structure.contentFrom);
     if (structure.inCode || treeAt(state, line.to).resolveInner(line.to, -1).name === "HorizontalRule") continue;
-    const texts = cellsOf(state, line.from, line.to) ?? [{ from: textStart, to: line.to }];
+    const texts = cellsOf(state, line.from, line.to) ?? (isDrawnLine(state, line) ? [] : [{ from: textStart, to: line.to }]);
     for (const text of texts) {
       const part = { from: Math.max(from, text.from), to: Math.min(to, text.to) };
       if (part.from < part.to && state.sliceDoc(part.from, part.to).trim() !== "") parts.push(part);
@@ -96,7 +97,7 @@ function constructAt(state: EditorState, pos: number, style: Style): TextRange |
  *  in the text. */
 function clearAround(view: EditorView, { from, to }: TextRange, style: Style): void {
   const { state } = view;
-  const cleared = restyle(state, [{ from, to }], (inline, start, end) => withoutStyle(inline, start, end, style.name));
+  const cleared = restyle(state, [{ from, to }], (inline, start, end) => withoutStyle(inline, start, end, style.name), style.name === CODE.name ? "text" : undefined);
   if (!cleared) return;
   const changes = state.changes(cleared.changes);
   const caret = Math.min(cleared.to, Math.max(cleared.from, changes.mapPos(state.selection.main.head, -1)));
@@ -108,7 +109,7 @@ function clearAround(view: EditorView, { from, to }: TextRange, style: Style): v
 function toggled(state: EditorState, style: Style, texts: readonly TextRange[]): (Restyled & { userEvent: string }) | null {
   const parts = texts.map((part) => withoutEdges(state, part, style));
   const off = everyPart(state, parts, (inline, from, to) => hasStyle(inline, from, to, style.name));
-  const styled = restyle(state, parts, (inline, from, to) => (off ? withoutStyle(inline, from, to, style.name) : withStyle(inline, from, to, style)), !off && style.name === CODE.name);
+  const styled = restyle(state, parts, (inline, from, to) => (off ? withoutStyle(inline, from, to, style.name) : withStyle(inline, from, to, style)), style.name !== CODE.name ? undefined : off ? "text" : "code");
   return styled && { ...styled, userEvent: off ? "input.format.unwrap" : "input.format.wrap" };
 }
 

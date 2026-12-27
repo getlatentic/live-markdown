@@ -23,6 +23,7 @@ export interface Block {
   readonly to: number;
   /** A paragraph, a heading or a cell: markers are read in it. */
   readonly isText: boolean;
+  readonly isCell?: boolean;
 }
 
 export interface Blocks {
@@ -46,7 +47,7 @@ function textNode(state: EditorState, pos: number): NodeLike | null {
 }
 
 /** Where the text of the line `pos` is on starts, past the line's marks. */
-function textStart(state: EditorState, pos: number): number {
+export function textStart(state: EditorState, pos: number): number {
   const { headingInItem, heading, list, contentFrom } = lineStructure(state, state.doc.lineAt(pos));
   return (headingInItem ?? heading ?? list)?.markTo ?? contentFrom;
 }
@@ -76,7 +77,7 @@ function between(state: EditorState, pos: number, limit: number, step: -1 | 1): 
 
 /** The part of `node` that `from` to `to` can change. */
 function around(state: EditorState, node: NodeLike, from: number, to: number): Block {
-  if (node.name === "TableCell") return { from: node.from, to: node.to, isText: true };
+  if (node.name === "TableCell") return { from: node.from, to: node.to, isText: true, isCell: true };
   let start = textStart(state, Math.max(node.from, from - REACH));
   let end = state.doc.lineAt(Math.min(node.to, to + REACH)).to;
   // A style that reaches past an end is read whole.

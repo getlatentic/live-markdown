@@ -92,7 +92,7 @@ export function withItemsKept(tr: Transaction): (Settled & { selection: EditorSe
   if (gapped) return { ...gapped, selection: tr.newSelection.map(gapped.then, 1) };
   // The item is one the edit empties, or the one under its text, which goes
   // on by itself; what is left of the edit's last line, or the line below.
-  const items = [...(isEmptied(state, edit, own.first) ? [own.first, belowText(state, own.last)] : []), ...(staysOnLine(state, edit, own) ? [] : [own.last, own.last + 1])];
+  const items = [...(isEmptied(state, edit, own.first) ? [own.first, belowText(state, own.last)] : []), ...(staysOnLine(state, edit, own) ? [] : [own.last, own.last + 1, ...itemsAfter(state, own.last)])];
   if (!items.some((number) => isLeftAsText(tr, number))) return null;
   const settled = settledEdit(state, edit);
   return settled && { ...settled, selection: tr.newSelection.map(settled.then, -1) };
@@ -133,6 +133,17 @@ function belowText(state: EditorState, number: number): number {
   let below = number + 1;
   while (below <= state.doc.lines && !/^[\s>]*(?:$|[-*+]|\d+[.)])/.test(state.doc.line(below).text)) below++;
   return below;
+}
+
+/** The lines of the items right after those that hold line `number`. */
+function itemsAfter(state: EditorState, number: number): number[] {
+  const { from } = state.doc.line(number);
+  const after: number[] = [];
+  for (let node = treeAt(state, from).resolveInner(from, 1); node.parent; node = node.parent) {
+    const next = node.name === "ListItem" ? node.nextSibling : null;
+    if (next) after.push(state.doc.lineAt(next.from).number);
+  }
+  return after;
 }
 
 /** Whether `edit` leaves of line `number` the marker of an item alone. */

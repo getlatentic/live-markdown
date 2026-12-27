@@ -204,6 +204,24 @@ it.each([
   ["paste a page's list", "> a«\n>\n»>     b\n>\n>     c", "> aX\n> - X‸\n>\n>       b\n>\n>       c"],
   // Bold keeps its markers where the line it starts on goes.
   ["cut", "«- **a\n»  b**\n- c", "‸  **b**\n- c"],
+  // Signs that are text stay text, and those of a cell, an address, a heading
+  // and a table stay what they are.
+  ["toggleInlineCode", "| h | i |\n| - | - |\n| «x \\| y» | e |", "| h | i |\n| - | - |\n| `«x \\| y»` | e |"],
+  ["toggleInlineCode", "«`# a`»", "«\\# a»"],
+  ["toggleInlineCode", "«`1. a`»", "«1\\. a»"],
+  ["toggleInlineCode", "`&amp; <b>‸`", "\\&amp; \\<b>‸"],
+  ["toggleInlineCode", "- `[ ] a‸`", "- \\[ ] a‸"],
+  ["cut", "x <my_app:y> «z» w", "x <my_app:y> ‸ w"],
+  ["Shift-Enter", "- f(‸)\n- g", "- f(\n‸)\n- g"],
+  ["Backspace", "ab«c\n»# d #", "ab‸d"],
+  ["cut", "ab«c\n»- # d #", "ab‸d"],
+  ["toggleBulletList", "a‸\n| d |\n| - |", "- a‸\n\n| d |\n| - |"],
+  ["toggleBlockquote", "a‸\n| d |\n| - |", "> a‸\n\n| d |\n| - |"],
+  ["toggleBulletList", "1. a‸\n   | d |\n   | - |", "- a‸\n  | d |\n  | - |"],
+  ["cut", "«1. a\n»\n   b\n2. c", "‸\n   b\n1. c"],
+  ["Enter", "- «a\n- b\n  | c» |\n  | - |", "- «a\n- b\n  | c» |\n  | - |"],
+  ["toggleBulletList", "«a\nb»\n| d |\n| - |", "- «a\n- b»\n\n| d |\n| - |"],
+  ["paste a page's list", "> a\n>\n>     b«\n>\n»> c", "> a\n>\n>     b- X\n>     - X‸\n>\n> c"],
 ])("%s: %s", (name, before, after) => {
   view = mount(before, [mathExtension, { name: "copies", version: "1.0.0", extensions: [richCopy] }]);
   if (!view.state.selection.main.empty) view.dispatch({ selection: view.state.selection });

@@ -5,10 +5,12 @@
 
 import type { ChangeSpec, EditorState } from "@codemirror/state";
 
-import { blockAround, readsAt } from "./block";
+import { inlineScanRulesFacet } from "../core/inlineScan";
+import { blockAround, type Block, readsAt, textStart } from "./block";
 import { checked, type Checked } from "./checked";
-import { placesIn } from "./edit";
-import type { Inline } from "./model";
+import { outOfEscape, placesIn } from "./edit";
+import { asText } from "./escapes";
+import { type Inline, isPlain, type Part } from "./model";
 import { print } from "./print";
 import { read } from "./read";
 import { countWhile } from "./sums";
@@ -43,9 +45,9 @@ export function holdsText(state: EditorState, { from, to }: TextRange): boolean 
 
 /** `edit` made to each of `ranges`, which are in order and each in one block.
  *  A block stays as it is where no markdown says the result. Null where that
- *  is so of all of them. `asCode` says the ranges become code, where a
- *  backslash in front of a sign would show. */
-export function restyle(state: EditorState, ranges: readonly TextRange[], edit: (inline: Inline, from: number, to: number) => Inline, asCode = false): Restyled | null {
+ *  is so of all of them. Text that becomes code loses the backslashes in front
+ *  of its signs, which would show, and what was code gets those it needs. */
+export function restyle(state: EditorState, ranges: readonly TextRange[], edit: (inline: Inline, from: number, to: number) => Inline, becomes?: "code" | "text"): Restyled | null {
   const changes: ChangeSpec[] = [];
   let added = 0;
   let start: number | null = null;
@@ -56,16 +58,18 @@ export function restyle(state: EditorState, ranges: readonly TextRange[], edit: 
     const block = blockAround(state, ranges[i].from, ranges[ranges.length - 1].to);
     const { inline, offsetOf } = read(state, block.from, block.to);
     const parts: TextRange[] = [];
-    do parts.push({ from: offsetOf(ranges[i].from), to: offsetOf(Math.min(ranges[i].to, block.to)) });
+    do parts.push({ from: offsetOf(outOfEscape(state, ranges[i].from)), to: offsetOf(Math.min(outOfEscape(state, ranges[i].to), block.to)) });
     while (++i < ranges.length && ranges[i].to <= block.to);
-    const bare = asCode ? withoutEscapes(inline, parts) : { inline, letters: identity(inline) };
+    const bare = becomes === "code" ? withoutEscapes(inline, parts, block) : { inline, letters: identity(inline) };
     const own = parts.map(({ from, to }) => ({ from: countUntil(bare.letters, from), to: countUntil(bare.letters, to) }));
-    const styled = checked(own.reduce((text, part) => edit(text, part.from, part.to), bare.inline), readsAt(state, block), { exact: true });
+    const edited = own.reduce((text, part) => edit(text, part.from, part.to), bare.inline);
+    const styled = checked(becomes === "text" ? codeAsText(state, block, bare.inline, edited) : edited, readsAt(state, block), { exact: true });
     const written = styled ?? asItStands(inline);
     const [letters, stood] = styled ? [bare.letters, own] : [identity(inline), parts];
     isWritten ||= styled !== null;
     const places = placesIn(styled ? bare.inline : inline, written.inline);
-    start ??= block.from + added + written.before(places[stood[0].from]);
+    const first = places[stood[0].from];
+    start ??= block.from + added + written.before(written.inline.atoms.some(({ from, to }) => from === first - 1 && first < to && written.inline.text[from] === "\\") ? first - 1 : first);
     end = block.from + added + written.after(places[stood[stood.length - 1].to - 1] + 1);
     changes.push(...markerChanges(block.from, inline, letters, written, places));
     added += written.source.length - (block.to - block.from);
@@ -78,11 +82,23 @@ const identity = ({ text }: Inline): number[] => Array.from({ length: text.lengt
 /** How many of `letters` stand in front of `at`. */
 const countUntil = (letters: readonly number[], at: number): number => countWhile(letters.length, (i) => letters[i] < at);
 
+/** `edited` with what is no longer the code it was in `inline` as text. */
+function codeAsText(state: EditorState, block: Block, inline: Inline, edited: Inline): Inline {
+  const codeIn = ({ covers }: Inline): Part[] => covers.filter(({ style }) => style.name === "InlineCode");
+  const left = codeIn(edited);
+  const parts = codeIn(inline).filter((code) => !left.some(({ from, to }) => from <= code.from && code.to <= to));
+  const drawn = state.facet(inlineScanRulesFacet).filter((rule) => !rule.text).map(({ pattern }) => pattern);
+  return asText(edited, parts, { startsLine: block.from <= textStart(state, block.from), isCell: block.isCell === true, drawn });
+}
+
 /** `inline` without the backslashes of the escapes in `parts`, and where each
- *  letter left was. */
-function withoutEscapes(inline: Inline, parts: readonly TextRange[]): { inline: Inline; letters: number[] } {
+ *  letter left was. One in a wikilink is a part of its name, and one in front
+ *  of a `|` in a cell keeps the cell whole, in code too. */
+function withoutEscapes(inline: Inline, parts: readonly TextRange[], { isCell }: Block): { inline: Inline; letters: number[] } {
   const { text, covers, atoms } = inline;
-  const isEscape = ({ from, to }: TextRange) => to - from === 2 && text[from] === "\\" && parts.some((part) => part.from <= from && to <= part.to);
+  const plain = covers.filter(({ style }) => isPlain(style));
+  const stays = ({ from, to }: TextRange) => (isCell && text[from + 1] === "|") || plain.some((cover) => cover.from <= from && to <= cover.to);
+  const isEscape = ({ from, to }: TextRange) => to - from === 2 && text[from] === "\\" && !stays({ from, to }) && parts.some((part) => part.from <= from && to <= part.to);
   const dropped = new Set(atoms.filter(isEscape).map(({ from }) => from));
   const letters = identity(inline).filter((at) => !dropped.has(at));
   const moved = <T extends TextRange>(range: T): T => ({ ...range, from: countUntil(letters, range.from), to: countUntil(letters, range.to) });

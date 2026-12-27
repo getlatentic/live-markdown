@@ -64,6 +64,20 @@
 - **The caret goes behind the last text of a pasted list.**
 - **Empty lines of a quote show no `>` where they are dropped.**
 - **Text pasted above a table or a formula keeps the empty lines at its end.**
+- **Text that was code keeps its signs.** With the code button off, `# a`
+  became a heading and `$x$` a formula.
+- **A space typed at the end of a `<…>` address goes behind it.** The hidden
+  brackets showed.
+- **A heading joined to the line above leaves no hashes.** The closing ones of
+  `# a #` stayed in the text.
+- **A list or quote button right above a table keeps the table.** Its header
+  went on in the item. An empty line now stands between them.
+- **Enter does not cut a table apart.** With a selection that ended in one, its
+  pipes showed.
+- **Bold, italic and code leave a formula in the selection alone.**
+- **The buttons work on a line with a formula in its text.**
+- **Whole lines copied from indented code stay code.** Those that start with a
+  `>` or a `-` became a quote or a list.
 
 ## [0.8.5] - 2026-12-26
 

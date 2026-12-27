@@ -50,11 +50,19 @@ interface Break {
   insert: Text;
 }
 
+const BRACKETS: ReadonlySet<string> = new Set(["()", "[]", "{}"]);
+
 /** The break and the indent CodeMirror puts at the caret. What the rules for
  *  edits add to it elsewhere is for a note without the selection, which no one
  *  sees: they are asked again of the whole edit. */
 function breakAtCaret(state: EditorState): Break | null {
   const { head } = state.selection.main;
+  // Between brackets CodeMirror makes two breaks, as code has them. With a
+  // letter in front of the caret it stands in text.
+  if (BRACKETS.has(state.sliceDoc(head - 1, head + 1))) {
+    const own = breakAtCaret(state.update({ changes: { from: head, insert: "x" }, selection: { anchor: head + 1 }, filter: false }).state);
+    return own && { from: own.from - 1, to: own.to - 1, insert: own.insert };
+  }
   let own: Break | null = null;
   const dispatch = ({ changes }: Transaction) => changes.iterChanges((from, to, _fromB, _toB, insert) => void (from <= head && head <= to && (own = { from, to, insert })));
   insertNewlineAndIndent({ state, dispatch });

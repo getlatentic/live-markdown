@@ -1,13 +1,13 @@
 /** A paste of text this editor copied, as an edit of the note alone, so that a
  *  drop can make the same one. */
 
-import type { EditorState, TransactionSpec } from "@codemirror/state";
+import { type EditorState, Text, type TransactionSpec } from "@codemirror/state";
 
 import { besideBlock } from "../interaction/blockEdgeTyping";
 import { lineBreakSite } from "../interaction/lineBreak";
 import { asCode } from "../structure/replaceAcross";
 import { takesBlockBelow } from "../structure/underBlock";
-import { AS_MARKDOWN, CODE, countedFromOne, IN_PLACE, inCode, lineInText, MARKED, pasteInPlace, pastedElsewhere, TEXT } from "./copiedFrom";
+import { AS_MARKDOWN, CODE, countedFromOne, IN_PLACE, inCode, LINE, LINE_OF_CODE, lineInText, MARKED, pasteInPlace, pastedElsewhere, TEXT } from "./copiedFrom";
 
 export type PasteEvent = "input.paste" | "input.paste.verbatim" | typeof AS_MARKDOWN;
 
@@ -32,7 +32,7 @@ function behindFence(state: EditorState, text: string): TransactionSpec | null {
   if (text.endsWith("\n") || !/```|~~~/.test(state.doc.lineAt(head).text)) return null;
   const at = state.update({ selection: { anchor: head } }).state.selection.main.head;
   if (at === head || !inCode(state, at)) return null;
-  const insert = asCode(state, at, at, state.toText(text));
+  const insert = asCode(state, at, at, Text.of(text.split("\n")));
   return { changes: { from: at, insert }, selection: { anchor: at + insert.length } };
 }
 
@@ -46,7 +46,8 @@ function atLineBreak(state: EditorState, text: string): EditorState {
 
 /** The paste of `text`, which this editor copied from `from`; null for text
  *  whose start tells nothing. */
-export function pasteCopied(state: EditorState, text: string, from: string): TransactionSpec | null {
+export function pasteCopied(state: EditorState, text: string, copied: string): TransactionSpec | null {
+  const from = copied === LINE_OF_CODE ? LINE : copied;
   // As it is written, this text would join a drawn block it stands before.
   const beside = !text.endsWith("\n") || takesBlockBelow(text) ? pasteBesideBlock(state, from.startsWith(TEXT) ? countedFromOne(text) : text) : null;
   if (beside) return beside;
@@ -55,5 +56,5 @@ export function pasteCopied(state: EditorState, text: string, from: string): Tra
   const line = lineInText(state, text, from);
   if (line !== null) return pasteText(state, line, AS_MARKDOWN);
   const inPlace = pasteInPlace(atLineBreak(state, text), text, from);
-  return inPlace ? { ...inPlace, userEvent: IN_PLACE } : pasteText(state, pastedElsewhere(state, text, from));
+  return inPlace ? { ...inPlace, userEvent: IN_PLACE } : pasteText(state, copied === LINE_OF_CODE ? text : pastedElsewhere(state, text, from));
 }
