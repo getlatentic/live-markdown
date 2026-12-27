@@ -8,6 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 
+import { pauses } from "../lineKeys/pause";
 import { ACTIONS } from "./actions";
 import { nestedNotes } from "./nested";
 import { type Finding, survey } from "./perNote";
@@ -33,16 +34,18 @@ const SHARES: readonly Share[] = [
 ];
 
 export function holdsForPart(part: number): void {
-  describe(`actions on generated notes, part ${part} of ${PARTS}`, () => {
+  describe(`actions on generated notes, part ${part} of ${PARTS}`, async () => {
     const findings: Finding[] = [];
     let performed = 0;
+    const pause = pauses(10_000);
     for (const { size, notes, cases } of SHARES) {
       const own = nestedNotes(size).filter((note) => !isRuleWhenEmptied(note)).filter((_, nth) => nth % notes === 0).filter((_, nth) => nth % PARTS === part - 1);
-      own.forEach((note, nth) => {
-        const made = survey(ACTIONS, [note], (at) => at % cases === nth % cases);
+      for (const [nth, note] of own.entries()) {
+        await pause();
+        const made = await survey(ACTIONS, [note], (at) => at % cases === nth % cases);
         findings.push(...made.findings);
         performed += made.performed;
-      });
+      }
     }
 
     it("loses no words, shows no marker, and changes no other line", () => {

@@ -12,8 +12,8 @@ import { survey } from "./perNote";
 export const PARTS = 4;
 
 export function holdsForPart(part: number): void {
-  describe(`every action on every small note, part ${part} of ${PARTS}`, () => {
-    const { findings, performed, changed, events } = survey(ACTIONS, NOTES.filter((_, nth) => nth % PARTS === part - 1));
+  describe(`every action on every small note, part ${part} of ${PARTS}`, async () => {
+    const { findings, performed, changed, events } = await survey(ACTIONS, NOTES.filter((_, nth) => nth % PARTS === part - 1));
 
     it("loses no words, shows no marker, and changes no other line", () => {
       const shown = findings.slice(0, 20).map(({ action, before, after, problem }) => `${action}: ${JSON.stringify(before)} -> ${JSON.stringify(after)}: ${problem}`);

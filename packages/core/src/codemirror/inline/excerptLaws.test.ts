@@ -8,6 +8,7 @@ import { expect, it } from "vitest";
 
 import { hidesMarkers } from "../core/markersHidden";
 import { editorDialect } from "../editorDialect";
+import { pauses } from "../lineKeys/pause";
 import { dropStyled, excerpt, styledExcerpt } from "./excerpt";
 import { read } from "./read";
 
@@ -44,10 +45,12 @@ function* selections(length: number) {
   }
 }
 
-it("copied", () => {
+it("copied", async () => {
   const wrong: string[] = [];
   let all = 0;
+  const pause = pauses(10_000);
   for (const { doc, state, from, to } of selections(5)) {
+    await pause();
     all += 1;
     const { inline, offsetOf } = read(state, 0, doc.length);
     const before = inline.text.slice(0, offsetOf(from)).replace(/[^a-z]/g, "").length;
@@ -60,11 +63,13 @@ it("copied", () => {
   report("copies", all, wrong);
 }, 300_000);
 
-it("dropped", () => {
+it("dropped", async () => {
   const wrong: string[] = [];
   let all = 0;
+  const pause = pauses(10_000);
   const targets = ["bc de", "b **cd** e", "b *c `d` e* f", "b [cd](v) e", "**b**c"].map((doc) => ({ doc, state: stateOf(doc), all: letters(doc) }));
   for (const { doc, state, from, to } of selections(4)) {
+    await pause();
     const piece = styledExcerpt(state, from, to)!;
     const own = [...piece.text].flatMap((char, at) => (/[a-z]/.test(char) ? [piece.covers.filter((cover) => cover.from <= at && at < cover.to).map(({ style }) => style.name)] : []));
     for (const target of targets) {

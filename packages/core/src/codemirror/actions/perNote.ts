@@ -8,6 +8,7 @@ import { richCopy } from "../clipboard/copyRich";
 import { parseWhole } from "../core/editorTestHarness";
 import { mathExtension } from "../extensions";
 import { marked, mount, type, unmount } from "../lineKeys/drive";
+import { pauses } from "../lineKeys/pause";
 import { caretCanRest } from "../seen/seen";
 import type { Action } from "./actions";
 import { broken, brokenByTyping, read } from "./laws";
@@ -29,7 +30,7 @@ export interface Survey {
 }
 
 /** `isTried` says which cases to perform, by their number. */
-export function survey(actions: readonly Action[], notes: readonly string[], isTried: (nth: number) => boolean = () => true): Survey {
+export async function survey(actions: readonly Action[], notes: readonly string[], isTried: (nth: number) => boolean = () => true): Promise<Survey> {
   const result: Survey = { findings: [], performed: 0, changed: 0, events: new Map() };
   let made: string[] = [];
   const watch = EditorView.updateListener.of(({ transactions }) => {
@@ -37,7 +38,9 @@ export function survey(actions: readonly Action[], notes: readonly string[], isT
   });
   const watched = [mathExtension, { name: "watched", version: "1.0.0", extensions: [history(), richCopy, watch] }];
   let nth = 0;
+  const pause = pauses(10_000);
   for (const note of notes) {
+    await pause();
     const open = () => mount(`${note}‸`, watched);
     let view = open();
     for (const place of placesIn(note)) {
