@@ -60,7 +60,7 @@ export function restyle(state: EditorState, ranges: readonly TextRange[], edit: 
     const parts: TextRange[] = [];
     do parts.push({ from: offsetOf(outOfEscape(state, ranges[i].from)), to: offsetOf(Math.min(outOfEscape(state, ranges[i].to), block.to)) });
     while (++i < ranges.length && ranges[i].to <= block.to);
-    const bare = becomes === "code" ? withoutEscapes(inline, parts, block) : { inline, letters: identity(inline) };
+    const bare = becomes ? withoutLetters(inline, becomes === "code" ? escapesIn(inline, parts, block) : edgeSpaces(state, block, inline, parts)) : { inline, letters: identity(inline) };
     const own = parts.map(({ from, to }) => ({ from: countUntil(bare.letters, from), to: countUntil(bare.letters, to) }));
     const edited = own.reduce((text, part) => edit(text, part.from, part.to), bare.inline);
     const styled = checked(becomes === "text" ? codeAsText(state, block, bare.inline, edited) : edited, readsAt(state, block), { exact: true });
@@ -69,13 +69,17 @@ export function restyle(state: EditorState, ranges: readonly TextRange[], edit: 
     isWritten ||= styled !== null;
     const places = placesIn(styled ? bare.inline : inline, written.inline);
     const first = places[stood[0].from];
-    start ??= block.from + added + written.before(written.inline.atoms.some(({ from, to }) => from === first - 1 && first < to && written.inline.text[from] === "\\") ? first - 1 : first);
-    end = block.from + added + written.after(places[stood[stood.length - 1].to - 1] + 1);
+    start ??= block.from + added + written.before(isEscapeAt(written.inline, first - 1) ? first - 1 : first);
+    const last = places[stood[stood.length - 1].to - 1] + 1;
+    end = block.from + added + written.after(isEscapeAt(written.inline, last - 1) ? last + 1 : last);
     changes.push(...markerChanges(block.from, inline, letters, written, places));
     added += written.source.length - (block.to - block.from);
   }
   return start === null || !isWritten ? null : { changes, from: start, to: end };
 }
+
+/** Whether a backslash and its sign start at `at`. */
+const isEscapeAt = ({ text, atoms }: Inline, at: number): boolean => text[at] === "\\" && atoms.some(({ from, to }) => from === at && to === at + 2);
 
 const identity = ({ text }: Inline): number[] => Array.from({ length: text.length }, (_, at) => at);
 
@@ -88,21 +92,36 @@ function codeAsText(state: EditorState, block: Block, inline: Inline, edited: In
   const left = codeIn(edited);
   const parts = codeIn(inline).filter((code) => !left.some(({ from, to }) => from <= code.from && code.to <= to));
   const drawn = state.facet(inlineScanRulesFacet).filter((rule) => !rule.text).map(({ pattern }) => pattern);
-  return asText(edited, parts, { startsLine: block.from <= textStart(state, block.from), isCell: block.isCell === true, drawn });
+  return asText(edited, parts, { startsLine: startsLine(state, block), isCell: block.isCell === true, isHeading: block.isHeading === true, drawn });
 }
 
-/** `inline` without the backslashes of the escapes in `parts`, and where each
- *  letter left was. One in a wikilink is a part of its name, and one in front
+const startsLine = (state: EditorState, block: Block): boolean => block.from <= textStart(state, block.from);
+
+/** The spaces of code in `parts` that no reader sees in text, and that make
+ *  something else of it: a block of code at its start, a break at a line's end. */
+function edgeSpaces(state: EditorState, block: Block, { text, covers }: Inline, parts: readonly TextRange[]): Set<number> {
+  const code = covers.filter(({ style }) => style.name === "InlineCode");
+  const isIn = (ranges: readonly TextRange[], at: number) => ranges.some(({ from, to }) => from <= at && at < to);
+  const spaces = [...text.matchAll(startsLine(state, block) ? /^[ \t]+|[ \t]+(?=\n)/g : /[ \t]+(?=\n)/g)];
+  return new Set(spaces.flatMap(({ index, 0: run }) => Array.from(run, (_, i) => index + i)).filter((at) => isIn(code, at) && isIn(parts, at)));
+}
+
+/** The backslashes of the escapes in `parts`. One in a wikilink is a part of its name, and one in front
  *  of a `|` in a cell keeps the cell whole, in code too. */
-function withoutEscapes(inline: Inline, parts: readonly TextRange[], { isCell }: Block): { inline: Inline; letters: number[] } {
-  const { text, covers, atoms } = inline;
+function escapesIn({ text, covers, atoms }: Inline, parts: readonly TextRange[], { isCell }: Block): Set<number> {
   const plain = covers.filter(({ style }) => isPlain(style));
   const stays = ({ from, to }: TextRange) => (isCell && text[from + 1] === "|") || plain.some((cover) => cover.from <= from && to <= cover.to);
   const isEscape = ({ from, to }: TextRange) => to - from === 2 && text[from] === "\\" && !stays({ from, to }) && parts.some((part) => part.from <= from && to <= part.to);
-  const dropped = new Set(atoms.filter(isEscape).map(({ from }) => from));
+  return new Set(atoms.filter(isEscape).map(({ from }) => from));
+}
+
+/** `inline` without the letters at `dropped`, and where each letter left was. */
+function withoutLetters(inline: Inline, dropped: ReadonlySet<number>): { inline: Inline; letters: number[] } {
+  if (dropped.size === 0) return { inline, letters: identity(inline) };
+  const { text, covers, atoms } = inline;
   const letters = identity(inline).filter((at) => !dropped.has(at));
   const moved = <T extends TextRange>(range: T): T => ({ ...range, from: countUntil(letters, range.from), to: countUntil(letters, range.to) });
-  return { inline: { text: letters.map((at) => text[at]).join(""), covers: covers.map(moved), atoms: atoms.filter((atom) => !isEscape(atom)).map(moved) }, letters };
+  return { inline: { text: letters.map((at) => text[at]).join(""), covers: covers.map(moved), atoms: atoms.filter(({ from }) => !dropped.has(from)).map(moved) }, letters };
 }
 
 const asItStands = (inline: Inline): Checked => ({ ...print(inline), inline });

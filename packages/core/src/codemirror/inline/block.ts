@@ -24,6 +24,7 @@ export interface Block {
   /** A paragraph, a heading or a cell: markers are read in it. */
   readonly isText: boolean;
   readonly isCell?: boolean;
+  readonly isHeading?: boolean;
 }
 
 export interface Blocks {
@@ -85,7 +86,7 @@ function around(state: EditorState, node: NodeLike, from: number, to: number): B
   for (let span = crossed(state, end); span; span = crossed(state, end)) end = state.doc.lineAt(span.to).to;
   if (from - start > 2 * REACH) start = between(state, from - REACH, start, -1);
   if (end - to > 2 * REACH) end = between(state, to + REACH, end, 1);
-  return { from: Math.min(start, from), to: Math.max(end, to), isText: true };
+  return { from: Math.min(start, from), to: Math.max(end, to), isText: true, isHeading: node.name.startsWith("ATXHeading") };
 }
 
 const crossed = (state: EditorState, pos: number) => spansTouching(state, pos).find((span) => span.from < pos && pos < span.to);

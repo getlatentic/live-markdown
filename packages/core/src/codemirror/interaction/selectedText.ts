@@ -38,12 +38,20 @@ export function selectedTextFrom(state: EditorState, from: number, to: number, t
  *  where the text under it would go into the item or the quote. */
 export function deletedRange(state: EditorState, from: number, to: number): { from: number; to: number } {
   const [first, below] = [state.doc.lineAt(from), state.doc.lineAt(to)];
+  if (from > nestedMarkersEnd(state, first) && endsInMarkers(state, from, to)) return { from, to: nestedMarkersEnd(state, below) };
   if (!markersHidden(state) || first.number === below.number || below.from !== to || from === first.from || isWithinCode(state, from, to)) return { from, to };
   if (isBlank(below.text)) return keepsGap(state, first, below, isBlank(state.sliceDoc(from, to))) ? { from, to: to - 1 } : { from, to: below.to };
   const start = isPlainText(state, below) ? to : nestedMarkersEnd(state, below);
   if (from <= nestedMarkersEnd(state, first) && start > to) return { from: first.from, to };
   if (isDrawnLine(state, below)) return { from, to: to - 1 };
   return { from, to: start + /^[ \t]*/.exec(state.sliceDoc(start, below.to))![0].length };
+}
+
+/** Whether a selection of several lines ends between the markers of the last,
+ *  as `- ` and `# `: the reader sees it end in front of its text. */
+export function endsInMarkers(state: EditorState, from: number, to: number): boolean {
+  const line = state.doc.lineAt(to);
+  return markersHidden(state) && from < line.from && line.from < to && to < nestedMarkersEnd(state, line);
 }
 
 const isBlank = (text: string): boolean => /^[\s>]*$/.test(text);
@@ -99,7 +107,10 @@ export function isWithinCode(state: EditorState, from: number, to: number): bool
  *  break of its last line, and so does one up to a line that can not go on in
  *  the new one, as an item or a quote can in an item. */
 export function wholeLinesEnd(state: EditorState): number {
-  const { from, to } = state.selection.main;
+  const { main } = state.selection;
+  const { from } = main;
+  if (endsInMarkers(state, from, main.to)) return wholeLinesEnd(state.update({ selection: { anchor: from, head: state.doc.lineAt(main.to).from }, filter: false }).state);
+  const { to } = main;
   const [first, below] = [state.doc.lineAt(from), state.doc.lineAt(to)];
   if (first.from === from) return withoutLastBreak(state, !(below.from === to && isFurtherOut(state, first, below)))?.head ?? to;
   if (!markersHidden(state) || below.from !== to || from === to || isWithinCode(state, from, to)) return to;

@@ -222,6 +222,22 @@ it.each([
   ["Enter", "- «a\n- b\n  | c» |\n  | - |", "- «a\n- b\n  | c» |\n  | - |"],
   ["toggleBulletList", "«a\nb»\n| d |\n| - |", "- «a\n- b»\n\n| d |\n| - |"],
   ["paste a page's list", "> a\n>\n>     b«\n>\n»> c", "> a\n>\n>     b- X\n>     - X‸\n>\n> c"],
+  // Signs of a heading, an item and code, each at an edge of the edit.
+  ["drop at the end", "«    a\n»text\n\nend", "text\n\nend\n«    a»"],
+  ["toggleInlineCode", "x\n`> a‸`", "x\n\\> a‸"],
+  ["toggleInlineCode", "a | b\n`-|-‸`", "a | b\n\\-|-‸"],
+  ["toggleInlineCode", "`    x‸`", "x‸"],
+  ["toggleInlineCode", "# `a #‸`", "# a \\#‸"],
+  ["toggleInlineCode", "`a\\‸`\nb", "a\\\\‸\nb"],
+  ["toggleInlineCode", "`![x](y)‸`", "\\!\\[x\\](y)‸"],
+  ["toggleInlineCode", "a `b  ‸`\nc", "a b‸\nc"],
+  ["Delete", "# d‸ #\ne", "# d‸\ne"],
+  ["paste two lines", "# ab‸cd #", "# abX\nX‸cd"],
+  ["Backspace", "> ab«c\n> »# d #", "> ab‸d"],
+  ["Backspace", "- ab«c\n- »# d #", "- ab‸d"],
+  ["a letter", "> ab«c\n> »# d", "> abX‸d"],
+  ["paste bold", "- ab«c\n- »[ ] d", "- ab**X**‸d"],
+  ["Enter", "a b«\n\n- »[ ] c", "a b\n‸\n- [ ] c"],
 ])("%s: %s", (name, before, after) => {
   view = mount(before, [mathExtension, { name: "copies", version: "1.0.0", extensions: [richCopy] }]);
   if (!view.state.selection.main.empty) view.dispatch({ selection: view.state.selection });

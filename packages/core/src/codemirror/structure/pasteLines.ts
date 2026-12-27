@@ -16,6 +16,7 @@ import { textStartFrom } from "../core/textStart";
 import { treeAt } from "../core/treeAt";
 import { lineBreakSite } from "../interaction/lineBreak";
 import { withoutMargins } from "./copiedMargin";
+import { pastedInHeading } from "./joinedHeading";
 import { cutAt, offsetIn } from "./enterInItem";
 import { MARKER_START, pastMarker } from "./markers";
 import type { Container, Item, ModelLine, Region } from "./model";
@@ -73,7 +74,7 @@ const bareMarker = (text: string): string => /^(?:#+|[-*+])(?:[ \t]+\[[ xX]\])?(
  *  `isMarkdown` says its markers are known to be markers. */
 export function pasteLines(state: EditorState, pos: number, inserted: Text, isMarkdown = false): PastedLines | null {
   if (!markersHidden(state)) return null;
-  return pasteInEmptied(state, pos, inserted, isMarkdown) ?? pasteAt(state, pos, inserted, isMarkdown);
+  return pastedInHeading(state, pos, inserted, (left) => pasteAt(left, pos, inserted, isMarkdown)) ?? pasteInEmptied(state, pos, inserted, isMarkdown) ?? pasteAt(state, pos, inserted, isMarkdown);
 }
 
 /** The paste of text in an item that has none, over lines of its own further

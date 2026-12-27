@@ -16,7 +16,7 @@ import { splitsFence } from "../code/fenceSplit";
 import { selectedTextFrom, withoutText } from "../interaction/selectedText";
 import { replaceAcross } from "../structure/replaceAcross";
 import { drawnBlockEdgeAt } from "../interaction/visiblePosition";
-import { copiedFrom, countedFromOne, inCode, LINE, TEXT } from "./copiedFrom";
+import { copiedFrom, countedFromOne, inCode, LINE, LINE_OF_CODE, TEXT } from "./copiedFrom";
 import { pasteBesideBlock, pasteCopied, pasteText } from "./pasteCopied";
 
 /** Text to paste, and the edit that puts the caret where it goes. */
@@ -49,7 +49,7 @@ function underLine(state: EditorState, at: number, text: string): Landing | null
 function pasteAt(state: EditorState, at: number, text: string, from: string | null): Landed {
   const plain = caretAt(state, at);
   const beside = pasteBesideBlock(plain.state, from?.startsWith(TEXT) ? countedFromOne(text) : text);
-  const { to, text: pasted } = (!beside && from === LINE && underLine(state, at, text)) || { to: plain, text };
+  const { to, text: pasted } = (!beside && (from === LINE || from === LINE_OF_CODE) && underLine(state, at, text)) || { to: plain, text };
   const tr = to.state.update(beside ?? pasteCopied(to.state, pasted, from ?? "") ?? pasteText(to.state, pasted));
   const end = tr.newSelection.main.head;
   const start = Math.min(tr.changes.mapPos(to.newSelection.main.head, -1), end);

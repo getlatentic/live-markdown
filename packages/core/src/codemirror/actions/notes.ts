@@ -58,11 +58,13 @@ function drawnLines(lines: readonly string[]): boolean[] {
 
 /** The carets and selections to act on: at each letter, on each empty line and empty item,
  *  at both ends of a table and of a rule; each run of letters, each of whole lines with
- *  the break they end in, and from a letter to the start of each of the next two lines. */
+ *  the break they end in, from a letter to the start of each of the next two lines, and from
+ *  a letter to between the next two markers that start one line. */
 export function placesIn(note: string): Place[] {
   const carets = new Set<number>();
   const letters: number[] = [];
   const starts: number[] = [];
+  const inMarkers: number[] = [];
   let from = 0;
   const lines = note.split("\n");
   const drawn = drawnLines(lines);
@@ -72,6 +74,8 @@ export function placesIn(note: string): Place[] {
       if (!drawn[i + 1]) carets.add(from + line.length);
     } else {
       starts.push(from);
+      const two = /^([ >]*(?:[-*+] |\d+\. |> ))(?:[-*+] |\d+\. |> |# |\[.\] )/.exec(line);
+      if (two) inMarkers.push(from + two[1].length);
       if (/^[ >]*$/.test(line)) carets.add(from + line.length);
       if (EMPTY_ITEM.test(line)) carets.add(from + line.length);
       if (/^ *---$/.test(line)) carets.add(from + line.indexOf("-")).add(from + line.length);
@@ -85,5 +89,6 @@ export function placesIn(note: string): Place[] {
   const runs = letters.flatMap((first, i) => letters.slice(i).map((last) => ({ from: first, to: last + 1 })));
   const wholeLines = starts.flatMap((first, i) => starts.slice(i + 1).map((last) => ({ from: first, to: last })));
   const intoNextLine = letters.flatMap((first) => [first, first + 1].flatMap((at) => starts.filter((start) => start > at).slice(0, 2).map((start) => ({ from: at, to: start }))));
-  return [...[...carets].map((at) => ({ from: at, to: at })), ...runs, ...wholeLines, ...intoNextLine];
+  const betweenMarkers = letters.flatMap((first) => inMarkers.filter((end) => end > first).slice(0, 1).map((end) => ({ from: first + 1, to: end })));
+  return [...[...carets].map((at) => ({ from: at, to: at })), ...runs, ...wholeLines, ...intoNextLine, ...betweenMarkers];
 }

@@ -76,6 +76,10 @@
   pipes showed.
 - **Bold, italic and code leave a formula in the selection alone.**
 - **The buttons work on a line with a formula in its text.**
+- **Delete at the end of a heading's text takes its closing hashes.** It took
+  the space in front of them, and they showed.
+- **A selection that ends between two markers of a line is edited as one that
+  ends in front of its text.** Over `- [ ] a` the `[ ]` could stay as text.
 - **Whole lines copied from indented code stay code.** Those that start with a
   `>` or a `-` became a quote or a list.
 

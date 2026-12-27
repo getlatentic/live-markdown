@@ -40,6 +40,7 @@ export interface Reading {
   caret: { blocks: string; isLiteral: boolean; line: number; next: string | null };
   /** The letters selected. */
   selected: string;
+  isRange: boolean;
 }
 
 const LITERAL: ReadonlySet<string> = new Set(["FencedCode", "InlineCode", "CodeBlock", "HTMLBlock", "Comment", "CommentBlock"]);
@@ -87,8 +88,8 @@ export function read(view: EditorView): Reading {
     return names;
   };
   const isLiteral = [...namesAt(main.from, 1), ...(main.empty ? namesAt(main.from, -1) : [])].some((name) => LITERAL.has(name));
-  // A selection to the start of a line leaves that line as it is.
-  const isWholeLines = !main.empty && doc.lineAt(main.to).from === main.to;
+  // A selection to the start of a line, or to between its markers, leaves that line as it is.
+  const isWholeLines = !main.empty && /^(?:[ >]|[-*+] |\d+\. )*$/.test(doc.sliceString(doc.lineAt(main.to).from, main.to));
   const behind = isWholeLines ? null : /[a-w]/.exec(text.slice(main.to, doc.lineAt(main.to).to));
   const caret = { line: doc.lineAt(main.head).number, next: behind && behind[0], blocks: namesAt(main.head, -1).filter((name) => BLOCK.test(name) && !/Paragraph|Task|Heading/.test(name)).join(" in "), isLiteral };
   const selected = view.state.sliceDoc(main.from, main.to).replace(NOT_LETTERS, "");
@@ -99,7 +100,7 @@ export function read(view: EditorView): Reading {
       if (name === "ListItem" || name.startsWith("ATXHeading")) starts += 1;
     },
   });
-  return { caret, starts, selected, letters, rules, dashes: (text.match(/-{3,}/g) ?? []).length, signs: seen(view).replace(/\w/g, "").length + numbersShown(view) };
+  return { caret, starts, selected, isRange: !main.empty, letters, rules, dashes: (text.match(/-{3,}/g) ?? []).length, signs: seen(view).replace(/\w/g, "").length + numbersShown(view) };
 }
 
 const NOT_LETTERS = /[^a-w]/g;
@@ -126,7 +127,9 @@ function words(action: Action, before: Reading, after: Reading, selected: string
   const is = chars(after.letters).split(PUT).join("");
   if (action.copies) return [...was].every((char) => is.includes(char)) ? null : `letters lost: ${was} is ${is}`;
   const gone = [...was].filter((char) => !is.includes(char)).join("");
-  const isTaken = action.takes !== "nothing" && selected !== "" ? gone === selected || (action.takes === "line" && [...selected].every((char) => gone.includes(char))) : isBeside(action, before, gone);
+  // A selection of a line break and markers touches the lines on both sides.
+  const isOfLines = action.takes === "line" && selected === "" && before.isRange && new Set(before.letters.filter(({ char }) => gone.includes(char)).map(({ line }) => line)).size <= 2;
+  const isTaken = isOfLines || (action.takes !== "nothing" && selected !== "") ? gone === selected || (action.takes === "line" && [...selected].every((char) => gone.includes(char))) : isBeside(action, before, gone);
   if (!isTaken) return `letters gone: ${gone || "none"}, selected ${selected || "none"}`;
   const left = [...was].filter((char) => !gone.includes(char)).join("");
   if (is.length !== left.length) return `letters doubled: ${is}`;

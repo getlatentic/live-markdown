@@ -25,6 +25,7 @@ import { spansTouching } from "../core/inlineSpan";
 import { isDrawnLine } from "../core/drawnWholeLine";
 import { treeAt } from "../core/treeAt";
 import { visitRange } from "../core/visitRange";
+import { outOfEscape } from "../inline/edit";
 import type { Style } from "../inline/model";
 import { everyPart, holdsText, restyle, type Restyled, type TextRange } from "../inline/restyle";
 import { hasStyle, withoutStyle, withStyle } from "../inline/style";
@@ -100,7 +101,7 @@ function clearAround(view: EditorView, { from, to }: TextRange, style: Style): v
   const cleared = restyle(state, [{ from, to }], (inline, start, end) => withoutStyle(inline, start, end, style.name), style.name === CODE.name ? "text" : undefined);
   if (!cleared) return;
   const changes = state.changes(cleared.changes);
-  const caret = Math.min(cleared.to, Math.max(cleared.from, changes.mapPos(state.selection.main.head, -1)));
+  const caret = outOfEscape(state.update({ changes, filter: false }).state, state.selection.main.head === to ? cleared.to : Math.min(cleared.to, Math.max(cleared.from, changes.mapPos(state.selection.main.head, -1))));
   dispatchToggle(view, changes, EditorSelection.single(caret), "input.format.unwrap");
 }
 
