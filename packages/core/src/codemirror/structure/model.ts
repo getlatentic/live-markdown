@@ -65,6 +65,9 @@ export interface ModelLine {
   /** An empty item the caret is put in keeps the space after its marker,
    *  where what is typed goes. */
   forTyping?: boolean;
+  /** The spaces and tabs an empty line of code has past the containers'
+   *  prefix. */
+  readonly spacesInCode?: string;
   /** The block the line's text is in: `Paragraph`, `FencedCode` and the
    *  other node names of the syntax tree, or `blank`. */
   readonly leaf: string;

@@ -37,6 +37,10 @@ export interface Action {
   /** What may read in another way on the lines the edit is on: the words'
    *  style, or the kind of line it is. Everything else reads as it did. */
   readonly restyles: "nothing" | "words" | "lines";
+  /** It changes the marker of an item, or puts one in or takes it off. */
+  readonly marksItems?: boolean;
+  /** It puts an item, with all that is in it, in a quote or takes it out. */
+  readonly quotes?: boolean;
   /** It works in code of a language that is loaded, which no small note has. */
   readonly isInCode?: boolean;
 }
@@ -129,7 +133,7 @@ const buttons: readonly Action[] = [
     action(name, ["input.format.wrap", "input.format.unwrap", "select.format"], (view) => void command(view), { restyles: "words" }),
   ),
   ...Object.entries(blockCommands).map(([name, command]) =>
-    action(name, ["input.format.heading", "input.format.list", "input.format.task", "input.format.blockquote", "input.format.code-block", "input.format.table"], (view) => void command(view), { ...LINES, shows: name === "toggleCodeBlock", opensLine: name === "toggleCodeBlock" }),
+    action(name, ["input.format.heading", "input.format.list", "input.format.task", "input.format.blockquote", "input.format.code-block", "input.format.table"], (view) => void command(view), { ...LINES, shows: name === "toggleCodeBlock", opensLine: name === "toggleCodeBlock", marksItems: /List$|quote$/.test(name), quotes: name === "toggleBlockquote" }),
   ),
 ];
 

@@ -6,15 +6,19 @@
  * the text beside it, and the lists are numbered after it.
  */
 
-import { type ChangeSpec, EditorSelection, type EditorState, type Line } from "@codemirror/state";
+import { countColumn, EditorSelection, type EditorState, type Line } from "@codemirror/state";
 import type { Command, EditorView } from "@codemirror/view";
 
+import { containerEnds, TAB } from "../core/containerColumns";
 import { isDrawnLine } from "../core/drawnWholeLine";
 import { lineStructure, type LineStructure } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
 import { textStartFrom } from "../core/textStart";
+import { treeAt } from "../core/treeAt";
 import { stylesEndedAfter } from "../inline/break";
+import { indentsAfter } from "../structure/itemLines";
 import { settledKeyEdit } from "../structure/listNumbersAfter";
+import type { Replacement } from "../structure/print";
 
 export interface SelectedLine {
   readonly line: Line;
@@ -43,6 +47,21 @@ function structuredLines(state: EditorState): SelectedLine[] {
     .filter(({ line, info }) => !info.inCode && !isDrawnLine(state, line));
   const withText = lines.filter(({ line }) => line.text.trim() !== "");
   return withText.length > 0 ? withText : lines;
+}
+
+/** A marker is read as text further than this from where its line starts in
+ *  the items and quotes around it. */
+const WIDEST_INDENT = 3;
+
+/** `marker` put in front of the text of a line, which can be indented further
+ *  than a marker may. */
+export function markerPut(state: EditorState, { line, info }: SelectedLine, marker: string): Replacement {
+  const to = info.contentFrom;
+  const start = containerEnds(state, { parent: treeAt(state, to).resolveInner(to, 1) })(line);
+  if (countColumn(line.text, TAB, to - line.from) - start.column <= WIDEST_INDENT) return { from: to, to, insert: marker };
+  // The start can be inside a tab.
+  const kept = start.column - countColumn(line.text, TAB, start.index);
+  return { from: line.from + start.index, to, insert: " ".repeat(kept) + marker };
 }
 
 /** The quote marks a line starts with. */
@@ -75,9 +94,19 @@ export function caretToText(view: EditorView): void {
   if (start !== null && start !== head) view.dispatch({ selection: EditorSelection.cursor(start), userEvent: "select" });
 }
 
+/** `markers`, and the indents of the lines in the items whose markers they
+ *  write over. */
+function withIndents(state: EditorState, own: readonly SelectedLine[], markers: readonly Replacement[]): Replacement[] {
+  const starts = new Set(own.map(({ info }) => info.list?.markFrom));
+  const written = new Map(markers.filter(({ from, to }) => to > from && starts.has(from)).map((marker) => [marker.from, marker]));
+  const indents = indentsAfter(state, { first: own[0].line.number, last: own[own.length - 1].line.number }, written);
+  // An indent goes in front of a marker put at its end.
+  return [...indents, ...markers].sort((a, b) => a.from - b.from);
+}
+
 /** The command that makes the changes `markers` gives for the lines selected.
  *  `isContainer` when what it puts in can hold the text beside it. */
-export function lineCommand(userEvent: string, markers: (state: EditorState, lines: readonly SelectedLine[]) => ChangeSpec[], { isContainer = true } = {}): Command {
+export function lineCommand(userEvent: string, markers: (state: EditorState, lines: readonly SelectedLine[]) => Replacement[], { isContainer = true } = {}): Command {
   return (view) => {
     const { state } = view;
     const lines = structuredLines(state);
@@ -86,11 +115,16 @@ export function lineCommand(userEvent: string, markers: (state: EditorState, lin
     const { state: ready } = state.update({ changes: ended, filter: false });
     const own = structuredLines(ready);
     const [{ line }] = own;
-    const changed = ready.changes(markers(ready, own));
+    const put = withIndents(ready, own, markers(ready, own));
+    const changed = ready.changes(put);
     const { above, below } = isContainer && own.length === 1 ? breaksAround(ready, line, changed.apply(ready.doc).lineAt(changed.mapPos(line.from, -1)).text) : { above: "", below: "" };
-    const edit = ready.changes([{ from: line.from, insert: above }, ...markers(ready, own), { from: line.to, insert: below }]);
+    const edit = ready.changes([{ from: line.from, insert: above }, ...put, { from: line.to, insert: below }]);
     const whole = ended.compose(edit);
-    const changes = settledKeyEdit(state, whole) ?? whole;
+    // The lines in an item that move with its marker keep their reading, but
+    // where they go into another item or a quote. A button always does its
+    // part: with no reading to keep, the edit goes in as it is.
+    const selected = { first: lines[0].line.number, last: lines[lines.length - 1].line.number };
+    const changes = settledKeyEdit(state, whole, selected) ?? settledKeyEdit(state, whole) ?? whole;
     // The caret goes on with its text, past a marker put in front of it, and
     // stays in front of an empty line put under it.
     const selection = below === "" ? state.selection.map(changes, 1) : EditorSelection.cursor(changes.mapPos(state.selection.main.head, 1) - below.length);

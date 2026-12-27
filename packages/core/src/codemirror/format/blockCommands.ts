@@ -14,15 +14,18 @@
  * the operation applies to every line. (Useful for bullet/quote.)
  */
 
-import { EditorSelection, type ChangeSpec, type EditorState, type Line, Prec } from "@codemirror/state";
+import { countColumn, EditorSelection, type ChangeSpec, type EditorState, type Line, Prec } from "@codemirror/state";
 import { type Command, EditorView, keymap } from "@codemirror/view";
 
+import { TAB } from "../core/containerColumns";
 import { notOnCells } from "../core/selectedCells";
 import { fenceContentFrom } from "../code/fenceContent";
 import { blockPrefixEnd, lineStructure, type LineStructure } from "../core/lineStructure";
 import { treeAt } from "../core/treeAt";
 import { breakStyled } from "../inline/break";
-import { caretToText, lineCommand } from "./lineCommand";
+import type { Replacement } from "../structure/print";
+import { caretToText, lineCommand, markerPut, type SelectedLine } from "./lineCommand";
+import { toggleBlockquote } from "./quoteCommand";
 import { codeIndents, fencePrefix, indentedCodeAt, sharedPrefix } from "./indentedCode";
 
 /** The slice of Lezer's SyntaxNode the code-block toggle walks. */
@@ -45,11 +48,11 @@ type SyntaxNodeLike = {
 /** Replace this line's current type marker (heading or list, whichever the
  * tree found) with `marker`, or insert `marker` at the content start — so
  * nested/indented lines keep their indentation. */
-function swapLineMarker({ info }: { info: LineStructure }, marker: string): ChangeSpec {
-  const existing = info.heading ?? info.list;
+function swapLineMarker(state: EditorState, entry: SelectedLine, marker: string): Replacement {
+  const existing = entry.info.heading ?? entry.info.list;
   return existing
     ? { from: existing.markFrom, to: existing.markTo, insert: marker }
-    : { from: info.contentFrom, insert: marker };
+    : markerPut(state, entry, marker);
 }
 
 /** Where a marker that needs text right behind it goes on an item whose text
@@ -64,8 +67,8 @@ function textInItem({ headingInItem, marksAfterMarker }: LineStructure): { from:
 
 function makeToggleHeading(level: 1 | 2 | 3 | 4 | 5 | 6): Command {
   const marker = `${"#".repeat(level)} `;
-  return lineCommand("input.format.heading", (_state, lines) => {
-    const changes: ChangeSpec[] = [];
+  return lineCommand("input.format.heading", (state, lines) => {
+    const changes: Replacement[] = [];
     for (const entry of lines) {
       // A heading in a list item changes level there: the item stays.
       const heading = entry.info.heading ?? entry.info.headingInItem;
@@ -74,7 +77,7 @@ function makeToggleHeading(level: 1 | 2 | 3 | 4 | 5 | 6): Command {
         changes.push({ from: heading.markFrom, to: heading.markTo, insert: heading.level === level ? "" : marker });
       } else {
         const inItem = textInItem(entry.info);
-        changes.push(inItem ? { ...inItem, insert: marker } : swapLineMarker(entry, marker));
+        changes.push(inItem ? { ...inItem, insert: marker } : swapLineMarker(state, entry, marker));
       }
     }
     return changes;
@@ -87,16 +90,16 @@ function makeToggleHeading(level: 1 | 2 | 3 | 4 | 5 | 6): Command {
 // already a bullet, otherwise make them all bullets (converting ordered items
 // and leaving existing bullets be). A per-line toggle would make a mixed
 // selection more inconsistent — un-bulleting some lines while bulleting others.
-const toggleBulletList = lineCommand("input.format.list", (_state, entries) => {
+const toggleBulletList = lineCommand("input.format.list", (state, entries) => {
   const allBullets =
     entries.length > 0 && entries.every(({ info }) => info.list?.kind === "bullet");
-  const changes: ChangeSpec[] = [];
+  const changes: Replacement[] = [];
   for (const entry of entries) {
     const { info } = entry;
     if (allBullets) {
       changes.push({ from: info.list!.markFrom, to: info.list!.markTo, insert: "" });
     } else if (info.list?.kind !== "bullet") {
-      changes.push(swapLineMarker(entry, "- "));
+      changes.push(swapLineMarker(state, entry, "- "));
     }
   }
   return changes;
@@ -114,17 +117,17 @@ function nextNumber(counts: { column: number; count: number }[], column: number)
 // All-or-nothing toggle (see bullets). When making the selection ordered, every
 // line is (re)numbered from 1 so a mixed or mis-numbered selection comes out
 // sequential.
-const toggleOrderedList = lineCommand("input.format.list", (_state, entries) => {
+const toggleOrderedList = lineCommand("input.format.list", (state, entries) => {
   const allOrdered =
     entries.length > 0 && entries.every(({ info }) => info.list?.kind === "ordered");
-  const changes: ChangeSpec[] = [];
+  const changes: Replacement[] = [];
   const counts: { column: number; count: number }[] = [];
   for (const entry of entries) {
     const { info } = entry;
     if (allOrdered) {
       changes.push({ from: info.list!.markFrom, to: info.list!.markTo, insert: "" });
     } else {
-      changes.push(swapLineMarker(entry, `${nextNumber(counts, info.contentFrom - entry.line.from)}. `));
+      changes.push(swapLineMarker(state, entry, `${nextNumber(counts, countColumn(entry.line.text, TAB, info.contentFrom - entry.line.from))}. `));
     }
   }
   return changes;
@@ -137,7 +140,7 @@ const toggleOrderedList = lineCommand("input.format.list", (_state, entries) => 
 // marker; a plain line or other list item gains a `- [ ] `).
 const toggleTaskList = lineCommand("input.format.task", (state, entries) => {
   const allTasks = entries.length > 0 && entries.every(({ info }) => info.list?.task);
-  const changes: ChangeSpec[] = [];
+  const changes: Replacement[] = [];
   for (const entry of entries) {
     const { info } = entry;
     if (allTasks) {
@@ -146,24 +149,8 @@ const toggleTaskList = lineCommand("input.format.task", (state, entries) => {
       const inItem = textInItem(info);
       // `- [ ] # a` and `- [ ] > a` have no box: a task's text is a paragraph.
       if (inItem && state.sliceDoc(info.list!.markTo, inItem.from).includes(">")) changes.push({ ...inItem, insert: "- [ ] " });
-      else changes.push(swapLineMarker(entry, "- [ ] "), ...(inItem ? [inItem] : []));
+      else changes.push(swapLineMarker(state, entry, "- [ ] "), ...(inItem ? [{ ...inItem, insert: "" }] : []));
     }
-  }
-  return changes;
-});
-
-/* -------- Blockquote -------- */
-
-// Per-line (not all-or-nothing): quotes are containers, so each line
-// independently gains a level or sheds its outermost one.
-const toggleBlockquote = lineCommand("input.format.blockquote", (_state, lines) => {
-  const changes: ChangeSpec[] = [];
-  for (const { info } of lines) {
-    changes.push(
-      info.quote
-        ? { from: info.quote.markFrom, to: info.quote.markTo, insert: "" }
-        : { from: info.contentFrom, insert: "> " },
-    );
   }
   return changes;
 });

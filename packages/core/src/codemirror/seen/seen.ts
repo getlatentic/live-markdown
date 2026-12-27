@@ -9,8 +9,9 @@ import { EditorView } from "@codemirror/view";
 import { textStartFrom } from "../core/textStart";
 
 /** The numbers of the list items a line is in, which are drawn from the
- *  markers: one that shows, and hidden ones that hold the text in its column. */
-const NUMBER = /^(?:\s*\d{1,9}[.)])+/;
+ *  markers: one that shows, and hidden ones that hold the text in its column. A bullet
+ *  can stand in front, as in `- 1. a`. */
+const NUMBER = /^(?:[\s•]*\d{1,9}[.)])+/;
 
 /** The drawn text of each line, without the drawn bullets and numbers. White
  *  space is left out: a marker's space can be drawn or not. */

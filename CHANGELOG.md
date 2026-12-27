@@ -4,6 +4,14 @@
 
 ### Fixed
 
+- **A list or heading button keeps what is in an item in it.** Making `1.` of a
+  `-` left the paragraphs, code and items under it at the old indent, where they
+  fell out of the item. They now move with the marker. When the marker goes they
+  move out with it.
+- **A list, heading or quote button works on text indented far in an item.** The
+  new marker showed as text there. It now goes where the item's text starts.
+- **The quote button takes a whole item.** It put `>` in front of the item's own
+  line alone, and the items under it could show their hidden `-`.
 - **Backspace at the start of a long numbered list does less work.** Joining a
   line onto an empty item there read every item after it, though their numbers
   stayed the same. It now stops at the first number that does not change.
