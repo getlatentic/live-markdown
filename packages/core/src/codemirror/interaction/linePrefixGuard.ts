@@ -55,14 +55,21 @@ function indentEnd(state: EditorState, pos: number): number | null {
   return pos < from + own.length ? from + own.length : null;
 }
 
+/** Whether `text` holds what an address in `<…>` cannot. */
+const isNoAddress = (text: Text): boolean => text.lines > 1 || /[\s<>]/.test(text.toString());
+
 /** Whether `inserted` cannot be a part of the address in `<…>` at `pos`. */
 const endsAddress = (state: EditorState, pos: number, inserted: Text): boolean =>
-  markersHidden(state) && /[\s<>]/.test(inserted.toString()) && spansTouching(state, pos).some((span) => span.name === "Autolink" && span.textFrom < pos && pos < span.textTo);
+  markersHidden(state) && isNoAddress(inserted) && spansTouching(state, pos).some((span) => span.name === "Autolink" && span.textFrom < pos && pos < span.textTo);
+
+/** Whether an edit puts in what it was given. A paste can be long: one that
+ *  is passed on as it is goes unread. */
+const isAsGiven = (insert: string | Text, given: Text): boolean => (typeof insert === "string" ? insert === given.toString() : insert.eq(given));
 
 /** Where text that cannot be a part of an address goes when it is put in at
  *  the start or the end of one: outside its brackets. */
 function besideAddress(state: EditorState, pos: number, inserted: Text): number {
-  if (!markersHidden(state) || !/[\s<>]/.test(inserted.toString())) return pos;
+  if (!markersHidden(state) || !isNoAddress(inserted)) return pos;
   const span = spansTouching(state, pos).find(({ name, textFrom, textTo }) => name === "Autolink" && (pos === textFrom || pos === textTo));
   return !span ? pos : pos === span.textTo ? span.to : span.from;
 }
@@ -302,7 +309,7 @@ function guarded(tr: Transaction): TransactionSpec | readonly TransactionSpec[] 
     const edit = editOff(startState, from, to, asCode(startState, from, to, inserted), tr.isUserEvent("input.paste") && !tr.isUserEvent("input.paste.verbatim"));
     edits.push(edit);
     changes.push({ from: edit.from, to: edit.to, insert: edit.insert });
-    moved ||= edit.from !== fromA || edit.to !== toA || edit.insert.toString() !== inserted.toString() || ("follows" in edit.caret && edit.caret.follows !== toA);
+    moved ||= edit.from !== fromA || edit.to !== toA || !isAsGiven(edit.insert, inserted) || ("follows" in edit.caret && edit.caret.follows !== toA);
   });
   if (!moved) return tr;
 
