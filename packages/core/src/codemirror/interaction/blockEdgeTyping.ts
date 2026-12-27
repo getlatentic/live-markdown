@@ -42,9 +42,11 @@ export function besideBlock(state: EditorState, at: number, text: string, isPast
 const lengthens = (rule: string, text: string): boolean => /^([-*_])(?:[ \t]*\1){2,}[ \t]*$/.test(rule + text);
 
 /** Text on an empty line right above a table would be its header, and above
- *  some items would take the item in, behind a sign that no space makes a marker too. It gets an empty line under it. Null
- *  anywhere else, for text that ends in a line break, and for a row. `isPaste` leaves several lines above an item
- *  to `structure/pasteLines.ts`, and one line goes in just so. */
+ *  some items would take the item in. It gets an empty line under it. So does
+ *  text behind a sign, such as `-`, that needs a space to be a marker. Null
+ *  anywhere else, for text that ends in a line break, and for a row. `isPaste`
+ *  leaves several lines above an item to `structure/pasteLines.ts`, and one
+ *  line goes in just so. */
 function besideBlockBelow(state: EditorState, at: number, text: string, isPaste: boolean): TransactionSpec | null {
   const line = state.doc.lineAt(at);
   if (!markersHidden(state) || at !== line.to || line.number === state.doc.lines || /^\s*\||\n$/.test(text) || nestedMarkersEnd(state, line) < line.to) return null;

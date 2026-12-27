@@ -147,3 +147,14 @@ describe.each(Object.entries(NOTES))("%s", (name, note) => {
     expect({ count: wrong.length, of: all, first: wrong.slice(0, 8) }).toEqual({ count: 0, of: all, first: [] });
   }, 60_000);
 });
+
+it("puts back text under a list, and the indented text under it", () => {
+  const note = "- a\n  - b\n\n«c»\n\n  d";
+  const view = mount(note);
+  const { from, to } = view.state.selection.main;
+  const pasted = { text: excerpt(view.state, from, to), from: copiedFrom(view.state, from, to) };
+  view.dispatch(view.state.replaceSelection(""), { userEvent: "delete.cut" });
+  paste(view, pasted);
+  expect(marked(view)).toBe("- a\n  - b\n\nc‸\n\n  d");
+  unmount(view);
+});

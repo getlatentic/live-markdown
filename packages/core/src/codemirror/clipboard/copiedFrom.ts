@@ -23,6 +23,10 @@ export const COPIED_FROM = "application/x-live-markdown-from";
 /** The user event of a paste that goes in as it is written. */
 export const IN_PLACE = "input.paste.inplace";
 
+/** The event of what was cut going back where it was: the note is as it was
+ *  before the cut, and no rule changes that. */
+export const PUT_BACK = `${IN_PLACE}.back`;
+
 /** The user event of a paste known to be markdown, whose markers are no text. */
 export const AS_MARKDOWN = "input.paste.markdown";
 

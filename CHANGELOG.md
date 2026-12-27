@@ -16,6 +16,10 @@
   dropping or pressing Enter in or above an item could turn the paragraphs and
   code under it into other text, put them in another item, or show their hidden
   `>` or fences. They now keep their place and their kind.
+- **Text typed in front of an indent goes behind it.** In front, it took the
+  line out of its item, or made plain text of indented code.
+- **An input method leaves a note as typing does.** Text it put over a selection
+  in a quote or an item could move the lines under it.
 - **Table, code block and Shift+Enter work inside quotes and items.** What they
   put in went to the start of the line, out of the quote or item around it.
 - **The quote button takes off the quote around the text.** In a quote in a

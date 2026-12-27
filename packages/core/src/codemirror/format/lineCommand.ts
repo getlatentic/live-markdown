@@ -41,9 +41,9 @@ function linesSelected(state: EditorState): Line[] {
 
 /** The lines a button may change. Code stays as it is, and so do the empty
  *  lines around selected text or code. Of empty lines alone, the first. */
-function structuredLines(state: EditorState): SelectedLine[] {
+function structuredLines(state: EditorState, empty: RegExp): SelectedLine[] {
   const lines = linesSelected(state);
-  const withText = lines.filter((line) => !/^[\s>]*$/.test(line.text));
+  const withText = lines.filter((line) => !empty.test(line.text));
   return (withText.length > 0 ? withText : lines.slice(0, 1))
     .map((line) => ({ line, info: lineStructure(state, line) }))
     .filter(({ line, info }) => !info.inCode && !isDrawnLine(state, line));
@@ -86,11 +86,14 @@ function breaksAround(state: EditorState, line: Line, marked: string): { above: 
   return { above: isParted(line.number - 1) ? marks + state.lineBreak : "", below: quoteDepth(marked) >= quoteDepth(line.text) && isParted(line.number + 1) ? state.lineBreak + marks : "" };
 }
 
-/** Move a caret that a command left in front of its line's marker to the text.
- *  Asked of the tree after the edit, which says what is a marker now. */
+/** Move a caret that a command left in front of its line's marker to the text,
+ *  and one behind the backslash it put in to the front of that. Asked of the
+ *  tree after the edit, which says what is a marker now. */
 export function caretToText(view: EditorView): void {
   const { empty, head } = view.state.selection.main;
-  const start = empty ? textStartFrom(view.state, head) : null;
+  const escape = treeAt(view.state, head).resolveInner(head, 0);
+  const isInEscape = escape.name === "Escape" && escape.from === head - 1;
+  const start = !empty ? null : isInEscape ? escape.from : textStartFrom(view.state, head);
   if (start !== null && start !== head) view.dispatch({ selection: EditorSelection.cursor(start), userEvent: "select" });
 }
 
@@ -105,15 +108,16 @@ function withIndents(state: EditorState, own: readonly SelectedLine[], markers: 
 }
 
 /** The command that makes the changes `markers` gives for the lines selected.
- *  `isContainer` when what it puts in can hold the text beside it. */
-export function lineCommand(userEvent: string, markers: (state: EditorState, lines: readonly SelectedLine[]) => Replacement[], { isContainer = true } = {}): Command {
+ *  `isContainer` when what it puts in can hold the text beside it. `empty` is
+ *  what a line it passes over looks like. */
+export function lineCommand(userEvent: string, markers: (state: EditorState, lines: readonly SelectedLine[]) => Replacement[], { isContainer = true, empty = /^[\s>]*$/ } = {}): Command {
   return (view) => {
     const { state } = view;
-    const lines = structuredLines(state);
+    const lines = structuredLines(state, empty);
     if (markers(state, lines).length === 0) return true;
     const ended = stylesEndedAfter(state, lines.flatMap(({ line }) => [line.number - 1, line.number]));
     const { state: ready } = state.update({ changes: ended, filter: false });
-    const own = structuredLines(ready);
+    const own = structuredLines(ready, empty);
     const [{ line }] = own;
     const put = withIndents(ready, own, markers(ready, own));
     const changed = ready.changes(put);

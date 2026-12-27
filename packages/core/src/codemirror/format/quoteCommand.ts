@@ -1,6 +1,7 @@
 /**
  * The quote button. Each line gains a quote or sheds the one around it by
- * itself, but the lines in an item go with the line of its marker.
+ * itself, but the lines in an item go with the line of its marker. An empty
+ * line of a quote is a line of it like the others.
  */
 
 import type { Replacement } from "../structure/print";
@@ -21,4 +22,4 @@ export const toggleBlockquote = lineCommand("input.format.blockquote", (state, l
     else changes.push(...(start === null ? textUnquoted(state, number, isFirst) : linesUnquoted(state, start)));
   }
   return changes;
-});
+}, { empty: /^\s*$/ });

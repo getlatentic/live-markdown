@@ -7,7 +7,7 @@ import type { ChangeSpec, EditorState, Text } from "@codemirror/state";
 import { treeAt } from "../core/treeAt";
 import { containersAfter, hasItem, isItem, type Site } from "./editSite";
 import type { Container, Region } from "./model";
-import { difference, printLine } from "./print";
+import { type Replacement, difference, printLine } from "./print";
 import { readSpan } from "./read";
 
 export type Repair = (site: Site, was: Region, is: Region, containers: readonly Container[]) => ChangeSpec[] | null;
@@ -87,6 +87,15 @@ export const contentsMoved: Repair = (site, was, is, containers) => {
     return difference(source, printLine({ ...line, text, containers: all, written }), from);
   });
   return [...codeApart(after, was, is, below.is), ...moved];
+};
+
+/** Both: the block below an item left without text is indented for an item in
+ *  it that is gone. */
+export const gapClosedOnMoved: Repair = (site, was, is, containers) => {
+  const [gap] = gapClosed(site, was, is, containers) ?? [];
+  const moved = contentsMoved(site, was, is, containers) ?? [];
+  const from = site.after.doc.line(site.below.is).from;
+  return gap ? [gap, ...moved.filter((change) => (change as Replacement).from >= from)] : null;
 };
 
 /** The items from depth `at` on that the last line with text above the last

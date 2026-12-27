@@ -55,6 +55,12 @@ describe("the quote button", () => {
     ["further down in an item", "> - a\n>\n>   ‸b", "- a\n\n  ‸b"],
     ["under text that stays", "> a\n> ‸b\n> c", "> a\n\n‸b\n> c"],
     ["of several lines", "> «a\n> b»", "«a\nb»"],
+    ["of several paragraphs", "> «a\n>\n> b»", "«a\n\nb»"],
+    ["with no text", "> «\n>»", "«\n»"],
+    ["in an item two quotes deep", "> - x\n>\n>   > - z\n>   >   ‸w", "> - x\n>\n>   - z\n>     ‸w"],
+    ["indented further than the line above", "> a\n>     ‸b", "> a\n\n‸b"],
+    ["that looks like an item", "> a\n>     ‸- b", "> a\n\n‸\\- b"],
+    ["indented in a quote in an item", "- a\n\n  > b\n  >     ‸c", "- a\n\n  > b\n\n  ‸c"],
   ])("takes text %s out of the quote around it", (_name, before, after) => {
     expect(toggled(before, 1)).toBe(after);
   });

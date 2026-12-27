@@ -216,6 +216,15 @@ function caretLeft(action: Action, before: Reading, after: Reading): string | nu
   return !now || now.blocks.includes("Table") || now.line === after.caret.line ? null : `is on line ${after.caret.line}, ${next} behind it on ${now.line}`;
 }
 
+/** Whether `is` has the blocks of `was`, in their order, the innermost first. */
+function isAsDeep(was: string, is: string): boolean {
+  const [leaf, ...around] = was.split(" in ");
+  const [leafNow, ...aroundNow] = is.split(" in ");
+  let found = 0;
+  for (const name of aroundNow) if (name === around[found]) found += 1;
+  return leaf === leafNow && found === around.length;
+}
+
 /** What a letter typed after `action` broke: the caret has to be where text
  *  can go. */
 export function brokenByTyping(after: Reading, typed: Reading): string | null {
@@ -225,7 +234,10 @@ export function brokenByTyping(after: Reading, typed: Reading): string | null {
   if (typed.signs > after.signs) return `caret: a letter typed shows ${typed.signs - after.signs} markers`;
   const now = typed.letters.filter(({ char }) => char !== "v");
   const other = after.letters.find((letter, i) => now[i].styles !== letter.styles);
-  return other ? `caret: a letter typed makes ${other.char} other than ${other.styles || "plain"}` : null;
+  if (other) return `caret: a letter typed makes ${other.char} other than ${other.styles || "plain"}`;
+  // Text right under it can be more of it, in the item or quote it is in.
+  const moved = after.letters.find((letter, i) => letter.blocks !== "" && !isAsDeep(letter.blocks, now[i].blocks));
+  return moved ? `caret: a letter typed takes ${moved.char} out of ${moved.blocks}` : null;
 }
 
 /** Breaks: two letters of lines the edit was not on stay on one line or on

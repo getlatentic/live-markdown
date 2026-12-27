@@ -38,7 +38,7 @@ it.each([
   ["drop at the start", "**a** «b\n\nc» d", "b\n\nc‸**a**  d"],
   ["drop at the start", "- a\n- «b\n\nc d»", "- «b\n\nc d»a\n\n- "],
   ["drop at the end", "1. «a\n2. b»\n\nc d", "1. \n\nc d«a\n1. b»"],
-  ["a letter from an input method", "**a «b** c» d", "**a** X‸ d"],
+  ["a letter from an input method", "**a «b** c» d", "**a X‸** d"],
   ["a letter from an input method", "«# a\n»# b", "# X‸\n# b"],
   ["a letter from an input method", "a\n\n‸\n| c | d |\n| - | - |\n| e | f |", "a\n\nX‸\n\n| c | d |\n| - | - |\n| e | f |"],
   ["a letter", "«> a\n»> b", "> X‸\n> b"],
@@ -134,6 +134,18 @@ it.each([
   ["toggleTaskList", "‸a\n\n    b", "- [ ] ‸a\n\n      b"],
   ["toggleBulletList", "- [x]     a‸\n\n      code", "a‸\n\n    code"],
   ["Ctrl-t", "> a\n>\n>     ‸b", "> a\n>\n>     ‸b"],
+  ["Enter", "- «a\n\n  - b\n\n    - c»\n\n      d", "- \n  d\n- ‸"],
+  ["Backspace", "- «a\n\n  10. b»\n\n      c", "- ‸\n  c"],
+  // Text goes behind the indent that places its line, and into the item around it.
+  ["a letter", "- a\n\n‸    b", "- a\n\n    X‸b"],
+  ["a letter", "‸    b", "    X‸b"],
+  ["a letter", "- a\n  - b\n    - c\n\n‸      d", "- a\n  - b\n    - c\n\n      X‸d"],
+  ["a letter", "- a\n\n‸\n  b", "- a\n\n  X‸\n  b"],
+  // An input method finds the note as typing would leave it.
+  ["a letter from an input method", "- a\n\n  <div>\n  «b»\n  </div>\n\n  c", "- a\n\n  <div>\n  X‸\n  </div>\n\n  c"],
+  ["a letter from an input method", "- «a»\n\n  b", "- X‸\n\n  b"],
+  ["a letter from an input method", "> - a\n«>\n»>   - b\n>\n>     c", "> - a\n>X‸\n>   - b\n>\n>     c"],
+  ["a letter from an input method", "- a\n  - b\n\n«c»\n\n  d", "- a\n  - b\n\nX‸\n\n  d"],
 ])("%s: %s", (name, before, after) => {
   view = mount(before, [mathExtension, { name: "copies", version: "1.0.0", extensions: [richCopy] }]);
   ACTIONS.find((action) => action.name === name)!.run(view);

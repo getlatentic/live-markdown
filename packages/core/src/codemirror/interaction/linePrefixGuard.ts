@@ -14,9 +14,9 @@ import { AS_MARKDOWN, IN_PLACE } from "../clipboard/copiedFrom";
 import { dropped } from "../clipboard/dropSelection";
 import { splitsFence } from "../code/fenceSplit";
 import { inText, isOwnName, spansTouching } from "../core/inlineSpan";
-import { lineStructure, nestedMarkersEnd } from "../core/lineStructure";
+import { blockPrefixEnd, lineStructure, nestedMarkersEnd } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
-import { textStartFrom } from "../core/textStart";
+import { textStart, textStartFrom } from "../core/textStart";
 import { treeAt } from "../core/treeAt";
 import { inOpenNumber } from "../list/numberEditing";
 import { stylesEndedAfter } from "../inline/break";
@@ -38,6 +38,22 @@ interface Edit {
   to: number;
   insert: string | Text;
   caret: { inInsert: number } | { follows: number };
+}
+
+/** Behind the indent that puts the text of a line in its item, or makes it
+ *  code, for `pos` in front of that text; null for any other. In front of the
+ *  indent, text would take the line out. */
+function indentEnd(state: EditorState, pos: number): number | null {
+  const line = state.doc.lineAt(pos);
+  if (!markersHidden(state) || !/^[\s>*+-]/.test(state.sliceDoc(pos, line.to))) return null;
+  const from = Math.max(textStart(state, line), blockPrefixEnd(state, line));
+  if (!/^[ \t]+\S/.test(state.sliceDoc(Math.max(pos, from), line.to))) return null;
+  const node = treeAt(state, line.to).resolveInner(line.to, -1);
+  const isIndentedCode = node.name === "CodeBlock" || node.parent?.name === "CodeBlock";
+  const isFenced = lineStructure(state, line).inCode && !isIndentedCode;
+  const indent = isIndentedCode ? /^(?: {4}| {0,3}\t)/ : /^[ \t]*/;
+  const own = isFenced ? "" : (indent.exec(state.sliceDoc(from, line.to))?.[0] ?? "");
+  return pos < from + own.length ? from + own.length : null;
 }
 
 /** Whether a paste of lines or of styled text lands in a style. */
@@ -70,7 +86,7 @@ function editOff(state: EditorState, from: number, to: number, inserted: Text, i
     const insert = state.lineBreak + state.sliceDoc(lineFrom, end) + inserted.toString();
     return { from: end, to: end, insert, caret: { inInsert: insert.length } };
   }
-  const start = inOpenNumber(state, from) ? null : textStartFrom(state, from);
+  const start = inOpenNumber(state, from) ? null : (indentEnd(state, from) ?? textStartFrom(state, from));
   if (start === null) return { from, to, insert: inserted, caret: { follows: to } };
   const line = state.doc.lineAt(from);
   const hasText = state.sliceDoc(start, line.to).trim() !== "";
@@ -120,8 +136,8 @@ function replacedAcross(tr: Transaction): TransactionSpec | readonly [] | null {
   const from = selectedTextFrom(startState, main.from, main.to, edit.inserted.length > 0);
   const isLines = tr.isUserEvent(AS_MARKDOWN) && edit.inserted.lines > 1 && !lineStructure(startState, startState.doc.lineAt(from)).inCode;
   const text = isLines ? "" : edit.inserted.toString();
-  // Behind the marker the selection leaves, a pasted item gives its text.
-  const isBehindMarker = tr.isUserEvent("input.paste") && edit.inserted.lines === 1 && MARKER_START.test(text) && lineStructure(startState, startState.doc.lineAt(from)).list !== null && selectedTextFrom(startState, from, main.to, true) > startState.doc.lineAt(from).from;
+  // Right behind a marker, a pasted item gives its text.
+  const isBehindMarker = tr.isUserEvent("input.paste") && edit.inserted.lines === 1 && MARKER_START.test(text) && isAtItemText(startState, from);
   const edited = replaceAcross(startState, from, main.to, isBehindMarker ? pastMarker(text) : text);
   if (edited === null) return null;
   // Whole lines selected leave the line below on one of its own.
@@ -129,6 +145,12 @@ function replacedAcross(tr: Transaction): TransactionSpec | readonly [] | null {
   if (isLines && edited !== "refused") return landed(tr, edited.changes, edited.caret, edit.inserted, isWholeLines ? "\n" : "");
   if (edited === "refused") return [];
   return { changes: edited.changes, selection: EditorSelection.cursor(edited.caret), effects: tr.effects, userEvent: tr.annotation(Transaction.userEvent), scrollIntoView: tr.scrollIntoView };
+}
+
+/** Whether `pos` is where the text of an item's first line starts. */
+function isAtItemText(state: EditorState, pos: number): boolean {
+  const line = state.doc.lineAt(pos);
+  return lineStructure(state, line).list !== null && nestedMarkersEnd(state, line) === pos;
 }
 
 /** What `tr` pastes at the one selection there is, null for any other edit and

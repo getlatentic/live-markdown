@@ -40,10 +40,15 @@ describe("text from an input method", () => {
   it.each([
     ["at a caret", "a b", 1, 1, "aé b"],
     ["over a word", "one two", 4, 7, "one é"],
-    ["over a selection that starts in bold", "**a b** c", 4, 9, "**a** é"],
+    ["over a selection that starts in bold", "**a b** c", 4, 9, "**a é**"],
     ["over two items", "- one\n- two", 2, 11, "- é"],
     ["over a whole heading", "# a\n# b", 0, 4, "# é\n# b"],
   ])("%s goes where a typed letter goes", async (_name, doc, from, to, expected) => {
     expect(await composed(doc, from, to, "é")).toBe(expected);
+  });
+
+  it("that never comes leaves the note as it was", async () => {
+    const note = "- a\n\n  b";
+    expect(await composed(note, 2, 3, "")).toBe(note);
   });
 });

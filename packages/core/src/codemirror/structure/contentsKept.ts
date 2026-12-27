@@ -7,15 +7,17 @@
  *
  * - the edit put a line in an item without the item's indent: it gets it;
  * - it took all text of an item with an empty line under it, which no item can
- *   start with: the empty line goes, and comes back with text above text;
- * - it took an item's marker: what was in the item moves out of it;
+ *   start with: the empty line goes, and comes back with the text
+ *   (`interaction/closedGap.ts`);
+ * - it took an item's marker: what was in the item moves out of it, and up to
+ *   the item around it where that has no text left;
  * - it made an item above indented code: the code moves into it.
  */
 
 import { type ChangeSet, type EditorState, MapMode } from "@codemirror/state";
 
 import { treeAt } from "../core/treeAt";
-import { contentsMoved, gapBack, gapClosed, linesIntoItem, type Repair } from "./contentsRepairs";
+import { contentsMoved, gapBack, gapClosed, gapClosedOnMoved, linesIntoItem, type Repair } from "./contentsRepairs";
 import { containersAfter, depthOf, hasItem, isItem, type Site } from "./editSite";
 import { withListNumbers } from "./listNumbersAfter";
 import type { Container, ModelLine, Region } from "./model";
@@ -84,8 +86,9 @@ function repaired(state: EditorState, edit: ChangeSet, after: EditorState, place
     if (!site || state.doc.line(site.below.was).to > before) return null;
     const [line, now] = [lineWas(site.below.was), lineIs(site.below.is)];
     const containers = containersAfter(site, line, [now]);
-    // Text that goes on from the edit is text still: what is under it counts.
-    if (!joinsText(line, now)) {
+    // Text that goes on from the edit is text still, in the items it was in:
+    // what is under it counts.
+    if (!joinsText(line, now) || (line.startsLeaf && depthOf(now.containers) < depthOf(containers))) {
       const then = readsAs(wantedAs(site, line, containers), now, edit) ? null : repairedAt(site, state.doc.lineAt(place.start).number);
       // In an item that is gone, a block can stay as it is and the next not.
       if (then || depthOf(containers) === depthOf(line.containers)) return then;
@@ -131,7 +134,7 @@ function repairedAt(site: Site, start: number): ChangeSet | null {
   const containers = containersAfter(site, line, is.lines);
   // Past the end of its quote, an item holds nothing: what was in it leaves it.
   const inReach = containers.filter((container) => !isItem(container) || hasItem(now.containers, container));
-  const attempts: [Repair, readonly Container[]][] = [[gapBack, containers], [linesIntoItem, containers], [gapClosed, containers], [contentsMoved, containers], [contentsMoved, inReach]];
+  const attempts: [Repair, readonly Container[]][] = [[gapBack, containers], [linesIntoItem, containers], [gapClosed, containers], [gapClosedOnMoved, containers], [contentsMoved, containers], [contentsMoved, inReach]];
   for (const [repair, wanted] of attempts) {
     const changes = repair(site, was, is, wanted);
     const then = changes && withListNumbers(after, after.changes(changes));
@@ -190,7 +193,7 @@ function isAsDeep(is: ModelLine, { containers, written, canGoIn }: Wanted, edit:
 /** Whether `is`, a line of the note `edit` leaves, reads as wanted. */
 function readsAs(wanted: Wanted, is: ModelLine, edit: ChangeSet): boolean {
   const { line: was } = wanted;
-  return was.leaf === is.leaf && was.marks.size === is.marks.size && (was.startsLeaf === is.startsLeaf || was.continuesParagraph) && codeOf(was) === codeOf(is) && isAsDeep(is, wanted, edit);
+  return was.leaf === is.leaf && was.marks.size === is.marks.size && (was.startsLeaf === is.startsLeaf || was.continuesParagraph || joinsText(was, is)) && codeOf(was) === codeOf(is) && isAsDeep(is, wanted, edit);
 }
 
 function holds({ after, below, edit }: Site, wanted: Wanted, then: ChangeSet): boolean {
