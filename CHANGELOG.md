@@ -2,11 +2,18 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Several editors can show one text.** `SharedDocument` keeps an editor in step
+  with a copy the host holds. Each editor shows what is typed in the others, and
+  undoes only its own typing.
+
 ### Fixed
 
 - **Text typed in a table cell is in the note when the host saves.** `flush()`
   left it out until the caret left the cell. A change of document from inside a
-  cell lost it.
+  cell lost it. It now goes in the note half a second after the last key too, so
+  undo in the note may take more than one step for a cell.
 - **Typing in a cell stays in that cell.** When rows were added above it by
   another edit, the text could go in another cell. When another edit leaves no
   way to tell which cell it was, the cell closes.

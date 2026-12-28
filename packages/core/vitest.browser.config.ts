@@ -9,7 +9,7 @@
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  optimizeDeps: { include: ["@amiceli/vitest-cucumber"] },
+  optimizeDeps: { include: ["@amiceli/vitest-cucumber", "@codemirror/collab", "fast-check"] },
   test: {
     include: ["**/*.browser.test.ts"],
     exclude: ["**/node_modules/**", "**/dist/**"],

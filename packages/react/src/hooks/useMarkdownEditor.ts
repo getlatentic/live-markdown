@@ -6,12 +6,15 @@ import {
   type MarkdownEditor,
   type MarkdownEditorSettings,
 } from "@latentic/live-markdown-core/createMarkdownEditor";
+import type { SharedDocument } from "@latentic/live-markdown-core/sharedText/sharedDocument";
 
 export interface UseMarkdownEditorOptions extends MarkdownEditorSettings<ReactNode> {
   /** The whole markdown file, front matter included. */
   value: string;
   /** Names the document. Each path keeps its own caret, scroll and undo. */
   filePath?: string;
+  /** Show this shared document in place of `value`. The caller closes it. */
+  shared?: SharedDocument;
 }
 
 export interface UseMarkdownEditor {
@@ -28,7 +31,7 @@ export interface UseMarkdownEditor {
  * frame around it. `value` and `filePath` work as in `<CodeMirrorMarkdownEditor>`;
  * the other options are read on every render, so a fresh callback costs nothing.
  */
-export function useMarkdownEditor({ value, filePath, ...settings }: UseMarkdownEditorOptions): UseMarkdownEditor {
+export function useMarkdownEditor({ value, filePath, shared, ...settings }: UseMarkdownEditorOptions): UseMarkdownEditor {
   // React sets a callback ref before it runs layout effects, so the mount
   // effect below finds the element.
   const parentRef = useRef<HTMLDivElement | null>(null);
@@ -52,7 +55,7 @@ export function useMarkdownEditor({ value, filePath, ...settings }: UseMarkdownE
   useLayoutEffect(function mountEditor() {
     const parent = parentRef.current;
     if (!parent) return;
-    const mounted = createMarkdownEditor<ReactNode>(parent, { value, filePath, draft: draftRef.current, ...settings });
+    const mounted = createMarkdownEditor<ReactNode>(parent, { value, filePath, shared, draft: draftRef.current, ...settings });
     draftRef.current = null;
     editorRef.current = mounted;
     setEditor(mounted);
@@ -69,9 +72,10 @@ export function useMarkdownEditor({ value, filePath, ...settings }: UseMarkdownE
 
   useEffect(
     function showDocument() {
-      editorRef.current?.setDocument(value, filePath);
+      if (shared) editorRef.current?.showShared(shared, filePath);
+      else editorRef.current?.setDocument(value, filePath);
     },
-    [filePath, value],
+    [filePath, value, shared],
   );
 
   const mode = settings.mode ?? "wysiwyg";

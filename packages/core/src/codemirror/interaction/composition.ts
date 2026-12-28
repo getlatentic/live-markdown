@@ -16,7 +16,7 @@ const EVENT = "input.type.compose";
 /** Stands for the text to come. */
 const LETTER = "x";
 /** Milliseconds in which the editor has read the page after a composition. */
-const TAKE_BACK_AFTER = 60;
+export const TAKE_BACK_AFTER = 60;
 
 /** What was made of the note for the text to come. */
 interface Made {

@@ -172,6 +172,10 @@ export {
 } from "./createMarkdownEditor";
 export { selectionSnapshot, watchSelection, type EditorSelectionSnapshot } from "./codemirror/selectionSnapshot";
 
+// ── One text in several editors ──────────────────────────────────────────────
+export { SharedDocument, type SharedDocumentEvents } from "./sharedText/sharedDocument";
+export type { Pushed, SharedCopy, SharedNews, SharedSnapshot, SharedUpdate, ViewId } from "./sharedText/sharedCopy";
+
 // ── A file of any size, shown a few windows at a time ────────────────────────
 export { createPagedMarkdownView, type PagedMarkdownView, type PagedViewOptions } from "./paged/pagedView";
 export { type PagedSource, type PagedWindow } from "./paged/source";

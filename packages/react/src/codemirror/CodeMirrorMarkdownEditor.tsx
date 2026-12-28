@@ -26,6 +26,7 @@ import type {
   SaveImageBytes,
 } from "@latentic/live-markdown-core/codemirror/core/index";
 import type { MarkdownEditor, MarkdownEditorMode } from "@latentic/live-markdown-core/createMarkdownEditor";
+import type { SharedDocument } from "@latentic/live-markdown-core/sharedText/sharedDocument";
 import { useEditorSelection } from "../hooks/useEditorSelection";
 import { useMarkdownEditor } from "../hooks/useMarkdownEditor";
 import { type MarkdownExtension, type ToolbarContribution } from "./extensions";
@@ -40,6 +41,8 @@ export interface CodeMirrorMarkdownEditorProps {
   value: string;
   workspaceRoot?: string;
   filePath?: string;
+  /** Show this shared document in place of `value`: `onChange` is not called. */
+  shared?: SharedDocument;
   linkTargets?: ReadonlySet<string>;
   onNavigateToLink?: (path: string) => void;
   /**

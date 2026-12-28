@@ -9,6 +9,7 @@ import { EditorView } from "@codemirror/view";
 
 import { parseFrontmatter, serializeMarkdown, type MarkdownDocument } from "./frontmatter";
 import { fileText, keepLineEndings, lineEndingsOf } from "./lineEndings";
+import type { SharedDocument } from "./sharedText/sharedDocument";
 import type { DocumentTextChange } from "./types";
 import type { RenderClipboardHtml } from "./codemirror/clipboard/copyRich";
 import {
@@ -34,7 +35,8 @@ export type MarkdownEditorMode = "wysiwyg" | "source";
  */
 export interface MarkdownEditorSettings<Icon = never> {
   /** Called with the whole markdown file, front matter included, 500 ms after
-   *  the last edit, and at once on `flush()`. */
+   *  the last edit, and at once on `flush()`. Not called for a shared
+   *  document: the shared copy has its text. */
   onChange: (value: string, changes: DocumentTextChange[]) => void;
   mode?: MarkdownEditorMode;
   workspaceRoot?: string;
@@ -65,6 +67,8 @@ export interface MarkdownEditorOptions<Icon = never> extends MarkdownEditorSetti
    *  is shown in place of `value` and emitted after the usual delay, so a
    *  host that rebuilds the editor loses no typing. */
   draft?: string | null;
+  /** Start with this shared document in place of `value`. */
+  shared?: SharedDocument;
 }
 
 export interface MarkdownEditor<Icon = never> {
@@ -82,9 +86,13 @@ export interface MarkdownEditor<Icon = never> {
    *  content; another path switches document, emitting the outgoing
    *  document's pending edit first. */
   setDocument(value: string, filePath: string | undefined): void;
+  /** Show a text that other editors may show too. Its edits go to the shared
+   *  copy, and theirs come in as they are made. The host closes it. */
+  showShared(shared: SharedDocument, filePath: string | undefined): void;
   setMode(mode: MarkdownEditorMode): void;
   setOptions(patch: Partial<MarkdownEditorSettings<Icon>>): void;
-  /** Emit a pending edit now. Call it before saving. */
+  /** Emit a pending edit now. Call it before saving. For a shared document,
+   *  await its `settle()` too. */
   flush(): void;
   /** Remove the editor. A pending edit is dropped: `flush()` first to keep it. */
   destroy(): void;
@@ -135,14 +143,24 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
    */
   private readonly states = new Map<string, EditorState>();
   private readonly syncedHash = new Map<string, string>();
+  /** The shared document on screen, if it is one. */
+  private shared: SharedDocument | null = null;
+  /** Another object when a shared document's extensions must be built again. */
+  private build = {};
 
-  constructor(parent: HTMLElement, { value, filePath, draft, ...settings }: MarkdownEditorOptions<Icon>) {
+  constructor(parent: HTMLElement, { value, filePath, draft, shared, ...settings }: MarkdownEditorOptions<Icon>) {
     this.settings = settings;
     this.filePath = filePath;
     this.builtMode = settings.mode ?? "wysiwyg";
     const { body, ...head } = parseFrontmatter(value);
     this.head = head;
     this.lastHash = hashString(value);
+    if (shared) {
+      this.view = new EditorView({ state: this.sharedState(shared), parent });
+      this.shared = shared;
+      shared.shownIn(this.view);
+      return;
+    }
     const state = this.buildState(body);
     if (filePath !== undefined) this.remember(filePath, state, this.lastHash);
     this.view = new EditorView({ state, parent });
@@ -151,11 +169,13 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
 
   pendingEdit(): string | null {
     writeHeldInput(this.view);
+    if (this.shared) return null;
     const full = this.getValue();
     return hashString(full) === this.lastHash ? null : full;
   }
 
   getValue(): string {
+    if (this.shared) return this.shared.head + this.shared.body;
     return serializeMarkdown({ ...this.head, body: fileText(this.view.state) });
   }
 
@@ -165,7 +185,7 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
 
   setDocument(value: string, filePath: string | undefined): void {
     const hash = hashString(value);
-    if (filePath === this.filePath) {
+    if (filePath === this.filePath && !this.shared) {
       if (hash !== this.lastHash) this.replaceContent(value, hash);
       return;
     }
@@ -186,6 +206,18 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
     requestAnimationFrame(() => this.settings.onAfterContentSwap?.());
   }
 
+  showShared(shared: SharedDocument, filePath: string | undefined): void {
+    if (shared === this.shared && filePath === this.filePath) return;
+    this.leaveDocument();
+    // Links and images are found from where the file is.
+    if (filePath !== this.filePath) this.build = {};
+    this.filePath = filePath;
+    this.view.setState(this.sharedState(shared));
+    this.shared = shared;
+    shared.shownIn(this.view);
+    requestAnimationFrame(() => this.settings.onAfterContentSwap?.());
+  }
+
   /** The decorations differ per mode, so every cached state is stale: rebuild
    *  the current one from its live text, and the others when next shown. */
   setMode(mode: MarkdownEditorMode): void {
@@ -195,6 +227,12 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
     commitHeldInput(this.view);
     this.states.clear();
     this.syncedHash.clear();
+    this.build = {};
+    if (this.shared) {
+      this.view.setState(this.sharedState(this.shared));
+      this.shared.shownIn(this.view);
+      return;
+    }
     const state = this.buildState(fileText(this.view.state));
     if (this.filePath !== undefined) this.remember(this.filePath, state, this.lastHash);
     this.view.setState(state);
@@ -212,6 +250,8 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
 
   destroy(): void {
     this.cancelTimer();
+    if (this.shared) commitHeldInput(this.view);
+    this.shared?.hide(this.view);
     this.view.destroy();
   }
 
@@ -238,6 +278,11 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
    *  the incoming document. Emit the outgoing edit now, then keep its state. */
   private leaveDocument(): void {
     commitHeldInput(this.view);
+    if (this.shared) {
+      this.shared.hide(this.view);
+      this.shared = null;
+      return;
+    }
     if (this.timer !== null) {
       this.cancelTimer();
       this.emitIfChanged();
@@ -246,6 +291,7 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
   }
 
   private emitIfChanged(): void {
+    if (this.shared) return;
     const full = this.getValue();
     const hash = hashString(full);
     if (hash === this.lastHash) return;
@@ -255,6 +301,7 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
   }
 
   private scheduleEmit(): void {
+    if (this.shared) return;
     this.cancelTimer();
     this.timer = setTimeout(() => {
       this.timer = null;
@@ -273,7 +320,15 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
     this.syncedHash.set(key, hash);
   }
 
+  private sharedState(shared: SharedDocument): EditorState {
+    return shared.stateFor(this.build, () => this.extensionsFor(""));
+  }
+
   private buildState(body: string): EditorState {
+    return EditorState.create({ doc: body, extensions: this.extensionsFor(body) });
+  }
+
+  private extensionsFor(body: string): Extension[] {
     const wysiwyg = (this.settings.mode ?? "wysiwyg") === "wysiwyg";
     // One merge pass, host last: two passes would each keep their own set of
     // seen rule names, and a host overriding a built-in would not be warned.
@@ -282,18 +337,15 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
       ...(this.settings.extensions ?? []),
     ]);
     this.toolbar = merged.toolbar;
-    return EditorState.create({
-      doc: body,
-      extensions: [
-        keepLineEndings(body),
-        ...editingSurface(merged.grammar),
-        ...documentFacets(this.settings, this.filePath),
-        ...hostSeams(() => this.settings),
-        userEditListener(() => this.scheduleEmit()),
-        ...(wysiwyg ? [markdownDecorationsPlugin] : []),
-        ...merged.extensions,
-      ],
-    });
+    return [
+      keepLineEndings(body),
+      ...editingSurface(merged.grammar),
+      ...documentFacets(this.settings, this.filePath),
+      ...hostSeams(() => this.settings),
+      userEditListener(() => this.scheduleEmit()),
+      ...(wysiwyg ? [markdownDecorationsPlugin] : []),
+      ...merged.extensions,
+    ];
   }
 }
 
