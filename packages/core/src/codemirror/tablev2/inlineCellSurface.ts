@@ -1,5 +1,5 @@
 /**
- * Surface B — the cell `<td>` itself edits (ADR 0001 §Editing surface).
+ * The cell `<td>` itself edits (ADR 0001 §Editing surface).
  *
  * `begin` swaps the rendered cell content for the raw text and flips the cell
  * to `contenteditable="plaintext-only"`; the browser owns caret, typing, and
@@ -10,8 +10,7 @@
  * text, caret, and focus onto whatever element currently renders the cell.
  */
 
-import { type ChangeDesc } from "@codemirror/state";
-import { type EditorView } from "@codemirror/view";
+import { type EditorView, type ViewUpdate } from "@codemirror/view";
 
 import { inlineScanRulesFacet } from "../core/inlineScan";
 import { renderCellInto } from "../table/tableCell";
@@ -21,39 +20,61 @@ import {
   type ActiveEdit,
   type CellEditingSurface,
   type CellRef,
+  WRITE_AFTER,
   caretOffset,
   cellElement,
-  cellRange,
+  cellRefOf,
+  cellStart,
   setCaret,
+  stopTyping,
 } from "./cellEditingSurface";
-import { escapePipes, unescapePipes } from "./cellText";
+import { EditedCell } from "./editedCell";
+import { Pause } from "./pause";
 
 interface EditState {
   view: EditorView;
-  tableFrom: number;
-  ref: CellRef;
+  cell: EditedCell;
   el: HTMLElement;
-  text: string;
-  caret: number;
-  original: string;
+}
+
+/** Draws what the note has in the cell `el` shows. */
+function drawCell(view: EditorView, el: HTMLElement): void {
+  const start = el.isConnected ? cellStart(view, el) : null;
+  const model = start === null ? null : modelAt(view.state, start);
+  const ref = cellRefOf(el);
+  const cell = model && cellAt(model, ref.row, ref.col);
+  if (cell) renderCellInto(el, cell.html, view.state.facet(inlineScanRulesFacet));
 }
 
 export class InlineCellSurface implements CellEditingSurface {
-  readonly kind = "inline" as const;
   private edit: EditState | null = null;
+  private readonly pause = new Pause(WRITE_AFTER);
+  private isComposing = false;
+
+  /** Not while a letter is half typed by an input method. */
+  private readonly onCompositionStart = (): void => {
+    this.isComposing = true;
+    this.pause.stop();
+  };
+
+  private readonly onCompositionEnd = (): void => {
+    this.isComposing = false;
+    this.writeSoon();
+  };
 
   private readonly onInput = (): void => {
     const s = this.edit;
     if (!s) return;
-    s.text = s.el.textContent ?? "";
-    s.caret = caretOffset(s.el) ?? s.text.length;
+    s.cell.text = s.el.textContent ?? "";
+    s.cell.caret = caretOffset(s.el) ?? s.cell.text.length;
+    this.writeSoon();
   };
 
   private readonly onSelectionChange = (): void => {
     const s = this.edit;
     if (!s) return;
     const offset = caretOffset(s.el);
-    if (offset !== null) s.caret = offset;
+    if (offset !== null) s.cell.caret = offset;
   };
 
   // Focus genuinely leaving the edit (sidebar, chat, another editor) commits
@@ -78,25 +99,26 @@ export class InlineCellSurface implements CellEditingSurface {
     event.preventDefault();
     const s = this.edit;
     if (!s || event.inputType !== "historyUndo") return;
-    s.text = s.original;
-    s.el.textContent = s.original;
-    this.placeCaret(s.original.length);
+    s.cell.text = s.cell.original;
+    s.el.textContent = s.cell.text;
+    this.placeCaret(s.cell.text.length);
+    this.writeSoon();
   };
 
   begin(view: EditorView, tableFrom: number, ref: CellRef, caret = 0): boolean {
     this.cancel();
+    if (view.state.readOnly) return false;
     const el = cellElement(view, tableFrom, ref);
-    const range = cellRange(view.state, tableFrom, ref);
-    if (!el || !range) return false;
-    const text = unescapePipes(view.state.sliceDoc(range.from, range.to));
-    this.edit = { view, tableFrom, ref, el, text, caret: Math.min(caret, text.length), original: text };
+    const cell = EditedCell.at(view.state, tableFrom, ref, caret);
+    if (!el || !cell) return false;
+    this.edit = { view, cell, el };
     this.attach(el);
     return true;
   }
 
   active(): ActiveEdit | null {
     const s = this.edit;
-    return s ? { ref: s.ref, text: s.text, caret: s.caret } : null;
+    return s ? { ref: s.cell.ref, text: s.cell.text, caret: s.cell.caret } : null;
   }
 
   editingElement(): HTMLElement | null {
@@ -106,69 +128,77 @@ export class InlineCellSurface implements CellEditingSurface {
   placeCaret(offset: number): void {
     const s = this.edit;
     if (!s) return;
-    s.caret = Math.max(0, Math.min(offset, s.text.length));
-    setCaret(s.el, s.caret);
+    s.cell.caret = Math.max(0, Math.min(offset, s.cell.text.length));
+    setCaret(s.el, s.cell.caret);
   }
 
   anchor(): number | null {
-    return this.edit?.tableFrom ?? null;
+    return this.edit?.cell.tableFrom ?? null;
   }
 
-  mapThrough(changes: ChangeDesc): void {
-    if (this.edit) this.edit.tableFrom = changes.mapPos(this.edit.tableFrom);
+  follow(update: ViewUpdate): void {
+    const s = this.edit;
+    if (!s || s.cell.follow(update)) return;
+    this.teardown();
+    drawCell(update.view, s.el);
+    stopTyping(update.view);
   }
 
   reanchor(view: EditorView): void {
     const s = this.edit;
     if (!s) return;
-    const el = cellElement(view, s.tableFrom, s.ref);
+    const el = cellElement(view, s.cell.tableFrom, s.cell.ref);
     if (!el) return;
     const clobbered =
       el !== s.el ||
-      el.textContent !== s.text ||
+      el.textContent !== s.cell.text ||
       el.getAttribute("contenteditable") !== "plaintext-only";
     if (el !== s.el) {
       s.el.removeEventListener("input", this.onInput);
       s.el.removeEventListener("beforeinput", this.onBeforeInput);
       s.el.removeEventListener("focusout", this.onFocusOut);
+      s.el.removeEventListener("compositionstart", this.onCompositionStart);
+      s.el.removeEventListener("compositionend", this.onCompositionEnd);
       el.addEventListener("input", this.onInput);
       el.addEventListener("beforeinput", this.onBeforeInput);
       el.addEventListener("focusout", this.onFocusOut);
+      el.addEventListener("compositionstart", this.onCompositionStart);
+      el.addEventListener("compositionend", this.onCompositionEnd);
+      s.el.removeAttribute("contenteditable");
+      drawCell(view, s.el);
       s.el = el;
+      // The letter that was half typed went with the old element.
+      if (this.isComposing) this.onCompositionEnd();
     }
     if (clobbered) {
       this.applyEditableState(el, s);
-    } else if (el.ownerDocument.activeElement !== el) {
+    } else if (el.ownerDocument.activeElement !== el || caretOffset(el) !== s.cell.caret) {
       el.focus();
-      setCaret(el, s.caret);
+      setCaret(el, s.cell.caret);
     }
+  }
+
+  write(view: EditorView): void {
+    const s = this.edit;
+    const change = s?.cell.write(view.state);
+    if (change) view.dispatch({ changes: change, userEvent: "input.table.cell" });
   }
 
   commit(view: EditorView): void {
     const s = this.edit;
     if (!s) return;
-    const range = cellRange(view.state, s.tableFrom, s.ref);
+    const change = s.cell.write(view.state);
     this.teardown();
-    if (!range) return;
-    if (s.text !== s.original) {
-      view.dispatch({
-        changes: { from: range.from, to: range.to, insert: escapePipes(s.text) },
-        userEvent: "input.table.cell",
-      });
-      return;
-    }
-    // Unchanged: no transaction will re-render this cell — restore its
-    // rendered content ourselves.
-    const model = modelAt(view.state, s.tableFrom);
-    const cell = model ? cellAt(model, s.ref.row, s.ref.col) : null;
-    if (cell) renderCellInto(s.el, cell.html, view.state.facet(inlineScanRulesFacet));
+    if (change) view.dispatch({ changes: change, userEvent: "input.table.cell" });
+    // The table draws only what it knows to have changed.
+    drawCell(view, s.el);
   }
 
   cancel(): void {
     const s = this.edit;
     if (!s) return;
     this.teardown();
-    s.el.textContent = s.original;
+    drawCell(s.view, s.el);
   }
 
   private attach(el: HTMLElement): void {
@@ -179,23 +209,34 @@ export class InlineCellSurface implements CellEditingSurface {
     el.addEventListener("input", this.onInput);
     el.addEventListener("beforeinput", this.onBeforeInput);
     el.addEventListener("focusout", this.onFocusOut);
+    el.addEventListener("compositionstart", this.onCompositionStart);
+    el.addEventListener("compositionend", this.onCompositionEnd);
     el.ownerDocument.addEventListener("selectionchange", this.onSelectionChange);
   }
 
   private applyEditableState(el: HTMLElement, s: EditState): void {
-    el.textContent = s.text;
+    el.textContent = s.cell.text;
     el.setAttribute("contenteditable", "plaintext-only");
     el.focus();
-    setCaret(el, s.caret);
+    setCaret(el, s.cell.caret);
+  }
+
+  private writeSoon(): void {
+    const view = this.edit?.view;
+    if (view && !this.isComposing) this.pause.restart(() => this.write(view));
   }
 
   private teardown(): void {
     const s = this.edit;
     if (!s) return;
+    this.pause.stop();
+    this.isComposing = false;
     s.view.dom.classList.remove("cm-tablev2-editing");
     s.el.removeEventListener("input", this.onInput);
     s.el.removeEventListener("beforeinput", this.onBeforeInput);
     s.el.removeEventListener("focusout", this.onFocusOut);
+    s.el.removeEventListener("compositionstart", this.onCompositionStart);
+    s.el.removeEventListener("compositionend", this.onCompositionEnd);
     s.el.ownerDocument.removeEventListener("selectionchange", this.onSelectionChange);
     s.el.removeAttribute("contenteditable");
     this.edit = null;

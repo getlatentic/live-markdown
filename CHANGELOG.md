@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **Text typed in a table cell is in the note when the host saves.** `flush()`
+  left it out until the caret left the cell. A change of document from inside a
+  cell lost it.
+- **Typing in a cell stays in that cell.** When rows were added above it by
+  another edit, the text could go in another cell. When another edit leaves no
+  way to tell which cell it was, the cell closes.
+- **A line break typed in a cell is a space in the note.** It broke the table.
+- **Cells of a read-only editor do not open for typing.**
+- **A new text from the host changes only what differs,** so an open cell and
+  the caret stay where they are.
+
 ## [0.8.6] - 2026-12-27
 
 ### Fixed

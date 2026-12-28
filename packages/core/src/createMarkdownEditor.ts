@@ -18,6 +18,8 @@ import {
   type ResolveImageSrc,
   type SaveImageBytes,
 } from "./codemirror/core";
+import { commitHeldInput, writeHeldInput } from "./codemirror/core/heldInput";
+import { textChange } from "./codemirror/core/textDiff";
 import { mergeExtensions, type MarkdownExtension, type ToolbarContribution } from "./codemirror/extensions";
 import { builtInModules, documentFacets, editingSurface, hostSeams } from "./editorSurface";
 
@@ -148,6 +150,7 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
   }
 
   pendingEdit(): string | null {
+    writeHeldInput(this.view);
     const full = this.getValue();
     return hashString(full) === this.lastHash ? null : full;
   }
@@ -189,6 +192,7 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
     this.settings = { ...this.settings, mode };
     if (mode === this.builtMode) return;
     this.builtMode = mode;
+    commitHeldInput(this.view);
     this.states.clear();
     this.syncedHash.clear();
     const state = this.buildState(fileText(this.view.state));
@@ -201,6 +205,7 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
   }
 
   flush(): void {
+    writeHeldInput(this.view);
     this.cancelTimer();
     this.emitIfChanged();
   }
@@ -219,8 +224,10 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
     const { body, ...head } = parseFrontmatter(value);
     this.head = head;
     this.lastHash = hash;
+    // The editor's text has "\n" for every line break.
+    const text = body.replace(/\r\n?/g, "\n");
     this.view.dispatch({
-      changes: { from: 0, to: this.view.state.doc.length, insert: body },
+      changes: textChange(this.view.state.doc.toString(), text) ?? [],
       effects: lineEndingsOf(body),
       annotations: programmaticSwap.of(true),
     });
@@ -230,6 +237,7 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
   /** The view outlives the switch, so a timer left running would fire against
    *  the incoming document. Emit the outgoing edit now, then keep its state. */
   private leaveDocument(): void {
+    commitHeldInput(this.view);
     if (this.timer !== null) {
       this.cancelTimer();
       this.emitIfChanged();
