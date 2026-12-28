@@ -209,3 +209,17 @@ it.each([
   const now = lines().find((line) => line.textContent === words);
   expect(Math.abs((now?.getBoundingClientRect().top ?? Infinity) - before)).toBeLessThan(2);
 });
+
+it("keeps the caret and the focus when the shared copy of what is on screen comes", async () => {
+  const note = new NoteForTests(NOTE);
+  const parent = document.body.appendChild(document.createElement("div"));
+  const editor = createMarkdownEditor(parent, { value: NOTE, filePath: "a.md", onChange: () => {} });
+  const doc = new SharedDocument(note.attach());
+  windows = [{ editor, doc, parent }];
+  isLive = true;
+  void deliver(note);
+  caret(windows[0], "First");
+  editor.showShared(doc, "a.md");
+  await userEvent.keyboard(" typed");
+  await expect.poll(() => note.body.toString()).toContain("First typed line.");
+});

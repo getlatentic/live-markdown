@@ -208,6 +208,8 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
 
   showShared(shared: SharedDocument, filePath: string | undefined): void {
     if (shared === this.shared && filePath === this.filePath) return;
+    // The user may already be typing in what the host had before the copy came.
+    const caret = !this.shared && filePath === this.filePath ? this.view.state.selection : null;
     this.leaveDocument();
     // Links and images are found from where the file is.
     if (filePath !== this.filePath) this.build = {};
@@ -215,6 +217,10 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
     this.view.setState(this.sharedState(shared));
     this.shared = shared;
     shared.shownIn(this.view);
+    const { length } = this.view.state.doc;
+    if (caret && caret.main.from <= length && caret.main.to <= length) {
+      this.view.dispatch({ selection: { anchor: caret.main.anchor, head: caret.main.head } });
+    }
     requestAnimationFrame(() => this.settings.onAfterContentSwap?.());
   }
 
