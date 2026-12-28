@@ -65,6 +65,20 @@ describe("a document shared by two editors", () => {
     expect([a.doc.body, b.text(), note.body.toString()]).toEqual(Array(3).fill("The text typed"));
   });
 
+  it("takes an edit from the host as if it were typed, on screen or not", async () => {
+    const note = new NoteForTests("one two");
+    const [a, b] = [editor(note), editor(note)];
+    a.doc.edit({ from: 0, to: 3, insert: "1" });
+    a.doc.hide(a.view);
+    a.doc.edit({ from: 5, insert: "!" });
+    await note.deliverAll();
+    expect([a.doc.body, b.text(), note.body.toString()]).toEqual(Array(3).fill("1 two!"));
+    const again = show(a.doc);
+    undo(again.view);
+    await note.deliverAll();
+    expect(b.text()).toBe("1 two");
+  });
+
   it("tells of new front matter once", async () => {
     const note = new NoteForTests("text", "---\na: 1\n---\n");
     const heads: string[] = [];

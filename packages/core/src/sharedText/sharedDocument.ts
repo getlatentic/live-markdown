@@ -11,7 +11,7 @@
  */
 
 import { collab, getSyncedVersion, receiveUpdates, sendableUpdates, type Update } from "@codemirror/collab";
-import { ChangeSet, EditorState, StateEffect, type Extension, type Text, type Transaction } from "@codemirror/state";
+import { ChangeSet, EditorState, StateEffect, type ChangeSpec, type Extension, type Text, type Transaction } from "@codemirror/state";
 import { EditorView, ViewPlugin, type PluginValue } from "@codemirror/view";
 
 import { commitHeldInput } from "../codemirror/core/heldInput";
@@ -120,6 +120,12 @@ export class SharedDocument {
     if (this.view !== view) return;
     this.hidden = this.view.state;
     this.view = null;
+    void this.sync();
+  }
+
+  /** Makes an edit as if it were typed here. {@link stateFor} comes first. */
+  edit(changes: ChangeSpec): void {
+    this.apply(this.state.update({ changes }));
     void this.sync();
   }
 
