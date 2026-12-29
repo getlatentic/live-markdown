@@ -36,7 +36,9 @@ export function breakStyled(state: EditorState, from: number, to: number, newBlo
   const cutAt = (inline: Inline, at: number) => inline.covers.filter((cover) => cover.from < at && at < cover.to);
   const cut = cutAt(right.inline, end);
   const isCut = cutAt(left.inline, start).length > 0;
-  if (!isCut && cut.length === 0 && !hasSigns(left.inline) && !hasSigns(right.inline)) return { from, to, before: "", after: "", caret: 0 };
+  // A style can start right in front of the line's end, with its text on the next.
+  const isOpened = newBlock && right.inline.covers.some((cover) => cover.from === end && right.inline.text[end] === "\n");
+  if (!isCut && !isOpened && cut.length === 0 && !hasSigns(left.inline) && !hasSigns(right.inline)) return { from, to, before: "", after: "", caret: 0 };
   if (isCut) start = left.inline.text.slice(0, start).trimEnd().length;
   if (cut.length > 0) end += /^[ \t]*/.exec(right.inline.text.slice(end))![0].length;
   const head = part(left.inline, 0, start);
@@ -66,7 +68,9 @@ export function breakStyled(state: EditorState, from: number, to: number, newBlo
 export function stylesEndedAfter(state: EditorState, lines: readonly number[]): ChangeSet {
   let changes = state.changes();
   let current = state;
-  for (const number of new Set(lines)) {
+  // The last first: code that goes on over lines then ends on its first, where
+  // its backticks open no block.
+  for (const number of [...new Set(lines)].sort((a, b) => b - a)) {
     if (number < 1 || number >= state.doc.lines) continue;
     const { to: end } = current.doc.line(number);
     const { from, to, before, after } = breakStyled(current, end, end, true);

@@ -16,6 +16,9 @@
 
 ### Fixed
 
+- **A heading or list button inside code that goes on over several lines** makes
+  that line one. It could fail, or show the code's backticks.
+- **A block put in while the caret is in HTML** goes below the HTML.
 - **A diagram in a list item or a quote** is drawn. It stayed as text.
 - **A table put in with the caret in front of a formula** goes under the
   formula. It went between the lines of its source.

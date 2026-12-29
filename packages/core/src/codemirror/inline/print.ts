@@ -88,7 +88,7 @@ export function settled(inline: Inline): Inline {
     }
     if (gone.size > 0) covers = covers.filter((cover) => !gone.has(cover));
   }
-  return { ...inline, covers: covers.map(({ style, from, to }) => ({ style: style.name === "InlineCode" ? codeStyle(style, inline.text.slice(from, to)) : style, from, to })) };
+  return { ...inline, covers: covers.map(({ style, from, to }) => ({ style: style.name === "InlineCode" ? codeStyle(style, inline.text.slice(from, to), /(?:^|\n)[ \t]*$/.test(inline.text.slice(0, from))) : style, from, to })) };
 }
 
 const markerAt = (cover: Placed, end: End): string => (end === "from" ? cover.style.open : cover.style.close);
@@ -139,14 +139,17 @@ function starred(inline: Inline, ends: Ends, cover: Placed): Style {
   return inWord ? { ...style, open: marker, close: marker } : style;
 }
 
-/** The style with backticks that the code itself does not have. */
-function codeStyle(style: Style, code: string): Style {
+/** The style with backticks that the code itself does not have. Three at the
+ *  start of a line, with their end on another, would open a block of code. */
+function codeStyle(style: Style, code: string, startsLine: boolean): Style {
   const runs = new Set((code.match(/`+/g) ?? []).map((run) => run.length));
-  const written = /`+/.exec(style.open)![0];
+  const asWritten = /`+/.exec(style.open)![0];
+  const opensBlock = startsLine && asWritten.length > 2 && code.includes("\n");
+  const written = (opensBlock && ["`", "``"].find((fence) => !runs.has(fence.length))) || asWritten;
   // One more space at each end than the reader is to see is taken off.
   const edge = code.startsWith("`") || code.endsWith("`") || isPadded(code);
   const blank = code.trim() === "" && style.open.endsWith(" ");
-  if (!runs.has(written.length) && !edge && !blank) return style;
+  if (written === asWritten && !runs.has(written.length) && !edge && !blank) return style;
   const fence = runs.has(written.length) ? "`".repeat(Math.max(...runs) + 1) : written;
   const space = edge ? " " : "";
   return { ...style, open: fence + space, close: space + fence };
