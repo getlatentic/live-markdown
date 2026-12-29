@@ -6,7 +6,7 @@ import fc from "fast-check";
 import { expect, it } from "vitest";
 
 import { destroyEditors, makeEditor } from "../core/editorTestHarness";
-import { textChange } from "../core/textDiff";
+import { textChange, textChanges } from "../core/textDiff";
 import { cellAt } from "../table/tableCellNav";
 import { modelAt } from "../table/tableGeometry";
 import { EditedCell } from "./editedCell";
@@ -67,9 +67,13 @@ const grid: fc.Arbitrary<Grid> = fc.record({ cols: fc.integer({ min: 1, max: 3 }
   })),
 );
 
-function changeOf(before: string, after: string, shape: "smallest" | "words" | "whole"): ChangeSpec | null {
+const shapes = ["smallest", "words", "lines", "whole"] as const;
+type Shape = (typeof shapes)[number];
+
+function changeOf(before: string, after: string, shape: Shape): ChangeSpec | null {
   const change = textChange(before, after);
   if (!change || shape === "smallest") return change;
+  if (shape === "lines") return textChanges(before, after);
   if (shape === "whole") return { from: 0, to: before.length, insert: after };
   const from = before.slice(0, change.from).lastIndexOf(" ") + 1;
   const space = before.indexOf(" ", change.to);
@@ -94,7 +98,7 @@ it("puts what is typed in its own cell, or in none", () => {
         col: fc.nat(2),
         steps: fc.array(step, { minLength: 1, maxLength: 4 }),
         fresh: fc.array(word, { minLength: 1, maxLength: 3 }),
-        shape: fc.constantFrom("smallest" as const, "words" as const, "whole" as const),
+        shape: fc.constantFrom(...shapes),
         isPadded: fc.boolean(),
         after: fc.constantFrom("", "\n\nEnd", "\n\n| no | yes |\n| - | - |\n| two | three |"),
       }),
@@ -138,7 +142,8 @@ it("puts what is typed in its own cell, or in none", () => {
         const own = oldTexts[row][col];
         const [colWas, colIs] = [oldTexts.map((cells) => cells[col]).slice(1), nowTexts.map((cells) => cells[to.col]).slice(1)];
         const isColumnKept = same(colWas, colIs) && isOnce(colWas, own) && to.row === row;
-        const isSameRow = row === 0 ? to.row === 0 : now.rows[to.row - 1]?.name === grid.rows[row - 1].name || rowsAre[to.row] === rowsWere[row] || isPutInBetween || isColumnKept;
+        const isNamedTheSame = row === 0 ? to.row === 0 : now.rows[to.row - 1]?.name === grid.rows[row - 1].name;
+        const isSameRow = isNamedTheSame || rowsAre[to.row] === rowsWere[row] || (row > 0 && (isPutInBetween || isColumnKept));
         // Whatever else is alike, a text that is once in the table shows where its cell went.
         const isLost = isOnce(oldTexts.flat(), own) && isOnce(nowTexts.flat(), own) && nowTexts[to.row][to.col] !== own;
         if (isLost || !isSameColumn || !isSameRow) {
@@ -164,6 +169,16 @@ it.each([
   expect(cell.ref).toEqual({ row: rowNow, col: colNow });
 });
 
+it("goes on in a column with no title when another comes in after it", () => {
+  const before = "|  | Mon |\n| - | - |\n| am | x |\n| pm | y |";
+  const after = "|  | Mon | Tue |\n| - | - | - |\n| am | x |  |\n| pm | y |  |";
+  const view = makeEditor(before, 0);
+  const cell = EditedCell.at(view.state, 0, { row: 1, col: 0 }, 2)!;
+  expect(cell.follow(view.state.update({ changes: textChange(before, after)! }))).toBe(true);
+  destroyEditors();
+  expect(cell.ref).toEqual({ row: 1, col: 0 });
+});
+
 it("gives up when its row went and another took its text, one column having no title", () => {
   const before = "| no |  |\n| --- | --- |\n| no | no |\n| no | no |\n| two | yes |";
   const after = "|  | no |\n| --- | --- |\n| no | two |\n| no | no |";
@@ -171,6 +186,27 @@ it("gives up when its row went and another took its text, one column having no t
   const cell = EditedCell.at(view.state, 0, { row: 3, col: 0 }, 0)!;
   expect(cell.follow(view.state.update({ changes: textChange(before, after)! }))).toBe(false);
   destroyEditors();
+});
+
+it.each([
+  ["it gets a title and another comes in after it", "| Name |  |\n| - | - |\n| Ada |  |", "| Name | Notes |  |\n| - | - | - |\n| Ada |  |  |"],
+  ["it goes and another comes in before", "| Name |  |\n| - | - |\n| Ada | x |", "|  | Name |\n| - | - |\n|  | Ada |"],
+])("gives up on a column with no title when %s", (_, before, after) => {
+  const view = makeEditor(before, 0);
+  const cell = EditedCell.at(view.state, 0, { row: 1, col: 1 }, 0)!;
+  expect(cell.follow(view.state.update({ changes: textChange(before, after)! }))).toBe(false);
+  destroyEditors();
+});
+
+it("goes with its row when the rows are sorted, others between them staying", () => {
+  const before = "| Who | Done |\n| - | - |\n| Zed | no |\n| Kim | yes |\n| Lee | yes |\n| Ada | no |";
+  const after = "| Who | Done |\n| - | - |\n| Ada | no |\n| Kim | yes |\n| Lee | yes |\n| Zed | no |";
+  const view = makeEditor(before, 0);
+  const cell = EditedCell.at(view.state, 0, { row: 1, col: 0 }, 3)!;
+  cell.text = "Zedmy";
+  expect(cell.follow(view.state.update({ changes: textChanges(before, after) }))).toBe(true);
+  destroyEditors();
+  expect([cell.ref, cell.text]).toEqual([{ row: 4, col: 0 }, "Zedmy"]);
 });
 
 /** Every text once, so each row and column is known. */
@@ -181,7 +217,7 @@ const plainGrid = fc.record({ cols: fc.integer({ min: 2, max: 3 }), rows: fc.int
 
 it("goes on in its cell through each edit that leaves the row and column there", () => {
   fc.assert(
-    fc.property(plainGrid, fc.nat(4), fc.nat(2), step, fc.constantFrom("smallest" as const, "words" as const, "whole" as const), fc.boolean(), (grid, r, c, step, shape, isPadded) => {
+    fc.property(plainGrid, fc.nat(4), fc.nat(2), step, fc.constantFrom(...shapes), fc.boolean(), (grid, r, c, step, shape, isPadded) => {
       const [row, col] = [r % (grid.rows.length + 1), c % grid.cols.length];
       const now = changed(grid, [step], ["new"]);
       const rowNow = row === 0 ? 0 : now.rows.findIndex(({ name }) => name === grid.rows[row - 1].name) + 1;

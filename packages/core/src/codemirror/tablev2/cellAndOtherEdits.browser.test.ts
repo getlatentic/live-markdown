@@ -449,3 +449,16 @@ it("does not open in a note that is only to be read", async () => {
   await new Promise((resume) => setTimeout(resume, 700));
   expect(text()).toBe(NOTE);
 });
+
+it("goes on in its row when the host sorts the rows", async () => {
+  const rows = ["| Zed | no |", "| Kim | yes |", "| Lee | yes |", "| Ada | no |"];
+  const note = (sorted: string[]): string => `| Who | Done |\n| - | - |\n${sorted.join("\n")}\n\nEnd\n`;
+  editor.setValue(note(rows));
+  await expect.poll(() => cells().length).toBe(10);
+  await typeIn("Zed", "my");
+  editor.flush();
+  editor.setValue(note([rows[3], rows[1], rows[2], "| Zedmy | no |"]));
+  await userEvent.keyboard("!");
+  leaveCell();
+  await expect.poll(text).toBe(note([rows[3], rows[1], rows[2], "| Zedmy! | no |"]));
+});

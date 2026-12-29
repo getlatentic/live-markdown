@@ -52,7 +52,7 @@ export class EditedCell {
     const cell = old && cellAt(old, this.ref.row, this.ref.col);
     if (!cell) return false;
     const before = { state: startState, model: old };
-    const left = isLeftInPlace(changes, startState, cell) ? cellAtPlace(state, placeNow(changes, startState, cell.from)) : null;
+    const left = isLeftInPlace(changes, before, cell) ? cellAtPlace(state, placeNow(changes, startState, cell.from)) : null;
     const place = left && isColumnLeft(this.ref, before, { state, model: left.model }) ? left : cellAgain(changes, this.ref, before, state);
     const now = place && cellAt(place.model, place.ref.row, place.ref.col);
     if (!now) return false;
@@ -107,18 +107,26 @@ interface Place {
 }
 
 /** Whether nothing in the cell's line changed but text in the cell itself. A
- *  line put in above it or below it is none of its own. */
-function isLeftInPlace(changes: ChangeSet, before: EditorState, cell: { from: number; to: number }): boolean {
-  const line = before.doc.lineAt(cell.from);
+ *  line put in above it or below it is none of its own. With another change in
+ *  the table, a new text in the cell may be that of a row that took its place. */
+function isLeftInPlace(changes: ChangeSet, { state, model }: Table, cell: { from: number; to: number }): boolean {
+  const line = state.doc.lineAt(cell.from);
   let isLeft = true;
+  let isTextNew = false;
+  let isMoreNew = false;
   changes.iterChanges((from, to, _fromNow, _toNow, insert) => {
     const text = insert.toString();
     const isLineBeside = from === to && ((from === line.to && text.startsWith("\n")) || (from === line.from && text.endsWith("\n")));
-    if (to < line.from || from > line.to || isLineBeside) return;
+    if (to < line.from || from > line.to || isLineBeside) {
+      // A row put in at the end is behind the last line break.
+      isMoreNew ||= to >= model.from && from <= model.to + 1;
+      return;
+    }
+    isTextNew = true;
     const isInCell = from >= cell.from && to <= cell.to && insert.lines === 1 && !text.includes("|");
     if (!isInCell) isLeft = false;
   });
-  return isLeft;
+  return isLeft && !(isTextNew && isMoreNew);
 }
 
 /** Where the cell at `from` is, its line being {@link isLeftInPlace}: after what
@@ -181,6 +189,8 @@ function sameCell(ref: CellRef, old: string[][], now: string[][]): CellRef | nul
   const columns = old[0].map((title, col) => (areColumnsLeft ? col : placeOfOnly(title, old[0], now[0])));
   const col = columns[ref.col];
   if (col === null) return null;
+  const isKnownByTitle = areColumnsLeft || old[0][ref.col] !== "";
+  if (!isKnownByTitle && !isSameBody(old.map((texts) => texts[ref.col]), now.map((texts) => texts[col]))) return null;
   const kept = columns.flatMap((there, here) => (there === null ? [] : [{ here, there }]));
   const rowsOf = (texts: string[][], side: "here" | "there"): string[][] => texts.map((row) => kept.map((column) => row[column[side]]));
   const own = kept.findIndex(({ here }) => here === ref.col);
@@ -189,6 +199,9 @@ function sameCell(ref: CellRef, old: string[][], now: string[][]): CellRef | nul
   const again = { row, col };
   return isTextElsewhere(old[ref.row][ref.col], old, now, again) ? null : again;
 }
+
+/** Whether a column has the same texts under its title, and has any. */
+const isSameBody = (old: string[], now: string[]): boolean => sameTexts(old.slice(1), now.slice(1)) && old.slice(1).some((text) => text !== "");
 
 /** The place in `now` of the row at `row` of `old`. `own` is the column of the
  *  cell. */
