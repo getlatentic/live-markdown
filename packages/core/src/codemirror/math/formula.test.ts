@@ -38,6 +38,11 @@ describe("a formula in the text", () => {
     expect(marked(view!)).toBe(after);
   });
 
+  it("is on one line without a comment right behind a line's end", () => {
+    putFormula(open("‸"), inText("a \\\\% first\nb"));
+    expect(marked(view!)).toBe("$a \\\\ b$‸");
+  });
+
   it("is on one line, without its comments", () => {
     putFormula(open("‸"), inText("a % first\n+ 5\\%\n"));
     expect(marked(view!)).toBe("$a + 5\\%$‸");

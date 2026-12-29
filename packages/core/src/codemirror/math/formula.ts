@@ -59,10 +59,11 @@ interface Put {
 const MATH = "input.format.math";
 
 const BLANK_LINE = /^\s*$/;
-const COMMENT = /(?<!\\)%.*$/gm;
+/** A `%` that is not escaped: `\\\\` in front of it is the end of a line. */
+const COMMENT = /(?<!\\)((?:\\\\)*)%.*$/gm;
 
 /** In the text a formula is on one line, so a comment would take the rest of it. */
-const inOneLine = (tex: string): string => tex.replace(COMMENT, "").replace(/\s*\n\s*/g, " ").trim();
+const inOneLine = (tex: string): string => tex.replace(COMMENT, "$1").replace(/\s*\n\s*/g, " ").trim();
 
 const linesOf = (tex: string): string[] => tex.trim().split(/\r?\n/).filter((line) => !BLANK_LINE.test(line));
 
@@ -76,8 +77,8 @@ function blockSources(tex: string, indent = ""): string[] {
 }
 
 /** Whether `spec` makes one formula of `from` to `to`. Only its first and last
- *  line are read: `model/DrawnBlocks.lean` proves that the rest of the note is
- *  then drawn as it was. Below a `$$` that nothing closes a line of `$$` would
+ *  line are read, not the whole note: `model/DrawnBlocks.lean` proves that what
+ *  stands between empty lines leaves the rest drawn as it was. Below a `$$` that nothing closes a line of `$$` would
  *  close it, and only a formula on one line can go in. */
 function isOneFormula(state: EditorState, spec: TransactionSpec, from: number, to: number): boolean {
   const unclosed = state.field(mathPlugin, false)?.unclosed ?? null;
@@ -180,6 +181,7 @@ function put(state: EditorState, text: FormulaText, from: number, to: number): P
 /** Puts a formula in place of what is at `over`, or at the caret. False, and
  *  nothing is changed, where it would not be read as one. */
 export function putFormula(view: EditorView, text: FormulaText, over?: { from: number; to: number }): boolean {
+  if (view.state.readOnly) return false;
   const { from, to } = over ?? { from: view.state.selection.main.head, to: view.state.selection.main.head };
   const done = put(view.state, text, from, to);
   if (!done) return false;
