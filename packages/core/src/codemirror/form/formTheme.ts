@@ -57,6 +57,8 @@ export const formTheme = EditorView.theme({
   ".cm-form input[aria-invalid=true]": { borderColor: "var(--cds-support-error, #da1e28)" },
   ".cm-form__problem": { marginTop: "0.25rem", fontSize: "0.8125rem", color: "var(--cds-text-error, #da1e28)" },
   ".cm-form__hint": { color: QUIET },
+  ".cm-form .cm-form__count": { marginTop: "0.25rem", fontSize: "0.8125rem", textAlign: "end", fontVariantNumeric: "tabular-nums", color: QUIET },
+  ".cm-form .cm-form__count--over": { color: "var(--cds-text-error, #da1e28)", fontWeight: "600" },
 
   // The field and its text drawn behind it share one place, so the field is
   // as tall as its text.
@@ -74,7 +76,9 @@ export const formTheme = EditorView.theme({
   ".cm-form .cm-form__ask > .cm-form__label": { flex: "1 1 100%", fontWeight: "600" },
   ".cm-form__question--open .cm-form__long": { marginTop: "0.5rem" },
   ".cm-form__tools": { display: "flex", alignItems: "center", gap: "0.25rem" },
-  ".cm-form .cm-form__tools > select": { width: "auto", padding: "0.375rem 1.75rem 0.375rem 0.625rem", fontSize: "0.8125rem", backgroundImage: ARROW, backgroundRepeat: "no-repeat", backgroundPosition: "right 0.5rem center", backgroundSize: "0.75rem" },
+  ".cm-form__limit": { display: "flex", alignItems: "center", gap: "0.375rem", marginTop: "0.5rem", fontSize: "0.8125rem", color: QUIET },
+  ".cm-form .cm-form__limit > input": { width: "5.5rem", padding: "0.375rem 0.625rem" },
+  ".cm-form .cm-form__tools > select, .cm-form .cm-form__limit > select": { width: "auto", padding: "0.375rem 1.75rem 0.375rem 0.625rem", fontSize: "0.8125rem", backgroundImage: ARROW, backgroundRepeat: "no-repeat", backgroundPosition: "right 0.5rem center", backgroundSize: "0.75rem" },
 
   ".cm-form__actions": { display: "flex", alignItems: "center", gap: "0.25rem", margin: "1rem -0.5rem -0.5rem" },
   ".cm-form button": { padding: "0.3125rem 0.5rem", border: "0", borderRadius: "0.375rem", background: "transparent", color: QUIET, font: "inherit", fontSize: "0.8125rem", cursor: "default" },

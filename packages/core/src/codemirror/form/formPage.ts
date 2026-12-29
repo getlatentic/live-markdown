@@ -93,6 +93,7 @@ export class FormPage {
           label: (label) => this.edit((source) => setQuestion(source, at(), { label })),
           kind: (kind) => this.edit((source) => setKind(source, at(), kind)),
           choices: (choices, renamed) => this.edit((source) => setChoices(source, at(), choices, renamed)),
+          limit: (limit) => this.edit((source) => setQuestion(source, at(), { limit })),
           moveUp: () => this.move(at(), -1),
           moveDown: () => this.move(at(), 1),
           remove: () => this.remove(at()),

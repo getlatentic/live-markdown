@@ -1,56 +1,53 @@
 /** What can be done to a form, each as the new text of its block. Only the
- *  lines of the question it is about change. */
+ *  lines of the question it is about change, unless the next would then be
+ *  read as its answer. */
 
-import { type PlacedQuestion, type Question, type QuestionKind, readForm, writeQuestion } from "./formText";
+import { joined, linesOf, type PlacedQuestion, type Question, type QuestionKind, readForm, takesLines, writeQuestion } from "./formText";
 
-function withLines(source: string, start: number, end: number, lines: readonly string[]): string {
-  const all = source === "" ? [] : source.split("\n");
-  all.splice(start, end - start, ...lines);
-  return all.join("\n");
-}
-
-const change = (source: string, at: number, by: (placed: PlacedQuestion) => string): string => {
+const change = (source: string, at: number, by: (placed: PlacedQuestion, lines: readonly string[]) => readonly string[]): string => {
   const placed = readForm(source)[at];
-  return placed ? by(placed) : source;
+  return placed ? by(placed, linesOf(source)).join("\n") : source;
 };
 
 export const setQuestion = (source: string, at: number, to: Partial<Question>): string =>
-  change(source, at, ({ question, start, end }) => withLines(source, start, end, writeQuestion({ ...question, ...to })));
+  change(source, at, ({ question, start, end }, lines) => joined(lines.slice(0, start), joined(writeQuestion({ ...question, ...to }), lines.slice(end))));
 
 export function setKind(source: string, at: number, kind: QuestionKind): string {
-  return change(source, at, ({ question }) => {
-    if (kind === question.kind) return source;
-    const keepsAnswer = question.kind !== "tick box" && kind !== "tick box" && kind !== "text" && kind !== "choose one";
-    return setQuestion(source, at, { kind, answer: keepsAnswer ? question.answer : "" });
-  });
+  const question = readForm(source)[at]?.question;
+  if (!question || kind === question.kind) return source;
+  const keepsAnswer = question.kind !== "tick box" && kind !== "tick box" && kind !== "text" && kind !== "choose one";
+  return setQuestion(source, at, { kind, answer: keepsAnswer ? question.answer : "", limit: takesLines(kind) ? question.limit : null });
 }
 
 /** New choices. One that was renamed stays chosen, and so does `renamed`; one
  *  that is gone does not. */
 export function setChoices(source: string, at: number, choices: readonly string[], renamed?: string): string {
-  return change(source, at, ({ question }) => {
-    const chosen = question.choices.indexOf(question.answer);
-    const isSameLength = choices.length === question.choices.length && chosen !== -1;
-    const kept = choices.includes(question.answer) ? question.answer : isSameLength ? choices[chosen] : "";
-    return setQuestion(source, at, { choices, answer: renamed ?? kept });
-  });
+  const question = readForm(source)[at]?.question;
+  if (!question) return source;
+  const chosen = question.choices.indexOf(question.answer);
+  const isSameLength = choices.length === question.choices.length && chosen !== -1;
+  const kept = choices.includes(question.answer) ? question.answer : isSameLength ? choices[chosen] : "";
+  return setQuestion(source, at, { choices, answer: renamed ?? kept });
 }
 
 export function addQuestion(source: string): string {
   const last = readForm(source).pop();
-  const at = last ? last.end : 0;
-  return withLines(source, at, source.trim() === "" ? Infinity : at, writeQuestion({ kind: "short answer", label: "", answer: "", choices: [] }));
+  const lines = linesOf(source);
+  const added = writeQuestion({ kind: "short answer", label: "", answer: "", choices: [], limit: null });
+  return (last ? joined(lines.slice(0, last.end), joined(added, lines.slice(last.end))) : added).join("\n");
 }
 
-export const removeQuestion = (source: string, at: number): string => change(source, at, ({ start, end }) => withLines(source, start, end, []));
+export const removeQuestion = (source: string, at: number): string =>
+  change(source, at, ({ start, end }, lines) => joined(lines.slice(0, start), lines.slice(end)));
 
 /** The question at `at` in the place of the one after it. */
 export function swapWithNext(source: string, at: number): string {
-  const [upper, lower] = readForm(source).slice(at, at + 2);
-  if (!upper || !lower) return source;
-  const lines = source.split("\n");
-  const between = lines.slice(upper.end, lower.start);
-  return withLines(source, upper.start, lower.end, [...lines.slice(lower.start, lower.end), ...between, ...lines.slice(upper.start, upper.end)]);
+  const lower = readForm(source)[at + 1];
+  if (!lower) return source;
+  return change(source, at, (upper, lines) => {
+    const moved = [...lines.slice(lower.start, lower.end), ...lines.slice(upper.end, lower.start)];
+    return joined(lines.slice(0, upper.start), joined(moved, joined(lines.slice(upper.start, upper.end), lines.slice(lower.end))));
+  });
 }
 
 export const clearAnswers = (source: string): string => readForm(source).reduce((text, _placed, at) => setQuestion(text, at, { answer: "" }), source);

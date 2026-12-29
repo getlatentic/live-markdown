@@ -65,6 +65,31 @@ describe("filling a form in", () => {
     expect(text()).toContain("Start (date): 2027-03-01");
   });
 
+  it("counts what is typed against the limit, and cuts nothing", async () => {
+    editor.destroy();
+    open("```form\nWhy? (long answer, max 3 words):\n```\n");
+    const count = (): HTMLElement => form().querySelector<HTMLElement>(".cm-form__count")!;
+    expect(count().textContent).toBe("0 / 3 words");
+    await userEvent.click(field("textarea"));
+    await type("one two three");
+    expect(count().classList.contains("cm-form__count--over")).toBe(false);
+    await type(" four");
+    expect(count().textContent).toBe("4 / 3 words, 1 over");
+    expect(count().classList.contains("cm-form__count--over")).toBe(true);
+    expect(text()).toContain("    one two three four\n");
+    expect(document.activeElement).toBe(field("textarea"));
+  });
+
+  it("sets a limit and takes it away", async () => {
+    await userEvent.click(button("Edit questions"));
+    await userEvent.selectOptions(field("[aria-label='Limit in']"), "characters");
+    await userEvent.click(field("[aria-label=Limit]"));
+    await type("50");
+    expect(text()).toContain("Name (short answer, max 50 characters): Ada");
+    await type("{Backspace}{Backspace}");
+    expect(text()).toBe(NOTE);
+  });
+
   it("says when a number is none, and keeps it", async () => {
     const pupils = field("input[inputmode]");
     await userEvent.click(pupils);
@@ -128,7 +153,7 @@ describe("changing the questions", () => {
     blockCommands.insertForm(editor.view);
     await type("Your name{Enter}Why?");
     expect(text()).toBe("Intro\n\n```form\nYour name:\nWhy?:\n```\n");
-    await userEvent.selectOptions(form().querySelectorAll("select")[1], "long answer");
+    await userEvent.selectOptions(form().querySelectorAll("select[aria-label='Kind of answer']")[1], "long answer");
     await userEvent.click(button("Done"));
     await type("Ada{Tab}So");
     expect(text()).toBe("Intro\n\n```form\nYour name: Ada\nWhy? (long answer):\n    So\n```\n");

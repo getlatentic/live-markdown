@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { seeded } from "../core/randomEdits";
 import { addQuestion, clearAnswers, removeQuestion, setChoices, setKind, setQuestion, swapWithNext } from "./formChanges";
-import { asLabel, type Question, type QuestionKind, readForm, writeQuestion } from "./formText";
+import { asLabel, type Question, type QuestionKind, readForm, takesLines, writeQuestion } from "./formText";
 
 const FORM = `Project name: Reading aloud: a study
 What will you do? (long answer):
@@ -40,9 +40,9 @@ describe("a form's text", () => {
 
   it("cannot be ended by an answer or a label", () => {
     const lines = written([
-      { kind: "long answer", label: "``` a", answer: "```\n~~~", choices: [] },
-      { kind: "tick box", label: "```", answer: "", choices: [] },
-      { kind: "text", label: "~~~", answer: "", choices: [] },
+      { kind: "long answer", label: "``` a", answer: "```\n~~~", choices: [], limit: null },
+      { kind: "tick box", label: "```", answer: "", choices: [], limit: null },
+      { kind: "text", label: "~~~", answer: "", choices: [], limit: null },
     ]).split("\n");
     expect(lines.filter((line) => /^ {0,3}(?:`{3}|~{3})/.test(line))).toEqual([]);
   });
@@ -66,7 +66,8 @@ describe("a form's text", () => {
       const form = Array.from({ length: 1 + Math.floor(random() * 3) }, (): Question => {
         const kind = pick(KINDS);
         const choices = kind === "choose one" ? [words(), words()].map((choice) => choice.trim()).filter((choice) => choice !== "") : [];
-        return { kind, label: asLabel(words()), answer: ANSWERS[kind](), choices };
+        const limit = takesLines(kind) && random() < 0.5 ? { most: 1 + Math.floor(random() * 999_999), unit: pick(["words", "characters"] as const) } : null;
+        return { kind, label: asLabel(words()), answer: ANSWERS[kind](), choices, limit };
       });
       expect(questions(written(form)), JSON.stringify(form)).toEqual(form);
     }
@@ -79,6 +80,21 @@ describe("a change to a form", () => {
     expect(setQuestion(byHand, 2, { answer: "4" })).toBe("A:1\n\nB  (number):  2\nC: 4");
     expect(swapWithNext(byHand, 0)).toBe("B  (number):  2\n\nA:1\nC:3");
     expect(removeQuestion(byHand, 1)).toBe("A:1\n\nC:3");
+  });
+
+  it("leaves a question that is indented one of its own", () => {
+    const indented = "Age (number): 7\n  Why: a";
+    expect(setKind(indented, 0, "short answer")).toBe("Age: 7\nWhy: a");
+    expect(removeQuestion(`Name: b\n${indented}`, 1)).toBe("Name: b\nWhy: a");
+    expect(swapWithNext(`Name: b\n${indented}`, 0)).toBe("Age (number): 7\nName: b\nWhy: a");
+    expect(swapWithNext(`Name: b\n${indented}`, 1)).toBe("Name: b\nWhy: a\nAge (number): 7");
+  });
+
+  it("keeps a limit where the new kind can have one", () => {
+    const limited = "Why? (long answer, max 200 words):";
+    expect(setKind(limited, 0, "short answer")).toBe("Why? (short answer, max 200 words):");
+    expect(setKind(limited, 0, "number")).toBe("Why? (number):");
+    expect(setQuestion(limited, 0, { limit: null })).toBe("Why? (long answer):");
   });
 
   it("adds a question under the last one", () => {

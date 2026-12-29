@@ -3,13 +3,16 @@
 
 import type { FormRow } from "./answerRow";
 import { element, showValue } from "./element";
-import { asChoices, asLabel, type Question, type QuestionKind } from "./formText";
+import type { Limit } from "./formKind";
+import { asChoices, asLabel, type Question, type QuestionKind, takesLines } from "./formText";
+import { limitField } from "./limitField";
 
 export interface QuestionChanges {
   label(label: string): void;
   kind(kind: QuestionKind): void;
   /** `renamed` is the chosen one under its new name. */
   choices(choices: readonly string[], renamed?: string): void;
+  limit(limit: Limit | null): void;
   moveUp(): void;
   moveDown(): void;
   remove(): void;
@@ -72,13 +75,16 @@ export function questionRow(changes: QuestionChanges): FormRow {
     button("Remove", changes.remove),
   );
   const choices = choicesField(changes.choices);
+  const limit = limitField(changes.limit);
   return {
-    dom: element("div", { class: "cm-form__question cm-form__question--open" }, element("div", { class: "cm-form__ask" }, label, tools), choices.dom),
+    dom: element("div", { class: "cm-form__question cm-form__question--open" }, element("div", { class: "cm-form__ask" }, label, tools), choices.dom, limit.dom),
     show(question) {
       showValue(label, question.label, asLabel);
       kind.value = question.kind;
       choices.dom.hidden = question.kind !== "choose one";
       choices.show(question);
+      limit.dom.hidden = !takesLines(question.kind);
+      limit.show(question.limit);
     },
   };
 }

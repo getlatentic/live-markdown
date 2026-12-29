@@ -8,6 +8,8 @@
   and long answers, one of several choices, tick boxes, numbers and dates. The
   questions can be changed in place. The answers are kept in the fence as plain
   text. `blockCommands.insertForm` puts one in, and `readForm` reads its text.
+  A question can have a limit, as in `Summary (long answer, max 200 words):`.
+  The words or characters are counted under the answer, which is never cut.
 - **Formulas can be put in and changed without typing `$`.** `putFormula` puts
   LaTeX in the text or on its own line, only where it reads as a formula.
   `formulaEditing` opens a formula in a panel of the host's: a click selects it,

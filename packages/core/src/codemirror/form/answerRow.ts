@@ -2,6 +2,7 @@
  *  answer. */
 
 import { element, newId, showValue } from "./element";
+import { limitCount } from "./formLimit";
 import { type Question, type QuestionKind, TICKED } from "./formText";
 
 /** One question on the page. It is made once, and shown again after an edit. */
@@ -25,9 +26,10 @@ function lineRow(kind: "short answer" | "number" | "date", answered: Answered): 
   const label = element("label", { for: id });
   const field = element("input", { id, type: "text", autocomplete: "off", ...(kind === "number" ? { inputmode: "decimal" } : {}) });
   const problem = element("p", { class: "cm-form__problem", id: `${id}-problem`, hidden: "" }, "This is not a number.");
-  field.setAttribute("aria-describedby", problem.id);
+  const count = limitCount(`${id}-count`);
+  field.setAttribute("aria-describedby", `${problem.id} ${count.dom.id}`);
   field.addEventListener("input", () => answered(field.value));
-  return rowOf(element("div", { class: `cm-form__question cm-form__question--${kind === "short answer" ? "line" : "small"}` }, label, field, problem), (question) => {
+  return rowOf(element("div", { class: `cm-form__question cm-form__question--${kind === "short answer" ? "line" : "small"}` }, label, field, problem, count.dom), (question) => {
     label.textContent = nameOf(question.label);
     // A date written some other way stays as it was written, where the
     // browser's own date field would show nothing.
@@ -37,20 +39,23 @@ function lineRow(kind: "short answer" | "number" | "date", answered: Answered): 
     const isWrong = kind === "number" && question.answer !== "" && !isNumber(question.answer);
     field.setAttribute("aria-invalid", String(isWrong));
     problem.hidden = !isWrong;
+    count.show(question.limit, question.answer);
   });
 }
 
 function longRow(answered: Answered): FormRow {
   const id = newId();
   const label = element("label", { for: id });
-  const field = element("textarea", { id, rows: "3" });
+  const count = limitCount(`${id}-count`);
+  const field = element("textarea", { id, rows: "3", "aria-describedby": count.dom.id });
   // The box behind the field holds the same text, and is what gives it its height.
   const box = element("div", { class: "cm-form__long" }, field);
   field.addEventListener("input", () => answered(field.value));
-  return rowOf(element("div", { class: "cm-form__question" }, label, box), (question) => {
+  return rowOf(element("div", { class: "cm-form__question" }, label, box, count.dom), (question) => {
     label.textContent = nameOf(question.label);
     showValue(field, question.answer);
     box.dataset.text = question.answer;
+    count.show(question.limit, question.answer);
   });
 }
 

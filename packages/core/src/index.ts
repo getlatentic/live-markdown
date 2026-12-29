@@ -96,6 +96,7 @@ export { type OpenHtml, openHtmlFacet } from "./codemirror/html/htmlEditing";
 export { isProse } from "./codemirror/format/putBlock";
 
 // A form's text as its questions and answers, for an export.
+export type { Limit } from "./codemirror/form/formKind";
 export { type Question, type QuestionKind, readForm } from "./codemirror/form/formText";
 
 // Mermaid rendering, reusable outside the editor: the document export ships

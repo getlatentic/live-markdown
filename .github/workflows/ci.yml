@@ -150,7 +150,10 @@ jobs:
       - name: Check the blocks and the edits across them
         working-directory: packages/core/model
         run: lean -DwarningAsError=true LeafBlocks.lean
-      # `model.test.ts`, `prefixModel.test.ts` and `leafModel.test.ts` hold the editor to these answers.
+      - name: Check the text of forms
+        working-directory: packages/core/model
+        run: lean -DwarningAsError=true FormText.lean
+      # `model.test.ts`, `prefixModel.test.ts`, `leafModel.test.ts` and `formModel.test.ts` hold the editor to these answers.
       - name: Check that its answers are the ones the tests read
         working-directory: packages/core/model
         run: |
@@ -162,3 +165,6 @@ jobs:
           lean --run BlockPrefix.lean inside | diff - block-paste-inside.tsv
           lean --run LeafBlocks.lean | diff - leaf-blocks.tsv
           lean --run LeafBlocks.lean edits | diff - leaf-edits.tsv
+          lean --run FormText.lean | diff - form-readings.tsv
+          lean --run FormText.lean write | diff - form-writings.tsv
+          lean --run FormText.lean change | diff - form-changes.tsv
