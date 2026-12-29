@@ -178,7 +178,7 @@ function cellAgain(changes: ChangeDesc, ref: CellRef, old: Table, state: EditorS
  *  not change, or the one that changed where all the other rows stayed. */
 function sameCell(ref: CellRef, old: string[][], now: string[][]): CellRef | null {
   const areColumnsLeft = isSameHeader(old[0], now[0]);
-  const columns = old[0].map((title, col) => (areColumnsLeft ? col : placeOf(title, old[0], now[0])));
+  const columns = old[0].map((title, col) => (areColumnsLeft ? col : placeOfOnly(title, old[0], now[0])));
   const col = columns[ref.col];
   if (col === null) return null;
   const kept = columns.flatMap((there, here) => (there === null ? [] : [{ here, there }]));
@@ -229,10 +229,13 @@ function isTextElsewhere(text: string, old: string[][], now: string[][], ref: Ce
   return place !== null && place !== ref.row * now[0].length + ref.col;
 }
 
-/** Where `text` is in `now`, when it is once in each. */
-function placeOf(text: string, old: string[], now: string[]): number | null {
+/** Where `text` is in `now`, when it is once in each. No text says nothing. */
+const placeOf = (text: string, old: string[], now: string[]): number | null => (text === "" ? null : placeOfOnly(text, old, now));
+
+/** The same, where the only one without a text is known by that. */
+function placeOfOnly(text: string, old: string[], now: string[]): number | null {
   const isOnce = (texts: string[]): boolean => texts.includes(text) && texts.indexOf(text) === texts.lastIndexOf(text);
-  return text !== "" && isOnce(old) && isOnce(now) ? now.indexOf(text) : null;
+  return isOnce(old) && isOnce(now) ? now.indexOf(text) : null;
 }
 
 const sameTexts = (a: string[], b: string[]): boolean => a.length === b.length && a.every((text, index) => text === b[index]);

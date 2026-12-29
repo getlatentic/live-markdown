@@ -164,6 +164,15 @@ it.each([
   expect(cell.ref).toEqual({ row: rowNow, col: colNow });
 });
 
+it("gives up when its row went and another took its text, one column having no title", () => {
+  const before = "| no |  |\n| --- | --- |\n| no | no |\n| no | no |\n| two | yes |";
+  const after = "|  | no |\n| --- | --- |\n| no | two |\n| no | no |";
+  const view = makeEditor(before, 0);
+  const cell = EditedCell.at(view.state, 0, { row: 3, col: 0 }, 0)!;
+  expect(cell.follow(view.state.update({ changes: textChange(before, after)! }))).toBe(false);
+  destroyEditors();
+});
+
 /** Every text once, so each row and column is known. */
 const plainGrid = fc.record({ cols: fc.integer({ min: 2, max: 3 }), rows: fc.integer({ min: 1, max: 4 }) }).map(({ cols, rows }): Grid => ({
   cols: Array.from({ length: cols }, (_, col) => ({ name: col, title: `T${col}` })),
