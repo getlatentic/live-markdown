@@ -20,6 +20,10 @@ it.each([
   ["toggleHeading1", "a [‸\nb](u) d", "# a \n[‸b](u) d"],
   ["toggleBulletList", "a ```\n‸b\nc``` d", "a \n- ```‸b```\n```c``` d"],
   ["toggleHeading1", "a ```\n‸b\nc `x` e``` d", "a \n# ```‸b```\n```c `x` e``` d"],
+  ["toggleHeading1", "> Run `‸\n> npm i` now", "> # Run \n> `‸npm i` now"],
+  ["toggleHeading1", "> see [‸\n> docs](u) now", "> # see \n> [‸docs](u) now"],
+  ["toggleHeading1", "> Run `npm‸\n> i` now", "> # Run `npm‸`\n> `i` now"],
+  ["toggleBulletList", "> > a **b‸\n> > c** d", "> > - a **b‸**\n> > **c** d"],
 ] as const)("%s in %j", (name, before, after) => {
   view = mount(before);
   blockCommands[name](view);

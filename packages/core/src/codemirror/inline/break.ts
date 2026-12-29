@@ -82,9 +82,10 @@ export function stylesEndedAfter(state: EditorState, lines: readonly number[]): 
   return changes;
 }
 
-/** A style that goes on past the end of a line starts on the next one. */
+/** A style that goes on past the end of a line starts on the next one, behind
+ *  the marks of the quote it is in. */
 function startsOnText(inline: Inline): Inline {
-  const breaks = /^\s*\n\s*/.exec(inline.text)?.[0].length ?? 0;
+  const breaks = /^\s*\n[\s>]*/.exec(inline.text)?.[0].length ?? 0;
   if (breaks === 0) return inline;
   return { ...inline, covers: inline.covers.map((cover) => ({ ...cover, from: Math.max(cover.from, breaks) })).filter((cover) => cover.from < cover.to) };
 }
