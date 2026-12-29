@@ -208,6 +208,6 @@ describe("an edit undone while the parse is cut short", () => {
   it("reads the restored text, in the info of a diagram's fence", () => {
     const doc = `Intro\n\n\`\`\`mermaid\ngraph TD\n  a --> b\n\`\`\`\n\n${between}\n`;
     const state = keyThenBackspace(parsedState(doc, [mermaidField]), doc.indexOf("mermaid"));
-    expect(rangesOf(state.field(mermaidField).fences as never)).toEqual(rangesOf(parsedState(doc, [mermaidField]).field(mermaidField).fences as never));
+    expect(rangesOf(state.field(mermaidField).blocks as never)).toEqual(rangesOf(parsedState(doc, [mermaidField]).field(mermaidField).blocks as never));
   });
 });

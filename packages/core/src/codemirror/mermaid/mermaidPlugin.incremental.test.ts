@@ -15,7 +15,7 @@ import { type MermaidWidget } from "./mermaidWidget";
 
 function listed(state: EditorState): string[] {
   const rows: string[] = [];
-  for (const cursor = state.field(mermaidField).fences.iter(); cursor.value; cursor.next()) rows.push(`${cursor.from}-${cursor.to} ${JSON.stringify(cursor.value.source)}`);
+  for (const cursor = state.field(mermaidField).blocks.iter(); cursor.value; cursor.next()) rows.push(`${cursor.from}-${cursor.to} ${JSON.stringify(cursor.value.source)}`);
   return rows;
 }
 
@@ -43,14 +43,15 @@ function drawn(state: EditorState): string[] {
 }
 
 /** What should be drawn for the fences `state` holds now, parsed or not: a
- *  diagram for each, but for one a selection endpoint sits inside, selected
+ *  diagram for each, but for one a selection endpoint sits inside of, behind the marks of its line, selected
  *  when a selection covers it. */
 function drawnForFences(state: EditorState): string[] {
   const rows: string[] = [];
   const ranges = state.selection.ranges;
-  for (const cursor = state.field(mermaidField).fences.iter(); cursor.value; cursor.next()) {
+  for (const cursor = state.field(mermaidField).blocks.iter(); cursor.value; cursor.next()) {
     const { from, to } = cursor;
-    if (ranges.some((range) => [range.anchor, range.head].some((pos) => pos > from && pos < to))) continue;
+    const textFrom = from + /^[\s>]*/.exec(state.doc.lineAt(from).text)![0].length;
+    if (ranges.some((range) => [range.anchor, range.head].some((pos) => pos > textFrom && pos < to))) continue;
     const selected = ranges.some((range) => !range.empty && range.from <= from && range.to >= to);
     rows.push(`${from}-${to} ${JSON.stringify(cursor.value.source)}${selected ? " selected" : ""}`);
   }

@@ -3,7 +3,7 @@
 import { type EditorState, Text } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 
-import { fencedText, linePrefix, withoutPrefix, withPrefix } from "../core/fenceBlocks";
+import { fencedText, linePrefix, withoutPrefix, withPrefix } from "../core/linePrefix";
 import { textChange } from "../core/textDiff";
 import { fencedCodeAt } from "../format/blocksAround";
 
