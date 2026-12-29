@@ -3,18 +3,26 @@
 import { type EditorState, Text } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 
+import { fencedText, linePrefix } from "../core/fenceBlocks";
+import { fencedCodeAt } from "../format/blocksAround";
+
+/** The lines of a form's block. In a list item or a quote each has its prefix. */
 export interface FormBlock {
   readonly from: number;
   readonly to: number;
 }
 
-/** The text between the lines of backticks, each with its line break. */
-function bodyOf(state: EditorState, { from, to }: FormBlock): { from: number; text: string } {
-  const start = state.doc.lineAt(from).to;
-  return { from: start, text: state.doc.sliceString(start, state.doc.lineAt(to).from) };
+/** The block of the form drawn from `lineStart` on. */
+export function formBlockAt(state: EditorState, lineStart: number): FormBlock | null {
+  const line = state.doc.lineAt(lineStart);
+  const fence = fencedCodeAt(state, line.from + linePrefix(line.text).length);
+  return fence && { from: line.from, to: fence.to };
 }
 
-export const formSource = (state: EditorState, block: FormBlock): string => bodyOf(state, block).text.slice(1, -1);
+export function formSource(state: EditorState, { from, to }: FormBlock): string {
+  const opener = state.doc.lineAt(from);
+  return fencedText(state, opener.to, state.doc.lineAt(to).from, linePrefix(opener.text));
+}
 
 function sameLength(a: string, b: string, max: number, at: (text: string, i: number) => string): number {
   let same = 0;
@@ -23,8 +31,13 @@ function sameLength(a: string, b: string, max: number, at: (text: string, i: num
 }
 
 export function writeForm(view: EditorView, block: FormBlock, source: string, userEvent: string): void {
-  const { from, text } = bodyOf(view.state, block);
-  const written = source === "" ? "\n" : `\n${source}\n`;
+  const { doc } = view.state;
+  const opener = doc.lineAt(block.from);
+  const from = opener.to;
+  const text = doc.sliceString(from, doc.lineAt(block.to).from);
+  const prefix = linePrefix(opener.text);
+  const lines = source === "" ? [] : source.split("\n").map((line) => (line === "" ? prefix.trimEnd() : prefix + line));
+  const written = ["", ...lines, ""].join("\n");
   if (written === text) return;
   const shorter = Math.min(written.length, text.length);
   const start = sameLength(text, written, shorter, (all, i) => all[i]);

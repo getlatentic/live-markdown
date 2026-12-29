@@ -5,11 +5,10 @@ import { Text } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 
 import { typeAtCaret } from "../core/heldInput";
-import { fencedCodeAt } from "../format/blocksAround";
 import { answerRow, type FormRow } from "./answerRow";
 import { element } from "./element";
 import { addQuestion, clearAnswers, hasAnswers, removeQuestion, setChoices, setKind, setQuestion, swapWithNext } from "./formChanges";
-import { type FormBlock, formSource, writeForm } from "./formEdit";
+import { type FormBlock, formBlockAt, formSource, writeForm } from "./formEdit";
 import { formKeys } from "./formKeys";
 import { readForm } from "./formText";
 import { changeQuestions } from "./openForm";
@@ -101,7 +100,7 @@ export class FormPage {
   }
 
   private block(): FormBlock | null {
-    return this.dom.isConnected ? fencedCodeAt(this.view.state, this.view.posAtDOM(this.dom)) : null;
+    return this.dom.isConnected ? formBlockAt(this.view.state, this.view.posAtDOM(this.dom)) : null;
   }
 
   private edit(change: (source: string) => string): void {

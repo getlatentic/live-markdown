@@ -139,7 +139,7 @@ const buttons: readonly Action[] = [
     action(name, ["input.format.wrap", "input.format.unwrap", "select.format"], (view) => void command(view), { restyles: "words" }),
   ),
   ...Object.entries(blockCommands).map(([name, command]) =>
-    action(name, ["input.format.heading", "input.format.list", "input.format.task", "input.format.blockquote", "input.format.code-block", "input.format.table", "input.format.divider", "input.format.diagram"], (view) => void command(view), { ...LINES, shows: name === "toggleCodeBlock", opensLine: /^insert|CodeBlock$/.test(name), marksItems: /List$|quote$/.test(name), quotes: name === "toggleBlockquote" }),
+    action(name, ["input.format.heading", "input.format.list", "input.format.task", "input.format.blockquote", "input.format.code-block", "input.format.table", "input.format.divider", "input.format.diagram", "input.format.form"], (view) => void command(view), { ...LINES, shows: name === "toggleCodeBlock", opensLine: /^insert|CodeBlock$/.test(name), marksItems: /List$|quote$/.test(name), quotes: name === "toggleBlockquote" }),
   ),
 ];
 

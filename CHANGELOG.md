@@ -16,6 +16,7 @@
 
 ### Fixed
 
+- **A diagram in a list item or a quote** is drawn. It stayed as text.
 - **A table put in with the caret in front of a formula** goes under the
   formula. It went between the lines of its source.
 - **Enter over a selection from in front of a quote's mark**, in a list item,

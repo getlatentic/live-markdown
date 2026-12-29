@@ -4,9 +4,9 @@ import { Prec } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 
 import { heldInput } from "../core/heldInput";
-import { fencedCodeAt } from "../format/blocksAround";
 import { focusForm } from "./insertForm";
 import { formBlocks } from "./formBlocks";
+import { formBlockAt } from "./formEdit";
 
 /** The form whose field has the focus. */
 function typedForm(view: EditorView): HTMLElement | null {
@@ -23,7 +23,7 @@ const formInput = heldInput.of({
   },
   caretInNote(view) {
     const form = typedForm(view);
-    return form && (fencedCodeAt(view.state, view.posAtDOM(form))?.to ?? null);
+    return form && (formBlockAt(view.state, view.posAtDOM(form))?.to ?? null);
   },
   resume: () => false,
 });

@@ -153,6 +153,32 @@ describe("changing the questions", () => {
   });
 });
 
+describe("a form in a list item or a quote", () => {
+  const ITEM = "- a\n\n  ```form\n  Why? (long answer):\n      One\n  ```\n\n  - b";
+
+  it("is drawn, and its text keeps the item's indent", async () => {
+    open(ITEM);
+    await userEvent.click(form().querySelector("textarea")!);
+    await type("{Meta>}{ArrowDown}{/Meta}{Enter}{Enter}Two");
+    expect(text()).toBe(ITEM.replace("One\n", "One\n\n      Two\n"));
+  });
+
+  it("is drawn in a quote, and its text keeps the quote's marks", async () => {
+    open("> ```form\n> Why? (long answer):\n>     One\n> ```\n\nEnd");
+    await userEvent.click(form().querySelector("textarea")!);
+    await type("{Meta>}{ArrowDown}{/Meta}{Enter}{Enter}> Two");
+    expect(text()).toBe("> ```form\n> Why? (long answer):\n>     One\n>\n>     > Two\n> ```\n\nEnd");
+  });
+
+  it("is put in, open at its first question", async () => {
+    open("- a\n  - b");
+    editor.view.dispatch({ selection: { anchor: 3 } });
+    blockCommands.insertForm(editor.view);
+    await type("Name");
+    expect(text()).toBe("- a\n\n  ```form\n  Name:\n  ```\n\n  - b");
+  });
+});
+
 describe("a form as a block", () => {
   beforeEach(() => open(NOTE));
 

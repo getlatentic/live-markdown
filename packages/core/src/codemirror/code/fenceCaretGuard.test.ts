@@ -138,8 +138,8 @@ describe("an empty-body fence's closer row", () => {
   });
 });
 
-// A fence after a container's marker (`- ```mermaid`, `> ````) is drawn as
-// source: a block widget must cover whole lines. Its lines carry the
+// A fence after an item's marker (`- ```mermaid`) is drawn as source: a block
+// widget must cover whole lines. Its lines carry the
 // container's prefix, and the caret crossing into or out of the block lands
 // after that prefix, where typing keeps the fence in its container.
 describe("crossing a fence that sits in a list item or a quote", () => {
@@ -151,7 +151,7 @@ describe("crossing a fence that sits in a list item or a quote", () => {
   it.each([
     ["into a diagram in a bullet", "x‸\n- ```mermaid\n  graph\n  ```\ny", "x\n- ```mermaid\n  Z‸graph\n  ```\ny"],
     ["into a diagram in a numbered item", "x‸\n1. ```mermaid\n   graph\n   ```\ny", "x\n1. ```mermaid\n   Z‸graph\n   ```\ny"],
-    ["into a diagram in a quote", "x‸\n> ```mermaid\n> graph\n> ```\ny", "x\n> ```mermaid\n> Z‸graph\n> ```\ny"],
+    ["into code in a quote", "x‸\n> ```js\n> code\n> ```\ny", "x\n> ```js\n> Z‸code\n> ```\ny"],
     ["into a diagram in a quoted bullet", "x‸\n> - ```mermaid\n>   graph\n>   ```\ny", "x\n> - ```mermaid\n>   Z‸graph\n>   ```\ny"],
     ["into code in a bullet, keeping the code's own indent", "x‸\n- ```js\n    code\n  ```\ny", "x\n- ```js\n  Z‸  code\n  ```\ny"],
     ["out of a block onto a bullet", "- ```mermaid\n  graph‸\n  ```\n- y", "- ```mermaid\n  graph\n  ```\n- Z‸y"],
@@ -162,6 +162,15 @@ describe("crossing a fence that sits in a list item or a quote", () => {
     press(view, "ArrowRight");
     type(view, "Z");
     expect(marked(view)).toBe(after);
+  });
+
+  it.each(["", "> "])("Right to a drawn diagram behind %j, then typing, goes on a line of its own", (prefix) => {
+    const fence = ["```mermaid", "graph", "```"].map((line) => prefix + line).join("\n");
+    const view = mount(`x‸\n${fence}\ny`, [mermaidExtension]);
+    views.push(view);
+    press(view, "ArrowRight");
+    type(view, "Z");
+    expect(marked(view)).toBe(`x\nZ‸\n${fence}\ny`);
   });
 
   it("Left from below a diagram in a bullet, then typing, types into its code", () => {

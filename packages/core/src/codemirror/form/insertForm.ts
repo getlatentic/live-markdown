@@ -6,14 +6,18 @@ import type { Command, EditorView } from "@codemirror/view";
 import { caretToEditor } from "../core/heldInput";
 import { putBlock } from "../format/putBlock";
 import { addQuestion } from "./formChanges";
+import { formBlockAt } from "./formEdit";
 import { formPageOf } from "./formPage";
 import { changeQuestions } from "./openForm";
 
 const NEW_FORM = `\`\`\`form\n${addQuestion("")}\n\`\`\``;
 
-/** Puts the caret in the first field of the form that starts at `from`. */
-export function focusForm(view: EditorView, from: number): void {
-  const at = [...view.dom.querySelectorAll<HTMLElement>(".cm-form")].find((dom) => view.posAtDOM(dom) === from);
+/** Puts the caret in the first field of the form that `pos` is in. */
+export function focusForm(view: EditorView, pos: number): void {
+  const at = [...view.dom.querySelectorAll<HTMLElement>(".cm-form")].find((dom) => {
+    const block = formBlockAt(view.state, view.posAtDOM(dom));
+    return block && block.from <= pos && pos <= block.to;
+  });
   if (at) formPageOf(at)?.focus();
 }
 

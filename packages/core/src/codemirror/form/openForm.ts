@@ -2,7 +2,7 @@
 
 import { type EditorState, StateEffect, StateField, type Transaction } from "@codemirror/state";
 
-/** Opens the questions of the form that starts at a place, or closes them. */
+/** Opens the questions of the form that a place is in, or closes them. */
 export const changeQuestions = StateEffect.define<number | null>({ map: (at, changes) => (at === null ? null : changes.mapPos(at, 1)) });
 
 export const openForm = StateField.define<number | null>({
@@ -14,10 +14,10 @@ export const openForm = StateField.define<number | null>({
   },
 });
 
-/** Where the open form starts. */
+/** A place in the open form. */
 export const openIn = (state: EditorState): number | null => state.field(openForm, false) ?? null;
 
-/** Where forms start that `tr` opens or closes. */
+/** Places in the forms that `tr` opens or closes. */
 export function openedOrClosed(tr: Transaction): number[] {
   if (!tr.effects.some((effect) => effect.is(changeQuestions))) return [];
   const before = openIn(tr.startState);

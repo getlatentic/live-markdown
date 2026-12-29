@@ -47,18 +47,29 @@ function drawnFenceAt(state: EditorState, node: FenceNodeLike, { isDrawn }: Fenc
   // to the end of the doc — rendering it while the user is still typing
   // lines would yank the block out from under the caret.
   if (node.getChildren("CodeMark").length < 2) return null;
-  // A block replace must cover whole lines. A fence indented inside a list
-  // item starts mid-line, so it stays as source instead.
+  // A block replace must cover whole lines. In a list item or a quote a fence
+  // stands behind a prefix that each of its lines has, which goes with it.
+  // Behind the marker of an item it stays as text: the block would take the
+  // marker's line.
   const opener = state.doc.lineAt(node.from);
   const closer = state.doc.lineAt(node.to);
-  if (node.from !== opener.from || node.to !== closer.to) return null;
-  const text = node.getChild("CodeText");
-  return {
-    from: node.from,
-    to: node.to,
-    source: text ? state.sliceDoc(text.from, text.to) : "",
-  };
+  const prefix = state.sliceDoc(opener.from, node.from);
+  if (linePrefix(opener.text) !== prefix || node.to !== closer.to) return null;
+  return { from: opener.from, to: node.to, source: fencedText(state, opener.to, closer.from, prefix) };
 }
+
+/** What a line of a fence has in front in a list item or a quote: spaces and
+ *  the marks of the quote. */
+export const linePrefix = (text: string): string => /^[\s>]*/.exec(text)![0];
+
+/** The lines between two of a block, without its prefix. */
+export function fencedText(state: EditorState, openerEnd: number, closerStart: number, prefix: string): string {
+  const text = state.doc.sliceString(openerEnd + 1, closerStart - 1);
+  return prefix === "" ? text : text.split("\n").map((line) => withoutPrefix(line, prefix)).join("\n");
+}
+
+/** An empty line can have less of the prefix than the others. */
+const withoutPrefix = (line: string, prefix: string): string => (line.startsWith(prefix) ? line.slice(prefix.length) : line.slice(linePrefix(line).length));
 
 /** A fence as the field keeps it: where it stands is the range it
  *  is stored at, which moves with the text. */

@@ -6,6 +6,9 @@ import { openedOrClosed, openIn } from "./openForm";
 
 export const formBlocks = fenceBlocksField({
   isDrawn: (info) => /^form$/i.test(info.trim()),
-  widget: (state, { from, source }, isSelected) => new FormWidget({ source, isSelected, isOpen: openIn(state) === from }),
+  widget: (state, { from, to, source }, isSelected) => {
+    const open = openIn(state);
+    return new FormWidget({ source, isSelected, isOpen: open !== null && from <= open && open <= to });
+  },
   redrawn: (tr) => openedOrClosed(tr).map((at) => ({ from: at, to: at })),
 });
