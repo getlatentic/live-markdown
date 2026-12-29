@@ -1,9 +1,9 @@
 
-import { armedTableField, tableArmedHighlight, tableField } from "../table";
+import { armedTableField, tableArmedHighlight } from "../table";
 import { InlineCellSurface } from "../tablev2/inlineCellSurface";
+import { tableV2 } from "../tablev2/tableV2";
 import { tableV2HoverControls } from "../tablev2/tableV2HoverControls";
 import { tableV2Interaction } from "../tablev2/tableV2Interaction";
-import { tableV2Sync } from "../tablev2/tableV2Sync";
 
 import { type MarkdownExtension } from "./types";
 
@@ -19,13 +19,12 @@ export function tableExtension(): MarkdownExtension {
     description:
       "Renders GFM tables as a grid widget; cells edit natively in place (ADR 0001).",
     extensions: [
-      tableField,
+      // The drawn grid, and the open cell kept alive across doc changes.
+      tableV2(surface),
       // Two-step delete: the field records which table the next press deletes;
       // the plugin outlines it and draws the "armed" edge line.
       armedTableField,
       tableArmedHighlight,
-      // Keep the surface's table anchor + active edit alive across doc changes.
-      tableV2Sync(surface),
       // Click-to-edit at the clicked character, bridge keys (Tab/arrows/
       // Backspace/Delete/Enter), whole-cell drag selection + TSV copy, the
       // structure menu, and table entry/exit from the main document.

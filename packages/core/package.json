@@ -89,6 +89,7 @@
     "bench": "vitest run --config vitest.bench.config.ts"
   },
   "dependencies": {
+    "@codemirror/collab": "^6.1.1",
     "@codemirror/commands": "^6.10.3",
     "@codemirror/lang-markdown": "^6.5.0",
     "@codemirror/language": "^6.12.3",

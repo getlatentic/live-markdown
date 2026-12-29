@@ -498,6 +498,35 @@ await paged.sent(); // every edit made so far is at the source: save now
 - Edits arrive one at a time, in the order made. No window is asked for while one is on its way.
 - `memorySource(text)` is a source over a string, for tests and trials.
 
+### One text in several editors
+
+Two windows or panes can show one note. Each shows what is typed in the other, and undoes only its own typing. Text in a table cell goes to the others half a second after the last key. The host keeps the one copy of the text, with a version that goes up by one with each edit it takes, and gives each editor a `SharedCopy` of it.
+
+```ts
+import { SharedDocument, type SharedCopy } from "@latentic/live-markdown-core";
+
+const copy: SharedCopy = {
+  view: 1,                                   // another number for each editor
+  start: { version: 0, head: "", body },     // `head` is the front matter
+  push: (version, edits) => host.push(1, version, edits),
+  since: (version) => host.since(1, version),
+  listen: (onNews) => host.listen(onNews),   // returns what stops it
+};
+
+const shared = new SharedDocument(copy, { onError: showOffline });
+editor.showShared(shared, "a.md");           // in React: <CodeMirrorMarkdownEditor shared={shared} />
+
+editor.flush();
+await shared.settle();                       // then `shared.isSettled` says whether the copy has it all
+shared.close();                              // the host closes it, after the last push
+```
+
+- `push` takes the edits only when `version` is the copy's own. If it is not, it answers with the edits that came first, and the editor pushes again.
+- `onChange` is not called. The host saves its copy.
+- `shared.edit(changes)` makes an edit as if it were typed, at once, on screen or not.
+- A document that is off screen stays in step until it is closed.
+- Nothing from the copy comes in while an input method has a letter half typed.
+
 ### In a CodeMirror view you own
 
 The editing rules alone, for a view the host builds:

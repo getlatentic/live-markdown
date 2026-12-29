@@ -26,7 +26,9 @@ function fillCell(
   col: number,
   rules: readonly InlineScanRule[],
 ): void {
-  renderCellInto(el, cell.html, rules);
+  // A cell being typed in shows what is typed. Drawing in it would break off a
+  // letter an input method has half typed.
+  if (!el.hasAttribute("contenteditable")) renderCellInto(el, cell.html, rules);
   el.dataset.row = String(row);
   el.dataset.col = String(col);
 }

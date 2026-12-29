@@ -54,6 +54,22 @@ export function modelAt(state: EditorState, pos: number): TableModel | null {
   return model && pos >= model.from && pos <= model.to ? model : null;
 }
 
+/** The tables that have some of the text from `from` to `to`. */
+export function tablesIn(state: EditorState, from: number, to: number): TableModel[] {
+  const found: TableModel[] = [];
+  treeAt(state, to).iterate({
+    from,
+    to,
+    enter: (node) => {
+      if (node.name !== "Table") return true;
+      const model = node.from < to && node.to > from ? readTable(state, node.node as unknown as LezerNode) : null;
+      if (model) found.push(model);
+      return false;
+    },
+  });
+  return found;
+}
+
 /** The pipes of one row node: its `TableDelimiter` children, or for the
  *  delimiter row (one node of `|`, `-`, `:` and spaces) every `|` in it. */
 function pipesOf(state: EditorState, row: LezerNode): number[] {

@@ -1,25 +1,23 @@
 /**
- * The swappable cell-editing seam (ADR 0001 §Editing surface).
- *
- * The table model, bridge rules, commands, and menu are identical for both
- * candidate surfaces; only *where typing physically happens* differs:
- *
- *   - inline  (B): the cell `<td>` itself becomes contenteditable.
- *   - overlay (C): one shared editor is positioned over the cell rect,
- *                  portaled outside CodeMirror's DOM.
+ * Where a table cell is typed in (ADR 0001 §Editing surface): the `<td>` itself
+ * becomes contenteditable (inlineCellSurface.ts).
  *
  * A surface manages at most ONE active edit. It is told about document
- * changes (`mapThrough`) and widget DOM updates (`reanchor`) by the tableV2
- * extension, and resolves the cell's CURRENT source range only at commit
- * time — so edits merge cleanly with concurrent external changes.
+ * changes (`follow`) and widget DOM updates (`reanchor`) by the tableV2
+ * extension. Other edits can move the cell or change its text while the user
+ * types in it (editedCell.ts).
  */
 
 import { TABLE_WRAP_CLASS } from "./tableWidgetV2";
-import { type ChangeDesc, type EditorState } from "@codemirror/state";
-import { type EditorView } from "@codemirror/view";
+import { type EditorState } from "@codemirror/state";
+import { type EditorView, type ViewUpdate } from "@codemirror/view";
 
 import { cellAt, positionOf } from "../table/tableCellNav";
 import { modelAt } from "../table/tableGeometry";
+
+/** How long after the last key what is typed in a cell goes in the note, in
+ *  milliseconds. Each time costs a parse of the table. */
+export const WRITE_AFTER = 500;
 
 export interface CellRef {
   /** 0 = header row; 1.. = body rows. */
@@ -36,7 +34,6 @@ export interface ActiveEdit {
 }
 
 export interface CellEditingSurface {
-  readonly kind: "inline" | "overlay";
   /** Begin editing `ref` in the table anchored at `tableFrom` (source start).
    *  Returns false when the cell can't be resolved. */
   begin(view: EditorView, tableFrom: number, ref: CellRef, caret?: number): boolean;
@@ -48,13 +45,15 @@ export interface CellEditingSurface {
   placeCaret(offset: number): void;
   /** The current source position of the active edit's table, or null. */
   anchor(): number | null;
-  /** Keep the table anchor position current across document changes. */
-  mapThrough(changes: ChangeDesc): void;
+  /** Keep the edit in its cell across a document change. Ends it when the cell
+   *  is gone. */
+  follow(update: ViewUpdate): void;
   /** Called after the widget DOM was patched or recreated: re-attach the
    *  editing UI, preserving live text, caret, and focus. */
   reanchor(view: EditorView): void;
-  /** Resolve the cell's current range and write the live text (if changed);
-   *  ends the edit. */
+  /** Write the live text (if changed) in the cell. The edit goes on. */
+  write(view: EditorView): void;
+  /** Write the live text (if changed) in the cell; ends the edit. */
   commit(view: EditorView): void;
   /** End the edit without writing. */
   cancel(): void;
@@ -108,6 +107,14 @@ export function cellRange(
   if (!model) return null;
   const cell = cellAt(model, ref.row, ref.col);
   return cell ? { from: cell.from, to: cell.to } : null;
+}
+
+/** The cell being typed in is gone. The next keys would go where the editor's
+ *  own caret was left, which may be anywhere. */
+export function stopTyping(view: EditorView): void {
+  view.contentDOM.blur();
+  // WebKit types at the selection, whatever has the focus.
+  view.contentDOM.ownerDocument.getSelection()?.removeAllRanges();
 }
 
 /** Collapse the selection at `offset` within `el` (flat text content). */
