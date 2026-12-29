@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-29
+
 ### Added
 
 - **Several editors can show one text.** `SharedDocument` keeps an editor in step
