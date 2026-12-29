@@ -74,6 +74,18 @@ describe("a formula on its own line", () => {
     expect(marked(view!)).toBe("$$\n\\begin{aligned}\na &= b \\\\\nc &= d\n\\end{aligned}\n$$‸");
   });
 
+  it.each(["```", "~~~", "``` a"])("goes on one line where its line `%s` would start code", (fence) => {
+    expect(putFormula(open("a‸\n\nb"), onLine(`x\n${fence}\ny`))).toBe(true);
+    expect(marked(view!)).toBe(`a\n\n$$x ${fence} y$$‸\n\nb`);
+    expect(formulaAt(view!.state, 3, view!.state.selection.main.head)?.tex).toBe(`x ${fence} y`);
+  });
+
+  it("changes to one line too", () => {
+    const { from, to } = open("a\n\n«$$\nx\n$$»\n\nb").state.selection.main;
+    expect(putFormula(view!, onLine("x\n```\ny"), { from, to })).toBe(true);
+    expect(marked(view!)).toBe("a\n\n$$x ``` y$$‸\n\nb");
+  });
+
   it("does not go in with a line that would end it", () => {
     expect(putFormula(open("a‸"), onLine("x\n$$\ny"))).toBe(false);
     expect(marked(view!)).toBe("a‸");
