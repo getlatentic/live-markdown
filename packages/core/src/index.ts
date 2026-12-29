@@ -72,6 +72,7 @@ export {
   type ComposedExtension,
   highlightExtension,
   footnoteExtension,
+  formExtension,
   mathExtension,
   mermaidExtension,
   tableExtension,
@@ -84,6 +85,9 @@ export { mathTypesettingSettled, renderMathInto } from "./codemirror/math/mathWi
 export { caretToEditor, typeAtCaret } from "./codemirror/core/heldInput";
 export { type Formula, type FormulaText, formulaToPut, putFormula } from "./codemirror/math/formula";
 export { formulaEditing, type OpenFormula } from "./codemirror/math/formulaEditing";
+
+// A form's text as its questions and answers, for an export.
+export { type Question, type QuestionKind, readForm } from "./codemirror/form/formText";
 
 // Mermaid rendering, reusable outside the editor: the document export ships
 // the same SVGs the editor shows; the clipboard embeds pre-rasterised PNGs.

@@ -73,8 +73,8 @@ function gapsIn(text: string, items: readonly number[]): number {
 
 export function read(view: EditorView): Reading {
   const { doc } = view.state;
-  // The words of a new table or diagram and the tags of HTML are no letters of the note.
-  const text = doc.toString().replace(/Header|Cell|```mermaid[^]*?End|<\/?p>/g, (word) => "_".repeat(word.length));
+  // The words of a new table, diagram or form and the tags of HTML are no letters of the note.
+  const text = doc.toString().replace(/Header|Cell|```mermaid[^]*?End|```form|<\/?p>/g, (word) => "_".repeat(word.length));
   const tree = treeAt(view.state, doc.length);
   const letters: Letter[] = [];
   for (let at = 0; at < text.length; at++) {

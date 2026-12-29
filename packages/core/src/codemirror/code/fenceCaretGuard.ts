@@ -12,7 +12,7 @@
  *     nothing follows the block
  *   - backward motion (Up/Left): out above the block, or back to content
  *
- * A fence currently rendered as a BLOCK WIDGET (a mermaid diagram) inverts
+ * A fence currently rendered as a BLOCK WIDGET (a diagram, a form) inverts
  * the rule: moving the caret INTO its content would reveal the source — so a
  * click landing beside the widget flipped the diagram to code. Those fences
  * snap the caret to the boundary OUTSIDE the block instead; entering one is
@@ -25,20 +25,15 @@
 
 import { EditorSelection, EditorState, type Transaction } from "@codemirror/state";
 
+import { drawnBlocks } from "../core/drawnBlocks";
 import { blockPrefixEnd } from "../core/lineStructure";
 import { fenceAt } from "./fenceAutoClose";
 import { fenceContentFrom } from "./fenceContent";
-import { mermaidField } from "../mermaid/mermaidPlugin";
 
 /** Is this fence currently replaced by a rendered block widget? */
 function widgetCovered(state: EditorState, from: number, to: number): boolean {
-  const field = state.field(mermaidField, false);
-  if (!field) return false;
   let covered = false;
-  field.decorations.between(from, to, () => {
-    covered = true;
-    return false;
-  });
+  for (const blocks of state.facet(drawnBlocks)) blocks(state).between(from, to, () => ((covered = true), false));
   return covered;
 }
 

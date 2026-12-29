@@ -27,6 +27,7 @@ import type { Replacement } from "../structure/print";
 import { fencedCodeAt, tableAround } from "./blocksAround";
 import { caretToText, lineCommand, markerPut, type SelectedLine } from "./lineCommand";
 import { toggleBlockquote } from "./quoteCommand";
+import { insertForm } from "../form/insertForm";
 import { insertBlock } from "./putBlock";
 import { codeIndents, fencePrefix, indentedCodeAt, sharedPrefix } from "./indentedCode";
 
@@ -281,6 +282,7 @@ export const blockCommands = {
   insertTable: notOnCells(insertTable),
   insertDivider: notOnCells(insertDivider),
   insertDiagram: notOnCells(insertDiagram),
+  insertForm: notOnCells(insertForm),
 };
 
 export const blockCommandsKeymap = Prec.high(

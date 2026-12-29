@@ -20,6 +20,7 @@ import { markdownDecorationsPlugin } from "./plugin";
 import {
   mergeExtensions,
   footnoteExtension,
+  formExtension,
   highlightExtension,
   mathExtension,
   mermaidExtension,
@@ -38,6 +39,7 @@ const FULL_EXTENSIONS = mergeExtensions([
   footnoteExtension,
   mathExtension,
   mermaidExtension,
+  formExtension,
   tableExtension(),
 ]).extensions;
 
