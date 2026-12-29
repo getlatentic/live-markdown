@@ -8,6 +8,7 @@ import type { EditorView } from "@codemirror/view";
 
 import { blockCommands } from "../format/blockCommands";
 import { formatCommands } from "../format/formatCommands";
+import { putFormula } from "../math/formula";
 import { deleteLineBackward, deleteLineForward, deleteWordBackward, deleteWordForward } from "../interaction/groupDelete";
 import { type Chord, paste, press, type } from "../lineKeys/drive";
 import { autocorrect, compose, copied, cut, drop, press as pressBound } from "./perform";
@@ -138,8 +139,12 @@ const buttons: readonly Action[] = [
     action(name, ["input.format.wrap", "input.format.unwrap", "select.format"], (view) => void command(view), { restyles: "words" }),
   ),
   ...Object.entries(blockCommands).map(([name, command]) =>
-    action(name, ["input.format.heading", "input.format.list", "input.format.task", "input.format.blockquote", "input.format.code-block", "input.format.table"], (view) => void command(view), { ...LINES, shows: name === "toggleCodeBlock", opensLine: name === "toggleCodeBlock", marksItems: /List$|quote$/.test(name), quotes: name === "toggleBlockquote" }),
+    action(name, ["input.format.heading", "input.format.list", "input.format.task", "input.format.blockquote", "input.format.code-block", "input.format.table", "input.format.divider", "input.format.diagram"], (view) => void command(view), { ...LINES, shows: name === "toggleCodeBlock", opensLine: /^insert|CodeBlock$/.test(name), marksItems: /List$|quote$/.test(name), quotes: name === "toggleBlockquote" }),
   ),
 ];
 
-export const ACTIONS: readonly Action[] = [...keys, ...typed, ...clipboard, ...buttons];
+const formulas: readonly Action[] = [false, true].map((ownLine) =>
+  action(ownLine ? "a formula on its own line" : "a formula in the text", ownLine ? ["input.format.math"] : ["input.paste"], (view) => void putFormula(view, { tex: "12", ownLine }), { ...LINES, opensLine: ownLine }),
+);
+
+export const ACTIONS: readonly Action[] = [...keys, ...typed, ...clipboard, ...buttons, ...formulas];

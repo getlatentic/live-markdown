@@ -20,23 +20,13 @@ import { type Command, EditorView, keymap } from "@codemirror/view";
 import { TAB } from "../core/containerColumns";
 import { notOnCells } from "../core/selectedCells";
 import { fenceContentFrom } from "../code/fenceContent";
-import { blockPrefixEnd, lineStructure, type LineStructure } from "../core/lineStructure";
-import { treeAt } from "../core/treeAt";
-import { breakStyled } from "../inline/break";
+import type { LineStructure } from "../core/lineStructure";
 import type { Replacement } from "../structure/print";
+import { fencedCodeAt, tableAround } from "./blocksAround";
 import { caretToText, lineCommand, markerPut, type SelectedLine } from "./lineCommand";
 import { toggleBlockquote } from "./quoteCommand";
+import { insertBlock } from "./putBlock";
 import { codeIndents, fencePrefix, indentedCodeAt, sharedPrefix } from "./indentedCode";
-
-/** The slice of Lezer's SyntaxNode the code-block toggle walks. */
-type SyntaxNodeLike = {
-  readonly name: string;
-  readonly from: number;
-  readonly to: number;
-  readonly parent: SyntaxNodeLike | null;
-  readonly firstChild: SyntaxNodeLike | null;
-  readonly nextSibling: SyntaxNodeLike | null;
-};
 
 // Heading, bullet, and ordered are mutually-exclusive line types: setting one
 // replaces any other already on the line (so `- x` → heading is `## x`, not
@@ -169,22 +159,6 @@ const toggleTaskList = lineCommand("input.format.task", (state, entries) => {
 
 /* -------- Code block (toggle fenced block around selection) -------- */
 
-/** The fenced code block the parser places `pos` in, fence lines included. */
-function fencedCodeAt(state: EditorState, pos: number): { from: number; to: number; marks: { from: number; to: number }[] } | null {
-  // Both sides: a caret at a block's very end touches it only from the left.
-  for (const side of [1, -1] as const) {
-    for (let node: SyntaxNodeLike | null = treeAt(state, pos).resolveInner(pos, side) as unknown as SyntaxNodeLike; node; node = node.parent) {
-      if (node.name !== "FencedCode") continue;
-      const marks: { from: number; to: number }[] = [];
-      for (let child = node.firstChild; child; child = child.nextSibling) {
-        if (child.name === "CodeMark") marks.push({ from: child.from, to: child.to });
-      }
-      return { from: node.from, to: node.to, marks };
-    }
-  }
-  return null;
-}
-
 /** Take the fence lines off the block the caret is in. An unclosed block has
  *  only its opening fence to take. What stands before the opening fence (a
  *  list marker, `> `) stays, and the first content line moves up behind it in
@@ -245,13 +219,6 @@ function lastSelectedLine(state: EditorState, first: Line, to: number): Line {
   return last;
 }
 
-/** The table the line that ends at `end` is a row of. */
-function tableAround(state: EditorState, end: number): { from: number; to: number } | null {
-  let node: SyntaxNodeLike | null = treeAt(state, end).resolveInner(end, -1);
-  while (node && node.name !== "Table") node = node.parent;
-  return node;
-}
-
 /** The lines a new fence goes around: the selected ones, widened to the
  *  whole of a code block or a table at either end. */
 function linesToFence(state: EditorState, from: number, to: number): [Line, Line] {
@@ -281,49 +248,15 @@ const TABLE_SKELETON = "| Header | Header |\n| --- | --- |\n| Cell | Cell |";
 // caret lands ready to type the first column header ("| " → 2 chars in).
 const FIRST_CELL_OFFSET = 2;
 
-/** A list item with a marker and nothing after it. */
-function isEmptyItem(state: EditorState, line: Line): boolean {
-  const { list, quote, inCode } = lineStructure(state, line);
-  return !!list && !quote && !inCode && state.sliceDoc(blockPrefixEnd(state, line), line.to).trim() === "";
-}
+const insertTable = insertBlock(TABLE_SKELETON, { from: FIRST_CELL_OFFSET, to: FIRST_CELL_OFFSET + "Header".length }, "input.format.table");
 
-/** The line a table asked for at `pos` goes on or under: the caret's line, the
- *  last one of the table it is in, or
- *  the closing fence of the code block it is in. Null in a block with no
- *  closing fence, where nothing can go below. */
-function tableAnchor(state: EditorState, pos: number): Line | null {
-  const { to } = state.doc.lineAt(pos);
-  const block = fencedCodeAt(state, to);
-  if (!block) return state.doc.lineAt(tableAround(state, to)?.to ?? pos);
-  return block.marks.length > 1 ? state.doc.lineAt(block.to) : null;
-}
+/* -------- Insert a line across the page, a diagram -------- */
 
-// The skeleton takes the place of a blank line or an empty list item, and
-// goes under a line with text. A blank line stands on each side that has text:
-// without one a list or a quote above takes the table in as more of its own
-// text, and a line below is read as another row.
-const insertTable: Command = (view) => {
-  const { state } = view;
-  const line = tableAnchor(state, state.selection.main.from);
-  if (!line) return false;
-  const replacesLine = line.text.trim().length === 0 || isEmptyItem(state, line);
+const insertDivider = insertBlock("---", { from: 3, to: 3 }, "input.format.divider");
 
-  const hasText = (number: number): boolean => number >= 1 && number <= state.doc.lines && state.doc.line(number).text.trim() !== "";
-  const prefix = replacesLine ? (hasText(line.number - 1) ? "\n" : "") : "\n\n";
-  const suffix = hasText(line.number + 1) ? "\n" : "";
-  // A style that goes on past the line ends in front of the table.
-  const { inCode } = lineStructure(state, line);
-  const ended = replacesLine || inCode ? { from: replacesLine ? line.from : line.to, to: line.to, before: "", after: "" } : breakStyled(state, line.to, line.to, true);
-  const { from } = ended;
-  const caret = from + ended.before.length + prefix.length + FIRST_CELL_OFFSET;
-
-  view.dispatch({
-    changes: { from, to: ended.to, insert: `${ended.before}${prefix}${TABLE_SKELETON}${suffix}${ended.after}` },
-    selection: EditorSelection.range(caret, caret + "Header".length),
-    userEvent: "input.format.table",
-  });
-  return true;
-};
+const DIAGRAM_START = "```mermaid\nflowchart TD\n  ";
+const DIAGRAM_FIRST = "Start";
+const insertDiagram = insertBlock(`${DIAGRAM_START}${DIAGRAM_FIRST} --> End\n\`\`\``, { from: DIAGRAM_START.length, to: DIAGRAM_START.length + DIAGRAM_FIRST.length }, "input.format.diagram");
 
 export const blockCommands = {
   toggleHeading1: notOnCells(makeToggleHeading(1)),
@@ -335,6 +268,8 @@ export const blockCommands = {
   toggleBlockquote: notOnCells(toggleBlockquote),
   toggleCodeBlock: notOnCells(toggleCodeBlock),
   insertTable: notOnCells(insertTable),
+  insertDivider: notOnCells(insertDivider),
+  insertDiagram: notOnCells(insertDiagram),
 };
 
 export const blockCommandsKeymap = Prec.high(

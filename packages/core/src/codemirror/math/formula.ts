@@ -1,0 +1,181 @@
+/**
+ * Formulas as things a person puts in, picks and changes, with no `$` typed.
+ * A `$` typed in the note can pair with any other on its line, so what is put
+ * in is read back first: it goes in only where it is a formula, and where the
+ * formulas beside it stay as they were.
+ */
+
+import { ChangeSet, EditorSelection, type EditorState, type TransactionSpec } from "@codemirror/state";
+import type { EditorView } from "@codemirror/view";
+
+import { AS_MARKDOWN } from "../clipboard/copiedFrom";
+import { pasteText } from "../clipboard/pasteCopied";
+import { docTree, inCode } from "../core/codeContext";
+import { isDrawnLine } from "../core/drawnWholeLine";
+import { textStartFrom } from "../core/textStart";
+import { visitRange } from "../core/visitRange";
+import { putBlock } from "../format/putBlock";
+import { DISPLAY_LINE_RE, INLINE_MATH_RE, isLoneMark } from "./mathLines";
+import { mathPlugin } from "./mathPlugin";
+import { MathWidget } from "./mathWidget";
+
+export interface FormulaText {
+  /** The LaTeX, without the `$` around it. */
+  readonly tex: string;
+  /** Large, on a line of its own; not in the text. */
+  readonly ownLine: boolean;
+}
+
+export interface Formula extends FormulaText {
+  /** Where its source is in the note. */
+  readonly from: number;
+  readonly to: number;
+}
+
+/** The formula drawn over exactly `from` to `to`. */
+export function formulaAt(state: EditorState, from: number, to: number): Formula | null {
+  const found = formulaFrom(state, from);
+  return found?.to === to ? found : null;
+}
+
+/** The formula drawn from `at` on. */
+export function formulaFrom(state: EditorState, at: number): Formula | null {
+  let found: Formula | null = null;
+  state.field(mathPlugin, false)?.decorations.between(at, at, (from, to, { spec }) => {
+    if (from === at && spec.widget instanceof MathWidget) found = { from, to, tex: spec.widget.tex, ownLine: spec.widget.displayMode };
+  });
+  return found;
+}
+
+interface Put {
+  readonly spec: TransactionSpec;
+  /** What is to be selected first, for an edit that goes over the selection. */
+  readonly over?: { readonly anchor: number; readonly head: number };
+}
+
+const MATH = "input.format.math";
+
+const BLANK_LINE = /^\s*$/;
+const COMMENT = /(?<!\\)%.*$/gm;
+
+/** In the text a formula is on one line, so a comment would take the rest of it. */
+const inOneLine = (tex: string): string => tex.replace(COMMENT, "").replace(/\s*\n\s*/g, " ").trim();
+
+const linesOf = (tex: string): string[] => tex.trim().split(/\r?\n/).filter((line) => !BLANK_LINE.test(line));
+
+/** The source of a formula on its own line. Null for one that a line of `$$`
+ *  would end early. */
+function blockSource(state: EditorState, tex: string, pos: number, indent = ""): string | null {
+  const lines = linesOf(tex);
+  if (lines.length === 0 || lines.some((line) => line.trim() === "$$")) return null;
+  const unclosed = state.field(mathPlugin, false)?.unclosed ?? null;
+  // Below a `$$` that nothing closes, another one would close it.
+  if (unclosed !== null && unclosed < pos) return lines.length === 1 ? `$$${lines[0]}$$` : null;
+  return ["$$", ...lines, "$$"].map((line) => indent + line).join("\n");
+}
+
+const formulasIn = (text: string): string[] => [...text.matchAll(INLINE_MATH_RE)].map((match) => match[1]);
+
+/** The space on each side with which `$tex$` between `before` and `after` is a
+ *  formula, and those beside it stay. */
+function spacing(before: string, after: string, tex: string): [string, string] | null {
+  const wanted = JSON.stringify([...formulasIn(before), tex, ...formulasIn(after)]);
+  const ways: [string, string][] = [["", ""], [" ", ""], ["", " "], [" ", " "]];
+  return ways.find(([left, right]) => JSON.stringify(formulasIn(`${before}${left}$${tex}$${right}${after}`)) === wanted) ?? null;
+}
+
+const isLiteral = (state: EditorState, from: number, to: number): boolean => inCode(docTree(state), from) || inCode(docTree(state), Math.max(from, to - 1));
+
+/** How many styles the caret's line has. A sign that opens one in the middle
+ *  of a word does not in front of a `$`. */
+function stylesOn(state: EditorState): number {
+  const line = state.doc.lineAt(state.selection.main.head);
+  let count = 0;
+  visitRange(docTree(state), line.from, line.to, ({ name }) => {
+    if (/^(?:Strong)?Emphasis$|^Strikethrough$/.test(name)) count += 1;
+    return true;
+  });
+  return count;
+}
+
+/** A formula in the text goes in as pasted markdown does, by the same rules:
+ *  behind a line's marker, out of the way of a style, and off the lines of a
+ *  drawn block. */
+function putInText(state: EditorState, tex: string, from: number, to: number): Put | null {
+  const line = state.doc.lineAt(from);
+  if (tex === "" || to > line.to || isLiteral(state, from, to)) return null;
+  // Beside a drawn block it gets a line of its own.
+  const space = isDrawnLine(state, line) ? ["", ""] : spacing(state.sliceDoc(line.from, from), state.sliceDoc(to, line.to), tex);
+  if (!space) return null;
+  const anchor = from === to ? Math.max(from, textStartFrom(state, from) ?? from) : from;
+  const over = { anchor, head: Math.max(anchor, to) };
+  const selected = state.update({ selection: over, filter: false }).state;
+  const spec = pasteText(selected, `${space[0]}$${tex}$${space[1]}`, AS_MARKDOWN);
+  const after = selected.update(spec).state;
+  const isFormula = formulasIn(after.doc.lineAt(after.selection.main.head).text).includes(tex);
+  return isFormula && stylesOn(after) >= stylesOn(selected) ? { spec, over } : null;
+}
+
+/** Puts the formula on a line of its own at `from`, in place of what is there to `to`. */
+function putOnOwnLine(state: EditorState, tex: string, from: number, to: number): Put | null {
+  const cut = state.changes({ from, to });
+  const without = from === to ? state : state.update({ changes: cut }).state;
+  const block = blockSource(without, tex, from);
+  const put = block === null ? null : putBlock(without, from, block);
+  if (block === null || put === null) return null;
+  const changes: ChangeSet = cut.compose(without.changes(put.changes));
+  const spec = { changes, selection: EditorSelection.cursor(put.start + block.length), userEvent: MATH };
+  // An edit in a quote can get the marks of the quote, and no formula is drawn behind those.
+  const after = state.update(spec).state;
+  const last = after.doc.lineAt(after.selection.main.head).text;
+  return isLoneMark(last) || DISPLAY_LINE_RE.test(last) ? { spec } : null;
+}
+
+/** A formula drawn as a block changes where it stands, at its own indent. */
+function changeBlock(state: EditorState, { from, to }: Formula, { tex, ownLine }: FormulaText): Put | null {
+  const indent = /^\s*/.exec(state.doc.lineAt(from).text)![0];
+  const text = inOneLine(tex);
+  const insert = ownLine ? blockSource(state, tex, from, indent) : spacing("", "", text) && `${indent}$${text}$`;
+  return insert ? { spec: { changes: { from, to, insert }, selection: EditorSelection.cursor(from + insert.length), userEvent: MATH } } : null;
+}
+
+function put(state: EditorState, text: FormulaText, from: number, to: number): Put | null {
+  const old = formulaAt(state, from, to);
+  if (old?.ownLine) return changeBlock(state, old, text);
+  if (text.ownLine) return putOnOwnLine(state, text.tex, from, to);
+  return putInText(state, inOneLine(text.tex), from, to);
+}
+
+/** Puts a formula in place of what is at `over`, or at the caret. False, and
+ *  nothing is changed, where it would not be read as one. */
+export function putFormula(view: EditorView, text: FormulaText, over?: { from: number; to: number }): boolean {
+  const { from, to } = over ?? { from: view.state.selection.main.head, to: view.state.selection.main.head };
+  const done = put(view.state, text, from, to);
+  if (!done) return false;
+  if (done.over) view.dispatch({ selection: done.over, filter: false });
+  view.dispatch({ ...done.spec, scrollIntoView: true });
+  return true;
+}
+
+/** What a formula asked for now starts from: the one that is selected, the
+ *  words that are, or nothing at the caret. Words with a style or a link in
+ *  them stay, as a formula has none. */
+export function formulaToPut(state: EditorState): Formula {
+  const { from, to, head } = state.selection.main;
+  const selected = formulaAt(state, from, to);
+  if (selected) return selected;
+  const caret = { tex: "", ownLine: false, from: head, to: head };
+  if (from === to || state.doc.lineAt(from).to < to || !isPlain(state, from, to)) return caret;
+  const words = state.sliceDoc(from, to);
+  const lead = words.length - words.trimStart().length;
+  return { tex: words.trim(), ownLine: false, from: from + lead, to: from + lead + words.trim().length };
+}
+
+function isPlain(state: EditorState, from: number, to: number): boolean {
+  let plain = !state.sliceDoc(from, to).includes("$");
+  visitRange(docTree(state), from, to, (node) => {
+    if (node.from < to && node.to > from && !node.type.is("Block") && !node.type.isTop) plain = false;
+    return plain;
+  });
+  return plain;
+}

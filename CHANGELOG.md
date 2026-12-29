@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Formulas can be put in and changed without typing `$`.** `putFormula` puts
+  LaTeX in the text or on its own line, only where it reads as a formula.
+  `formulaEditing` opens a formula in a panel of the host's: a click selects it,
+  and a double-click or Enter opens it.
+- **`insertDivider` and `insertDiagram`** are block commands beside `insertTable`.
+
+### Fixed
+
+- **A table put in with the caret in front of a formula** goes under the
+  formula. It went between the lines of its source.
+
 ## [0.9.0] - 2026-12-29
 
 ### Added

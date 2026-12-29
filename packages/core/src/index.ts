@@ -79,7 +79,10 @@ export {
 } from "./codemirror/extensions";
 // KaTeX is fetched on the first expression, so anything that MEASURES rendered
 // math — an export, a test — has to wait for it.
-export { mathTypesettingSettled } from "./codemirror/math/mathWidget";
+export { mathTypesettingSettled, renderMathInto } from "./codemirror/math/mathWidget";
+// Formulas put in, picked and changed from a panel of the host's.
+export { type Formula, type FormulaText, formulaToPut, putFormula } from "./codemirror/math/formula";
+export { formulaEditing, type OpenFormula } from "./codemirror/math/formulaEditing";
 
 // Mermaid rendering, reusable outside the editor: the document export ships
 // the same SVGs the editor shows; the clipboard embeds pre-rasterised PNGs.
