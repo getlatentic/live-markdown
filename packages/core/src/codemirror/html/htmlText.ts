@@ -17,13 +17,20 @@ const SANITIZE_CONFIG = {
 /** Longer HTML stays as text: it is read again on each edit of it. */
 const LONGEST_DRAWN = 100_000;
 
+/** Styles that draw a part somewhere else than its place in the text. */
+const MOVES = ["position", "transform", "translate", "scale", "rotate", "zoom", "offset"];
+const MARGINS = ["margin-top", "margin-right", "margin-bottom", "margin-left"];
+
 /** `html` with nothing in it that leaves its place on the page, over the text or
  *  over the app. */
 function inPlace(html: string): string {
   if (!/\sstyle=/i.test(html)) return html;
   const page = document.createElement("template");
   page.innerHTML = html;
-  for (const element of page.content.querySelectorAll<HTMLElement>("[style]")) element.style.removeProperty("position");
+  for (const { style } of page.content.querySelectorAll<HTMLElement>("[style]")) {
+    for (const name of MOVES) style.removeProperty(name);
+    if (MARGINS.some((name) => style.getPropertyValue(name).includes("-"))) for (const name of MARGINS) style.setProperty(name, "0");
+  }
   return page.innerHTML;
 }
 

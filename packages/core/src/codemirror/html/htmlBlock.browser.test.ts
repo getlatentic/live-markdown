@@ -106,6 +106,15 @@ describe("drawn HTML", () => {
 });
 
 describe("the look of drawn HTML", () => {
+  it("stays in its place, however wide a part of it is", () => {
+    open('Above\n\n<div>\n<p style="width:300vw;box-shadow:0 0 0 999px red">wide</p>\n</div>\n\nBelow');
+    const box = block()!;
+    expect(box.scrollWidth).toBeGreaterThan(box.clientWidth);
+    expect(editor.view.contentDOM.scrollWidth).toBeLessThanOrEqual(editor.view.contentDOM.clientWidth);
+    const above = editor.view.dom.querySelector(".cm-line")!.getBoundingClientRect();
+    expect(document.elementFromPoint(above.left + 5, above.top + above.height / 2)!.closest(".cm-html-block")).toBeNull();
+  });
+
   it("is the note's, whatever the app has done to plain tags", () => {
     const reset = document.head.appendChild(document.createElement("style"));
     reset.textContent = "h2, p, ul, li, th, summary { margin: 0; padding: 0; font: inherit; list-style: none; }";

@@ -106,6 +106,7 @@ describe("clean HTML", () => {
     ["link of a drawing", '<svg><a xlink:href="https://e.example/"><text>go</text></a></svg>', /href/],
     ["link of a formula", '<math><mtext href="https://e.example/">go</mtext></math>', /href/],
     ["picture over the app", '<img src="a.png" style="position:fixed;inset:0">', /position/],
+    ["words over the page", '<b style="transform:scale(9);margin:-9em;color:red">a</b>', /transform|-9/],
   ])("has no %s", (_what, html, unwanted) => {
     expect(sanitizedHtml(html)).not.toMatch(unwanted);
   });

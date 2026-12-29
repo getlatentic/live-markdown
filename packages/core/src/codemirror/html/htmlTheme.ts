@@ -40,6 +40,9 @@ export const htmlTheme = EditorView.theme({
   ".cm-html-block": {
     fontSize: "0.9375em",
     lineHeight: "1.55",
+    // What is wider scrolls here, and does not go over the page.
+    overflowX: "auto",
+    overflowY: "hidden",
   },
   // An app takes the look of plain tags away for its own page. `:where` adds no
   // weight, so each rule under this one wins over it.

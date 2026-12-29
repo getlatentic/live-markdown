@@ -103,7 +103,7 @@ function isOneBlock(state: EditorState, { spec, from, to }: Put): boolean {
  *  False, and nothing is changed, where it would not be drawn. */
 export function putHtml(view: EditorView, html: string, over: { from: number; to: number } = htmlToPut(view.state)): boolean {
   const { state } = view;
-  if (htmlProblem(html) !== null) return false;
+  if (state.readOnly || htmlProblem(html) !== null) return false;
   const lines = linesOf(html);
   const old = over.from < over.to ? htmlAt(state, over.to) : null;
   if (over.from < over.to && old?.from !== over.from) return false;
