@@ -2,6 +2,8 @@
 
 import { EditorView } from "@codemirror/view";
 
+import { CLEAR, FAINT, QUIET } from "../core/tints";
+
 /** The classes the note's own parts have, by the tag that means the same. A
  *  host's theme for the note is then the theme of its HTML too. */
 export const NOTE_CLASSES: Readonly<Record<string, string>> = {
@@ -15,10 +17,6 @@ export const NOTE_CLASSES: Readonly<Record<string, string>> = {
   ":not(pre) > code, kbd, samp": "cm-inline-code",
   pre: "cm-fenced-code",
 };
-
-const FAINT = "color-mix(in srgb, currentColor 12%, transparent)";
-const CLEAR = "color-mix(in srgb, currentColor 30%, transparent)";
-const QUIET = "color-mix(in srgb, currentColor 62%, transparent)";
 
 const icon = (paths: string): string =>
   `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`)}")`;

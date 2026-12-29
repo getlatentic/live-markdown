@@ -21,6 +21,11 @@
   takes the look of the note, whatever the page does to plain tags.
 - **`insertDivider` and `insertDiagram`** are block commands beside `insertTable`.
 
+### Changed
+
+- **Tables have thin lines between their rows**, and no box or grey header, as
+  tables written in HTML have.
+
 ### Fixed
 
 - **A diagram in a quote stays drawn** while text is typed above it.
