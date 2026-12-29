@@ -5,6 +5,7 @@ import { type ChangeSpec, EditorSelection, type EditorState, type Line } from "@
 import type { Command } from "@codemirror/view";
 
 import { drawnBlocks } from "../core/drawnBlocks";
+import { caretToEditor } from "../core/heldInput";
 import { blockPrefixEnd, lineStructure } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
 import { breakStyled } from "../inline/break";
@@ -71,6 +72,7 @@ export function putBlock(state: EditorState, pos: number, block: string): PutBlo
  *  its start. */
 export function insertBlock(block: string, selected: { from: number; to: number }, userEvent: string): Command {
   return (view) => {
+    caretToEditor(view);
     const put = putBlock(view.state, view.state.selection.main.from, block);
     if (!put) return false;
     view.dispatch({

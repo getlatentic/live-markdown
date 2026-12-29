@@ -4,6 +4,7 @@
 import { Prec } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 
+import { markersHidden } from "../core/markersHidden";
 import type { MarkdownExtension } from "../extensions/types";
 import { type Formula, formulaAt, formulaFrom } from "./formula";
 
@@ -21,7 +22,7 @@ const select = (view: EditorView, { from, to }: Formula): void => view.dispatch(
 export function formulaEditing(open: OpenFormula): MarkdownExtension {
   const openSelected = (view: EditorView): boolean => {
     const { from, to, empty } = view.state.selection.main;
-    const formula = empty ? null : formulaAt(view.state, from, to);
+    const formula = empty || !markersHidden(view.state) ? null : formulaAt(view.state, from, to);
     if (formula) open(view, formula);
     return formula !== null;
   };

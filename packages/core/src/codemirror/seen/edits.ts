@@ -25,7 +25,7 @@ const theTypedLetterComes = (before: string, after: string): boolean =>
   after.length === before.length + 1 && after.includes(TYPED) && isWithin(before, after);
 
 /** A code block shows its markers, and a table draws text of its own. */
-const { toggleCodeBlock: _code, insertTable: _table, ...lineCommands } = blockCommands;
+const { toggleCodeBlock: _code, insertTable: _table, insertDiagram: _diagram, ...lineCommands } = blockCommands;
 
 const commands: Edit[] = Object.entries({ ...formatCommands, ...lineCommands }).map(([name, command]) => ({
   name,

@@ -18,6 +18,8 @@ import { countColumn, EditorSelection, type ChangeSpec, type EditorState, type L
 import { type Command, EditorView, keymap } from "@codemirror/view";
 
 import { TAB } from "../core/containerColumns";
+import { caretToEditor, isTypingElsewhere } from "../core/heldInput";
+import { markersHidden } from "../core/markersHidden";
 import { notOnCells } from "../core/selectedCells";
 import { fenceContentFrom } from "../code/fenceContent";
 import type { LineStructure } from "../core/lineStructure";
@@ -233,7 +235,12 @@ function linesToFence(state: EditorState, from: number, to: number): [Line, Line
  *  that block's fences off; anywhere else it fences the selected lines. The
  *  block comes from the parser, so prose between two blocks is never mistaken
  *  for code. */
+const insertCode = insertBlock("```\n\n```", { from: 4, to: 4 }, "input.format.code-block");
+
 const toggleCodeBlock: Command = (view) => {
+  caretToEditor(view);
+  // Fences around a row would take the table apart.
+  if (markersHidden(view.state) && tableAround(view.state, view.state.selection.main.head)) return insertCode(view);
   const sel = view.state.selection.main;
   const block = fencedCodeAt(view.state, sel.from);
   if (block && block.marks.length > 0) unfence(view, block);
@@ -258,14 +265,18 @@ const DIAGRAM_START = "```mermaid\nflowchart TD\n  ";
 const DIAGRAM_FIRST = "Start";
 const insertDiagram = insertBlock(`${DIAGRAM_START}${DIAGRAM_FIRST} --> End\n\`\`\``, { from: DIAGRAM_START.length, to: DIAGRAM_START.length + DIAGRAM_FIRST.length }, "input.format.diagram");
 
+/** For a kind of line, which a row of a table can not be. While a cell is typed
+ *  in, the editor's caret is on some other line. */
+const onLines = (command: Command): Command => notOnCells((view) => isTypingElsewhere(view) || command(view));
+
 export const blockCommands = {
-  toggleHeading1: notOnCells(makeToggleHeading(1)),
-  toggleHeading2: notOnCells(makeToggleHeading(2)),
-  toggleHeading3: notOnCells(makeToggleHeading(3)),
-  toggleBulletList: notOnCells(toggleBulletList),
-  toggleOrderedList: notOnCells(toggleOrderedList),
-  toggleTaskList: notOnCells(toggleTaskList),
-  toggleBlockquote: notOnCells(toggleBlockquote),
+  toggleHeading1: onLines(makeToggleHeading(1)),
+  toggleHeading2: onLines(makeToggleHeading(2)),
+  toggleHeading3: onLines(makeToggleHeading(3)),
+  toggleBulletList: onLines(toggleBulletList),
+  toggleOrderedList: onLines(toggleOrderedList),
+  toggleTaskList: onLines(toggleTaskList),
+  toggleBlockquote: onLines(toggleBlockquote),
   toggleCodeBlock: notOnCells(toggleCodeBlock),
   insertTable: notOnCells(insertTable),
   insertDivider: notOnCells(insertDivider),

@@ -51,6 +51,10 @@ export interface CellEditingSurface {
   /** Called after the widget DOM was patched or recreated: re-attach the
    *  editing UI, preserving live text, caret, and focus. */
   reanchor(view: EditorView): void;
+  /** Where the caret is in the note, whose cell has the live text. */
+  caretInNote(view: EditorView): number | null;
+  /** Begin editing the cell at `pos` of the note, with the caret there. */
+  resume(view: EditorView, pos: number): boolean;
   /** Write the live text (if changed) in the cell. The edit goes on. */
   write(view: EditorView): void;
   /** Write the live text (if changed) in the cell; ends the edit. */

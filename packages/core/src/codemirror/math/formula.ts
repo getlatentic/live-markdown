@@ -14,6 +14,8 @@ import { docTree, inCode } from "../core/codeContext";
 import { isDrawnLine } from "../core/drawnWholeLine";
 import { textStartFrom } from "../core/textStart";
 import { visitRange } from "../core/visitRange";
+import { markersHidden } from "../core/markersHidden";
+import { cellAround } from "../table/tableGeometry";
 import { putBlock } from "../format/putBlock";
 import { DISPLAY_LINE_RE, INLINE_MATH_RE, isLoneMark } from "./mathLines";
 import { mathPlugin } from "./mathPlugin";
@@ -98,12 +100,24 @@ function stylesOn(state: EditorState): number {
   return count;
 }
 
+/** A formula in a cell of a table. A pipe would end the cell. */
+function putInCell(state: EditorState, cell: { from: number; to: number }, tex: string, from: number, to: number): Put | null {
+  if (to > cell.to) return null;
+  const formula = tex.replace(/\\\|/g, "\\Vert ").replace(/\|/g, "\\vert ").trim();
+  const space = spacing(state.sliceDoc(cell.from, from), state.sliceDoc(to, cell.to), formula);
+  if (!space) return null;
+  const before = `${space[0]}$${formula}$`;
+  return { spec: { changes: { from, to, insert: before + space[1] }, selection: EditorSelection.cursor(from + before.length), userEvent: MATH } };
+}
+
 /** A formula in the text goes in as pasted markdown does, by the same rules:
  *  behind a line's marker, out of the way of a style, and off the lines of a
  *  drawn block. */
 function putInText(state: EditorState, tex: string, from: number, to: number): Put | null {
   const line = state.doc.lineAt(from);
   if (tex === "" || to > line.to || isLiteral(state, from, to)) return null;
+  const cell = markersHidden(state) ? cellAround(state, from) : null;
+  if (cell) return putInCell(state, cell, tex, from, to);
   // Beside a drawn block it gets a line of its own.
   const space = isDrawnLine(state, line) ? ["", ""] : spacing(state.sliceDoc(line.from, from), state.sliceDoc(to, line.to), tex);
   if (!space) return null;

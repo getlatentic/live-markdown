@@ -81,6 +81,7 @@ export {
 // math — an export, a test — has to wait for it.
 export { mathTypesettingSettled, renderMathInto } from "./codemirror/math/mathWidget";
 // Formulas put in, picked and changed from a panel of the host's.
+export { caretToEditor, typeAtCaret } from "./codemirror/core/heldInput";
 export { type Formula, type FormulaText, formulaToPut, putFormula } from "./codemirror/math/formula";
 export { formulaEditing, type OpenFormula } from "./codemirror/math/formulaEditing";
 
