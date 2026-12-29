@@ -57,6 +57,17 @@ function typeInCell({ editor }: { editor: MarkdownEditor }, at: number): void {
   document.execCommand("insertText", false, "ẹ");
 }
 
+/** The text of every cell. An editor draws only what is near the screen, so
+ *  the whole note is brought there first. */
+async function cellsDrawn({ parent, editor: { view } }: { parent: HTMLElement; editor: MarkdownEditor }): Promise<(string | null)[]> {
+  parent.scrollIntoView({ block: "start" });
+  await vi.waitFor(() => {
+    view.requestMeasure();
+    expect(view.viewport).toEqual({ from: 0, to: view.state.doc.length });
+  });
+  return [...view.dom.querySelectorAll("[data-row][data-col]")].map((cell) => cell.textContent);
+}
+
 it("ends with one text, drawn the same in both", { timeout: 120_000 }, async () => {
   const logged = vi.spyOn(console, "error");
   await fc.assert(
@@ -94,8 +105,8 @@ it("ends with one text, drawn the same in both", { timeout: 120_000 }, async () 
       expect(errors).toEqual([]);
       expect(logged.mock.calls).toEqual([]);
       expect(windows.map(({ editor }) => editor.view.state.doc.toString())).toEqual([text, text]);
-      const [a, b] = windows.map(({ editor }) => [...editor.view.dom.querySelectorAll("[data-row][data-col]")].map((cell) => cell.textContent));
-      expect(a).toEqual(b);
+      const a = await cellsDrawn(windows[0]);
+      expect(await cellsDrawn(windows[1])).toEqual(a);
       close();
     }),
     { numRuns: RUNS, seed: SEED, endOnFailure: true },
