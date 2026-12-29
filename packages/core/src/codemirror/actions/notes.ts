@@ -6,6 +6,7 @@ export const BLOCKS: readonly string[] = [
   "> _\n> _", "> - _\n> - _", "> 1. _\n>    - _", "- > _", "- # _\n- _",
   "```\n_\n_\n```", "- _\n  ```\n  _\n  ```", "| _ | _ |\n| - | - |\n| _ | _ |", "$$\n_\n$$", "---\n\n_", "_\n\n---\n_", "- _\n\n  ---", "---\n# _",
   "_ _\n# _ #\n- _ _", "- _\n- _\n\n# _ #", "# _ #\n# _ #", "_ _\n<p>_</p>\n\n_", "- _\n\n  <p>_</p>\n- _",
+  "_\n\n<p>\n_</p>\n\n_", "- _\n\n  <p>\n  _</p>\n- _", "> <p>\n> _</p>\n\n_",
   // Tasks and numbers under other items, and in a quote.
   "- _\n  - [ ] _", "> - [ ] _\n> - _", "> 1. _\n>    1. _", "> - _\n>   - [ ] _", "> - _\n>   _",
   // Lines written without the marks or the indent of the block they are in.
@@ -48,12 +49,15 @@ export interface Place {
  *  two ends. */
 function drawnLines(lines: readonly string[]): boolean[] {
   let inFormula = false;
+  let inHtml = false;
   return lines.map((line) => {
     if (line === "$$") {
       inFormula = !inFormula;
       return true;
     }
-    return inFormula || /^ *[|<]/.test(line);
+    // HTML goes on until a line with no text.
+    inHtml = line.replace(/^[ >]+/, "") !== "" && (inHtml || /^[ >]*</.test(line));
+    return inFormula || inHtml || /^ *\|/.test(line);
   });
 }
 

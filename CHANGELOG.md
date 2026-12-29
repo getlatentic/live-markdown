@@ -12,10 +12,20 @@
   LaTeX in the text or on its own line, only where it reads as a formula.
   `formulaEditing` opens a formula in a panel of the host's: a click selects it,
   and a double-click or Enter opens it.
+- **HTML over several lines is drawn**, and can be put in and changed. A click
+  selects it, and a double-click, Enter or its Edit button opens it.
+  `openHtmlFacet` gives it a panel of the host's, `putHtml` puts it in the note,
+  and `htmlProblem` says why HTML can not be drawn. Scripts are left out.
 - **`insertDivider` and `insertDiagram`** are block commands beside `insertTable`.
 
 ### Fixed
 
+- **A diagram in a quote stays drawn** while text is typed above it.
+- **A click on a selected picture or drawing** reaches it. The tint of the
+  selection took the click.
+- **A heading, list or quote button on a styled line of a quote** keeps the
+  marks of the quote's next lines. They could go into the code or the link.
+- **Typing in a form** goes on when a host sets text both above and below it.
 - **A heading or list button inside code that goes on over several lines** makes
   that line one. It could fail, or show the code's backticks.
 - **A block put in while the caret is in HTML** goes below the HTML.

@@ -4,7 +4,7 @@
 import type { EditorState, Line } from "@codemirror/state";
 
 import { drawnBlocks } from "./drawnBlocks";
-import { htmlRendersVisibly } from "../html/htmlWidget";
+import { htmlRendersVisibly } from "../html/htmlText";
 import { markersHidden } from "./markersHidden";
 import { treeAt } from "./treeAt";
 
@@ -34,6 +34,12 @@ export function drawnHtmlOn(state: EditorState, line: Line): Span | null {
   const html = markersHidden(state) ? htmlBlockOn(state, line) : null;
   return html && html.from >= line.from && html.to <= line.to && htmlRendersVisibly(state.sliceDoc(html.from, html.to)) ? html : null;
 }
+
+/** Whether the HTML that ends on `line` is drawn, on that line or on several. */
+export const isDrawnHtmlEnd = (state: EditorState, line: Line): boolean => {
+  const html = htmlBlockOn(state, line);
+  return html !== null && state.doc.lineAt(html.to).number === line.number && isDrawnLine(state, line);
+};
 
 /** The block of HTML `line` ends in. */
 export function htmlBlockOn(state: EditorState, line: Line): Span | null {

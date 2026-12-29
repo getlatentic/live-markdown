@@ -8,6 +8,7 @@ import type { EditorView } from "@codemirror/view";
 
 import { blockCommands } from "../format/blockCommands";
 import { formatCommands } from "../format/formatCommands";
+import { putHtml } from "../html/putHtml";
 import { putFormula } from "../math/formula";
 import { deleteLineBackward, deleteLineForward, deleteWordBackward, deleteWordForward } from "../interaction/groupDelete";
 import { type Chord, paste, press, type } from "../lineKeys/drive";
@@ -147,4 +148,8 @@ const formulas: readonly Action[] = [false, true].map((ownLine) =>
   action(ownLine ? "a formula on its own line" : "a formula in the text", ownLine ? ["input.format.math"] : ["input.paste"], (view) => void putFormula(view, { tex: "12", ownLine }), { ...LINES, opensLine: ownLine }),
 );
 
-export const ACTIONS: readonly Action[] = [...keys, ...typed, ...clipboard, ...buttons, ...formulas];
+const html: readonly Action[] = [
+  action("HTML", ["input.format.html"], (view) => void putHtml(view, "<p>12</p>\n<p>34</p>"), { ...LINES, opensLine: true }),
+];
+
+export const ACTIONS: readonly Action[] = [...keys, ...typed, ...clipboard, ...buttons, ...formulas, ...html];

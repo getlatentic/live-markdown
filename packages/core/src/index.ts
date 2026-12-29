@@ -73,6 +73,7 @@ export {
   highlightExtension,
   footnoteExtension,
   formExtension,
+  htmlExtension,
   mathExtension,
   mermaidExtension,
   tableExtension,
@@ -87,6 +88,11 @@ export { type Formula, type FormulaText, formulaToPut, putFormula } from "./code
 export { formulaEditing, type OpenFormula } from "./codemirror/math/formulaEditing";
 
 // Whether a sign typed at a place is text, for a menu that a sign opens.
+// HTML put in and changed from a host's own panel.
+export { type HtmlBlock, htmlToPut, putHtml } from "./codemirror/html/putHtml";
+export { type HtmlProblem, htmlProblem, sanitizedHtml } from "./codemirror/html/htmlText";
+export { drawHtml } from "./codemirror/html/htmlWidget";
+export { type OpenHtml, openHtmlFacet } from "./codemirror/html/htmlEditing";
 export { isProse } from "./codemirror/format/putBlock";
 
 // A form's text as its questions and answers, for an export.

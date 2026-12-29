@@ -6,7 +6,7 @@ import { EditorView } from "@codemirror/view";
 
 import { richCopy } from "../clipboard/copyRich";
 import { parseWhole } from "../core/editorTestHarness";
-import { formExtension, mathExtension } from "../extensions";
+import { formExtension, htmlExtension, mathExtension } from "../extensions";
 import { marked, mount, type, unmount } from "../lineKeys/drive";
 import { pauses } from "../lineKeys/pause";
 import { caretCanRest } from "../seen/seen";
@@ -40,7 +40,7 @@ export async function survey(actions: readonly Action[], notes: readonly string[
   const watch = EditorView.updateListener.of(({ transactions }) => {
     for (const tr of transactions) if (tr.docChanged) made.push(tr.annotation(Transaction.userEvent) ?? "");
   });
-  const watched = [formExtension, mathExtension, { name: "watched", version: "1.0.0", extensions: [history(), richCopy, watch] }];
+  const watched = [formExtension, htmlExtension, mathExtension, { name: "watched", version: "1.0.0", extensions: [history(), richCopy, watch] }];
   let nth = 0;
   const pause = pauses(10_000);
   for (const note of notes) {

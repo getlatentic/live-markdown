@@ -29,6 +29,7 @@ import { grammarAndStockKeysWith, lineEditing, visibleTextKeys } from "./codemir
 import {
   footnoteExtension,
   formExtension,
+  htmlExtension,
   highlightExtension,
   mathExtension,
   mermaidExtension,
@@ -67,6 +68,7 @@ export function builtInModules(): MarkdownExtension[] {
     mathExtension,
     mermaidExtension,
     formExtension,
+    htmlExtension,
     tableExtension(),
   ];
 }

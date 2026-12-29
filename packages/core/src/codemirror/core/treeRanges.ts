@@ -99,13 +99,15 @@ function valuesOf<T extends RangeValue>(set: RangeSet<T>): T[] {
 }
 
 /** A reader of the block nodes named `name`: each gives its ranges, and is
- *  read whole, so the span widens to it. The walk goes into blocks that hold
+ *  read whole, so the span widens to it. A block's range can start in front of
+ *  its node, at the marks of the quote it is in, so whole lines are read. The walk goes into blocks that hold
  *  blocks only, never into a paragraph's inline content. */
 export function nodesNamed<T extends RangeValue>(name: string, rangesOf: (state: EditorState, node: ReturnType<Tree["resolveInner"]>) => Range<T>[]): Reader<T> {
   return (state, tree, span) => {
     const ranges: Range<T>[] = [];
     const widened = { ...span };
-    visitRange(tree, span.from, span.to, (node) => {
+    const to = state.doc.lineAt(Math.min(span.to, state.doc.length)).to;
+    visitRange(tree, span.from, to, (node) => {
       if (node.name !== name) return holdsBlocks(node.type);
       widened.from = Math.min(widened.from, node.from);
       widened.to = Math.max(widened.to, node.to);
