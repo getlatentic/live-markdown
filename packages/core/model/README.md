@@ -47,6 +47,8 @@ The files below are the same rules seen from outside: every state the editor can
 | `LeafBlocks.lean` | The proof that paragraphs, headings, code blocks and tables are read back as the blocks they were written from, and that an edit from one block into another leaves every line it keeps in its block ([structure core](../../../docs/structure-core.md)). |
 | `leaf-blocks.tsv` | How the proved reader reads 4096 notes, for `structure/leafModel.test.ts`. Made with `--run`. |
 | `leaf-edits.tsv` | What 3072 edits across blocks make of a note, by the proved definition. Made with `edits` at the end of that command. |
+| `DrawnBlocks.lean` | The proof that code, HTML, a formula and a line across the page are drawn as they were written wherever they are put in a note, and that putting one in, changing it or taking it out leaves all else that is drawn as it was. |
+| `drawn-blocks.tsv` | What the proved reader draws of 20736 notes, for `core/drawnBlocksModel.test.ts`. Made with `--run`. |
 | `FormText.lean` | The grammar of a form, and the proof that what is written from questions is read back as the same questions, that a change of one question leaves every other one as it was however the form was written, and that no line that is written ends the block. |
 | `form-readings.tsv` | How the proved reader reads 13932 forms, for `form/formModel.test.ts`. Made with `--run`. |
 | `form-writings.tsv` | How the proved writer writes 1170 questions. Made with `write` at the end of that command. |

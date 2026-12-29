@@ -36,7 +36,10 @@
 - **Typing in a form** goes on when a host sets text both above and below it.
 - **A heading or list button inside code that goes on over several lines** makes
   that line one. It could fail, or show the code's backticks.
-- **A block put in while the caret is in HTML** goes below the HTML.
+- **A block put in while the caret is in HTML** goes below the HTML. In a
+  comment with no end, where nothing would be drawn, none goes in.
+- **A line of `$$` in HTML is part of the HTML.** It paired with the next
+  formula, which was drawn over the text between.
 - **A diagram in a list item or a quote** is drawn. It stayed as text.
 - **A table put in with the caret in front of a formula** goes under the
   formula. It went between the lines of its source.
