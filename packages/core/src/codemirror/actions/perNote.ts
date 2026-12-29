@@ -59,7 +59,9 @@ export async function survey(actions: readonly Action[], notes: readonly string[
         let after = "";
         const report = (problem: string) => result.findings.push({ action: action.name, before: start, after, problem });
         try {
-          // A field of the case before, taken back since, leaves the page's selection behind.
+          // An action can leave the focus in the editor, where a cut with nothing
+          // selected takes the line.
+          view.contentDOM.blur();
           document.getSelection()?.removeAllRanges();
           select(view, place);
           action.run(view);
