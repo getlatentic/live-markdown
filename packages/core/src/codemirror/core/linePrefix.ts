@@ -11,10 +11,14 @@ export function fencedText(state: EditorState, openerEnd: number, closerStart: n
   return prefix === "" ? text : text.split("\n").map((line) => withoutPrefix(line, prefix)).join("\n");
 }
 
-/** An empty line can have less of the prefix than the others. A space behind
- *  the mark of a quote is part of the mark. */
+/** A line can have less of the prefix than the others, and never has a mark of
+ *  a quote taken off that is not in it. A space behind the mark of a quote is
+ *  part of the mark. */
 export function withoutPrefix(line: string, prefix: string): string {
-  if (!line.startsWith(prefix)) return line.slice(linePrefix(line).length);
+  if (!line.startsWith(prefix)) {
+    const marks = prefix.replace(/[^>]/g, "").length;
+    return line.replace(new RegExp(`^(?:\\s*>){0,${marks}}\\s*`), "");
+  }
   const text = line.slice(prefix.length);
   return prefix.endsWith(">") ? text.replace(/^ /, "") : text;
 }
