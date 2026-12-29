@@ -8,17 +8,19 @@ written by hand:
 - an empty line parts a note: what is drawn above it and under it does not
   depend on the other side (`apart`);
 - a block put in between empty lines is drawn as itself, and everything else
-  is drawn as it was (`put_between`), under a `$$` that nothing closes too
-  (`put_open`). So a block can be changed (`change_keeps`) or go
-  (`remove_keeps`) and nothing else does;
+  is drawn as it was (`put_between`). So a block can be changed
+  (`change_keeps`) or go (`remove_keeps`) and nothing else does;
+- under a `$$` that nothing closes, one with no line of `$$` can be put in
+  too, where none is below (`put_open`);
 - text can stand right above a block (`put_under_text`).
 
 What has to be so for it: the text above leaves no code, no comment and no
 `<pre>` open. There no block can go in.
 
 The lines here have lost the prefix of their quotes and items
-(`BlockPrefix.lean`), and are not indented. Tags are in small letters. Whether
-HTML that is read as a block shows anything is the browser's to say. What is
+(`BlockPrefix.lean`), and are not indented. Tags are in small letters. "Drawn"
+is read as a block of its kind: HTML that shows nothing, or has a tag that is
+not closed, then stays as text, which is the browser's to say. What is
 inside a block, LaTeX or a diagram, is for the library that draws it.
 `drawn-blocks.tsv` holds the editor to the reader.
 -/

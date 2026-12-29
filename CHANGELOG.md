@@ -40,6 +40,12 @@
   comment with no end, where nothing would be drawn, none goes in.
 - **A line of `$$` in HTML is part of the HTML.** It paired with the next
   formula, which was drawn over the text between.
+- **Commands leave a read-only editor's text as it is.** The block and the
+  bold, italic and code commands changed it.
+- **HTML can not be drawn over the text around it** by its styles.
+- **A line that starts with `>` in an indented diagram** keeps its `>`.
+- **A block put in below code or a comment with no end in a quote or a list
+  item** goes under the quote or the list. It was refused.
 - **A diagram in a list item or a quote** is drawn. It stayed as text.
 - **A table put in with the caret in front of a formula** goes under the
   formula. It went between the lines of its source.
