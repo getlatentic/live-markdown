@@ -4,7 +4,7 @@
  * and Vue packages are thin wrappers over this.
  */
 
-import { Annotation, EditorState, type Extension } from "@codemirror/state";
+import { Annotation, ChangeSet, EditorState, type Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 
 import { parseFrontmatter, serializeMarkdown, type MarkdownDocument } from "./frontmatter";
@@ -20,7 +20,7 @@ import {
   type SaveImageBytes,
 } from "./codemirror/core";
 import { commitHeldInput, writeHeldInput } from "./codemirror/core/heldInput";
-import { textChange } from "./codemirror/core/textDiff";
+import { textChange, textChanges } from "./codemirror/core/textDiff";
 import { mergeExtensions, type MarkdownExtension, type ToolbarContribution } from "./codemirror/extensions";
 import { builtInModules, documentFacets, editingSurface, hostSeams } from "./editorSurface";
 
@@ -209,17 +209,18 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
   showShared(shared: SharedDocument, filePath: string | undefined): void {
     if (shared === this.shared && filePath === this.filePath) return;
     // The user may already be typing in what the host had before the copy came.
-    const caret = !this.shared && filePath === this.filePath ? this.view.state.selection : null;
+    const isSameText = !this.shared && filePath === this.filePath && !shared.wasShown;
     this.leaveDocument();
+    const { doc, selection } = this.view.state;
     // Links and images are found from where the file is.
     if (filePath !== this.filePath) this.build = {};
     this.filePath = filePath;
     this.view.setState(this.sharedState(shared));
     this.shared = shared;
     shared.shownIn(this.view);
-    const { length } = this.view.state.doc;
-    if (caret && caret.main.from <= length && caret.main.to <= length) {
-      this.view.dispatch({ selection: { anchor: caret.main.anchor, head: caret.main.head } });
+    if (isSameText) {
+      const changes = ChangeSet.of(textChanges(doc.toString(), this.view.state.doc.toString()), doc.length);
+      this.view.dispatch({ selection: selection.map(changes) });
     }
     requestAnimationFrame(() => this.settings.onAfterContentSwap?.());
   }

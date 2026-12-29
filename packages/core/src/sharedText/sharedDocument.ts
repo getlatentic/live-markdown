@@ -10,12 +10,13 @@
  * and closes it. Several editors showing one text have one each.
  */
 
+import { history } from "@codemirror/commands";
 import { collab, getSyncedVersion, receiveUpdates, sendableUpdates, type Update } from "@codemirror/collab";
 import { ChangeSet, EditorState, StateEffect, type ChangeSpec, type Extension, type Text, type Transaction } from "@codemirror/state";
 import { EditorView, ViewPlugin, type PluginValue } from "@codemirror/view";
 
 import { commitHeldInput } from "../codemirror/core/heldInput";
-import { textChange } from "../codemirror/core/textDiff";
+import { textChanges } from "../codemirror/core/textDiff";
 import { TAKE_BACK_AFTER } from "../codemirror/interaction/composition";
 import { dispatchSteadily } from "./steadyScroll";
 import type { Pushed, SharedCopy, SharedNews, SharedSnapshot, SharedUpdate } from "./sharedCopy";
@@ -35,8 +36,9 @@ export class SharedDocument {
   head: string;
 
   private view: EditorView | null = null;
-  /** The state while no view has it. */
-  private hidden: EditorState | null = null;
+  /** The state, while no view has it. */
+  private hidden: EditorState;
+  private hasBeenShown = false;
   private builtFor: object | null = null;
   /** The shared text at the version this document has, without what is typed
    *  here and not confirmed. */
@@ -60,7 +62,8 @@ export class SharedDocument {
     private readonly events: SharedDocumentEvents = {},
   ) {
     this.head = copy.start.head;
-    this.base = EditorState.create({ doc: copy.start.body }).doc;
+    this.hidden = EditorState.create({ doc: copy.start.body, extensions: [this.extension, history()] });
+    this.base = this.hidden.doc;
     this.stopListening = copy.listen((news) => {
       this.news.push(news);
       void this.sync();
@@ -83,13 +86,12 @@ export class SharedDocument {
   }
 
   private get state(): EditorState {
-    const state = this.view?.state ?? this.hidden;
-    if (!state) throw new Error("The shared document was never shown");
-    return state;
+    return this.view?.state ?? this.hidden;
   }
 
-  private get wasShown(): boolean {
-    return this.view !== null || this.hidden !== null;
+  /** Whether a view has had it, so that its caret is one the user left. */
+  get wasShown(): boolean {
+    return this.hasBeenShown;
   }
 
   /** The state to put in a view, before {@link shownIn}. `extensions` are built
@@ -97,9 +99,7 @@ export class SharedDocument {
   stateFor(build: object, extensions: () => Extension[]): EditorState {
     // The view that has it now may hold text its state lacks.
     if (this.view) commitHeldInput(this.view);
-    if (!this.wasShown) {
-      this.hidden = EditorState.create({ doc: this.base, extensions: [this.extension, ...extensions()] });
-    } else if (this.builtFor !== build) {
+    if (this.builtFor !== build) {
       this.hidden = this.state.update({ effects: StateEffect.reconfigure.of([this.extension, ...extensions()]) }).state;
       this.view = null;
     }
@@ -110,7 +110,7 @@ export class SharedDocument {
   /** `view` has the state from now on. */
   shownIn(view: EditorView): void {
     this.view = view;
-    this.hidden = null;
+    this.hasBeenShown = true;
     void this.sync();
   }
 
@@ -123,8 +123,10 @@ export class SharedDocument {
     void this.sync();
   }
 
-  /** Makes an edit as if it were typed here. {@link stateFor} comes first. */
+  /** Makes an edit as if it were typed here, at once. It throws when this is
+   *  closed: the edit would reach no copy. */
   edit(changes: ChangeSpec): void {
+    if (this.isClosed) throw new Error("The shared document is closed");
     this.apply(this.state.update({ changes }));
     void this.sync();
   }
@@ -132,7 +134,6 @@ export class SharedDocument {
   /** Whether the copy has all that is typed here, and this all the copy told of. */
   get isSettled(): boolean {
     if (this.isBehind) return false;
-    if (!this.wasShown) return this.news.length === 0;
     return sendableUpdates(this.state).length === 0 && this.news.length === 0;
   }
 
@@ -179,7 +180,7 @@ export class SharedDocument {
   }
 
   private get hasWork(): boolean {
-    if (this.isClosed || !this.wasShown) return false;
+    if (this.isClosed) return false;
     return this.isComposing ? !this.isRefused && sendableUpdates(this.state).length > 0 : !this.isSettled;
   }
 
@@ -255,15 +256,15 @@ export class SharedDocument {
     this.receive(updates);
   }
 
-  /** The edits missed are gone, so the whole text is taken as one. */
+  /** The edits missed are gone, so what they did is found by the text. */
   private startAgain(snapshot: SharedSnapshot, taken: number): void {
     const mine = sendableUpdates(this.state).slice(0, taken - this.confirmed);
     this.receive(mine.map(({ changes }) => ({ by: this.copy.view, edits: changes.toJSON() })));
     const missed = snapshot.version - getSyncedVersion(this.state);
     if (missed <= 0) return;
     const { base } = this;
-    const change = textChange(base.toString(), snapshot.body);
-    const all: SharedUpdate = { by: null, edits: ChangeSet.of(change ?? [], base.length).toJSON(), head: snapshot.head };
+    const changes = textChanges(base.toString(), snapshot.body);
+    const all: SharedUpdate = { by: null, edits: ChangeSet.of(changes, base.length).toJSON(), head: snapshot.head };
     // Each update raises the version by one.
     const none: SharedUpdate = { by: null, edits: ChangeSet.empty(snapshot.body.length).toJSON() };
     this.receive([all, ...Array.from({ length: missed - 1 }, () => none)]);

@@ -523,9 +523,9 @@ shared.close();                              // the host closes it, after the la
 
 - `push` takes the edits only when `version` is the copy's own. If it is not, it answers with the edits that came first, and the editor pushes again.
 - `onChange` is not called. The host saves its copy.
-- `shared.edit(changes)` makes an edit as if it were typed, on screen or not.
+- `shared.edit(changes)` makes an edit as if it were typed, at once, on screen or not.
 - A document that is off screen stays in step until it is closed.
-- Nothing comes in while an input method has a letter half typed.
+- Nothing from the copy comes in while an input method has a letter half typed.
 
 ### In a CodeMirror view you own
 

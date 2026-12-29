@@ -148,6 +148,41 @@ describe("a document shared by two editors", () => {
     second.destroy();
   });
 
+  it("keeps what is typed between two edits it missed in its place, and can undo it", async () => {
+    const note = new NoteForTests("top\nmiddle\nbottom");
+    note.kept = 0;
+    const { type, view, text } = show(new SharedDocument({ ...note.attach(), listen: () => () => {} }));
+    type(10, " typed");
+    await note.deliverAll();
+    note.outside([{ from: 0, to: 3, insert: "TOP" }, { from: 17, to: 23, insert: "BOTTOM" }]);
+    view.dispatch({ selection: { anchor: 7 } });
+    type(16, "!");
+    await note.deliverAll();
+    expect([text(), note.body.toString()]).toEqual(Array(2).fill("TOP\nmiddle typed!\nBOTTOM"));
+    expect(view.state.selection.main.head).toBe(7);
+    undo(view);
+    undo(view);
+    await note.deliverAll();
+    expect(note.body.toString()).toBe("TOP\nmiddle\nBOTTOM");
+  });
+
+  it("takes an edit from the host before it is shown, and none after it is closed", async () => {
+    const note = new NoteForTests("text");
+    const doc = new SharedDocument(note.attach());
+    note.outside({ from: 0, insert: "New " });
+    doc.edit({ from: 4, insert: "!" });
+    await note.deliverAll();
+    expect([doc.body, note.body.toString()]).toEqual(["New text!", "New text!"]);
+    const shown = show(doc);
+    expect(shown.text()).toBe("New text!");
+    undo(shown.view);
+    expect(shown.text()).toBe("New text");
+    shown.type(8, "!");
+    doc.close();
+    expect(() => doc.edit({ from: 0, insert: "lost" })).toThrow("closed");
+    expect(doc.body).toBe("New text!");
+  });
+
   it("knows that it is behind until it has what it missed", async () => {
     const note = new NoteForTests("text");
     const copy = note.attach();
