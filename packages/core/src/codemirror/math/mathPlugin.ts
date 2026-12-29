@@ -43,14 +43,23 @@ type Marks = {
 const widgetOver = (tex: string, display: boolean, block = false): Decoration =>
   block ? Decoration.replace({ widget: new MathWidget(tex, display), block: true }) : contentWidget(new MathWidget(tex, display));
 
-/** A lone `$$` line opens or closes a block only in prose: inside a code
- *  block it is literal text. */
-const isBlockMark = (tree: Tree, line: TextLine): boolean => isLoneMark(line.text) && !inCode(tree, line.from + line.text.indexOf("$"));
+const inHtml = (tree: Tree, pos: number): boolean => {
+  let node: ReturnType<Tree["resolveInner"]> | null = tree.resolveInner(pos, 1);
+  while (node && !/^(?:HTML|Comment|ProcessingInstruction)Block$/.test(node.name)) node = node.parent;
+  return node !== null;
+};
+
+/** A lone `$$` line opens or closes a block only in prose: in a block of code
+ *  or HTML it is literal text. */
+const isBlockMark = (tree: Tree, line: TextLine): boolean => {
+  const at = line.from + line.text.indexOf("$");
+  return isLoneMark(line.text) && !inCode(tree, at) && !inHtml(tree, at);
+};
 
 /** The math of one line: `$$ … $$` filling it, or `$ … $` in its text. */
 function lineMath(tree: Tree, line: TextLine): Range<Decoration>[] {
   const single = line.text.match(DISPLAY_LINE_RE);
-  if (single && !inCode(tree, line.from)) return [widgetOver(single[1], true).range(line.from, line.to)];
+  if (single && !inCode(tree, line.from) && !inHtml(tree, line.from)) return [widgetOver(single[1], true).range(line.from, line.to)];
   const found: Range<Decoration>[] = [];
   INLINE_MATH_RE.lastIndex = 0;
   let m: RegExpExecArray | null;

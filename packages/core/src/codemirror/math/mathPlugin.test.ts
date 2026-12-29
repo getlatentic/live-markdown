@@ -74,6 +74,15 @@ describe("mathPlugin", () => {
     expect(atomic(makeEditor("```\n$$\nE=mc^2\n$$\n```", 0, [mathPlugin]))).toEqual([]);
   });
 
+  it.each(["<div>\n$$\nx</div>", "<!-- a\n$$\n-->"])("does not pair a $$ line of HTML with the formula below: %j", (html) => {
+    const doc = `${html}\n\nwords\n\n$$\ny\n$$`;
+    expect(atomic(makeEditor(doc, 0, [mathPlugin]))).toEqual([[doc.lastIndexOf("$$\ny"), doc.length]]);
+  });
+
+  it("leaves a formula on a line of HTML to the HTML", () => {
+    expect(atomic(makeEditor("<!-- a\n$$x$$\n-->", 0, [mathPlugin]))).toEqual([]);
+  });
+
   it("does not close a $$ block with a $$ line inside a fence", () => {
     // The closer scan must skip a `$$` that lezer parses as code; otherwise
     // the math block swallows the fence.

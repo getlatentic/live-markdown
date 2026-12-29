@@ -39,6 +39,16 @@ describe("math kept up to date by the lines an edit touches", () => {
     }
   });
 
+  it.each([1, 2, 3, 4, 5, 6])("matches a fresh read beside HTML with a `$$` in it (seed %i)", (seed) => {
+    const random = seeded(seed);
+    let state = parsedState("a\n\n<div>\n$$\nb</div>\n\n$$\nx\n$$\n\n<!-- c\n$$y$$\n\n$$\n-->\n\n$$\nz\n$$\n", [mathPlugin]);
+    for (let step = 0; step < 400; step++) {
+      const spec = randomEdit(state, random);
+      state = parsed(state.update(spec).state);
+      expect(listed(state.field(mathPlugin).decorations), `step ${step}: ${JSON.stringify(spec.changes)}\n${state.doc}`).toEqual(listed(computeDecorations(state).decorations));
+    }
+  });
+
   it("keeps the math an edit is not near, and reads no line of it again", () => {
     const state = parsedState(SAMPLE, [mathPlugin]);
     const first = (set: DecorationSet): unknown => {
