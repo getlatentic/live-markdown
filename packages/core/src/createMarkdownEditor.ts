@@ -20,7 +20,7 @@ import {
   type SaveImageBytes,
 } from "./codemirror/core";
 import { commitHeldInput, writeHeldInput } from "./codemirror/core/heldInput";
-import { textChange, textChanges } from "./codemirror/core/textDiff";
+import { textChanges } from "./codemirror/core/textDiff";
 import { mergeExtensions, type MarkdownExtension, type ToolbarContribution } from "./codemirror/extensions";
 import { builtInModules, documentFacets, editingSurface, hostSeams } from "./editorSurface";
 
@@ -274,7 +274,7 @@ class Editor<Icon> implements MarkdownEditor<Icon> {
     // The editor's text has "\n" for every line break.
     const text = body.replace(/\r\n?/g, "\n");
     this.view.dispatch({
-      changes: textChange(this.view.state.doc.toString(), text) ?? [],
+      changes: textChanges(this.view.state.doc.toString(), text),
       effects: lineEndingsOf(body),
       annotations: programmaticSwap.of(true),
     });

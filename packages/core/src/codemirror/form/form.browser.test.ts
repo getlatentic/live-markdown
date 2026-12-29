@@ -256,6 +256,15 @@ describe("a form while the note changes around it", () => {
     expect(text()).toBe(`Intro\n\n${above}\`\`\`form\nName: ${answer}ZZ\n\`\`\`\n\nEnd`);
   });
 
+  it("keeps the focus when the whole text is set, changed above and below", async () => {
+    const note = (n: number) => `top ${n}\n\n\`\`\`form\nA: \n\`\`\`\n\n\`\`\`form\nB: \n\`\`\`\n\nbottom ${n}`;
+    open(note(1));
+    await userEvent.click(document.querySelectorAll<HTMLInputElement>(".cm-form input")[1]);
+    editor.setValue(note(2));
+    await type("Z");
+    expect(text()).toBe(note(2).replace("B: ", "B: Z"));
+  });
+
   it("goes on in the note when an undo takes the form out", async () => {
     open("Intro\n");
     editor.view.dispatch({ selection: { anchor: 6 } });
