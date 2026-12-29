@@ -5,7 +5,7 @@
  * formulas beside it stay as they were.
  */
 
-import { EditorSelection, type EditorState, type TransactionSpec } from "@codemirror/state";
+import { EditorSelection, type EditorState, type Line, type TransactionSpec } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 
 import { AS_MARKDOWN } from "../clipboard/copiedFrom";
@@ -13,12 +13,13 @@ import { pasteText } from "../clipboard/pasteCopied";
 import { docTree, inCode } from "../core/codeContext";
 import { isDrawnLine } from "../core/drawnWholeLine";
 import { textStartFrom } from "../core/textStart";
+import { treeAt } from "../core/treeAt";
 import { visitRange } from "../core/visitRange";
 import { markersHidden } from "../core/markersHidden";
 import { cellAround } from "../table/tableGeometry";
 import { putBlock } from "../format/putBlock";
-import { INLINE_MATH_RE, isLoneMark } from "./mathLines";
-import { computeDecorations, mathPlugin } from "./mathPlugin";
+import { DISPLAY_LINE_RE, INLINE_MATH_RE, isLoneMark } from "./mathLines";
+import { inProse, mathPlugin } from "./mathPlugin";
 import { MathWidget } from "./mathWidget";
 
 export interface FormulaText {
@@ -74,20 +75,19 @@ function blockSources(tex: string, indent = ""): string[] {
   return [["$$", ...lines, "$$"].map((line) => indent + line).join("\n"), `${indent}$$${one}$$`];
 }
 
-/** The formulas on lines of their own, each by where it is. */
-function blocksOf(state: EditorState): Set<string> {
-  const blocks = new Set<string>();
-  for (const cursor = computeDecorations(state).decorations.iter(); cursor.value; cursor.next()) {
-    if ((cursor.value.spec.widget as MathWidget).displayMode) blocks.add(`${cursor.from} ${cursor.to}`);
-  }
-  return blocks;
-}
-
-/** Whether `spec` makes `from` to `to` one formula beside `others` more. Below
- *  a `$$` that nothing closes, a line of `$$` closes it. */
-function isOneFormula(state: EditorState, spec: TransactionSpec, from: number, to: number, others: number): boolean {
-  const blocks = blocksOf(state.update(spec).state);
-  return blocks.has(`${from} ${to}`) && blocks.size === others + 1;
+/** Whether `spec` makes one formula of `from` to `to`. Only its first and last
+ *  line are read: `model/DrawnBlocks.lean` proves that the rest of the note is
+ *  then drawn as it was. Below a `$$` that nothing closes a line of `$$` would
+ *  close it, and only a formula on one line can go in. */
+function isOneFormula(state: EditorState, spec: TransactionSpec, from: number, to: number): boolean {
+  const unclosed = state.field(mathPlugin, false)?.unclosed ?? null;
+  const after = state.update(spec).state;
+  const [first, last] = [after.doc.lineAt(from), after.doc.lineAt(to)];
+  const tree = treeAt(after, to);
+  const isRead = ({ from, text }: Line): boolean => inProse(tree, from + text.indexOf("$"));
+  if (first.number === last.number) return DISPLAY_LINE_RE.test(first.text) && isRead(first);
+  const isUnderOpen = unclosed !== null && unclosed < from;
+  return !isUnderOpen && [first, last].every((line) => isLoneMark(line.text) && isRead(line));
 }
 
 const formulasIn = (text: string): string[] => [...text.matchAll(INLINE_MATH_RE)].map((match) => match[1]);
@@ -148,13 +148,12 @@ function putInText(state: EditorState, tex: string, from: number, to: number): P
 function putOnOwnLine(state: EditorState, tex: string, from: number, to: number): Put | null {
   const cut = state.changes({ from, to });
   const without = from === to ? state : state.update({ changes: cut }).state;
-  const others = blocksOf(without).size;
   for (const source of blockSources(tex)) {
     const put = putBlock(without, from, source);
     if (!put) return null;
     const end = put.start + source.length;
     const spec = { changes: cut.compose(without.changes(put.changes)), selection: EditorSelection.cursor(end), userEvent: MATH };
-    if (isOneFormula(state, spec, put.start, end, others)) return { spec };
+    if (isOneFormula(state, spec, put.start, end)) return { spec };
   }
   return null;
 }
@@ -167,8 +166,7 @@ function changeBlock(state: EditorState, { from, to }: Formula, { tex, ownLine }
     const text = inOneLine(tex);
     return spacing("", "", text) && { spec: specOf(`${indent}$${text}$`) };
   }
-  const others = blocksOf(state).size - 1;
-  const source = blockSources(tex, indent).find((text) => isOneFormula(state, specOf(text), from, from + text.length, others));
+  const source = blockSources(tex, indent).find((text) => isOneFormula(state, specOf(text), from, from + text.length));
   return source === undefined ? null : { spec: specOf(source) };
 }
 
