@@ -14,6 +14,8 @@
 
 - **A table put in with the caret in front of a formula** goes under the
   formula. It went between the lines of its source.
+- **Enter over a selection from in front of a quote's mark**, in a list item,
+  keeps the mark's indent. The mark could come into view.
 - **Buttons while a table cell is typed in.** A block goes under the table; it
   went where the editor's hidden caret was. Headings, lists and quotes change
   nothing; they changed another line. `caretToEditor` and `typeAtCaret` are for
