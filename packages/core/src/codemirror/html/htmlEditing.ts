@@ -9,6 +9,7 @@ import { drawnEditing } from "../core/drawnEditing";
 import { openExternalUrlFacet } from "../core/hostFacets";
 import { navigateToFacet } from "../interaction/clickModel";
 import { wikilinkFromPathFacet, wikilinkTargetsFacet } from "../wikilink/wikilinkPlugin";
+import { htmlTheme } from "./htmlTheme";
 import { type HtmlBlock, htmlAt, htmlToPut } from "./putHtml";
 
 export type OpenHtml = (view: EditorView, block: HtmlBlock) => void;
@@ -49,6 +50,7 @@ const links = EditorView.domEventHandlers({
 });
 
 export const htmlEditing = [
+  htmlTheme,
   links,
   drawnEditing<HtmlBlock>({
     selector: ".cm-html-block",

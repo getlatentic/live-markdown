@@ -4,8 +4,10 @@
 import DOMPurify from "dompurify";
 
 const SANITIZE_CONFIG = {
+  // No MathML: any part of it can be a link.
+  USE_PROFILES: { html: true, svg: true },
   FORBID_TAGS: ["script", "style", "iframe", "object", "embed", "form", "input", "button", "textarea", "select", "map", "area"] as string[],
-  FORBID_ATTR: ["class", "id", "srcset", "autoplay"] as string[],
+  FORBID_ATTR: ["class", "id", "srcset", "autoplay", "xlink:href"] as string[],
   ALLOW_DATA_ATTR: false,
   // An address with no scheme is a file beside the note.
   ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|tel):|[^a-z]|[a-z+.-]+(?:[^a-z+.\-:]|$))/i,
@@ -15,7 +17,17 @@ const SANITIZE_CONFIG = {
 /** Longer HTML stays as text: it is read again on each edit of it. */
 const LONGEST_DRAWN = 100_000;
 
-export const sanitizedHtml = (html: string): string => DOMPurify.sanitize(html, SANITIZE_CONFIG) as unknown as string;
+/** `html` with nothing in it that leaves its place on the page, over the text or
+ *  over the app. */
+function inPlace(html: string): string {
+  if (!/\sstyle=/i.test(html)) return html;
+  const page = document.createElement("template");
+  page.innerHTML = html;
+  for (const element of page.content.querySelectorAll<HTMLElement>("[style]")) element.style.removeProperty("position");
+  return page.innerHTML;
+}
+
+export const sanitizedHtml = (html: string): string => inPlace(DOMPurify.sanitize(html, SANITIZE_CONFIG) as unknown as string);
 
 const END = "end-of-block";
 

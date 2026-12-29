@@ -63,7 +63,7 @@ const inOneLine = (lines: readonly string[]): string => {
   let inPre = 0;
   return lines.reduce((text, line, i) => {
     if (i > 0) inPre += opened(lines[i - 1]);
-    return i === 0 ? line : text + (inPre > 0 ? "&#10;" : " ") + line.trim();
+    return i === 0 ? line : text + (inPre > 0 ? `&#10;${line}` : ` ${line.trim()}`);
   }, "");
 };
 

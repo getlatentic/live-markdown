@@ -131,6 +131,13 @@ function rectsForRange(view: EditorView, range: SelectionRange, edges: ContentEd
   return rects.filter((r) => r.bottom > r.top || r.right > r.left);
 }
 
+/** Whether `range` is one drawn block and no text: its tint shows that, and a
+ *  band behind it would only stand out around it. */
+function isOneWidget(view: EditorView, range: SelectionRange): boolean {
+  const block = view.lineBlockAt(range.from);
+  return !isTextBlock(block) && block.from === range.from && block.to === range.to;
+}
+
 const selectionLayer = layer({
   above: false,
   class: "cm-selectionLayer",
@@ -141,7 +148,7 @@ const selectionLayer = layer({
     const edges = contentEdges(view);
     const markers: RectangleMarker[] = [];
     for (const range of view.state.selection.ranges) {
-      if (range.empty) continue;
+      if (range.empty || isOneWidget(view, range)) continue;
       for (const rect of rectsForRange(view, range, edges)) {
         markers.push(
           new RectangleMarker(
@@ -158,6 +165,13 @@ const selectionLayer = layer({
   },
 });
 
+/** A drawn block that shows itself that it is selected. */
+export interface ShowsSelected {
+  readonly showsSelected: true;
+}
+
+const showsSelected = ({ widget }: BlockInfo): boolean => widget !== null && "showsSelected" in widget;
+
 /** Translucent tint ABOVE block widgets wholly covered by a selection — the
  *  below-content band is hidden behind their opaque backgrounds. */
 const widgetTintLayer = layer({
@@ -173,7 +187,7 @@ const widgetTintLayer = layer({
     const contentTop = view.contentDOM.getBoundingClientRect().top;
     const markers: RectangleMarker[] = [];
     for (const block of view.viewportLineBlocks) {
-      if (isTextBlock(block)) continue;
+      if (isTextBlock(block) || showsSelected(block)) continue;
       if (!covering.some((r) => r.from <= block.from && r.to >= block.to)) continue;
       markers.push(
         new RectangleMarker(

@@ -8,29 +8,36 @@ import { resolveImageSrcFacet } from "../core/hostFacets";
 import { none, type NodeRule, type Paint } from "../core/paint";
 import { widgetResized } from "../core/widgetResized";
 import { imageContextFacet } from "../image/imageWidget";
+import type { ShowsSelected } from "../selectionLayer";
 import { htmlRendersVisibly, sanitizedHtml } from "./htmlText";
+import { NOTE_CLASSES } from "./htmlTheme";
 
 export { htmlRendersVisibly } from "./htmlText";
 
-/** Draws `html` in `container`, with its pictures found as the note's are. */
+/** Draws `html` in `container`, with its pictures found and its parts styled as
+ *  the note's are. */
 export function drawHtml(container: HTMLElement, html: string, state: EditorState): void {
   // Pictures load only once they are on the page, with the address set here.
   const template = document.createElement("template");
   template.innerHTML = sanitizedHtml(html);
   const [resolve, context] = [state.facet(resolveImageSrcFacet), state.facet(imageContextFacet)];
   for (const image of template.content.querySelectorAll("img[src]")) image.setAttribute("src", resolve(image.getAttribute("src")!, context));
+  for (const [tags, classes] of Object.entries(NOTE_CLASSES)) {
+    for (const element of template.content.querySelectorAll(tags)) element.setAttribute("class", classes);
+  }
   container.replaceChildren(template.content);
 }
 
 const selectedClass = (isSelected: boolean): string => (isSelected ? " cm-html--selected" : "");
 
-/** The button to change HTML, shown with the pointer over it. */
+/** The button to change HTML, shown with the pointer over the block and while
+ *  it is selected. */
 function editButton(): HTMLElement {
   const edit = document.createElement("span");
   edit.className = "cm-html-edit";
   edit.setAttribute("role", "button");
   edit.setAttribute("aria-label", "Edit HTML");
-  edit.textContent = "Edit";
+  edit.title = "Edit HTML";
   return edit;
 }
 
@@ -41,7 +48,9 @@ const drawnFrom = new WeakMap<HTMLElement, string>();
 /** HTML over whole lines (`lines`), all of one line (`line`), or in the text. */
 export type HtmlPlace = "lines" | "line" | "text";
 
-export class HtmlWidget extends WidgetType {
+export class HtmlWidget extends WidgetType implements ShowsSelected {
+  readonly showsSelected = true;
+
   constructor(
     readonly html: string,
     readonly place: HtmlPlace,

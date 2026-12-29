@@ -93,4 +93,30 @@ describe("drawn HTML", () => {
     const [box, last] = [block()!.getBoundingClientRect(), part("a").getBoundingClientRect()];
     expect(last.bottom).toBeLessThanOrEqual(box.bottom);
   });
+
+  it("shows its button with the pointer over it, and starts at its top", async () => {
+    await userEvent.hover(editor.view.dom.querySelector(".cm-line")!);
+    const shown = () => getComputedStyle(part(".cm-html-edit")).opacity;
+    await expect.poll(shown).toBe("0");
+    await userEvent.hover(part("b"));
+    await expect.poll(shown).toBe("1");
+    const edit = part(".cm-html-edit").getBoundingClientRect();
+    expect(edit.width).toBe(edit.height);
+  });
+});
+
+describe("the look of drawn HTML", () => {
+  it("is the note's, whatever the app has done to plain tags", () => {
+    const reset = document.head.appendChild(document.createElement("style"));
+    reset.textContent = "h2, p, ul, li, th, summary { margin: 0; padding: 0; font: inherit; list-style: none; }";
+    open("<h2>A</h2>\n<p>b</p>\n<ul>\n<li>c</li>\n</ul>\n<table><tr><th>d</th></tr></table>");
+    const styleOf = (tag: string) => getComputedStyle(part(tag));
+    const block = editor.view.dom.querySelector(".cm-html-lines")!;
+    expect(part("h2").getBoundingClientRect().top - block.getBoundingClientRect().top).toBeLessThan(16);
+    expect([styleOf("h2").marginTop, styleOf("h2").paddingTop]).toEqual(["0px", "0px"]);
+    expect(parseFloat(styleOf("p").marginTop)).toBeGreaterThan(0);
+    expect(styleOf("ul").listStyleType).toBe("disc");
+    expect(Number(styleOf("th").fontWeight)).toBeGreaterThanOrEqual(600);
+    reset.remove();
+  });
 });

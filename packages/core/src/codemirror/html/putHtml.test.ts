@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { resolveImageSrcFacet } from "../core/hostFacets";
 import { htmlExtension } from "../extensions";
 import { marked, mount, press, type, unmount } from "../lineKeys/drive";
-import { htmlProblem } from "./htmlText";
+import { htmlProblem, sanitizedHtml } from "./htmlText";
 import { htmlToPut, putHtml } from "./putHtml";
 
 let view: EditorView | null = null;
@@ -98,5 +98,23 @@ describe("HTML over several lines", () => {
     open(`${DETAILS}\n\n‸b`);
     press(view!, "Backspace");
     expect(view!.state.doc.toString()).toBe(`${DETAILS}\n\nb`);
+  });
+});
+
+describe("clean HTML", () => {
+  it.each([
+    ["link of a drawing", '<svg><a xlink:href="https://e.example/"><text>go</text></a></svg>', /href/],
+    ["link of a formula", '<math><mtext href="https://e.example/">go</mtext></math>', /href/],
+    ["picture over the app", '<img src="a.png" style="position:fixed;inset:0">', /position/],
+  ])("has no %s", (_what, html, unwanted) => {
+    expect(sanitizedHtml(html)).not.toMatch(unwanted);
+  });
+});
+
+describe("HTML behind the marker of an item", () => {
+  it("keeps the spaces of code", () => {
+    const note = open("- <pre>x</pre>‸");
+    expect(putHtml(note, "<pre>def f():\n    return 1</pre>", { from: 2, to: 14 })).toBe(true);
+    expect(note.state.doc.toString()).toBe("- <pre>def f():&#10;    return 1</pre>");
   });
 });

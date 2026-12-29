@@ -551,64 +551,23 @@ export const editorBaseTheme = EditorView.theme({
   // A block over lines has no margin: the editor would not count it.
   ".cm-html-lines": {
     margin: "0",
-    borderBlock: "0.5em solid transparent",
+    borderBlock: "0.25em solid transparent",
     backgroundClip: "padding-box",
-    padding: "0.25em 0.375em",
-    borderRadius: "0.25rem / calc(0.25rem + 0.5em)",
+    padding: "0.5em 0.375em",
+    borderRadius: "0.375rem / calc(0.375rem + 0.25em)",
   },
-  ".cm-html-lines:hover": {
-    boxShadow: "inset 0 0 0 0.0625rem var(--cds-border-subtle-01, #e0e0e0)",
-  },
-  ".cm-html--selected, .cm-html--selected:hover": {
-    boxShadow: "inset 0 0 0 0.125rem var(--cds-focus, #0f62fe)",
-    background: "rgba(15, 98, 254, 0.06)",
+  // The ring stands off the words, in the space around the block.
+  ".cm-html--selected": {
+    "--cm-html-selected": "color-mix(in srgb, var(--cds-focus, #0f62fe) 6%, var(--cds-background, #fff))",
+    boxShadow: "0 0 0 0.25rem var(--cm-html-selected), 0 0 0 0.34375rem var(--cds-focus, #0f62fe)",
+    background: "var(--cm-html-selected)",
+    backgroundClip: "border-box",
+    borderRadius: "0.125rem",
   },
   ".cm-html-block img, .cm-html-block svg, .cm-html-block video": {
     maxWidth: "100%",
     height: "auto",
   },
-  ".cm-html-block summary": {
-    cursor: "pointer",
-  },
-  // The look HTML has with no page around it: an app takes it from its own.
-  ".cm-html-block :not(.cm-html-edit, svg, svg *)": {
-    font: "revert",
-    margin: "revert",
-    padding: "revert",
-    listStyle: "revert",
-    verticalAlign: "revert",
-  },
-  ".cm-html-block > :first-child:not(.cm-html-edit)": {
-    marginBlockStart: "0",
-  },
-  ".cm-html-block > :nth-last-child(2):not(.cm-html-edit)": {
-    marginBlockEnd: "0",
-  },
-  ".cm-html-block table:not(.cm-html-edit)": {
-    borderCollapse: "collapse",
-  },
-  ".cm-html-block :is(td, th):not(.cm-html-edit)": {
-    padding: "0.25em 0.625em",
-    border: "0.0625rem solid var(--cds-border-subtle-01, #e0e0e0)",
-  },
-  ".cm-html-edit": {
-    position: "absolute",
-    insetBlockStart: "0.25rem",
-    insetInlineEnd: "0.375rem",
-    padding: "0.1rem 0.5rem",
-    fontSize: "0.75rem",
-    color: "var(--cds-text-secondary, #525252)",
-    background: "var(--cds-layer-01, #f4f4f4)",
-    border: "0.0625rem solid var(--cds-border-subtle-01, #e0e0e0)",
-    borderRadius: "999rem",
-    cursor: "pointer",
-    opacity: "0",
-    transition: "opacity 80ms ease",
-  },
-  ".cm-html-block:hover .cm-html-edit": {
-    opacity: "1",
-  },
-
   ".cm-link": {
     color: "var(--cds-link-primary, #0f62fe)",
     textDecoration: "underline",

@@ -15,7 +15,8 @@
 - **HTML over several lines is drawn**, and can be put in and changed. A click
   selects it, and a double-click, Enter or its Edit button opens it.
   `openHtmlFacet` gives it a panel of the host's, `putHtml` puts it in the note,
-  and `htmlProblem` says why HTML can not be drawn. Scripts are left out.
+  and `htmlProblem` says why HTML can not be drawn. Scripts are left out. It
+  takes the look of the note, whatever the page does to plain tags.
 - **`insertDivider` and `insertDiagram`** are block commands beside `insertTable`.
 
 ### Fixed
