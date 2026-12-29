@@ -1,8 +1,11 @@
 /** A closed ```mermaid fence, drawn as its diagram while the caret is outside it. */
 
-import { fenceBlocksField } from "../core/fenceBlocks";
+import { type Fence, fenceBlocksField } from "../core/fenceBlocks";
 import { isMermaidFenceInfo } from "./mermaidRender";
 import { MermaidWidget } from "./mermaidWidget";
+
+/** Where a diagram is, and its text. */
+export type MermaidFence = Fence;
 
 export const mermaidField = fenceBlocksField({
   isDrawn: isMermaidFenceInfo,
