@@ -10,10 +10,10 @@ const QUESTION_HEIGHT = 78;
 const CARD_HEIGHT = 80;
 
 export class FormWidget extends WidgetType {
-  /** `from` is where it was drawn. */
+  /** `to` is where its block ended when it was drawn. */
   constructor(
     readonly form: ShownForm,
-    private readonly from: number,
+    private readonly to: number,
   ) {
     super();
   }
@@ -30,7 +30,7 @@ export class FormWidget extends WidgetType {
    *  typed in is not given to another form of the note. */
   override updateDOM(dom: HTMLElement): boolean {
     const page = formPageOf(dom);
-    if (!page || (page.expectedAt !== null && page.expectedAt !== this.from)) return false;
+    if (!page || (page.expectedAt !== null && page.expectedAt !== this.to)) return false;
     page.show(this.form);
     return true;
   }

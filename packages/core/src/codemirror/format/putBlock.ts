@@ -40,7 +40,7 @@ function anchorLine(state: EditorState, pos: number): Line | null {
   return state.doc.lineAt(drawnEnd(state, line) ?? wholeAround(state, line.to)?.to ?? pos);
 }
 
-const LITERAL = /^(?:FencedCode|CodeBlock|HTMLBlock|CommentBlock|ProcessingInstructionBlock)$/;
+const LITERAL = /^(?:FencedCode|InlineCode|CodeBlock|HTMLBlock|CommentBlock|ProcessingInstructionBlock)$/;
 
 /** Whether the sign behind `pos` is text, and no part of code, HTML or a formula. */
 export function isProse(state: EditorState, pos: number): boolean {

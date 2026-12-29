@@ -193,6 +193,12 @@ describe("a form in a list item or a quote", () => {
     expect(text()).toBe(">```form\n>Why? (long answer):\n>     ```\n>     more\n>```\n\nEnd");
   });
 
+  it("leaves the lines of the other questions as they were written", async () => {
+    open(">```form\n> A: b\n> C: d\n>```\n\nEnd");
+    await userEvent.fill(form().querySelector("input")!, "x");
+    expect(text()).toBe(">```form\n>A: x\n> C: d\n>```\n\nEnd");
+  });
+
   it("is put in, open at its first question", async () => {
     open("- a\n  - b");
     editor.view.dispatch({ selection: { anchor: 3 } });
@@ -236,6 +242,18 @@ describe("a form while the note changes around it", () => {
     editor.view.dispatch({ changes: { from: 0, to: 18 } });
     await type("?");
     expect(text()).toBe(TWO.replace("B: 2", "B: 2!?"));
+  });
+
+  it.each([
+    ["another form above", "```form\nName: \nAge:\n```\n\n", "Ada"],
+    ["code above, and another answer", "```\nx\n```\n\n", "Bob"],
+  ])("keeps the focus when the whole text is set, with %s", async (_what, above, answer) => {
+    open("Intro\n\n```form\nName: Ada\n```\n\nEnd");
+    await userEvent.click(form().querySelector("input")!);
+    await type("{End}");
+    editor.setValue(`Intro\n\n${above}\`\`\`form\nName: ${answer}\n\`\`\`\n\nEnd`);
+    await type("{End}ZZ");
+    expect(text()).toBe(`Intro\n\n${above}\`\`\`form\nName: ${answer}ZZ\n\`\`\`\n\nEnd`);
   });
 
   it("goes on in the note when an undo takes the form out", async () => {

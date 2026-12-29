@@ -70,7 +70,7 @@ export function fencedText(state: EditorState, openerEnd: number, closerStart: n
 
 /** An empty line can have less of the prefix than the others. A space behind
  *  the mark of a quote is part of the mark. */
-function withoutPrefix(line: string, prefix: string): string {
+export function withoutPrefix(line: string, prefix: string): string {
   if (!line.startsWith(prefix)) return line.slice(linePrefix(line).length);
   const text = line.slice(prefix.length);
   return prefix.endsWith(">") ? text.replace(/^ /, "") : text;

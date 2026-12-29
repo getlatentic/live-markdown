@@ -3,7 +3,7 @@
 import { type EditorState, Text } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 
-import { fencedText, linePrefix, withPrefix } from "../core/fenceBlocks";
+import { fencedText, linePrefix, withoutPrefix, withPrefix } from "../core/fenceBlocks";
 import { textChange } from "../core/textDiff";
 import { fencedCodeAt } from "../format/blocksAround";
 
@@ -25,14 +25,28 @@ export function formSource(state: EditorState, { from, to }: FormBlock): string 
   return fencedText(state, opener.to, state.doc.lineAt(to).from, linePrefix(opener.text));
 }
 
+const linesOf = (source: string): string[] => (source === "" ? [] : source.split("\n"));
+
+/** The lines of a block with the text `wanted`: those that stay as they are in
+ *  the note, however their prefix is written, and the others behind `prefix`. */
+function linesWith(text: string, wanted: readonly string[], prefix: string): string[] {
+  const written = text.split("\n").slice(1, -1);
+  const isKept = (at: number, was: number): boolean => withoutPrefix(written[was], prefix) === wanted[at];
+  const shorter = Math.min(written.length, wanted.length);
+  let start = 0;
+  while (start < shorter && isKept(start, start)) start++;
+  let end = 0;
+  while (end < shorter - start && isKept(wanted.length - 1 - end, written.length - 1 - end)) end++;
+  const changed = wanted.slice(start, wanted.length - end).map((line) => withPrefix(line, prefix));
+  return [...written.slice(0, start), ...changed, ...written.slice(written.length - end)];
+}
+
 export function writeForm(view: EditorView, block: FormBlock, source: string, userEvent: string): void {
   const { doc } = view.state;
   const opener = doc.lineAt(block.from);
   const from = opener.to;
   const text = doc.sliceString(from, doc.lineAt(block.to).from);
-  const prefix = linePrefix(opener.text);
-  const lines = source === "" ? [] : source.split("\n").map((line) => withPrefix(line, prefix));
-  const change = textChange(text, ["", ...lines, ""].join("\n"));
+  const change = textChange(text, ["", ...linesWith(text, linesOf(source), linePrefix(opener.text)), ""].join("\n"));
   if (!change) return;
   view.dispatch({
     changes: { from: from + change.from, to: from + change.to, insert: Text.of(change.insert.split("\n")) },

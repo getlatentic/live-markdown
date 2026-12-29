@@ -17,7 +17,8 @@ export function typedForm(view: EditorView): HTMLElement | null {
 
 interface Typed {
   readonly field: Field;
-  /** Where its form is after the change. */
+  /** Where its form ends after the change. Text put in above can go in behind
+   *  the form's first line, where it is the same, so the start may be another's. */
   readonly form: number;
   readonly page: FormPage;
   readonly row: number;
@@ -31,7 +32,7 @@ function typedBefore(update: ViewUpdate): Typed | null {
   const block = dom && formBlockAt(startState, view.posAtDOM(dom));
   if (!page || !block) return null;
   const field = view.root.activeElement as Field;
-  const form = update.changes.mapPos(block.from, 1);
+  const form = update.changes.mapPos(block.to, -1);
   page.expectedAt = form;
   // A date, a button and a choice have no selected text, and say null or nothing.
   const { selectionStart: from, selectionEnd: to } = field;

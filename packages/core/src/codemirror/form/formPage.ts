@@ -35,7 +35,7 @@ export class FormPage {
   private readonly list = element("div", { class: "cm-form__questions" });
   private readonly clear = button("Clear answers", () => this.edit(clearAnswers));
   private readonly actions = element("div", { class: "cm-form__actions" });
-  /** While its field has the focus and the note changes: where the form then is. */
+  /** While its field has the focus and the note changes: where the form then ends. */
   expectedAt: number | null = null;
   private questions: readonly Question[] = [];
   private rows: FormRow[] = [];

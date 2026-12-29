@@ -43,6 +43,7 @@ it.each([
   ["<!--\n‸/\n-->", false],
   ["<div>\n‸/\n</div>", false],
   ["$$\n‸/\n$$", false],
+  ["`a\n‸/\nb`", false],
 ])("%j is prose: %s", (note, expected) => {
   view = mount(note, [mathExtension]);
   expect(isProse(view.state, note.indexOf("‸"))).toBe(expected);
