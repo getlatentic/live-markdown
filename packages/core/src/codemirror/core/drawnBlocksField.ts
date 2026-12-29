@@ -192,7 +192,7 @@ export function drawnBlocksField(drawing: BlockDrawing): StateField<DrawnBlockSe
       // edit or the selection can have flipped one between text and block.
       const { ranges: blocks, read } = readChanges(value.blocks, tr, blocksIn);
       const asked = drawing.redrawn?.(tr) ?? [];
-      if (blocks === value.blocks && !tr.selection && asked.length === 0) return value;
+      if (blocks === value.blocks && ((!tr.selection && asked.length === 0) || blocks.size === 0)) return value;
       if (!read) return build(drawing, tr.state, blocks);
       let decorations = tr.docChanged ? value.decorations.map(tr.changes) : value.decorations;
       for (const span of [...read, ...touchedBy(tr), ...asked]) decorations = redrawIn(drawing, decorations, tr.state, blocks, span);
