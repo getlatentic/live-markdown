@@ -1,11 +1,15 @@
 /** @browser: a form is filled in and changed with a real keyboard and pointer. */
 
 import { undo } from "@codemirror/commands";
+import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { ensureSyntaxTree } from "@codemirror/language";
+import { Compartment, EditorState } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
 import { userEvent } from "@vitest/browser/context";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { createMarkdownEditor, type MarkdownEditor } from "../../createMarkdownEditor";
+import { formExtension } from "../extensions";
 import { blockCommands } from "../format/blockCommands";
 import { formatCommands } from "../format/formatCommands";
 
@@ -153,6 +157,17 @@ describe("changing the questions", () => {
   });
 });
 
+describe("renaming the chosen one", () => {
+  it("keeps it chosen, by way of an empty line", async () => {
+    open(NOTE);
+    await userEvent.click(button("Edit questions"));
+    const choices = [...form().querySelectorAll("textarea")].find(({ value }) => value === "S\nM")!;
+    await userEvent.click(choices);
+    await type("{Meta>}{ArrowUp}{/Meta}{Delete}Small");
+    expect(text()).toContain("Size (one of Small, M): Small");
+  });
+});
+
 describe("a form in a list item or a quote", () => {
   const ITEM = "- a\n\n  ```form\n  Why? (long answer):\n      One\n  ```\n\n  - b";
 
@@ -170,12 +185,95 @@ describe("a form in a list item or a quote", () => {
     expect(text()).toBe("> ```form\n> Why? (long answer):\n>     One\n>\n>     > Two\n> ```\n\nEnd");
   });
 
+  it("is not ended by backticks in an answer in a quote with no space", async () => {
+    open(">```form\n>Why? (long answer):\n>```\n\nEnd");
+    await userEvent.click(form().querySelector("textarea")!);
+    await userEvent.fill(form().querySelector("textarea")!, "```\nmore");
+    expect(form().querySelector("textarea")!.value).toBe("```\nmore");
+    expect(text()).toBe(">```form\n>Why? (long answer):\n>     ```\n>     more\n>```\n\nEnd");
+  });
+
   it("is put in, open at its first question", async () => {
     open("- a\n  - b");
     editor.view.dispatch({ selection: { anchor: 3 } });
     blockCommands.insertForm(editor.view);
     await type("Name");
     expect(text()).toBe("- a\n\n  ```form\n  Name:\n  ```\n\n  - b");
+  });
+});
+
+describe("a form while the note changes around it", () => {
+  const TWO = "```form\nA: 1\nB: 2\n```\n\nEnd";
+  const answers = (): string[] => [...form().querySelectorAll("input")].map(({ value }) => value);
+  const typeInB = async (): Promise<void> => {
+    await userEvent.click(form().querySelectorAll("input")[1]);
+    await type("{End}");
+  };
+
+  it("keeps a field with its question when one comes in above", async () => {
+    open(TWO);
+    await typeInB();
+    editor.view.dispatch({ changes: { from: 8, insert: "New: n\n" } });
+    expect(answers()).toEqual(["n", "1", "2"]);
+    await type("!");
+    expect(text()).toContain("New: n\nA: 1\nB: 2!");
+  });
+
+  it("keeps a field with its question when it moves", async () => {
+    open(TWO);
+    await typeInB();
+    editor.view.dispatch({ changes: { from: 8, to: 17, insert: "B: 2\nA: 1" } });
+    await type("!");
+    expect(text()).toContain("B: 2!\nA: 1");
+  });
+
+  it("keeps the focus when another form is put in above, or taken out", async () => {
+    open(TWO);
+    await typeInB();
+    editor.view.dispatch({ changes: { from: 0, insert: "```form\nX: 9\n```\n\n" } });
+    await type("!");
+    expect(text()).toContain("X: 9\n```\n\n```form\nA: 1\nB: 2!");
+    editor.view.dispatch({ changes: { from: 0, to: 18 } });
+    await type("?");
+    expect(text()).toBe(TWO.replace("B: 2", "B: 2!?"));
+  });
+
+  it("goes on in the note when an undo takes the form out", async () => {
+    open("Intro\n");
+    editor.view.dispatch({ selection: { anchor: 6 } });
+    blockCommands.insertForm(editor.view);
+    await type("{Meta>}z{/Meta}");
+    expect(text()).toBe("Intro\n");
+    await type("{Meta>}{Shift>}z{/Shift}{/Meta}");
+    expect(text()).toContain("```form");
+  });
+
+  it("can be filled in only while the note can be changed", () => {
+    const parent = document.body.appendChild(document.createElement("div"));
+    const lock = new Compartment();
+    const view = new EditorView({ parent, state: EditorState.create({ doc: TWO, extensions: [lock.of([]), markdown({ base: markdownLanguage }), formExtension.extensions ?? []] }) });
+    const isDisabled = () => view.dom.querySelector("input")!.disabled;
+    expect(isDisabled()).toBe(false);
+    view.dispatch({ effects: lock.reconfigure(EditorState.readOnly.of(true)) });
+    expect(isDisabled()).toBe(true);
+    view.dispatch({ effects: lock.reconfigure([]) });
+    expect(isDisabled()).toBe(false);
+    view.destroy();
+    parent.remove();
+  });
+
+  it("does not part an emoji", async () => {
+    open("```form\nMood: 😀\n```\n");
+    const sent: string[] = [];
+    const { view } = editor;
+    const dispatch = view.dispatch.bind(view);
+    view.dispatch = ((...specs: Parameters<typeof dispatch>) => {
+      sent.push(JSON.stringify(view.state.update(...specs).changes));
+      dispatch(...specs);
+    }) as typeof view.dispatch;
+    await userEvent.fill(form().querySelector("input")!, "😁");
+    expect(text()).toContain("Mood: 😁");
+    for (const change of sent) expect(change).not.toMatch(/\\ud[89a-f]/i);
   });
 });
 

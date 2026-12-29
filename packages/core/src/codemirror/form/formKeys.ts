@@ -4,6 +4,10 @@
 import { redo, undo } from "@codemirror/commands";
 import type { EditorView } from "@codemirror/view";
 
+/** A key of an input method. WebKit sends the Enter that takes a word after
+ *  the composition has ended, and only its code says so. */
+export const isComposing = (event: KeyboardEvent): boolean => event.isComposing || event.keyCode === 229;
+
 const FIELDS = "input, textarea, select, button";
 
 /** Where Tab stops: of a question with choices, at the chosen one. */
@@ -31,7 +35,7 @@ function step(form: HTMLElement, from: HTMLElement, by: 1 | -1): HTMLElement | u
 export function formKeys(view: EditorView, form: HTMLElement, { leave, enter }: FormKeys): void {
   form.addEventListener("keydown", (event) => {
     const field = event.target as HTMLElement;
-    if (event.isComposing) return;
+    if (isComposing(event)) return;
     if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === "z") {
       event.preventDefault();
       (event.shiftKey ? redo : undo)(view);

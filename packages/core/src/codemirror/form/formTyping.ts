@@ -7,12 +7,8 @@ import { heldInput } from "../core/heldInput";
 import { focusForm } from "./insertForm";
 import { formBlocks } from "./formBlocks";
 import { formBlockAt } from "./formEdit";
-
-/** The form whose field has the focus. */
-function typedForm(view: EditorView): HTMLElement | null {
-  const field = view.root.activeElement;
-  return field && view.contentDOM.contains(field) ? field.closest<HTMLElement>(".cm-form") : null;
-}
+import { formFocus, typedForm } from "./formFocus";
+import { isComposing } from "./formKeys";
 
 /** What is typed in a form is in the note at once, so there is none to write.
  *  A command that is about the caret acts behind the form. */
@@ -41,7 +37,7 @@ function openSelected(view: EditorView): boolean {
 const enterForm = Prec.highest(
   EditorView.domEventHandlers({
     keydown(event, view) {
-      const isEnter = event.key === "Enter" && !event.isComposing && !event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey;
+      const isEnter = event.key === "Enter" && !isComposing(event) && !event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey;
       if (!isEnter || event.target !== view.contentDOM || !openSelected(view)) return false;
       event.preventDefault();
       return true;
@@ -49,4 +45,4 @@ const enterForm = Prec.highest(
   }),
 );
 
-export const formTyping = [formInput, enterForm];
+export const formTyping = [formInput, enterForm, formFocus];

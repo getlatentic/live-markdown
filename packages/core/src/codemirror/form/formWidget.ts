@@ -10,23 +10,29 @@ const QUESTION_HEIGHT = 78;
 const CARD_HEIGHT = 80;
 
 export class FormWidget extends WidgetType {
-  constructor(readonly form: ShownForm) {
+  /** `from` is where it was drawn. */
+  constructor(
+    readonly form: ShownForm,
+    private readonly from: number,
+  ) {
     super();
   }
 
   override eq({ form }: FormWidget): boolean {
-    return form.source === this.form.source && form.isSelected === this.form.isSelected && form.isOpen === this.form.isOpen;
+    return form.source === this.form.source && form.isSelected === this.form.isSelected && form.isOpen === this.form.isOpen && form.isReadOnly === this.form.isReadOnly;
   }
 
   override toDOM(view: EditorView): HTMLElement {
     return new FormPage(view, this.form).dom;
   }
 
-  /** The page stays, so that a field typed in keeps its caret. */
+  /** The page stays, so that a field typed in keeps its caret. The one that is
+   *  typed in is not given to another form of the note. */
   override updateDOM(dom: HTMLElement): boolean {
     const page = formPageOf(dom);
-    page?.show(this.form);
-    return page !== undefined;
+    if (!page || (page.expectedAt !== null && page.expectedAt !== this.from)) return false;
+    page.show(this.form);
+    return true;
   }
 
   /** The fields have their own keys and presses. */

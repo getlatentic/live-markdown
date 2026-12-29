@@ -25,13 +25,14 @@ export function setKind(source: string, at: number, kind: QuestionKind): string 
   });
 }
 
-/** New choices. One that was renamed stays chosen; one that is gone does not. */
-export function setChoices(source: string, at: number, choices: readonly string[]): string {
+/** New choices. One that was renamed stays chosen, and so does `renamed`; one
+ *  that is gone does not. */
+export function setChoices(source: string, at: number, choices: readonly string[], renamed?: string): string {
   return change(source, at, ({ question }) => {
     const chosen = question.choices.indexOf(question.answer);
-    const renamed = choices.length === question.choices.length && chosen !== -1;
-    const answer = renamed ? choices[chosen] : choices.includes(question.answer) ? question.answer : "";
-    return setQuestion(source, at, { choices, answer });
+    const isSameLength = choices.length === question.choices.length && chosen !== -1;
+    const kept = choices.includes(question.answer) ? question.answer : isSameLength ? choices[chosen] : "";
+    return setQuestion(source, at, { choices, answer: renamed ?? kept });
   });
 }
 

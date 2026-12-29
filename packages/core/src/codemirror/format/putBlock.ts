@@ -8,8 +8,9 @@ import { drawnBlocks } from "../core/drawnBlocks";
 import { caretToEditor } from "../core/heldInput";
 import { blockPrefixEnd, lineStructure } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
+import { treeAt } from "../core/treeAt";
 import { breakStyled } from "../inline/break";
-import { fencedCodeAt, tableAround } from "./blocksAround";
+import { fencedCodeAt, wholeAround } from "./blocksAround";
 
 /** A list item with a marker and nothing after it. */
 function isEmptyItem(state: EditorState, line: Line): boolean {
@@ -30,13 +31,22 @@ function drawnEnd(state: EditorState, line: Line): number | null {
 }
 
 /** The line a block asked for at `pos` goes on or under: the caret's line, or
- *  the last one of the table, formula or code it is in. Null in code with no
+ *  the last one of the block it is in. Null in code with no
  *  closing fence, where nothing can go below. */
 function anchorLine(state: EditorState, pos: number): Line | null {
   const line = state.doc.lineAt(pos);
   const block = fencedCodeAt(state, line.to);
   if (block) return block.marks.length > 1 ? state.doc.lineAt(block.to) : null;
-  return state.doc.lineAt(drawnEnd(state, line) ?? tableAround(state, line.to)?.to ?? pos);
+  return state.doc.lineAt(drawnEnd(state, line) ?? wholeAround(state, line.to)?.to ?? pos);
+}
+
+const LITERAL = /^(?:FencedCode|CodeBlock|HTMLBlock|CommentBlock|ProcessingInstructionBlock)$/;
+
+/** Whether the sign behind `pos` is text, and no part of code, HTML or a formula. */
+export function isProse(state: EditorState, pos: number): boolean {
+  let node: { readonly name: string; readonly parent: unknown } | null = treeAt(state, pos).resolveInner(pos, 1);
+  for (; node; node = node.parent as typeof node) if (LITERAL.test(node.name)) return false;
+  return drawnEnd(state, state.doc.lineAt(pos)) === null;
 }
 
 export interface PutBlock {

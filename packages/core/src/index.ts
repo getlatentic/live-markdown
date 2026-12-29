@@ -86,6 +86,9 @@ export { caretToEditor, typeAtCaret } from "./codemirror/core/heldInput";
 export { type Formula, type FormulaText, formulaToPut, putFormula } from "./codemirror/math/formula";
 export { formulaEditing, type OpenFormula } from "./codemirror/math/formulaEditing";
 
+// Whether a sign typed at a place is text, for a menu that a sign opens.
+export { isProse } from "./codemirror/format/putBlock";
+
 // A form's text as its questions and answers, for an export.
 export { type Question, type QuestionKind, readForm } from "./codemirror/form/formText";
 

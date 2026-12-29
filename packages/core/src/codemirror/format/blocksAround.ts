@@ -30,9 +30,16 @@ export function fencedCodeAt(state: EditorState, pos: number): { from: number; t
   return null;
 }
 
-/** The table the line that ends at `end` is a row of. */
-export function tableAround(state: EditorState, end: number): { from: number; to: number } | null {
+function around(state: EditorState, end: number, names: RegExp): { from: number; to: number } | null {
   let node: SyntaxNodeLike | null = treeAt(state, end).resolveInner(end, -1);
-  while (node && node.name !== "Table") node = node.parent;
+  while (node && !names.test(node.name)) node = node.parent;
   return node;
 }
+
+/** The table the line that ends at `end` is a row of. */
+export const tableAround = (state: EditorState, end: number): { from: number; to: number } | null => around(state, end, /^Table$/);
+
+/** The block the line that ends at `end` is a part of, and that no other can
+ *  go into: a table or HTML. */
+export const wholeAround = (state: EditorState, end: number): { from: number; to: number } | null =>
+  around(state, end, /^(?:Table|HTMLBlock|CommentBlock|ProcessingInstructionBlock)$/);

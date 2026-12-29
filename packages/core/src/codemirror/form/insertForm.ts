@@ -12,13 +12,14 @@ import { changeQuestions } from "./openForm";
 
 const NEW_FORM = `\`\`\`form\n${addQuestion("")}\n\`\`\``;
 
-/** Puts the caret in the first field of the form that `pos` is in. */
-export function focusForm(view: EditorView, pos: number): void {
+/** Puts the caret in the first field of the form that `pos` is in, or in that
+ *  of its question at `row`. */
+export function focusForm(view: EditorView, pos: number, row?: number): void {
   const at = [...view.dom.querySelectorAll<HTMLElement>(".cm-form")].find((dom) => {
     const block = formBlockAt(view.state, view.posAtDOM(dom));
     return block && block.from <= pos && pos <= block.to;
   });
-  if (at) formPageOf(at)?.focus();
+  if (at) formPageOf(at)?.focus(row);
 }
 
 export const insertForm: Command = (view) => {

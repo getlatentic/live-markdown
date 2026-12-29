@@ -3,7 +3,8 @@
 import { type EditorState, Text } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 
-import { fencedText, linePrefix } from "../core/fenceBlocks";
+import { fencedText, linePrefix, withPrefix } from "../core/fenceBlocks";
+import { textChange } from "../core/textDiff";
 import { fencedCodeAt } from "../format/blocksAround";
 
 /** The lines of a form's block. In a list item or a quote each has its prefix. */
@@ -24,26 +25,17 @@ export function formSource(state: EditorState, { from, to }: FormBlock): string 
   return fencedText(state, opener.to, state.doc.lineAt(to).from, linePrefix(opener.text));
 }
 
-function sameLength(a: string, b: string, max: number, at: (text: string, i: number) => string): number {
-  let same = 0;
-  while (same < max && at(a, same) === at(b, same)) same++;
-  return same;
-}
-
 export function writeForm(view: EditorView, block: FormBlock, source: string, userEvent: string): void {
   const { doc } = view.state;
   const opener = doc.lineAt(block.from);
   const from = opener.to;
   const text = doc.sliceString(from, doc.lineAt(block.to).from);
   const prefix = linePrefix(opener.text);
-  const lines = source === "" ? [] : source.split("\n").map((line) => (line === "" ? prefix.trimEnd() : prefix + line));
-  const written = ["", ...lines, ""].join("\n");
-  if (written === text) return;
-  const shorter = Math.min(written.length, text.length);
-  const start = sameLength(text, written, shorter, (all, i) => all[i]);
-  const end = sameLength(text, written, shorter - start, (all, i) => all[all.length - 1 - i]);
+  const lines = source === "" ? [] : source.split("\n").map((line) => withPrefix(line, prefix));
+  const change = textChange(text, ["", ...lines, ""].join("\n"));
+  if (!change) return;
   view.dispatch({
-    changes: { from: from + start, to: from + text.length - end, insert: Text.of(written.slice(start, written.length - end).split("\n")) },
+    changes: { from: from + change.from, to: from + change.to, insert: Text.of(change.insert.split("\n")) },
     userEvent,
     // The guards of typed text are about the caret, which is not here.
     filter: false,

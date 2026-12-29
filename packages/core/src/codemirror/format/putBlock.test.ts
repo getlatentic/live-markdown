@@ -6,6 +6,7 @@ import { afterEach, expect, it } from "vitest";
 import { mathExtension } from "../extensions";
 import { marked, mount, unmount } from "../lineKeys/drive";
 import { blockCommands } from "./blockCommands";
+import { isProse } from "./putBlock";
 
 let view: EditorView | null = null;
 afterEach(() => {
@@ -24,8 +25,25 @@ it.each([
   ["insertDivider", "- a‸", "- a\n\n---‸"],
   ["insertDiagram", "a\n\n‸", "a\n\n```mermaid\nflowchart TD\n  «Start» --> End\n```"],
   ["insertDiagram", "```\na‸\n```", "```\na\n```\n\n```mermaid\nflowchart TD\n  «Start» --> End\n```"],
+  ["insertDivider", "<!--\nse‸cret\n-->\n\nb", "<!--\nsecret\n-->\n\n---‸\n\nb"],
+  ["insertDivider", "<div>\nx‸\n</div>", "<div>\nx\n</div>\n\n---‸"],
+  ["insertCodeBlock", "a‸", "a\n\n```\n‸\n```"],
+  ["insertCodeBlock", "```js\na‸\n```", "```js\na\n```\n\n```\n‸\n```"],
 ] as const)("%s in %j", (name, before, after) => {
   view = mount(before, [mathExtension]);
   expect(blockCommands[name](view)).toBe(true);
   expect(marked(view)).toBe(after);
+});
+
+it.each([
+  ["‸/", true],
+  ["a\n\n- ‸/", true],
+  ["a\n\n    ‸/", false],
+  ["```\n‸/\n```", false],
+  ["<!--\n‸/\n-->", false],
+  ["<div>\n‸/\n</div>", false],
+  ["$$\n‸/\n$$", false],
+])("%j is prose: %s", (note, expected) => {
+  view = mount(note, [mathExtension]);
+  expect(isProse(view.state, note.indexOf("‸"))).toBe(expected);
 });

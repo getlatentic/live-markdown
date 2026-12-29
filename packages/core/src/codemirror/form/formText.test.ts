@@ -50,7 +50,7 @@ describe("a form's text", () => {
   it("reads back whatever was written", () => {
     const random = seeded(7);
     const pick = <T>(from: readonly T[]): T => from[Math.floor(random() * from.length)];
-    const PIECES = ["a", "b", " ", ":", "\\", "(", ")", ",", "[", "]", "x", "```", "~~~", "(date)", "(one of a)", "[x] ", "(long answer)", "é", "\t", "#", "- "];
+    const PIECES = ["a", "b", " ", ":", "\\", "(", ")", ",", "[", "]", "x", "```", "~~~", "(date)", "(one of a)", "[x] ", "(long answer)", "é", "\u2028", "\t", "#", "- "];
     const words = (extra: readonly string[] = []): string => Array.from({ length: Math.floor(random() * 6) }, () => pick([...PIECES, ...extra])).join("");
     const KINDS: readonly QuestionKind[] = ["short answer", "long answer", "choose one", "tick box", "number", "date", "text"];
     const ANSWERS: Record<QuestionKind, () => string> = {
@@ -91,6 +91,10 @@ describe("a change to a form", () => {
     expect(setKind("A (long answer):\n    x\n    y", 0, "short answer")).toBe("A: x y");
     expect(setKind("A: x", 0, "long answer")).toBe("A (long answer):\n    x");
     expect(setKind("[x] A", 0, "short answer")).toBe("A:");
+  });
+
+  it("keeps the chosen one when the choices are put in another order", () => {
+    expect(setChoices("A (one of S, M, L): S", 0, ["M", "S", "L"])).toBe("A (one of M, S, L): S");
   });
 
   it("follows the chosen one when it is renamed, and lets go when it is gone", () => {

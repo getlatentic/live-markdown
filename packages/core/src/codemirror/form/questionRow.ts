@@ -3,12 +3,13 @@
 
 import type { FormRow } from "./answerRow";
 import { element, showValue } from "./element";
-import { asChoices, asLabel, type QuestionKind } from "./formText";
+import { asChoices, asLabel, type Question, type QuestionKind } from "./formText";
 
 export interface QuestionChanges {
   label(label: string): void;
   kind(kind: QuestionKind): void;
-  choices(choices: readonly string[]): void;
+  /** `renamed` is the chosen one under its new name. */
+  choices(choices: readonly string[], renamed?: string): void;
   moveUp(): void;
   moveDown(): void;
   remove(): void;
@@ -30,18 +31,29 @@ export function button(name: string, press: () => void, attributes: Readonly<Rec
   return made;
 }
 
-function choicesField(changed: (choices: readonly string[]) => void): { dom: HTMLElement; show(choices: readonly string[]): void } {
+/** The chosen one can be renamed by way of an empty line, which is no choice. */
+function choicesField(changed: QuestionChanges["choices"]): { dom: HTMLElement; show(question: Question): void } {
+  let chosen = -1;
+  let isEmptied = false;
+  let lines: string[] = [];
   const field = element("textarea", { rows: "3", placeholder: "One choice on each line", "aria-label": "Choices, one on each line" });
   const dom = element("div", { class: "cm-form__long" }, field);
   field.addEventListener("input", () => {
     dom.dataset.text = field.value;
-    changed(asChoices(field.value));
+    const typed = field.value.split("\n").map((line) => line.trim());
+    if (typed.length !== lines.length) chosen = -1;
+    lines = typed;
+    const wasEmpty = isEmptied;
+    isEmptied = typed[chosen] === "";
+    changed(asChoices(field.value), wasEmpty && !isEmptied ? typed[chosen] : undefined);
   });
   return {
     dom,
-    show(choices) {
+    show({ choices, answer }) {
       showValue(field, choices.join("\n"), (typed) => asChoices(typed).join("\n"));
       dom.dataset.text = field.value;
+      lines = field.value.split("\n").map((line) => line.trim());
+      if (!isEmptied) chosen = answer === "" ? -1 : lines.indexOf(answer);
     },
   };
 }
@@ -66,7 +78,7 @@ export function questionRow(changes: QuestionChanges): FormRow {
       showValue(label, question.label, asLabel);
       kind.value = question.kind;
       choices.dom.hidden = question.kind !== "choose one";
-      choices.show(question.choices);
+      choices.show(question);
     },
   };
 }

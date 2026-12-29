@@ -10,7 +10,8 @@ import { element } from "./element";
 import { addQuestion, clearAnswers, hasAnswers, removeQuestion, setChoices, setKind, setQuestion, swapWithNext } from "./formChanges";
 import { type FormBlock, formBlockAt, formSource, writeForm } from "./formEdit";
 import { formKeys } from "./formKeys";
-import { readForm } from "./formText";
+import { type Question, readForm } from "./formText";
+import { keptRows } from "./keptRows";
 import { changeQuestions } from "./openForm";
 import { button, questionRow } from "./questionRow";
 
@@ -20,6 +21,7 @@ export interface ShownForm {
   readonly isSelected: boolean;
   /** Its questions are being changed. */
   readonly isOpen: boolean;
+  readonly isReadOnly: boolean;
 }
 
 const pages = new WeakMap<HTMLElement, FormPage>();
@@ -33,6 +35,9 @@ export class FormPage {
   private readonly list = element("div", { class: "cm-form__questions" });
   private readonly clear = button("Clear answers", () => this.edit(clearAnswers));
   private readonly actions = element("div", { class: "cm-form__actions" });
+  /** While its field has the focus and the note changes: where the form then is. */
+  expectedAt: number | null = null;
+  private questions: readonly Question[] = [];
   private rows: FormRow[] = [];
   /** What each row was made for: rows of the same kind are shown again. */
   private made: string[] = [];
@@ -50,27 +55,36 @@ export class FormPage {
     formKeys(view, this.dom, { leave: (by) => this.leave(by), enter: (field) => this.enter(field) });
   }
 
-  show({ source, isSelected, isOpen }: ShownForm): void {
+  show({ source, isSelected, isOpen, isReadOnly }: ShownForm): void {
     this.dom.classList.toggle("cm-form--selected", isSelected);
     this.showActions(isOpen, source);
-    const questions = readForm(source).map(({ question }) => question);
-    const wanted = questions.map(({ kind }) => (isOpen ? "open" : kind));
-    wanted.forEach((made, at) => {
-      if (this.made[at] === made) return;
-      const row = this.makeRow(made, isOpen);
-      if (this.rows[at]) this.rows[at].dom.replaceWith(row.dom);
-      else this.list.append(row.dom);
-      this.rows[at] = row;
-    });
-    for (const row of this.rows.splice(wanted.length)) row.dom.remove();
-    this.made = wanted;
-    questions.forEach((question, at) => this.rows[at].show(question));
-    if (this.view.state.readOnly) for (const field of this.dom.querySelectorAll<HTMLInputElement>("input, textarea, select, button")) field.disabled = true;
+    this.showRows(readForm(source).map(({ question }) => question), isOpen);
+    for (const field of this.dom.querySelectorAll<HTMLInputElement>("input, textarea, select, button")) field.disabled = isReadOnly;
   }
 
-  /** Puts the caret in the first field. */
-  focus(): void {
-    this.dom.querySelector<HTMLElement>("input, textarea")?.focus();
+  /** Each question in the row it had, in the order of the form. */
+  private showRows(questions: readonly Question[], isOpen: boolean): void {
+    const made = questions.map(({ kind }) => (isOpen ? "open" : kind));
+    const rows = keptRows(this.questions, questions).map((was, at) => (this.made[was] === made[at] ? this.rows[was] : this.makeRow(made[at], isOpen)));
+    for (const row of this.rows) if (!rows.includes(row)) row.dom.remove();
+    let next = this.list.firstElementChild;
+    for (const { dom } of rows) {
+      if (dom === next) next = next.nextElementSibling;
+      else this.list.insertBefore(dom, next);
+    }
+    [this.questions, this.rows, this.made] = [questions, rows, made];
+    questions.forEach((question, at) => rows[at].show(question));
+  }
+
+  /** The row that `field` is in, or -1. */
+  rowOf(field: HTMLElement): number {
+    return this.rows.findIndex(({ dom }) => dom.contains(field));
+  }
+
+  /** Puts the caret in the first field, or in that of the question at `row`. */
+  focus(row = -1): void {
+    const from = this.rows[Math.min(row, this.rows.length - 1)]?.dom ?? this.dom;
+    from.querySelector<HTMLElement>("input, textarea")?.focus();
   }
 
   private makeRow(made: string, isOpen: boolean): FormRow {
@@ -78,7 +92,7 @@ export class FormPage {
       ? questionRow({
           label: (label) => this.edit((source) => setQuestion(source, at(), { label })),
           kind: (kind) => this.edit((source) => setKind(source, at(), kind)),
-          choices: (choices) => this.edit((source) => setChoices(source, at(), choices)),
+          choices: (choices, renamed) => this.edit((source) => setChoices(source, at(), choices, renamed)),
           moveUp: () => this.move(at(), -1),
           moveDown: () => this.move(at(), 1),
           remove: () => this.remove(at()),
@@ -111,23 +125,19 @@ export class FormPage {
 
   private add(): void {
     this.edit(addQuestion);
-    this.focusQuestion(this.rows.length - 1);
+    this.focus(this.rows.length - 1);
   }
 
   private remove(at: number): void {
     this.edit((source) => removeQuestion(source, at));
-    if (this.rows.length > 0) this.focusQuestion(Math.min(at, this.rows.length - 1));
+    if (this.rows.length > 0) this.focus(Math.min(at, this.rows.length - 1));
     else this.actions.querySelector("button")?.focus();
   }
 
   private move(at: number, by: 1 | -1): void {
     if (at + by < 0 || at + by >= this.rows.length) return;
     this.edit((source) => swapWithNext(source, Math.min(at, at + by)));
-    this.focusQuestion(at + by);
-  }
-
-  private focusQuestion(at: number): void {
-    this.rows[at]?.dom.querySelector<HTMLElement>("input, textarea")?.focus();
+    this.focus(at + by);
   }
 
   private setOpen(isOpen: boolean): void {
@@ -139,10 +149,10 @@ export class FormPage {
 
   /** Enter in the last question asks for one more. */
   private enter(field: HTMLElement): boolean {
-    const at = this.rows.findIndex(({ dom }) => dom.contains(field));
+    const at = this.rowOf(field);
     if (this.made[at] !== "open") return false;
     if (at === this.rows.length - 1) this.add();
-    else this.focusQuestion(at + 1);
+    else this.focus(at + 1);
     return true;
   }
 

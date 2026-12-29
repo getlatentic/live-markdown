@@ -36,11 +36,12 @@ export interface PlacedQuestion {
 
 export const TICKED = "yes";
 
-const TICK_LINE = /^\[([ xX]?)\](?:\s+(.*))?$/;
+// A line here ends at a line break only, not at the other separators that `.` stops at.
+const TICK_LINE = /^\[([ xX]?)\](?:\s+(.*))?$/s;
 /** The label, up to the first colon with no backslash in front, and the answer. */
-const LABEL_AND_ANSWER = /^((?:[^\\:]|\\.)*):(.*)$/;
+const LABEL_AND_ANSWER = /^((?:[^\\:]|\\.)*):(.*)$/s;
 /** The kind, in brackets at the end of a label. */
-const KIND = /^(.*?)\s*\((short answer|long answer|number|date|one of((?:[^()\\]|\\.)*))\)$/i;
+const KIND = /^(.*?)\s*\((short answer|long answer|number|date|one of((?:[^()\\]|\\.)*))\)$/is;
 const INDENT = /^(?: {4}|\t| {2,3})/;
 /** Four: with less, a line of backticks in an answer would end the block. */
 const ANSWER_INDENT = "    ";

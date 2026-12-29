@@ -236,12 +236,12 @@ function linesToFence(state: EditorState, from: number, to: number): [Line, Line
  *  that block's fences off; anywhere else it fences the selected lines. The
  *  block comes from the parser, so prose between two blocks is never mistaken
  *  for code. */
-const insertCode = insertBlock("```\n\n```", { from: 4, to: 4 }, "input.format.code-block");
+const insertCodeBlock = insertBlock("```\n\n```", { from: 4, to: 4 }, "input.format.code-block");
 
 const toggleCodeBlock: Command = (view) => {
   caretToEditor(view);
   // Fences around a row would take the table apart.
-  if (markersHidden(view.state) && tableAround(view.state, view.state.selection.main.head)) return insertCode(view);
+  if (markersHidden(view.state) && tableAround(view.state, view.state.selection.main.head)) return insertCodeBlock(view);
   const sel = view.state.selection.main;
   const block = fencedCodeAt(view.state, sel.from);
   if (block && block.marks.length > 0) unfence(view, block);
@@ -279,6 +279,7 @@ export const blockCommands = {
   toggleTaskList: onLines(toggleTaskList),
   toggleBlockquote: onLines(toggleBlockquote),
   toggleCodeBlock: notOnCells(toggleCodeBlock),
+  insertCodeBlock: notOnCells(insertCodeBlock),
   insertTable: notOnCells(insertTable),
   insertDivider: notOnCells(insertDivider),
   insertDiagram: notOnCells(insertDiagram),
