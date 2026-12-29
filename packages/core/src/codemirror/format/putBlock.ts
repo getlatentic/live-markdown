@@ -10,7 +10,7 @@ import { blockPrefixEnd, lineStructure } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
 import { treeAt } from "../core/treeAt";
 import { breakStyled } from "../inline/break";
-import { fencedCodeAt, isUnclosed, wholeAround } from "./blocksAround";
+import { fencedCodeAt, wholeAround } from "./blocksAround";
 
 /** A list item with a marker and nothing after it. */
 function isEmptyItem(state: EditorState, line: Line): boolean {
@@ -36,9 +36,9 @@ function drawnEnd(state: EditorState, line: Line): number | null {
 function anchorLine(state: EditorState, pos: number): Line | null {
   const line = state.doc.lineAt(pos);
   const block = fencedCodeAt(state, line.to);
-  if (block) return block.marks.length > 1 ? state.doc.lineAt(block.to) : null;
+  if (block) return block.isEndless ? null : state.doc.lineAt(block.to);
   const whole = wholeAround(state, line.to);
-  if (whole && isUnclosed(state, whole)) return null;
+  if (whole?.isEndless) return null;
   return state.doc.lineAt(drawnEnd(state, line) ?? whole?.to ?? pos);
 }
 

@@ -17,6 +17,7 @@
 import { countColumn, EditorSelection, type ChangeSpec, type EditorState, type Line, Prec } from "@codemirror/state";
 import { type Command, EditorView, keymap } from "@codemirror/view";
 
+import { whenEditable } from "../core/whenEditable";
 import { TAB } from "../core/containerColumns";
 import { caretToEditor, isTypingElsewhere } from "../core/heldInput";
 import { markersHidden } from "../core/markersHidden";
@@ -270,7 +271,7 @@ const insertDiagram = insertBlock(`${DIAGRAM_START}${DIAGRAM_FIRST} --> End\n\`\
  *  in, the editor's caret is on some other line. */
 const onLines = (command: Command): Command => notOnCells((view) => isTypingElsewhere(view) || command(view));
 
-export const blockCommands = {
+export const blockCommands = whenEditable({
   toggleHeading1: onLines(makeToggleHeading(1)),
   toggleHeading2: onLines(makeToggleHeading(2)),
   toggleHeading3: onLines(makeToggleHeading(3)),
@@ -284,7 +285,7 @@ export const blockCommands = {
   insertDivider: notOnCells(insertDivider),
   insertDiagram: notOnCells(insertDiagram),
   insertForm: notOnCells(insertForm),
-};
+});
 
 export const blockCommandsKeymap = Prec.high(
   keymap.of([

@@ -17,6 +17,7 @@
 
 import { EditorSelection, Prec, type ChangeSet, type EditorState, type Extension } from "@codemirror/state";
 import { type Command, EditorView, keymap } from "@codemirror/view";
+import { whenEditable } from "../core/whenEditable";
 import { closingFrom } from "../core/closingHashes";
 import { blockPrefixEnd, lineStructure } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
@@ -157,11 +158,11 @@ function makeToggleCommand(style: Style): Command {
   };
 }
 
-export const formatCommands = {
+export const formatCommands = whenEditable({
   toggleBold: makeToggleCommand(BOLD),
   toggleItalic: makeToggleCommand(ITALIC),
   toggleInlineCode: makeToggleCommand(CODE),
-};
+});
 
 export const formatCommandsKeymap: Extension = Prec.high(
   keymap.of([

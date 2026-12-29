@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 /** Blocks put in beside others: each stays whole. */
+import { EditorState } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { afterEach, expect, it } from "vitest";
 
@@ -33,6 +34,22 @@ it.each([
   view = mount(before, [mathExtension]);
   expect(blockCommands[name](view)).toBe(true);
   expect(marked(view)).toBe(after);
+});
+
+it.each([
+  ["> <!--\n> a‸\n\nb", "> <!--\n> a\n\n---‸\n\nb"],
+  ["- <pre>‸\n\nb", "- <pre>\n\n---‸\n\nb"],
+  ["> ```\n> a‸", "> ```\n> a\n\n---‸"],
+])("goes under %j, which its quote or item ends", (note, after) => {
+  view = mount(note);
+  expect(blockCommands.insertDivider(view)).toBe(true);
+  expect(marked(view)).toBe(after);
+});
+
+it.each(Object.entries(blockCommands))("%s leaves a note that is only read as it is", (_name, command) => {
+  view = mount("a‸", [mathExtension, { name: "read", version: "1.0.0", extensions: [EditorState.readOnly.of(true)] }]);
+  expect(command(view)).toBe(false);
+  expect(marked(view)).toBe("a‸");
 });
 
 it.each(["```\na‸", "<!-- a\n\nb‸", "<!--\n‸", "<pre>\na\n\nb‸", "<?php\n‸"])("nothing goes in %j, which has no end", (note) => {
