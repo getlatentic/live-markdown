@@ -10,7 +10,7 @@ import { blockPrefixEnd, lineStructure } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
 import { treeAt } from "../core/treeAt";
 import { breakStyled } from "../inline/break";
-import { fencedCodeAt, wholeAround } from "./blocksAround";
+import { fencedCodeAt, isUnclosed, wholeAround } from "./blocksAround";
 
 /** A list item with a marker and nothing after it. */
 function isEmptyItem(state: EditorState, line: Line): boolean {
@@ -32,12 +32,14 @@ function drawnEnd(state: EditorState, line: Line): number | null {
 
 /** The line a block asked for at `pos` goes on or under: the caret's line, or
  *  the last one of the block it is in. Null in code with no
- *  closing fence, where nothing can go below. */
+ *  closing fence, or in a comment with no end, where nothing can go below. */
 function anchorLine(state: EditorState, pos: number): Line | null {
   const line = state.doc.lineAt(pos);
   const block = fencedCodeAt(state, line.to);
   if (block) return block.marks.length > 1 ? state.doc.lineAt(block.to) : null;
-  return state.doc.lineAt(drawnEnd(state, line) ?? wholeAround(state, line.to)?.to ?? pos);
+  const whole = wholeAround(state, line.to);
+  if (whole && isUnclosed(state, whole)) return null;
+  return state.doc.lineAt(drawnEnd(state, line) ?? whole?.to ?? pos);
 }
 
 const LITERAL = /^(?:FencedCode|InlineCode|CodeBlock|HTMLBlock|CommentBlock|ProcessingInstructionBlock)$/;

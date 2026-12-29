@@ -35,6 +35,12 @@ it.each([
   expect(marked(view)).toBe(after);
 });
 
+it.each(["```\na‸", "<!-- a\n\nb‸", "<!--\n‸", "<pre>\na\n\nb‸", "<?php\n‸"])("nothing goes in %j, which has no end", (note) => {
+  view = mount(note);
+  expect(blockCommands.insertDivider(view)).toBe(false);
+  expect(marked(view)).toBe(note);
+});
+
 it.each([
   ["‸/", true],
   ["a\n\n- ‸/", true],

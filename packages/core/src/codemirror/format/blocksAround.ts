@@ -43,3 +43,20 @@ export const tableAround = (state: EditorState, end: number): { from: number; to
  *  go into: a table or HTML. */
 export const wholeAround = (state: EditorState, end: number): { from: number; to: number } | null =>
   around(state, end, /^(?:Table|HTMLBlock|CommentBlock|ProcessingInstructionBlock)$/);
+
+/** HTML that an empty line does not end, by how it starts, and its end. */
+const ENDS: readonly [RegExp, RegExp][] = [
+  [/^<!--/, /-->/],
+  [/^<\?/, /\?>/],
+  [/^<!\[CDATA\[/, /\]\]>/],
+  [/^<![a-z]/i, />/],
+  [/^<(?:pre|script|style|textarea)(?:\s|>|$)/i, /<\/(?:pre|script|style|textarea)>/i],
+];
+
+/** Whether the block goes on to the end of the note for want of its own: all
+ *  that is put under it is more of it. */
+export function isUnclosed(state: EditorState, { from, to }: { from: number; to: number }): boolean {
+  const text = state.sliceDoc(from, to);
+  const end = ENDS.find(([start]) => start.test(text))?.[1];
+  return end !== undefined && !end.test(text);
+}
