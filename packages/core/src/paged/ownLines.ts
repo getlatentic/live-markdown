@@ -10,5 +10,14 @@ import { Text } from "@codemirror/state";
  * JSON is the one plain way to have the engine copy them.
  */
 export function ownLines(text: string): Text {
-  return Text.of(JSON.parse(JSON.stringify(text.split("\n"))) as string[]);
+  return Text.of(copied(text.split("\n")));
+}
+
+/** `text` as a string of its own, to keep while the text around it goes. */
+export function ownString(text: string): string {
+  return copied(text);
+}
+
+function copied<T extends string | string[]>(text: T): T {
+  return JSON.parse(JSON.stringify(text)) as T;
 }

@@ -57,6 +57,14 @@
   a host with commands of its own.
 - **Memory no longer grows as a large file is gone through** in the paged view.
   Each jump could leave a part of the file behind.
+- **Undo in the paged view puts text back where it was**, after the user has
+  moved on in the file. It went to another place in the file. The view goes back
+  to the edit, and a refused edit is not undone.
+- **The paged view holds no more than about 2.5 MB of text**, however much is
+  pasted in, unless one part of the file can not be split. It keeps up to 4 MB
+  of removed text for undo.
+- **A caret on the first line the paged view holds** stays on that line when
+  text is added above it.
 
 ## [0.9.0] - 2026-12-29
 

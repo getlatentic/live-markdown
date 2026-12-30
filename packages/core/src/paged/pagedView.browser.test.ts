@@ -4,8 +4,7 @@
  */
 import { afterEach, describe, expect, it } from "vitest";
 
-import { undo } from "@codemirror/commands";
-
+import { undo } from "../codemirror/undo";
 import { memorySource, type MemorySource } from "./memorySource";
 import { createPagedMarkdownView, type PagedMarkdownView, type PagedViewOptions } from "./pagedView";
 import type { PagedSource } from "./source";

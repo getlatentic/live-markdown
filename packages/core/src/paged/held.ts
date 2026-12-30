@@ -3,6 +3,12 @@
  * covers, and where a place in the document is in the file.
  */
 import type { PagedWindow } from "./source";
+import { placeOfByte, utf8Length } from "./utf8";
+
+/** The document's text, read between two places. */
+export interface DocumentText {
+  sliceString(from: number, to: number): string;
+}
 
 /** One window as held: its bytes in the file, and its length in the document. */
 interface Piece {
@@ -49,14 +55,25 @@ export class Held {
     this.pieces.unshift(pieceOf(window));
   }
 
-  /** Drops the first window. Returns its length in the document. */
-  dropFirst(): number {
-    return this.pieces.shift()?.chars ?? 0;
+  /** Drops windows from the top until no more than `most` bytes are held.
+   *  At least `keep` characters below them stay. Returns the length of what
+   *  was dropped in the document. */
+  dropAbove(most: number, keep: number): number {
+    return this.drop(most, keep, () => 0);
   }
 
-  /** Drops the last window. Returns its length in the document. */
-  dropLast(): number {
-    return this.pieces.pop()?.chars ?? 0;
+  /** The same from the bottom, where `keep` characters above stay. */
+  dropBelow(most: number, keep: number): number {
+    return this.drop(most, keep, () => this.pieces.length - 1);
+  }
+
+  private drop(most: number, keep: number, farthest: () => number): number {
+    const before = this.chars;
+    let chars = before;
+    while (this.pieces.length > 1 && this.to - this.from > most && chars - this.pieces[farthest()].chars >= keep) {
+      chars -= this.pieces.splice(farthest(), 1)[0].chars;
+    }
+    return before - chars;
   }
 
   /**
@@ -77,15 +94,33 @@ export class Held {
     return this.to;
   }
 
-  /** The byte of the file at `pos` of the document, counted from the text:
-   *  `read` gives the document's text between two places. */
-  exactByteAt(pos: number, read: (from: number, to: number) => string): number {
+  /** The byte of the file at `pos` of the document, counted from its text,
+   *  `doc`. */
+  exactByteAt(pos: number, doc: DocumentText): number {
+    const start = this.startAbove(pos);
+    return start.byte + utf8Length(doc.sliceString(start.pos, pos));
+  }
+
+  /** The start of the window with `pos` in it: the nearest place above whose
+   *  byte is known without counting. */
+  startAbove(pos: number): { pos: number; byte: number } {
     let start = 0;
     for (const piece of this.pieces) {
-      if (pos <= start + piece.chars) return piece.from + utf8Length(read(start, pos));
+      if (pos <= start + piece.chars) return { pos: start, byte: piece.from };
       start += piece.chars;
     }
-    return this.to;
+    return { pos: start, byte: this.to };
+  }
+
+  /** The place in the document of the byte `byte` of the file, which it
+   *  covers, counted from the text as `exactByteAt` does. */
+  exactPosAt(byte: number, doc: DocumentText): number {
+    let start = 0;
+    for (const piece of this.pieces) {
+      if (byte <= piece.to) return start + placeOfByte(doc.sliceString(start, start + piece.chars), byte - piece.from);
+      start += piece.chars;
+    }
+    return start;
   }
 
   /**
@@ -135,19 +170,3 @@ const pieceOf = ({ from, to, text }: PagedWindow): Piece => ({ from, to, chars: 
 
 /** How much of `[from, to)` is inside `[start, end)`. */
 const overlap = (from: number, to: number, start: number, end: number): number => Math.max(0, Math.min(to, end) - Math.max(from, start));
-
-/** The number of bytes `text` is in a file. */
-export function utf8Length(text: string): number {
-  let bytes = 0;
-  for (let at = 0; at < text.length; at++) {
-    const unit = text.charCodeAt(at);
-    if (unit < 0x80) bytes += 1;
-    else if (unit < 0x800) bytes += 2;
-    else if (unit >= 0xd800 && unit < 0xdc00 && at + 1 < text.length) {
-      // The two halves of a character outside the basic plane: four bytes.
-      bytes += 4;
-      at += 1;
-    } else bytes += 3;
-  }
-  return bytes;
-}
