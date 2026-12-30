@@ -1,46 +1,41 @@
 /**
  * A markdown file of any size, shown and edited a few windows at a time.
- *
  * The view holds a run of windows of the file as one document. As the user
  * scrolls toward an edge of it, the next window is added there and the one
  * farthest away is dropped, so the document stays about the same length
- * whatever the size of the file. An edit is made in the document and sent
- * to the source as the bytes of the file it replaces.
+ * whatever the size of the file or of what is pasted in it. An edit is made
+ * in the document and sent to the source as the bytes of the file it
+ * replaces.
  */
-import { Annotation, type ChangeSet, EditorState, type Extension, Transaction } from "@codemirror/state";
-import { EditorView, keymap } from "@codemirror/view";
+import { EditorSelection, EditorState, type Transaction } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
 
-import { markdownDecorationsPlugin } from "../codemirror/core";
-import { mergeExtensions } from "../codemirror/extensions/loader";
-import type { MarkdownExtension } from "../codemirror/extensions/types";
-import { builtInModules, documentFacets, editingSurface, hostSeams, type DocumentSurroundings, type HostCallbacks } from "../editorSurface";
-import { Held, utf8Length } from "./held";
+import { byteChanges, type FileEdit } from "./byteChanges";
+import type { Step } from "./fileHistory";
+import { Held } from "./held";
+import { inPlace } from "./inPlace";
+import { ownLines } from "./ownLines";
+import { PagedHistory } from "./pagedHistory";
+import { extensionsFor, type PagedViewOptions, SWAP, windowSwap } from "./pagedExtensions";
 import { pagedScrollbar, type PagedScrollbar } from "./scrollbar";
 import type { PagedSource, PagedWindow } from "./source";
+import { utf8Length } from "./utf8";
+
+export type { PagedViewOptions } from "./pagedExtensions";
 
 /** About how many bytes one window is. */
 const WINDOW_BYTES = 256 * 1024;
-/** The most windows held at once. */
-const MOST_WINDOWS = 5;
+/** The most held once windows out of sight are dropped, in bytes: five of
+ *  about that size. */
+const MOST_HELD = 1536 * 1024;
+/** What is held may grow this far past what was fetched as text is put in,
+ *  before the place on screen is fetched anew. */
+const ROOM_TO_TYPE = 1024 * 1024;
+/** The most fetched to undo an edit on screen. One over more of the file is
+ *  undone in the file. */
+const MOST_BROUGHT_IN = 1024 * 1024;
 /** This near an edge of the document, in characters, the next window is fetched. */
 const NEAR_EDGE = 40_000;
-
-export interface PagedViewOptions extends DocumentSurroundings, HostCallbacks {
-  /** Names the file, as the editor's `filePath` does. */
-  filePath?: string;
-  /** Modules of the host's own, after the built-in ones. */
-  extensions?: readonly MarkdownExtension[];
-  /** The byte of the file the view opens at: a place `onMove` gave
-   *  earlier. The start of the file without it. */
-  startAt?: number;
-  /** The view moved: the byte of the file at its top. */
-  onMove?: (byte: number) => void;
-  /** The user edited the text. The edit is on its way to the source:
-   *  `sent()` resolves when it is there. */
-  onEdit?: () => void;
-  /** The source refused an edit. The view shows the source's text again. */
-  onEditFailed?: (error: unknown) => void;
-}
 
 export interface PagedMarkdownView {
   readonly view: EditorView;
@@ -58,36 +53,6 @@ export interface PagedMarkdownView {
   destroy(): void;
 }
 
-/** Marks the transactions that swap windows: they are not the user's edits. */
-const windowSwap = Annotation.define<boolean>();
-
-/** A swap is not the user's to undo. */
-const SWAP = [windowSwap.of(true), Transaction.addToHistory.of(false)];
-
-/** An edit as the source takes it: bytes of the file, and the text for them. */
-interface FileEdit {
-  from: number;
-  to: number;
-  text: string;
-}
-
-function extensionsFor(options: PagedViewOptions, editable: boolean): Extension[] {
-  const merged = mergeExtensions([...builtInModules(), ...(options.extensions ?? [])]);
-  return [
-    // A window's text is the file's, byte for byte: only "\n" ends a line,
-    // so a "\r" before it stays in the text and is counted.
-    EditorState.lineSeparator.of("\n"),
-    ...(editable ? [] : [EditorState.readOnly.of(true), EditorState.changeFilter.of((tr) => tr.annotation(windowSwap) === true)]),
-    ...editingSurface(merged.grammar),
-    ...documentFacets(options, options.filePath),
-    ...hostSeams(() => options),
-    markdownDecorationsPlugin,
-    ...merged.extensions,
-    // The editor's scrollbar would show the windows held, not the file.
-    EditorView.theme({ ".cm-scroller": { scrollbarWidth: "none" }, ".cm-scroller::-webkit-scrollbar": { display: "none" } }),
-  ];
-}
-
 class Paged implements PagedMarkdownView {
   readonly view: EditorView;
   private readonly root: HTMLElement;
@@ -103,6 +68,11 @@ class Paged implements PagedMarkdownView {
   private bytes: number;
   /** The edits the source does not have yet, oldest first. */
   private readonly unsent: FileEdit[] = [];
+  private readonly history: PagedHistory;
+  /** The document is not the source's text until a window is fetched. */
+  private stale = false;
+  /** Past this many bytes, what is held is fetched anew. */
+  private mostHeld = MOST_HELD + ROOM_TO_TYPE;
 
   constructor(
     parent: HTMLElement,
@@ -113,22 +83,34 @@ class Paged implements PagedMarkdownView {
     this.root = parent.appendChild(document.createElement("div"));
     this.root.className = "cm-paged";
     this.root.style.cssText = "display:flex;flex:1 1 auto;min-height:0;height:100%";
-    const fileEnds = keymap.of([
-      { key: "Mod-Home", mac: "Cmd-ArrowUp", run: () => (void this.jumpTo(0), true) },
-      { key: "Mod-End", mac: "Cmd-ArrowDown", run: () => (void this.jumpTo(this.bytes), true) },
-    ]);
     this.view = new EditorView({
       parent: this.root,
+      // A form's edits pass every filter. None may go into text that is not
+      // the source's.
+      dispatchTransactions: (trs, view) => {
+        if (!this.stale || trs.every((tr) => !tr.docChanged || tr.annotation(windowSwap))) view.update(trs);
+      },
       state: EditorState.create({
         extensions: [
-          fileEnds,
-          ...extensionsFor(options, source.edit !== undefined),
+          ...extensionsFor(options, source.edit !== undefined, {
+            takesEdits: () => source.edit !== undefined && !this.stale,
+            undo: () => !this.stale && this.history.take("undo"),
+            redo: () => !this.stale && this.history.take("redo"),
+            toStart: () => void this.jumpTo(0),
+            toEnd: () => void this.jumpTo(this.bytes),
+          }),
           EditorView.updateListener.of((update) => {
             for (const tr of update.transactions) if (tr.docChanged && !tr.annotation(windowSwap)) this.userEdited(tr);
             if (update.viewportChanged || update.geometryChanged) this.moved();
           }),
         ],
       }),
+    });
+    this.history = new PagedHistory(this.view, this.windows, {
+      holds: (from, to) => this.holds(from, to),
+      bringIn: (from, to) => this.bringIn(from, to),
+      editSource: (edits, selection) => this.editSource(edits, selection),
+      queued: (task) => void this.queued(task),
     });
     this.view.dom.style.cssText = "flex:1 1 auto;min-width:0;height:100%";
     this.view.scrollDOM.addEventListener("scroll", this.moved, { passive: true });
@@ -186,26 +168,47 @@ class Paged implements PagedMarkdownView {
     return this.queue;
   }
 
-  /**
-   * A transaction of the user's changed the text. Each change is counted in
-   * bytes against the text before it, and kept for the source. The changes
-   * are taken last first: a change does not move the ones above it.
-   */
+  /** A transaction of the user's changed the text: its changes are kept for
+   *  the source, last first. A change does not move the ones above it. */
   private userEdited(tr: Transaction): void {
-    const before = tr.startState.doc;
-    const read = (from: number, to: number): string => before.sliceString(from, to);
-    const changes: { from: number; to: number; text: string }[] = [];
-    tr.changes.iterChanges((from, to, _fromAfter, _toAfter, inserted) => changes.push({ from, to, text: inserted.toString() }));
-    for (const { from, to, text } of changes.reverse()) {
-      const byteFrom = this.windows.exactByteAt(from, read);
-      const byteTo = byteFrom + utf8Length(read(from, to));
-      const added = utf8Length(text);
-      this.windows.edited({ from, to, chars: text.length }, { from: byteFrom, to: byteTo, added });
-      this.bytes += added - (byteTo - byteFrom);
-      this.unsent.push({ from: byteFrom, to: byteTo, text });
+    const changes = byteChanges(tr, this.windows);
+    this.history.edited(tr, changes.map((change) => change.back));
+    for (const { from, to, chars, edit, back } of changes.reverse()) {
+      this.windows.edited({ from, to, chars }, { from: edit.from, to: edit.to, added: back.to - back.from });
+      this.unsent.push(edit);
+      this.bytes += back.to - back.from - (edit.to - edit.from);
     }
     void this.sent();
+    if (this.windows.to - this.windows.from > this.mostHeld) void this.queued(() => this.fetchAnew());
     this.options.onEdit?.();
+  }
+
+  /** Shows the bytes `[from, to)` of the file. */
+  private async bringIn(from: number, to: number): Promise<boolean> {
+    if (this.holds(from, to)) return true;
+    if (to - from > MOST_BROUGHT_IN) return false;
+    await this.showAt(from);
+    while (!this.closed && !this.holds(from, to)) if (!(await this.extend("below"))) return false;
+    return !this.closed;
+  }
+
+  private holds(from: number, to: number): boolean {
+    return from >= this.windows.from && to <= this.windows.to;
+  }
+
+  /** Makes `edits` in the file, whatever is held, and shows the place of the
+   *  last. */
+  private async editSource(edits: readonly FileEdit[], selection: Step["selection"]): Promise<void> {
+    if (this.closed || edits.length === 0) return;
+    this.stale = true;
+    for (const edit of edits) {
+      this.unsent.push(edit);
+      this.bytes += utf8Length(edit.text) - (edit.to - edit.from);
+    }
+    this.options.onEdit?.();
+    // Until the text is read again, nothing can be typed: the host is told
+    // when it can not be.
+    await this.showAt(edits[edits.length - 1].from, selection).catch((error: unknown) => this.options.onEditFailed?.(error));
   }
 
   /** Sends the edits the source does not have, oldest first, one at a
@@ -227,6 +230,8 @@ class Paged implements PagedMarkdownView {
   private async editFailed(error: unknown): Promise<void> {
     const top = this.windows.from;
     this.unsent.length = 0;
+    this.history.clear();
+    this.stale = true;
     this.bytes = this.source.size;
     this.options.onEditFailed?.(error);
     await this.showAt(top);
@@ -243,13 +248,53 @@ class Paged implements PagedMarkdownView {
     }
   }
 
+  /** Replaces what is held by `window`, with `selection` in bytes of the file
+   *  and the line of the byte `top` as far below the top as `offset`. */
+  private hold(window: PagedWindow, selection?: Step["selection"], top?: { byte: number; offset: number }): void {
+    this.windows.only(window);
+    this.stale = false;
+    this.mostHeld = Math.max(MOST_HELD, window.to - window.from) + ROOM_TO_TYPE;
+    const text = ownLines(window.text);
+    const pos = (byte: number): number => this.windows.exactPosAt(byte, text);
+    this.view.dispatch({
+      changes: { from: 0, to: this.view.state.doc.length, insert: text },
+      selection: selection && EditorSelection.single(pos(selection.anchor), pos(selection.head)),
+      effects: top && EditorView.scrollIntoView(pos(top.byte), { y: "start", yMargin: top.offset }),
+      annotations: SWAP,
+    });
+  }
+
+  /**
+   * Text was put in until more is held than there is room for: holds only the
+   * window with the line at the top of the page in it, and leaves the page
+   * and the selection as they are.
+   */
+  private async fetchAnew(): Promise<void> {
+    if (this.windows.to - this.windows.from <= this.mostHeld || this.view.composing) return;
+    // The page has moved to where the text was put in.
+    await new Promise<void>((resolve) => this.view.requestMeasure({ read: () => resolve() }));
+    if (this.closed) return;
+    const window = await this.windowAt(this.topLine().byte);
+    if (this.closed || this.view.composing) return;
+    const { doc, selection } = this.view.state;
+    const { anchor, head } = selection.main;
+    this.hold(window, { anchor: this.windows.exactByteAt(anchor, doc), head: this.windows.exactByteAt(head, doc) }, this.topLine());
+    this.fill();
+  }
+
+  /** The line at the top of the page: its byte in the file, and how far below
+   *  the top it starts. */
+  private topLine(): { byte: number; offset: number } {
+    const { scrollTop } = this.view.scrollDOM;
+    const line = this.view.lineBlockAtHeight(scrollTop);
+    return { byte: this.windows.exactByteAt(line.from, this.view.state.doc), offset: line.top - scrollTop };
+  }
+
   /** Replaces what is held by the window with `byte` in it. */
-  private async showAt(byte: number): Promise<void> {
+  private async showAt(byte: number, selection?: Step["selection"]): Promise<void> {
     const window = await this.windowAt(byte);
     if (this.closed) return;
-    this.windows.only(window);
-    const { doc } = this.view.state;
-    this.view.dispatch({ changes: { from: 0, to: doc.length, insert: window.text }, annotations: SWAP });
+    this.hold(window, selection);
     // The last window of a file can be a few lines: the text above it is
     // fetched before the place is shown, so the page is full.
     if (window.text.length < NEAR_EDGE && this.windows.from > 0) await this.extend("above");
@@ -282,8 +327,8 @@ class Paged implements PagedMarkdownView {
     });
   }
 
-  /** Adds the next window at `edge`, and drops the one at the other end
-   *  when there are too many. What the user is looking at stays in place.
+  /** Adds the next window at `edge`, and drops those at the other end when
+   *  too much is held. What the user is looking at stays in place.
    *  False when there was no more text there. */
   private async extend(edge: "below" | "above"): Promise<boolean> {
     // The source is asked with every edit made so far. One made while the
@@ -292,34 +337,32 @@ class Paged implements PagedMarkdownView {
     await this.sendEdits();
     const window = edge === "below" ? await this.source.windowFrom(this.windows.to, WINDOW_BYTES) : await this.source.windowBefore(this.windows.from, WINDOW_BYTES);
     if (this.closed || window.text === "") return false;
-    const length = this.view.state.doc.length;
-    const tooMany = this.windows.count >= MOST_WINDOWS;
-    const changes = this.view.state.changes(edge === "below" ? this.addedBelow(window, tooMany, length) : this.addedAbove(window, tooMany, length));
-    this.view.dispatch({ changes, effects: this.inPlace(changes), annotations: SWAP });
+    const changes = this.view.state.changes(edge === "below" ? this.addedBelow(window) : this.addedAbove(window));
+    // A caret at the start of the document goes with its line, below the text
+    // added above.
+    const selection = edge === "above" ? this.view.state.selection.map(changes, 1) : undefined;
+    this.view.dispatch({ changes, selection, effects: inPlace(this.view, changes), annotations: SWAP });
     return true;
   }
 
-  /** The effect that keeps the line at the top of the page where it is
-   *  through `changes`. The editor's own snapshot does this, except at the
-   *  very start of the document: text added above its first line would stay
-   *  on screen, and the line the user was on would be pushed below it. */
-  private inPlace(changes: ChangeSet) {
-    const scrollTop = this.view.scrollDOM.scrollTop;
-    const top = this.view.lineBlockAtHeight(scrollTop);
-    if (top.from > 0) return this.view.scrollSnapshot().map(changes);
-    return EditorView.scrollIntoView(changes.mapPos(top.from, 1), { y: "start", yMargin: top.top - scrollTop });
-  }
-
-  private addedBelow(window: PagedWindow, tooMany: boolean, length: number) {
+  private addedBelow(window: PagedWindow) {
+    const { length } = this.view.state.doc;
     this.windows.addBelow(window);
-    const dropped = tooMany ? [{ from: 0, to: this.windows.dropFirst() }] : [];
-    return [...dropped, { from: length, insert: window.text }];
+    const dropped = this.windows.dropAbove(MOST_HELD, length - this.view.viewport.from + NEAR_EDGE + window.text.length);
+    return [
+      { from: 0, to: dropped },
+      { from: length, insert: ownLines(window.text) },
+    ];
   }
 
-  private addedAbove(window: PagedWindow, tooMany: boolean, length: number) {
+  private addedAbove(window: PagedWindow) {
+    const { length } = this.view.state.doc;
     this.windows.addAbove(window);
-    const dropped = tooMany ? [{ from: length - this.windows.dropLast(), to: length }] : [];
-    return [{ from: 0, insert: window.text }, ...dropped];
+    const dropped = this.windows.dropBelow(MOST_HELD, window.text.length + this.view.viewport.to + NEAR_EDGE);
+    return [
+      { from: 0, insert: ownLines(window.text) },
+      { from: length - dropped, to: length },
+    ];
   }
 
   /** The view scrolled or was laid out again: report the place, and fetch

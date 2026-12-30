@@ -1,8 +1,8 @@
 /** Keys in the fields of a form. Tab goes from field to field, whatever the
  *  system lets it stop at, and out of the form at its ends. */
 
-import { redo, undo } from "@codemirror/commands";
 import type { EditorView } from "@codemirror/view";
+import { redo, undo } from "../undo";
 
 /** A key of an input method. WebKit sends the Enter that takes a word after
  *  the composition has ended, and only its code says so. */

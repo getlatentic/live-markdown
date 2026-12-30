@@ -73,10 +73,11 @@ export function builtInModules(): MarkdownExtension[] {
   ];
 }
 
-/** What every document gets, in both modes. */
-export function editingSurface(grammar: Parameters<typeof grammarAndStockKeysWith>[0]): Extension[] {
+/** What every document gets, in both modes. `undoHistory` keeps the edits that
+ *  can be taken back. */
+export function editingSurface(grammar: Parameters<typeof grammarAndStockKeysWith>[0], undoHistory: Extension = history()): Extension[] {
   return [
-    history(),
+    undoHistory,
     // The fan-out for a host's reactive chrome. A listener appended to one
     // state dies on the next `setState`, so it rides here.
     updateBus,
