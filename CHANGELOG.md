@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-30
+
 ### Added
 
 - **Forms.** A closed ```` ```form ```` fence is drawn as a form to fill in: short
