@@ -40,6 +40,13 @@ const field = (selector: string): HTMLInputElement => form().querySelector<HTMLI
 const button = (name: string): HTMLElement => [...form().querySelectorAll("button")].find((each) => each.textContent === name || each.getAttribute("aria-label") === name)!;
 const type = (keys: string): Promise<void> => userEvent.keyboard(keys);
 
+const mac = /Mac/.test(navigator.platform);
+const LINE_START = mac ? "{Meta>}{ArrowLeft}{/Meta}" : "{Home}";
+const TEXT_START = mac ? "{Meta>}{ArrowUp}{/Meta}" : "{Control>}{Home}{/Control}";
+const TEXT_END = mac ? "{Meta>}{ArrowDown}{/Meta}" : "{Control>}{End}{/Control}";
+const UNDO = mac ? "{Meta>}z{/Meta}" : "{Control>}z{/Control}";
+const REDO = mac ? "{Meta>}{Shift>}z{/Shift}{/Meta}" : "{Control>}{Shift>}z{/Shift}{/Control}";
+
 describe("filling a form in", () => {
   beforeEach(() => open(NOTE));
 
@@ -53,7 +60,7 @@ describe("filling a form in", () => {
 
   it("keeps the caret where it is typed in the middle of an answer", async () => {
     await userEvent.click(field("input"));
-    await type("{Meta>}{ArrowLeft}{/Meta}x y ");
+    await type(`${LINE_START}x y `);
     expect(text()).toContain("Name: x y Ada");
     expect(document.activeElement).toBe(field("input"));
   });
@@ -100,10 +107,10 @@ describe("filling a form in", () => {
 
   it("takes typing back with undo, in the field", async () => {
     await userEvent.click(field("input"));
-    await type("{End}bc{Meta>}z{/Meta}");
+    await type(`{End}bc${UNDO}`);
     expect(text()).toBe(NOTE);
     expect(field("input").value).toBe("Ada");
-    await type("{Meta>}{Shift>}z{/Shift}{/Meta}");
+    await type(REDO);
     expect(field("input").value).toBe("Adabc");
   });
 
@@ -172,7 +179,7 @@ describe("changing the questions", () => {
     await userEvent.click(button("Edit questions"));
     const choices = [...form().querySelectorAll("textarea")].find(({ value }) => value === "S\nM")!;
     await userEvent.click(choices);
-    await type("{Meta>}{ArrowDown}{/Meta}{Enter}L");
+    await type(`${TEXT_END}{Enter}L`);
     expect(text()).toContain("Size (one of S, M, L): S");
     await userEvent.click(button("Move down"));
     expect(text()).toContain("form\nWhy? (long answer):\nName: Ada\n");
@@ -188,7 +195,7 @@ describe("renaming the chosen one", () => {
     await userEvent.click(button("Edit questions"));
     const choices = [...form().querySelectorAll("textarea")].find(({ value }) => value === "S\nM")!;
     await userEvent.click(choices);
-    await type("{Meta>}{ArrowUp}{/Meta}{Delete}Small");
+    await type(`${TEXT_START}{Delete}Small`);
     expect(text()).toContain("Size (one of Small, M): Small");
   });
 });
@@ -199,14 +206,14 @@ describe("a form in a list item or a quote", () => {
   it("is drawn, and its text keeps the item's indent", async () => {
     open(ITEM);
     await userEvent.click(form().querySelector("textarea")!);
-    await type("{Meta>}{ArrowDown}{/Meta}{Enter}{Enter}Two");
+    await type(`${TEXT_END}{Enter}{Enter}Two`);
     expect(text()).toBe(ITEM.replace("One\n", "One\n\n      Two\n"));
   });
 
   it("is drawn in a quote, and its text keeps the quote's marks", async () => {
     open("> ```form\n> Why? (long answer):\n>     One\n> ```\n\nEnd");
     await userEvent.click(form().querySelector("textarea")!);
-    await type("{Meta>}{ArrowDown}{/Meta}{Enter}{Enter}> Two");
+    await type(`${TEXT_END}{Enter}{Enter}> Two`);
     expect(text()).toBe("> ```form\n> Why? (long answer):\n>     One\n>\n>     > Two\n> ```\n\nEnd");
   });
 
@@ -294,9 +301,9 @@ describe("a form while the note changes around it", () => {
     open("Intro\n");
     editor.view.dispatch({ selection: { anchor: 6 } });
     blockCommands.insertForm(editor.view);
-    await type("{Meta>}z{/Meta}");
+    await type(UNDO);
     expect(text()).toBe("Intro\n");
-    await type("{Meta>}{Shift>}z{/Shift}{/Meta}");
+    await type(REDO);
     expect(text()).toContain("```form");
   });
 

@@ -46,7 +46,7 @@ describe("drawn HTML", () => {
     expect(block()!.classList.contains("cm-html--selected")).toBe(true);
     await type("{Backspace}");
     expect(text()).not.toContain("details");
-    await type("{Meta>}z{/Meta}");
+    await type(/Mac/.test(navigator.platform) ? "{Meta>}z{/Meta}" : "{Control>}z{/Control}");
     expect(text()).toBe(NOTE);
   });
 
