@@ -15,6 +15,7 @@ import { mergeExtensions } from "../codemirror/extensions/loader";
 import type { MarkdownExtension } from "../codemirror/extensions/types";
 import { builtInModules, documentFacets, editingSurface, hostSeams, type DocumentSurroundings, type HostCallbacks } from "../editorSurface";
 import { Held, utf8Length } from "./held";
+import { ownLines } from "./ownLines";
 import { pagedScrollbar, type PagedScrollbar } from "./scrollbar";
 import type { PagedSource, PagedWindow } from "./source";
 
@@ -249,7 +250,7 @@ class Paged implements PagedMarkdownView {
     if (this.closed) return;
     this.windows.only(window);
     const { doc } = this.view.state;
-    this.view.dispatch({ changes: { from: 0, to: doc.length, insert: window.text }, annotations: SWAP });
+    this.view.dispatch({ changes: { from: 0, to: doc.length, insert: ownLines(window.text) }, annotations: SWAP });
     // The last window of a file can be a few lines: the text above it is
     // fetched before the place is shown, so the page is full.
     if (window.text.length < NEAR_EDGE && this.windows.from > 0) await this.extend("above");
@@ -313,13 +314,13 @@ class Paged implements PagedMarkdownView {
   private addedBelow(window: PagedWindow, tooMany: boolean, length: number) {
     this.windows.addBelow(window);
     const dropped = tooMany ? [{ from: 0, to: this.windows.dropFirst() }] : [];
-    return [...dropped, { from: length, insert: window.text }];
+    return [...dropped, { from: length, insert: ownLines(window.text) }];
   }
 
   private addedAbove(window: PagedWindow, tooMany: boolean, length: number) {
     this.windows.addAbove(window);
     const dropped = tooMany ? [{ from: length - this.windows.dropLast(), to: length }] : [];
-    return [{ from: 0, insert: window.text }, ...dropped];
+    return [{ from: 0, insert: ownLines(window.text) }, ...dropped];
   }
 
   /** The view scrolled or was laid out again: report the place, and fetch

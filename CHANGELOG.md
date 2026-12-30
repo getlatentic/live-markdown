@@ -55,6 +55,8 @@
   went where the editor's hidden caret was. Headings, lists and quotes change
   nothing; they changed another line. `caretToEditor` and `typeAtCaret` are for
   a host with commands of its own.
+- **Memory no longer grows as a large file is gone through** in the paged view.
+  Each jump could leave a part of the file behind.
 
 ## [0.9.0] - 2026-12-29
 
