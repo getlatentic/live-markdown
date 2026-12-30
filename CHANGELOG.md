@@ -2,6 +2,60 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Forms.** A closed ```` ```form ```` fence is drawn as a form to fill in: short
+  and long answers, one of several choices, tick boxes, numbers and dates. The
+  questions can be changed in place. The answers are kept in the fence as plain
+  text. `blockCommands.insertForm` puts one in, and `readForm` reads its text.
+  A question can have a limit, as in `Summary (long answer, max 200 words):`.
+  The words or characters are counted under the answer, which is never cut.
+- **Formulas can be put in and changed without typing `$`.** `putFormula` puts
+  LaTeX in the text or on its own line, only where it reads as a formula.
+  `formulaEditing` opens a formula in a panel of the host's: a click selects it,
+  and a double-click or Enter opens it.
+- **HTML over several lines is drawn**, and can be put in and changed. A click
+  selects it, and a double-click, Enter or its Edit button opens it.
+  `openHtmlFacet` gives it a panel of the host's, `putHtml` puts it in the note,
+  and `htmlProblem` says why HTML can not be drawn. Scripts are left out. It
+  takes the look of the note, whatever the page does to plain tags.
+- **`insertDivider` and `insertDiagram`** are block commands beside `insertTable`.
+
+### Changed
+
+- **Tables have thin lines between their rows**, and no box or grey header, as
+  tables written in HTML have.
+
+### Fixed
+
+- **A diagram in a quote stays drawn** while text is typed above it.
+- **A click on a selected picture or drawing** reaches it. The tint of the
+  selection took the click.
+- **A heading, list or quote button on a styled line of a quote** keeps the
+  marks of the quote's next lines. They could go into the code or the link.
+- **Typing in a form** goes on when a host sets text both above and below it.
+- **A heading or list button inside code that goes on over several lines** makes
+  that line one. It could fail, or show the code's backticks.
+- **A block put in while the caret is in HTML** goes below the HTML. In a
+  comment with no end, where nothing would be drawn, none goes in.
+- **A line of `$$` in HTML is part of the HTML.** It paired with the next
+  formula, which was drawn over the text between.
+- **Commands leave a read-only editor's text as it is.** The block and the
+  bold, italic and code commands changed it.
+- **HTML can not be drawn over the text around it** by its styles.
+- **A line that starts with `>` in an indented diagram** keeps its `>`.
+- **A block put in below code or a comment with no end in a quote or a list
+  item** goes under the quote or the list. It was refused.
+- **A diagram in a list item or a quote** is drawn. It stayed as text.
+- **A table put in with the caret in front of a formula** goes under the
+  formula. It went between the lines of its source.
+- **Enter over a selection from in front of a quote's mark**, in a list item,
+  keeps the mark's indent. The mark could come into view.
+- **Buttons while a table cell is typed in.** A block goes under the table; it
+  went where the editor's hidden caret was. Headings, lists and quotes change
+  nothing; they changed another line. `caretToEditor` and `typeAtCaret` are for
+  a host with commands of its own.
+
 ## [0.9.0] - 2026-12-29
 
 ### Added

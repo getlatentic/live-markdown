@@ -28,7 +28,7 @@ import {
   setCaret,
   stopTyping,
 } from "./cellEditingSurface";
-import { EditedCell } from "./editedCell";
+import { cellCaretAt, EditedCell } from "./editedCell";
 import { Pause } from "./pause";
 
 interface EditState {
@@ -176,6 +176,15 @@ export class InlineCellSurface implements CellEditingSurface {
       el.focus();
       setCaret(el, s.cell.caret);
     }
+  }
+
+  caretInNote(view: EditorView): number | null {
+    return this.edit?.cell.caretInNote(view.state) ?? null;
+  }
+
+  resume(view: EditorView, pos: number): boolean {
+    const place = cellCaretAt(view.state, pos);
+    return place !== null && this.begin(view, place.tableFrom, place.ref, place.caret);
   }
 
   write(view: EditorView): void {

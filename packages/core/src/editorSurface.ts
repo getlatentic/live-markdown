@@ -28,6 +28,8 @@ import {
 import { grammarAndStockKeysWith, lineEditing, visibleTextKeys } from "./codemirror/editingStack";
 import {
   footnoteExtension,
+  formExtension,
+  htmlExtension,
   highlightExtension,
   mathExtension,
   mermaidExtension,
@@ -65,6 +67,8 @@ export function builtInModules(): MarkdownExtension[] {
     footnoteExtension,
     mathExtension,
     mermaidExtension,
+    formExtension,
+    htmlExtension,
     tableExtension(),
   ];
 }

@@ -7,7 +7,7 @@
 import type { SyntaxNode } from "@lezer/common";
 import { ChangeSet, type ChangeSpec, EditorSelection, EditorState, type Transaction, type TransactionSpec } from "@codemirror/state";
 
-import { drawnHtmlOn, htmlBlockOn } from "../core/drawnWholeLine";
+import { htmlBlockOn, isDrawnHtmlEnd } from "../core/drawnWholeLine";
 import { markersHidden } from "../core/markersHidden";
 import { textStartFrom } from "../core/textStart";
 import { treeAt } from "../core/treeAt";
@@ -72,15 +72,19 @@ function htmlAround({ startState: state, changes }: Transaction): Span[] {
     }
   };
   read(treeAt(state, below.to).topNode, false);
-  return found.filter(({ to }) => drawnHtmlOn(state, doc.lineAt(to)));
+  return found.filter(({ to }) => isDrawnHtmlEnd(state, doc.lineAt(to)));
 }
+
+/** Its lines without what they have in front, which goes with the item or the
+ *  quote they are in. */
+const bare = (html: string): string => html.replace(/\n[\s>]*/g, "\n");
 
 /** Where the HTML from `from` to `to` ends in the note `tr` makes, dropped
  *  elsewhere or not; null where the edit took it. */
 function endAfter({ startState, changes, newDoc }: Transaction, from: number, to: number): number | null {
   const html = startState.sliceDoc(from, to);
   const [start, end] = [changes.mapPos(from, 1), changes.mapPos(to, -1)];
-  if (newDoc.sliceString(start, end) === html) return end;
+  if (bare(newDoc.sliceString(start, end)) === bare(html)) return end;
   let found: number | null = null;
   changes.iterChanges((_fromA, _toA, fromB, _toB, inserted) => {
     const at = inserted.toString().indexOf(html);
@@ -97,7 +101,7 @@ function caretMoved(tr: Transaction, gaps: readonly ChangeSpec[]): TransactionSp
   if (!changes.compose(ChangeSet.of(gaps, changes.newLength)).apply(doc).eq(doc)) return null;
   if (!main.empty) return { selection: EditorSelection.cursor(main.from), userEvent: "select", scrollIntoView };
   const line = doc.lineAt(main.head);
-  const isDown = tr.isUserEvent("delete.forward") || drawnHtmlOn(state, line)?.to === main.head;
+  const isDown = tr.isUserEvent("delete.forward") || (main.head === line.to && isDrawnHtmlEnd(state, line));
   let beside = line.number + (isDown ? 1 : -1);
   while (beside > 1 && beside < doc.lines && /^[\s>]*$/.test(doc.line(beside).text)) beside += isDown ? 1 : -1;
   const { from, to } = doc.line(beside);

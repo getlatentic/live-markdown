@@ -72,6 +72,8 @@ export {
   type ComposedExtension,
   highlightExtension,
   footnoteExtension,
+  formExtension,
+  htmlExtension,
   mathExtension,
   mermaidExtension,
   tableExtension,
@@ -79,7 +81,23 @@ export {
 } from "./codemirror/extensions";
 // KaTeX is fetched on the first expression, so anything that MEASURES rendered
 // math — an export, a test — has to wait for it.
-export { mathTypesettingSettled } from "./codemirror/math/mathWidget";
+export { mathTypesettingSettled, renderMathInto } from "./codemirror/math/mathWidget";
+// Formulas put in, picked and changed from a panel of the host's.
+export { caretToEditor, typeAtCaret } from "./codemirror/core/heldInput";
+export { type Formula, type FormulaText, formulaToPut, putFormula } from "./codemirror/math/formula";
+export { formulaEditing, type OpenFormula } from "./codemirror/math/formulaEditing";
+
+// Whether a sign typed at a place is text, for a menu that a sign opens.
+// HTML put in and changed from a host's own panel.
+export { type HtmlBlock, htmlToPut, putHtml } from "./codemirror/html/putHtml";
+export { type HtmlProblem, htmlProblem, sanitizedHtml } from "./codemirror/html/htmlText";
+export { drawHtml } from "./codemirror/html/htmlWidget";
+export { type OpenHtml, openHtmlFacet } from "./codemirror/html/htmlEditing";
+export { isProse } from "./codemirror/format/putBlock";
+
+// A form's text as its questions and answers, for an export.
+export type { Limit } from "./codemirror/form/formKind";
+export { type Question, type QuestionKind, readForm } from "./codemirror/form/formText";
 
 // Mermaid rendering, reusable outside the editor: the document export ships
 // the same SVGs the editor shows; the clipboard embeds pre-rasterised PNGs.

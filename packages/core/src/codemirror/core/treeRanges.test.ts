@@ -6,6 +6,7 @@ import { type Range, RangeValue, StateField, type RangeSet } from "@codemirror/s
 import { describe, expect, it } from "vitest";
 
 import { NESTED, parsed, parsedState, randomEdit, SAMPLE, seeded } from "./randomEdits";
+import { measureReads } from "./workCounters";
 import { nodesNamed, readAfter, readAll } from "./treeRanges";
 import { treeEdits } from "./treeEdits";
 
@@ -70,5 +71,17 @@ describe("edits inside one block", () => {
     reads = 0;
     parsed(state.update({ changes }).state);
     expect(reads).toBeLessThanOrEqual(2);
+  });
+});
+
+describe("readers of one tree", () => {
+  it("share its walk, however many there are", () => {
+    const steps = (names: readonly string[]): number => {
+      const state = parsedState("- item\n".repeat(400), names.map((name) => fieldOf(name).field));
+      const changes = { from: 0, insert: "- item\n".repeat(400) };
+      return measureReads(() => void parsed(state.update({ changes }).state)).treeSteps;
+    };
+    const one = steps(["FencedCode"]);
+    expect(steps(["FencedCode", "HTMLBlock", "Table", "LinkReference"])).toBeLessThan(one * 1.2);
   });
 });

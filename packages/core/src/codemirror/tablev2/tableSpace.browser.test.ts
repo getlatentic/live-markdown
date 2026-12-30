@@ -91,3 +91,20 @@ describe("the space around a table", () => {
     expect(wrap.querySelector("td")!.getAttribute("contenteditable")).not.toBeNull();
   });
 });
+
+describe("the look of a table", () => {
+  it("lines up the smaller text of the header with its column", () => {
+    const { wrap } = open(`top\n\n${TABLE}\n\nend`);
+    const [head, cell] = ["th", "td"].map((tag) => getComputedStyle(wrap.querySelector(tag)!));
+    expect(parseFloat(head.fontSize)).toBeLessThan(parseFloat(cell.fontSize));
+    expect(head.paddingInlineStart).toBe(cell.paddingInlineStart);
+  });
+
+  it("tints a selected header as it tints a cell", () => {
+    const { wrap } = open(`top\n\n${TABLE}\n\nend`);
+    dragOver(wrap.querySelector("th")!, wrap.querySelectorAll("td")[1]);
+    const [head, cell] = ["th", "td"].map((tag) => getComputedStyle(wrap.querySelector(tag)!).backgroundColor);
+    expect(head).toBe(cell);
+    expect(cell).not.toBe("rgba(0, 0, 0, 0)");
+  });
+});

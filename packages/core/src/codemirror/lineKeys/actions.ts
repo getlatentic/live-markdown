@@ -242,11 +242,13 @@ function enterInModel(view: EditorView, press: Press, task: boolean): boolean {
 /** A line of a quote written without its mark gets one when it is split,
  *  so both halves stay in the quote. */
 const continueQuote: Run = (view, press) => {
-  const { pos, line, structure } = press;
+  const { line, structure } = press;
   const { state } = view;
   const own = structure.quote ? state.sliceDoc(line.from, structure.contentFrom) : "";
+  // The line keeps its marks where a selection starts in front of them.
+  const pos = structure.quote ? Math.max(press.pos, structure.contentFrom) : press.pos;
   const from = textEnd(state, line, pos);
-  return split(view, press, from, from === line.from ? ">" : "", own || "> ");
+  return split(view, { ...press, pos, to: Math.max(press.to, pos) }, from, from === line.from ? ">" : "", own || "> ");
 };
 
 /** The new line starts as this one does, up to the caret: its indent, and

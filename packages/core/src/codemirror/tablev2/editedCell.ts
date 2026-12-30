@@ -77,6 +77,17 @@ export class EditedCell {
     return change && { ...change, from: cell.from + change.from, to: cell.from + change.to };
   }
 
+  /** Where the caret is in the note, once the text is written there. */
+  caretInNote(state: EditorState): number | null {
+    const model = modelAt(state, this.tableFrom);
+    const cell = model && cellAt(model, this.ref.row, this.ref.col);
+    if (!cell) return null;
+    const leading = (text: string): number => text.length - text.trimStart().length;
+    // Spaces typed in front of the text are not written.
+    const left = Math.max(0, leading(this.text) - leading(state.sliceDoc(cell.from, cell.to)));
+    return Math.min(cell.from + escapePipes(this.text.slice(left, Math.max(left, this.caret))).length, cell.to);
+  }
+
   private takeIn(theirs: string): void {
     const change = textChange(withoutEnds(this.known), withoutEnds(theirs));
     if (!change) return;
@@ -89,6 +100,15 @@ export class EditedCell {
     this.original = apply(this.original);
     this.known = theirs;
   }
+}
+
+/** The cell `pos` of the note is in, and the caret in its text for it. */
+export function cellCaretAt(state: EditorState, pos: number): { tableFrom: number; ref: CellRef; caret: number } | null {
+  const place = cellAtPlace(state, pos);
+  const cell = place && cellAt(place.model, place.ref.row, place.ref.col);
+  if (!place || !cell) return null;
+  const end = Math.max(cell.from, Math.min(pos, cell.to));
+  return { tableFrom: place.model.from, ref: place.ref, caret: unescapePipes(state.sliceDoc(cell.from, end)).length };
 }
 
 /** Spaces at the ends of a cell are not part of its text. */

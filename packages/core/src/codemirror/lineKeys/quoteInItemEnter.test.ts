@@ -55,3 +55,13 @@ describe("Enter on an empty line of a quote in an item", () => {
     expect(enter("> q\n> ‸")).toBe("> q\n>\n> ‸");
   });
 });
+
+describe("Enter over a selection from in front of a quote's mark in an item", () => {
+  it.each([
+    ["an empty line", "10. > 10. a\n«    >\n»    >     b", "10. > 10. a\n    >\n    >‸\n    >     b"],
+    ["a line with text", "10. > 10. a\n«    >     c»\n    >     b", "10. > 10. a\n    >\n    >     ‸\n    >     b"],
+    ["a line of an item with a number of one digit", "1. > 1. a\n«   >\n»   >    b", "1. > 1. a\n   >\n   >‸\n   >    b"],
+  ])("keeps the mark, and its indent, of %s", (_what, before, after) => {
+    expect(enter(before)).toBe(after);
+  });
+});

@@ -73,8 +73,8 @@ function gapsIn(text: string, items: readonly number[]): number {
 
 export function read(view: EditorView): Reading {
   const { doc } = view.state;
-  // The words of a new table and the tags of HTML are no letters of the note.
-  const text = doc.toString().replace(/Header|Cell|<\/?p>/g, (word) => "_".repeat(word.length));
+  // The words of a new table, diagram or form and the tags of HTML are no letters of the note.
+  const text = doc.toString().replace(/Header|Cell|```mermaid[^]*?End|```form|<\/?p>/g, (word) => "_".repeat(word.length));
   const tree = treeAt(view.state, doc.length);
   const letters: Letter[] = [];
   for (let at = 0; at < text.length; at++) {
@@ -113,7 +113,7 @@ export function read(view: EditorView): Reading {
       if (name === "ListItem" || name.startsWith("ATXHeading")) starts += 1;
     },
   });
-  return { caret, starts, gaps, selected, isRange: !main.empty, letters, rules, dashes: (text.match(/-{3,}/g) ?? []).length, signs: seen(view).replace(/\w/g, "").length + numbersShown(view) };
+  return { caret, starts, gaps, selected, isRange: !main.empty, letters, rules, dashes: (text.match(/-{3,}/g) ?? []).length, signs: seen(view).replace(/-->|\w/g, "").length + numbersShown(view) };
 }
 
 const lettersOf = (text: string): string => text.replace(/<\/?p>|[^a-w]/g, "");

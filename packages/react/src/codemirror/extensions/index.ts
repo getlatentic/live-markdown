@@ -2,6 +2,7 @@ export { type MarkdownExtension, type ToolbarContribution, type CaretContextSnap
 export { mergeExtensions, composeExtensions, type ComposedExtension } from "./loader";
 export {
   footnoteExtension,
+  formExtension,
   highlightExtension,
   mathExtension,
   mermaidExtension,

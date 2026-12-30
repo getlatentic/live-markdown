@@ -6,7 +6,7 @@ import { history } from "@codemirror/commands";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { richCopy } from "../clipboard/copyRich";
-import { mathExtension } from "../extensions";
+import { formExtension, htmlExtension, mathExtension } from "../extensions";
 import { formatCommands } from "../format/formatCommands";
 import { marked, mount, paste, type, unmount } from "../lineKeys/drive";
 import { copied } from "./perform";
@@ -14,7 +14,7 @@ import { copied } from "./perform";
 let view: ReturnType<typeof mount>;
 afterEach(() => unmount(view));
 
-const open = (note: string) => (view = mount(note, [mathExtension, { name: "test", version: "1.0.0", extensions: [history(), richCopy] }]));
+const open = (note: string) => (view = mount(note, [formExtension, htmlExtension, mathExtension, { name: "test", version: "1.0.0", extensions: [history(), richCopy] }]));
 
 describe("the code button pressed twice gives the text back", () => {
   it.each(["«\\# a»", "«\\- a»", "«\\> a»", "«1\\. a»", "a «\\$x$» d", "a «\\*b\\* c» d", "- «\\[ ] a»", "| «x \\| y» | e |\n| - | - |"])("%s", (note) => {

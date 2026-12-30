@@ -19,7 +19,7 @@ import { EditorSelection, type EditorState, type Extension, type TransactionSpec
 import { EditorView } from "@codemirror/view";
 
 import { IN_PLACE } from "../clipboard/copiedFrom";
-import { drawnHtmlOn, oneLineBlockEdgeAt } from "../core/drawnWholeLine";
+import { drawnHtmlOn, htmlBlockOn, oneLineBlockEdgeAt } from "../core/drawnWholeLine";
 import { nestedMarkersEnd } from "../core/lineStructure";
 import { markersHidden } from "../core/markersHidden";
 import { tableStartingOn } from "../table/tableJoinGuard";
@@ -34,7 +34,7 @@ export function besideBlock(state: EditorState, at: number, text: string, isPast
   const block = drawnBlockEdgeAt(state, at) ?? rule;
   if (!block) return besideBlockBelow(state, at, text, isPaste);
   if (rule && at === rule.to && (lengthens(state.sliceDoc(rule.from, rule.to), text) || (!isPaste && goesOnAsHtml(state, at)))) return null;
-  const { from, insert, caret } = at === block.to ? linesBelow(state, block.to, text) : linesAbove(state, block.from, text, rule !== null);
+  const { from, insert, caret } = at === block.to ? linesBelow(state, block.to, text) : linesAbove(state, block.from, text, rule !== null || htmlBlockOn(state, state.doc.lineAt(block.to)) !== null);
   return { changes: { from, insert }, selection: EditorSelection.cursor(from + caret) };
 }
 
@@ -78,13 +78,13 @@ function linesBelow(state: EditorState, end: number, text: string): Lines {
 
 /** The text takes the place the block had on its line, behind an item's
  *  marker as well, and the block goes on in the item. Dashes right under text
- *  make it a heading for other readers. */
-function linesAbove(state: EditorState, start: number, text: string, isRule: boolean): Lines {
+ *  make it a heading for other readers, and some HTML is more of it. */
+function linesAbove(state: EditorState, start: number, text: string, needsGap: boolean): Lines {
   const line = state.doc.lineAt(start);
   const from = Math.max(start, pastPrefix(state, line));
   const prefix = state.sliceDoc(line.from, from).replace(/\[.\]\s*$/, "").replace(/[^>\s]/g, " ");
   const lines = joined(state, text, prefix);
-  const gap = isRule || takesBlockBelow(text.replace(/\n+$/, "")) ? state.lineBreak + prefix.trimEnd() : "";
+  const gap = needsGap || takesBlockBelow(text.replace(/\n+$/, "")) ? state.lineBreak + prefix.trimEnd() : "";
   return { from, insert: lines + gap + state.lineBreak + prefix, caret: lines.length };
 }
 

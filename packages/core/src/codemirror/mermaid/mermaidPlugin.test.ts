@@ -55,9 +55,10 @@ describe("mermaid fence rendering", () => {
     expect(widgetIn(makeFullEditor("text\n\n```mermaid\nflowchart TD\n  A --> B"))).toBeNull();
   });
 
-  it("leaves a fence indented inside a list item as source", () => {
-    const doc = "- item\n\n  ```mermaid\n  graph LR\n  ```\n";
-    expect(widgetIn(makeFullEditor(doc))).toBeNull();
+  it("draws a fence behind the indent of a list item, and leaves one behind its marker", () => {
+    const drawn = (doc: string) => makeFullEditor(doc, 0).dom.querySelector(".cm-mermaid-block");
+    expect(drawn("- item\n\n  ```mermaid\n  graph TD; A-->B\n  ```\n\ntail\n")).not.toBeNull();
+    expect(drawn("a\n\n- ```mermaid\n  graph TD; A-->B\n  ```\n\ntail\n")).toBeNull();
   });
 
   it("shows an inline error block when mermaid rejects the source", async () => {

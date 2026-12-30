@@ -54,6 +54,13 @@ export function modelAt(state: EditorState, pos: number): TableModel | null {
   return model && pos >= model.from && pos <= model.to ? model : null;
 }
 
+/** The source of the cell that `pos` is in. */
+export function cellAround(state: EditorState, pos: number): { from: number; to: number } | null {
+  const model = modelAt(state, pos);
+  const cells = model ? [model.data.header, ...model.data.rows].flat() : [];
+  return cells.find((cell) => cell.from <= pos && pos <= cell.to) ?? null;
+}
+
 /** The tables that have some of the text from `from` to `to`. */
 export function tablesIn(state: EditorState, from: number, to: number): TableModel[] {
   const found: TableModel[] = [];
